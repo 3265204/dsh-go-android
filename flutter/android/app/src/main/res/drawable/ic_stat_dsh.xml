@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar icon for all DSH notifications: the original fin mark, fitted into the
+     22dp live area of the 24dp slot. Small icons are drawn from alpha only. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:translateX="-8.33"
+        android:translateY="-8.72"
+        android:scaleX="0.3667"
+        android:scaleY="0.3667">
+        <path
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="7"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M38,70 C37,56 40,42 48,32 C50,29.5 54,29 56,32.5 C61,40 67,46 72,51 C73.5,52.5 73.5,55 71.5,56.5 C65,61 59,65 55,70" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M49.5,82 A4.5,4.5 0 1 1 58.5,82 A4.5,4.5 0 1 1 49.5,82 Z" />
+    </group>
+</vector>

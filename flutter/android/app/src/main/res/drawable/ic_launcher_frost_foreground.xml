@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material You launcher foreground: redrawn single-stroke whale-tail line, inset to 80% of the safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FF415F91"
+        android:strokeWidth="4.822"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M 35.782 77.989 C 36.405 71.767 38.271 65.857 41.694 59.946 C 43.871 55.902 40.449 52.481 37.027 49.059 C 31.738 43.459 30.494 36.616 34.538 31.638 C 37.338 28.839 40.449 29.772 42.938 33.505 C 45.115 36.927 47.293 40.660 51.026 43.459 C 54.136 45.637 56.936 47.503 61.602 49.681 C 66.890 51.858 71.246 54.036 74.978 57.147 C 76.845 58.702 75.601 60.569 72.490 61.502 C 68.135 62.746 63.158 61.813 58.181 61.191 C 53.203 60.569 49.470 60.880 49.470 66.479 C 49.470 71.146 50.092 74.567 50.714 77.989" />
+</vector>
