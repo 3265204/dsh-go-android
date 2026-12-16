@@ -143,7 +143,9 @@ class SpotAnchor extends StatefulWidget {
 }
 
 class _SpotAnchorState extends State<SpotAnchor> with SingleTickerProviderStateMixin {
-  late final AnimationController _flash = AnimationController(vsync: this, duration: SpotAnchor.flashDuration);
+  AnimationController? _controller;
+  AnimationController get _flash =>
+      _controller ??= AnimationController(vsync: this, duration: SpotAnchor.flashDuration);
   SpotFocusController? _focus;
   Timer? _still;
   bool _lit = false;
@@ -193,12 +195,14 @@ class _SpotAnchorState extends State<SpotAnchor> with SingleTickerProviderStateM
   void dispose() {
     _focus?._detach(this);
     _still?.cancel();
-    _flash.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    // Only the row targeted by a settings link needs the highlight machinery.
+    if (_focus?.target != widget.spot.id) return widget.child;
     final color = Theme.of(context).colorScheme.primaryContainer;
     // Always the same box, so the row underneath keeps its state when the
     // highlight comes and goes.

@@ -13,6 +13,7 @@ import '../../state/engine/hosts_state.dart';
 import '../../state/core/onboarding_state.dart';
 import '../../state/settings/settings_state.dart';
 
+import '../common/step_transition.dart';
 import '../common/usage_privacy_notice.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -91,7 +92,8 @@ class _LocalInstallPageState extends ConsumerState<LocalInstallPage> {
       onPressed: () => Navigator.of(context).maybePop(),
     );
     final ask = !_confirmed && phase == RuntimePhase.notInstalled;
-    return OnboardingSwitcher(
+    return AppStepTransition(
+      step: ask ? 0 : 1,
       child: ask
           ? LocalInstallConfirmation(
               key: const ValueKey('confirm'),

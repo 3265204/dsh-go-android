@@ -370,35 +370,30 @@ class _PresetEditorPageState extends ConsumerState<PresetEditorPage> {
       child: Stack(
         children: [
           page,
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-            child: FormBottomBar(
-              child: FilledButton(
-                onPressed: ready ? () => _save(presets) : null,
-                child: _saving
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox.square(
-                            dimension: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: scheme.onPrimary),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(l10n.featuresCreatorOpening),
-                        ],
-                      )
-                    : Text(
-                        !connected
-                            ? l10n.featuresWaitingEngine
-                            : !creator
-                            ? l10n.featuresCreatorUnavailable
-                            : _isEdit
-                            ? l10n.featuresPresetStartUpdate
-                            : l10n.featuresPresetStartCreate,
-                      ),
-              ),
+          FormBottomBar.docked(
+            child: FilledButton(
+              onPressed: ready ? () => _save(presets) : null,
+              child: _saving
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: scheme.onPrimary),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(l10n.featuresCreatorOpening),
+                      ],
+                    )
+                  : Text(
+                      !connected
+                          ? l10n.featuresWaitingEngine
+                          : !creator
+                          ? l10n.featuresCreatorUnavailable
+                          : _isEdit
+                          ? l10n.featuresPresetStartUpdate
+                          : l10n.featuresPresetStartCreate,
+                    ),
             ),
           ),
         ],

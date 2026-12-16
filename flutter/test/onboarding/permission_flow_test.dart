@@ -75,14 +75,7 @@ void main() {
 
   testWidgets('first local installation has a real start action without a remote option', (tester) async {
     var starts = 0;
-    await render(
-      tester,
-      OnboardingFlow(
-        step: OnboardingStep.runtime,
-        firstRun: true,
-        onNext: () => starts++,
-      ),
-    );
+    await render(tester, OnboardingFlow(step: OnboardingStep.runtime, firstRun: true, onNext: () => starts++));
     expect(find.byType(OnboardingStepBar), findsOneWidget);
     expect(starts, 0);
     await tap(tester, 'install-local-runtime');
@@ -108,7 +101,13 @@ void main() {
     expect(driver.calls, isEmpty);
     await tap(tester, 'access-primary');
     expect(driver.calls, [(AccessItem.notifications, false)]);
-    await resume(tester);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    // Returning from Settings only refreshes the current permission.
+    expect(tester.getTopLeft(find.byKey(const ValueKey(AccessItem.notifications))).dx, 0);
+    await tester.pumpAndSettle();
     expect(find.text(appL10n.accessNotOnYet), findsOneWidget);
     await tap(tester, 'access-primary');
     expect(driver.calls.last, (AccessItem.notifications, true));
@@ -219,6 +218,46 @@ void main() {
     expect(key('access-summary-card'), findsNothing);
     await tap(tester, 'access-primary');
     expect(key('access-summary-card'), findsOneWidget);
+  });
+
+  testWidgets('permission navigation slides one live page, with Back reversing even in flight', (tester) async {
+    await render(tester, AccessStepPage(onDone: () {}, onBack: () {}));
+    final storage = find.byKey(const ValueKey(AccessItem.storage), skipOffstage: false);
+    final notices = find.byKey(const ValueKey(AccessItem.notifications), skipOffstage: false);
+    await tester.tap(key('access-primary'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(key('review-intro'), findsNothing);
+    expect(tester.getTopLeft(storage).dx, greaterThan(0));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(storage).dx, 0);
+
+    await tester.tap(find.widgetWithText(TextButton, appL10n.accessSkipItem));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(storage, findsNothing);
+    expect(tester.getTopLeft(notices).dx, greaterThan(0));
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(notices, findsNothing);
+    expect(tester.getTopLeft(storage).dx, lessThan(0));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(storage).dx, 0);
+    expect(driver.calls, isEmpty);
+  });
+
+  testWidgets('reduced motion lands on the next permission immediately, ready for input', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await render(tester, AccessStepPage(onDone: () {}));
+    await tap(tester, 'access-primary');
+    await tester.tap(find.widgetWithText(TextButton, appL10n.accessSkipItem));
+    await tester.pump();
+    expect(key('access-step-storage'), findsNothing);
+    expect(tester.getTopLeft(find.byKey(const ValueKey(AccessItem.notifications))).dx, 0);
+    expect(key('access-primary').hitTestable(), findsOneWidget);
+    expect(driver.calls, isEmpty);
   });
 
   testWidgets('Back revisits permission choices without another settings launch', (tester) async {

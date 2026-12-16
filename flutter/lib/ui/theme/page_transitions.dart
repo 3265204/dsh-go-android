@@ -14,6 +14,21 @@ import './surfaces.dart';
 // Flutter's CupertinoPageTransition; the back gesture reuses the framework's
 // public PredictiveBackRoute hooks on TransitionRoute.
 
+/// Timing for in-place pages and progress indicators. Follow the active
+/// route theme without installing another route or a second back recognizer.
+abstract final class AppPageMotion {
+  static ({Duration duration, Curve curve}) of(BuildContext context) {
+    final theme = Theme.of(context);
+    final builder = theme.pageTransitionsTheme.builders[theme.platform];
+    // Predictive back uses FadeForwards for ordinary (non-gesture) pushes.
+    final material = builder is PredictiveBackPageTransitionsBuilder || builder is FadeForwardsPageTransitionsBuilder;
+    return (
+      duration: AppMotion.of(context, builder?.transitionDuration ?? AppMotion.push),
+      curve: material ? Curves.easeInOutCubicEmphasized : AppMotion.glide,
+    );
+  }
+}
+
 /// Secondary pages push in from the right, iOS style: the new page slides over
 /// with a soft shadow on its leading edge while the page underneath drifts a
 /// quarter to the left and dims a little.

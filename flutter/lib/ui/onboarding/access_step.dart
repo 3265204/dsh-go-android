@@ -13,6 +13,7 @@ import '../access/access_walk.dart';
 import '../access/access_widgets.dart';
 import '../access/phone_mode_sheet.dart';
 import '../common/risk_notice.dart';
+import '../common/step_transition.dart';
 import '../phone/phone_disclosure_sheet.dart';
 import '../theme/app_icons.dart';
 import './onboarding_scaffold.dart';
@@ -195,7 +196,7 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
               },
               onSkip: () => unawaited(_skipReview()),
             );
-      return _withBack(page, widget.onBack);
+      return AppStepTransition(step: 0, child: _withBack(page, widget.onBack));
     } else if (features == null || readings == null || !setup.loaded) {
       page = OnboardingScaffold(
         key: const ValueKey('loading'),
@@ -205,6 +206,8 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
           const Spacer(),
         ],
       );
+      // Loading a saved item or summary is not a second navigation; the
+      // parent may already be sliding this entire flow into view.
       return _withBack(page, widget.onBack);
     } else {
       final items = accessWalk(features, readings.vendor);
@@ -231,7 +234,10 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
               onSkip: (item) => unawaited(ref.read(accessSetupProvider.notifier).skip(item)),
               onDone: _walked,
             );
-      return _summary ? _withBack(page, () => _backFromSummary(items)) : page;
+      return AppStepTransition(
+        step: _summary ? 2 : 1,
+        child: _summary ? _withBack(page, () => _backFromSummary(items)) : page,
+      );
     }
   }
 }

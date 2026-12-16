@@ -16,7 +16,16 @@ class SettingsSection extends StatelessWidget {
     this.footer,
     this.margin = kSettingsGroupMargin,
     this.spot,
-  });
+  }) : _retainRows = null;
+
+  /// For the fixed sections on the settings hub. A group of expensive rows
+  /// shouldn't be built in a single scroll frame, or rebuilt on every pass.
+  const SettingsSection.sliver({super.key, required this.title, required this.children, bool this._retainRows = true})
+    : spot = null,
+      footer = null,
+      margin = kSettingsGroupMargin;
+
+  final bool? _retainRows;
 
   final String? title;
   final List<Widget> children;
@@ -50,6 +59,42 @@ class SettingsSection extends StatelessWidget {
       indent: SettingsMetrics.inset,
       endIndent: SettingsMetrics.inset,
     );
+    final heading = title == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(SettingsMetrics.inset, 4, SettingsMetrics.inset, 8),
+            child: Semantics(header: true, child: Text(title!, style: titleStyle(context))),
+          );
+    if (_retainRows case final keepAlive?) {
+      return SliverPadding(
+        padding: margin,
+        sliver: SliverList.list(
+          addAutomaticKeepAlives: false,
+          addRepaintBoundaries: false,
+          addSemanticIndexes: false,
+          children: [
+            if (heading != null) RepaintBoundary(child: heading),
+            for (final (index, child) in children.indexed)
+              KeepAlive(
+                keepAlive: keepAlive,
+                key: child.key,
+                child: RepaintBoundary(
+                  child: Material(
+                    color: scheme.surface,
+                    child: index == 0
+                        ? child
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [divider, child],
+                          ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
     final column = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -63,11 +108,7 @@ class SettingsSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (title case final title?)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(SettingsMetrics.inset, 4, SettingsMetrics.inset, 8),
-              child: Semantics(header: true, child: Text(title, style: titleStyle(context))),
-            ),
+          ?heading,
           Material(color: scheme.surface, child: anchorSpot(spot, column)),
           if (footer case final footer?)
             Padding(

@@ -123,12 +123,12 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
   /// 320 of list, plus the cutout or navigation bar it covers on a phone on
   /// its side (the drawer's content keeps clear of it), like the sidebar.
   double _drawerWidth(BuildContext context) =>
-      math.min(360 + MediaQuery.paddingOf(context).left, MediaQuery.sizeOf(context).width - 56);
+      math.min(360 + MediaQuery.viewPaddingOf(context).left, MediaQuery.sizeOf(context).width - 56);
 
   /// [QuickPanel.width], plus what it covers on a phone on its side.
   double _quickPanelWidth(BuildContext context) => math.min(
     (ref.read(currentSessionProvider) == null ? QuickPanel.width : QuickPanel.conversationWidth) +
-        MediaQuery.paddingOf(context).right,
+        MediaQuery.viewPaddingOf(context).right,
     MediaQuery.sizeOf(context).width - 56,
   );
 
@@ -281,9 +281,11 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     // Multi-select in a list on screen (the open drawer, or the sidebar):
     // back ends it before anything else.
     final selecting = ref.watch(drawerSelectionProvider.select((s) => s != null));
+    // Columns and drawer widths only use the window edges. The IME changes
+    // bottom padding on each frame; it must not recreate the chat and both drawers.
     final layout = _layout = AdaptiveLayout.resolve(
       window: MediaQuery.sizeOf(context),
-      padding: MediaQuery.paddingOf(context),
+      padding: MediaQuery.viewPaddingOf(context),
       hasSession: sessionId != null,
       sidebarOpen: prefs.sidebarOpen,
       panelOpen: prefs.panelOpen,
@@ -473,7 +475,7 @@ class _DrawerNoticeTheme extends StatelessWidget {
     final base = SnackBarTheme.of(context);
     final closed = base.insetPadding;
     final screen = MediaQuery.sizeOf(context).width;
-    final padding = MediaQuery.paddingOf(context);
+    final padding = MediaQuery.viewPaddingOf(context);
     return AnimatedBuilder(
       animation: Listenable.merge([drawer, identityBar]),
       child: child,

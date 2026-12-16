@@ -125,7 +125,7 @@ class _RestrictedSettingsGuideState extends State<RestrictedSettingsGuide> {
     final info = action(RestrictedDestination.appInfo, l10n.phoneRestrictedOpenInfo);
     final accessibility = action(RestrictedDestination.accessibility, l10n.phoneRestrictedOpenAccessibility);
     final stacked = MediaQuery.textScalerOf(context).scale(16) > 20 || MediaQuery.sizeOf(context).width < 360;
-    return Column(
+    final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(header: true, child: Text(l10n.phoneRestrictedTitle, style: theme.textTheme.titleMedium)),
@@ -176,6 +176,9 @@ class _RestrictedSettingsGuideState extends State<RestrictedSettingsGuide> {
         ),
       ],
     );
+    // The scroll view moves the whole guide; keep its chips, steps and
+    // illustration in one layer until the selection or content changes.
+    return RepaintBoundary(child: content);
   }
 }
 

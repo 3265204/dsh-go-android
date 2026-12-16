@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import './app.dart';
+import './clipboard/paste_button_messenger.dart' show ClipboardBinding;
 import './links/page_links.dart';
 import './ui/app_navigation.dart' show pageForId;
 import './ui/plugins/plugin_app_policy.dart';
@@ -25,8 +26,7 @@ import './ui/theme/theme.dart';
 Future<void> main() => _startApp();
 
 Future<void> _startApp() async {
-  SteadyFrameBinding();
-  WidgetsFlutterBinding.ensureInitialized();
+  ClipboardBinding();
   appErrorCapture.install();
   // The first frame is already in the chosen language (设置 → 语言), and is the launch
   // window's own picture (启动画面, lib/launch/launch_state.dart).

@@ -200,7 +200,8 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
       // Already in view between the top bar and the bottom bar: stay put.
       final box = target.findRenderObject();
       if (box is RenderBox && box.hasSize) {
-        final media = MediaQuery.of(context);
+        // One-off geometry check; don't subscribe this whole form to the IME.
+        final media = context.getInheritedWidgetOfExactType<MediaQuery>()!.data;
         final top = box.localToGlobal(Offset.zero).dy;
         final bottom = top + box.size.height;
         final visibleBottom = media.size.height - media.viewInsets.bottom - FormBottomBar.height;
@@ -591,27 +592,22 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
       child: Stack(
         children: [
           page,
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-            child: FormBottomBar(
-              child: FilledButton(
-                onPressed: backend == null || busy ? null : _save,
-                child: _saving
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox.square(
-                            dimension: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: scheme.onPrimary),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(l10n.engineProviderSaving),
-                        ],
-                      )
-                    : Text(backend == null ? l10n.engineProviderWaitingEngine : l10n.commonSave),
-              ),
+          FormBottomBar.docked(
+            child: FilledButton(
+              onPressed: backend == null || busy ? null : _save,
+              child: _saving
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: scheme.onPrimary),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(l10n.engineProviderSaving),
+                      ],
+                    )
+                  : Text(backend == null ? l10n.engineProviderWaitingEngine : l10n.commonSave),
             ),
           ),
         ],
@@ -837,47 +833,45 @@ class _ModelPickerSheetState extends State<ModelPickerSheet> {
     ];
     final allPicked = selectable.isNotEmpty && selectable.every(_picked.contains);
     final maxList = MediaQuery.sizeOf(context).height * 0.5;
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SheetTitleBar(l10n.engineProviderSelectModels),
-            if (widget.candidates.length > ModelPickerSheet.shortList)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(inset, 0, inset, 8),
-                child: TextField(
-                  autocorrect: false,
-                  onChanged: (v) => setState(() => _query = v),
-                  decoration: InputDecoration(
-                    hintText: l10n.engineProviderSearchModels,
-                    prefixIcon: const Icon(AppIcons.search, size: 20),
-                  ),
+    return SheetKeyboardArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SheetTitleBar(l10n.engineProviderSelectModels),
+          if (widget.candidates.length > ModelPickerSheet.shortList)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(inset, 0, inset, 8),
+              child: TextField(
+                autocorrect: false,
+                onChanged: (v) => setState(() => _query = v),
+                decoration: InputDecoration(
+                  hintText: l10n.engineProviderSearchModels,
+                  prefixIcon: const Icon(AppIcons.search, size: 20),
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(inset, 0, inset - 6, 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.engineProviderCandidateCount(widget.candidates.length),
-                      style: theme.textTheme.labelMedium?.copyWith(color: colors.textTertiary),
-                    ),
-                  ),
-                  FormSmallButton(
-                    label: allPicked ? l10n.engineProviderDeselectAll : l10n.engineProviderSelectAll,
-                    onPressed: selectable.isEmpty
-                        ? null
-                        : () => setState(() => allPicked ? _picked.removeAll(selectable) : _picked.addAll(selectable)),
-                  ),
-                ],
-              ),
             ),
-            ConstrainedBox(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(inset, 0, inset - 6, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.engineProviderCandidateCount(widget.candidates.length),
+                    style: theme.textTheme.labelMedium?.copyWith(color: colors.textTertiary),
+                  ),
+                ),
+                FormSmallButton(
+                  label: allPicked ? l10n.engineProviderDeselectAll : l10n.engineProviderSelectAll,
+                  onPressed: selectable.isEmpty
+                      ? null
+                      : () => setState(() => allPicked ? _picked.removeAll(selectable) : _picked.addAll(selectable)),
+                ),
+              ],
+            ),
+          ),
+          Flexible(
+            child: ConstrainedBox(
               constraints: BoxConstraints(maxHeight: maxList),
               child: visible.isEmpty
                   ? Padding(
@@ -904,20 +898,20 @@ class _ModelPickerSheetState extends State<ModelPickerSheet> {
                       },
                     ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(inset, 12, inset, 12),
-              child: FilledButton(
-                onPressed: _picked.isEmpty
-                    ? null
-                    : () => Navigator.of(context).pop([
-                        for (final m in widget.candidates)
-                          if (_picked.contains(m.id)) m,
-                      ]),
-                child: Text(_picked.isEmpty ? l10n.commonAdd : l10n.engineProviderAddModels(_picked.length)),
-              ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(inset, 12, inset, 12),
+            child: FilledButton(
+              onPressed: _picked.isEmpty
+                  ? null
+                  : () => Navigator.of(context).pop([
+                      for (final m in widget.candidates)
+                        if (_picked.contains(m.id)) m,
+                    ]),
+              child: Text(_picked.isEmpty ? l10n.commonAdd : l10n.engineProviderAddModels(_picked.length)),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

@@ -59,24 +59,29 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final settings = ref.watch(settingsProvider);
+    final foldTurns = ref.watch(settingsProvider.select((s) => s.foldCompletedTurns));
     final colors = DshColors.of(context);
     final notifier = ref.read(settingsProvider.notifier);
     final android = ref.watch(androidSystemFeaturesProvider);
     final ios = ref.watch(operatingSystemProvider) == 'ios';
-    final page = AppPage.list(
+    final plugins = pluginSettingsTiles(ref, tint: SettingsHues.abilities);
+    final page = AppPage(
       title: l10n.commonSettings,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(SettingsMetrics.inset, 0, SettingsMetrics.inset, 12),
-          child: SearchCapsuleButton(
-            key: const ValueKey('settings-search'),
-            hint: l10n.searchSettingsHint,
-            onTap: () => Navigator.of(context).push(SettingsSearchPage.route()),
-          ),
+      slivers: [
+        SliverList.list(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(SettingsMetrics.inset, 0, SettingsMetrics.inset, 12),
+              child: SearchCapsuleButton(
+                key: const ValueKey('settings-search'),
+                hint: l10n.searchSettingsHint,
+                onTap: () => Navigator.of(context).push(SettingsSearchPage.route()),
+              ),
+            ),
+            const SettingsOverview(),
+          ],
         ),
-        const SettingsOverview(),
-        SettingsSection(
+        SettingsSection.sliver(
           title: l10n.hubGroupAi,
           children: [
             SettingsTile(
@@ -100,8 +105,9 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ],
         ),
-        SettingsSection(
+        SettingsSection.sliver(
           title: l10n.hubGroupCapabilities,
+          retainRows: plugins.isEmpty,
           children: [
             if (android || ios)
               SettingsTile(
@@ -136,10 +142,10 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () => _push(context, const PluginsScreen()),
             ),
             // The plugins' own settings sections, when the host has any.
-            ...pluginSettingsTiles(ref, tint: SettingsHues.abilities),
+            ...plugins,
           ],
         ),
-        SettingsSection(
+        SettingsSection.sliver(
           title: l10n.hubGroupGeneral,
           children: [
             SettingsTile(
@@ -158,7 +164,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ],
         ),
-        SettingsSection(
+        SettingsSection.sliver(
           title: l10n.hubSettingsAppearance,
           children: [
             const AppearanceEntryTile(tint: SettingsHues.appearance),
@@ -166,7 +172,7 @@ class SettingsScreen extends ConsumerWidget {
               icon: AppIcons.foldTurns,
               tint: SettingsHues.appearance,
               spot: Spots.foldTurns,
-              value: settings.foldCompletedTurns,
+              value: foldTurns,
               onChanged: (v) => unawaited(notifier.setFoldCompletedTurns(v)),
             ),
             SettingsTile(
@@ -178,7 +184,7 @@ class SettingsScreen extends ConsumerWidget {
             const LanguageSettingsTile(tint: SettingsHues.appearance),
           ],
         ),
-        SettingsSection(
+        SettingsSection.sliver(
           title: l10n.hubGroupHosts,
           children: [
             SettingsTile(
@@ -196,7 +202,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ],
         ),
-        SettingsSection(
+        SettingsSection.sliver(
           title: l10n.hubGroupHelp,
           children: [
             if (ref.watch(askAiAvailableProvider))
@@ -221,9 +227,13 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ],
         ),
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Center(child: BrandMark(size: 18, color: colors.textDisabled)),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Center(
+              child: RepaintBoundary(child: BrandMark(size: 18, color: colors.textDisabled)),
+            ),
+          ),
         ),
       ],
     );

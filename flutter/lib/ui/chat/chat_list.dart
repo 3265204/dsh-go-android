@@ -773,7 +773,6 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     final previousKeys = _index;
     final previousSplit = _split;
     final hadSplit = _splitChosen;
-    final hadPending = previousRows.any((row) => row is PendingRow);
     final previousOldest = _oldestRowSeq;
     _oldestRowSeq = s.items
         .map(
@@ -821,7 +820,11 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       _settling.removeWhere((key) => !_index.containsKey(key));
     }
     _autoAnswered = s.autoAnswered;
-    if (!identical(previousKeys, _index)) {
+    // A draft delta keeps the same key index. Neither pending nor unread
+    // accounting needs to walk the entire history when no row was added.
+    final keysChanged = !identical(previousKeys, _index);
+    final hadPending = keysChanged && previousRows.any((row) => row is PendingRow);
+    if (keysChanged) {
       _markFresh(previousKeys, hadPending: hadPending, loading: s.loading);
     }
 
@@ -899,7 +902,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     if (_pinned) {
       _follow();
     } else {
-      final added = !s.loading && hadSplit
+      final added = keysChanged && !s.loading && hadSplit
           ? _countAddedTrailingRows(
               previousKeys,
               previousRows: previousRows,

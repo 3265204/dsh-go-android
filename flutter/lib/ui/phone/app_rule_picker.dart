@@ -24,9 +24,7 @@ class _AppRulePickerState extends ConsumerState<AppRulePicker> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return SafeArea(
-      top: false,
-      minimum: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    return SheetKeyboardArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

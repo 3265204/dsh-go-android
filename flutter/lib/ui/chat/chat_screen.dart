@@ -272,6 +272,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   String? _dismissedSlashText;
   final _slashDraft = ValueNotifier<TextEditingValue?>(null);
   double? _keyboardInset;
+  final _composerInset = ValueNotifier(0.0);
   final _composerGroup = Object();
   bool _fullscreenDraft = false;
 
@@ -608,6 +609,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   @override
   void dispose() {
     _toTop?.dispose();
+    _composerInset.dispose();
     _dropPreparedPhoneSkill();
     WidgetsBinding.instance.removeObserver(this);
     _endInteraction?.call();
@@ -2173,10 +2175,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                 LayoutId(
                   id: _Slot.pluginOverlay,
                   child: ClipRect(
-                    child: MediaQuery(
-                      // The layout already reserves the native chrome and keyboard.
-                      data: MediaQuery.of(context).copyWith(padding: EdgeInsets.zero, viewInsets: EdgeInsets.zero),
-                      child: PluginOverlayLayer(sessionId: sessionId),
+                    // Read metrics here, not on the entire conversation.
+                    child: Builder(
+                      builder: (context) => MediaQuery(
+                        data: MediaQuery.of(context).copyWith(padding: EdgeInsets.zero, viewInsets: EdgeInsets.zero),
+                        child: PluginOverlayLayer(sessionId: sessionId),
+                      ),
                     ),
                   ),
                 ),
@@ -2558,8 +2562,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                     sendSound: false,
                                     controller: _input,
                                     groupId: _composerGroup,
-                                    // The page's context: Scaffold drops the keyboard inset below.
-                                    maxLines: Composer.linesFor(context),
                                     focusNode: _focus,
                                     connected: connected,
                                     running: chat?.running ?? false,
@@ -2604,7 +2606,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                             : null,
                                       ),
                                     ),
-                                    keyboardInset: MediaQuery.viewInsetsOf(context).bottom,
+                                    keyboardInset: _composerInset,
                                     footer: _composerOpens(context) && !isChild
                                         ? ComposerModelPill(
                                             selection: sessionId == null ? pendingModel : chat?.model,
@@ -2651,7 +2653,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         ),
       ),
     );
-    return UiTrace(scope: 'chat', child: screen);
+    // Keep the page's inset (including eased and overridden values) above
+    // Scaffold without rebuilding the conversation on each IME frame.
+    return UiTrace(
+      scope: 'chat',
+      child: Builder(
+        builder: (context) {
+          _composerInset.value = MediaQuery.viewInsetsOf(context).bottom;
+          return screen;
+        },
+      ),
+    );
   }
 
   /// What sits on the composer's top-left edge: 「自动允许中 ×」 while this

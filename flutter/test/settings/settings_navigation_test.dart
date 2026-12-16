@@ -64,6 +64,44 @@ void main() {
     expect(find.text(appL10n.hubSettingsSystemAccessHint), findsOneWidget);
   });
 
+  testWidgets('the hub mounts rows incrementally and reuses fixed rows on the return trip', (tester) async {
+    await _show(tester, const SettingsScreen(), size: const Size(360, 720));
+    final position = tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!.position;
+    final first = find.byKey(SpotKey(SettingsIndex.entry(SettingsPageId.models).id));
+    final last = find.byKey(SpotKey(SettingsIndex.entry(SettingsPageId.about).id));
+    final initial = tester.element(first);
+    expect(last, findsNothing);
+
+    var rows = 0;
+    final previous = debugOnRebuildDirtyWidget;
+    debugOnRebuildDirtyWidget = (element, builtOnce) {
+      if (element.widget is SettingsTile) rows++;
+      previous?.call(element, builtOnce);
+    };
+    try {
+      var coldRows = 0;
+      for (var i = 0; i < 100 && position.pixels < position.maxScrollExtent; i++) {
+        rows = 0;
+        position.jumpTo((position.pixels + 24).clamp(0.0, position.maxScrollExtent));
+        await tester.pump(const Duration(milliseconds: 8));
+        expect(rows, lessThanOrEqualTo(1), reason: 'one row, not the entire group');
+        coldRows += rows;
+      }
+      expect(coldRows, greaterThan(0));
+      expect(last.hitTestable(), findsOneWidget);
+      rows = 0;
+      for (var i = 0; i < 100 && position.pixels > 0; i++) {
+        position.jumpTo((position.pixels - 24).clamp(0.0, position.maxScrollExtent));
+        await tester.pump(const Duration(milliseconds: 8));
+      }
+      expect(rows, 0);
+      expect(tester.element(first), same(initial));
+      expect(first.hitTestable(), findsOneWidget);
+    } finally {
+      debugOnRebuildDirtyWidget = previous;
+    }
+  });
+
   testWidgets('A native help search reaches the last group at 320dp and 180% text', (tester) async {
     await _show(tester, spotPage(Spots.askAi), size: const Size(320, 640), scale: 1.8);
     expect(tester.takeException(), isNull);

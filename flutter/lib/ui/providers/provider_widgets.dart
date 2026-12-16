@@ -279,7 +279,13 @@ class FormSmallButton extends StatelessWidget {
 /// The form page's bottom bar: the primary action stays above the page (and
 /// above the keyboard) over a soft fade of the page background.
 class FormBottomBar extends StatelessWidget {
-  const FormBottomBar({super.key, required this.child});
+  const FormBottomBar({super.key, required this.child}) : _docked = false;
+
+  /// As a Stack child, follow the keyboard here, not in the form's build:
+  /// Android reports a new inset on every frame of its animation.
+  const FormBottomBar.docked({super.key, required this.child}) : _docked = true;
+
+  final bool _docked;
 
   final Widget child;
 
@@ -288,9 +294,10 @@ class FormBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.viewInsetsOf(context).bottom > 0 ? 0.0 : MediaQuery.viewPaddingOf(context).bottom;
+    final inset = MediaQuery.viewInsetsOf(context).bottom;
+    final bottom = inset > 0 ? 0.0 : MediaQuery.viewPaddingOf(context).bottom;
     final base = DshSurfaces.of(context).backdropBottom;
-    return DecoratedBox(
+    final bar = DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
@@ -301,5 +308,6 @@ class FormBottomBar extends StatelessWidget {
       ),
       child: Padding(padding: EdgeInsets.fromLTRB(16, 24, 16, 12 + bottom), child: child),
     );
+    return _docked ? Positioned(left: 0, right: 0, bottom: inset, child: bar) : bar;
   }
 }

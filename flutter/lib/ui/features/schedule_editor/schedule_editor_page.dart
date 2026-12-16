@@ -538,27 +538,22 @@ class _ScheduleEditorPageState extends ConsumerState<ScheduleEditorPage> {
       child: Stack(
         children: [
           page,
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-            child: FormBottomBar(
-              child: FilledButton(
-                onPressed: !connected || _saving || draft == null ? null : _save,
-                child: _saving
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox.square(
-                            dimension: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: scheme.onPrimary),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(label),
-                        ],
-                      )
-                    : Text(connected ? label : l10n.featuresWaitingEngine),
-              ),
+          FormBottomBar.docked(
+            child: FilledButton(
+              onPressed: !connected || _saving || draft == null ? null : _save,
+              child: _saving
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: scheme.onPrimary),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(label),
+                      ],
+                    )
+                  : Text(connected ? label : l10n.featuresWaitingEngine),
             ),
           ),
           if (_authorization case final authorization? when authorization.requests.isNotEmpty)

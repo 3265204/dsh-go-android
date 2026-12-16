@@ -195,27 +195,22 @@ class _ModelContextPageState extends ConsumerState<ModelContextPage> {
     return Stack(
       children: [
         page,
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-          child: FormBottomBar(
-            child: FilledButton(
-              onPressed: _saving ? null : _submit,
-              child: _saving
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox.square(
-                          dimension: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: scheme.onPrimary),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(l10n.engineProviderSaving),
-                      ],
-                    )
-                  : Text(l10n.commonSave),
-            ),
+        FormBottomBar.docked(
+          child: FilledButton(
+            onPressed: _saving ? null : _submit,
+            child: _saving
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: scheme.onPrimary),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(l10n.engineProviderSaving),
+                    ],
+                  )
+                : Text(l10n.commonSave),
           ),
         ),
       ],

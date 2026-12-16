@@ -7,6 +7,7 @@ import '../../l10n/l10n.dart';
 import '../../state/phone/access_state.dart';
 import '../../state/core/android_features.dart';
 import '../../state/phone/phone_state.dart';
+import '../common/step_transition.dart';
 import '../onboarding/onboarding_scaffold.dart';
 import '../phone/phone_disclosure_sheet.dart';
 import '../phone/restricted_settings_guide.dart';
@@ -377,62 +378,62 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
     ];
 
     final textScaler = MediaQuery.textScalerOf(context);
-    return _withBack(
-      OnboardingScaffold(
-        key: ValueKey(item),
-        leading: widget.leading,
-        children: [
-          const Spacer(),
-          KeyedSubtree(
-            key: ValueKey('access-step-${item.name}'),
-            child: AccessHeader(
-              icon: item.icon,
-              title: item.title(l10n, vendor: widget.vendor ?? readings.vendor),
-              message: item.why(l10n, os: ref.read(operatingSystemProvider)),
-              counter: counter,
-              done: done,
-            ),
+    final page = OnboardingScaffold(
+      key: ValueKey(item),
+      leading: widget.leading,
+      fillHeight: !showGuide,
+      children: [
+        if (!showGuide) const Spacer(),
+        KeyedSubtree(
+          key: ValueKey('access-step-${item.name}'),
+          child: AccessHeader(
+            icon: item.icon,
+            title: item.title(l10n, vendor: widget.vendor ?? readings.vendor),
+            message: item.why(l10n, os: ref.read(operatingSystemProvider)),
+            counter: counter,
+            done: done,
           ),
-          if (path != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              l10n.accessWhere(path),
-              key: const ValueKey('access-path'),
-              style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary),
-            ),
-          ],
-          const SizedBox(height: 16),
-          // The slot stays when there is nothing to say: no jump when there is.
-          ConstrainedBox(
-            constraints: BoxConstraints(minHeight: textScaler.scale(14) * 1.5),
-            child: status == null
-                ? const SizedBox.shrink()
-                : Text(status, style: theme.textTheme.bodyMedium?.copyWith(color: statusColor)),
+        ),
+        if (path != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            l10n.accessWhere(path),
+            key: const ValueKey('access-path'),
+            style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary),
           ),
-          if (showGuide) ...[
-            RestrictedSettingsGuide(
-              key: const ValueKey('access-restricted'),
-              rom: RomFamily.of(readings.manufacturer ?? readings.vendor ?? widget.vendor),
-              suggestAppInfo: suggestAppInfo,
-              onOpen: _away || _asking
-                  ? null
-                  : (destination) => unawaited(_go(item, appInfo: destination == RestrictedDestination.appInfo)),
-            ),
-            if (state == AccessState.unreadable || _away)
-              TextButton(onPressed: () => unawaited(_onResume()), child: Text(l10n.accessPoll)),
-            TextButton(onPressed: _asking ? null : skip.$2, child: Text(skip.$1)),
-          ] else ...[
-            const Spacer(flex: 2),
-            const SizedBox(height: 24),
-            AccessActions(
-              primary: done && widget.waitForNext ? l10n.accessNextItem : primary,
-              onPrimary: _away || _asking ? null : (done && widget.waitForNext ? _advance : onPrimary),
-              secondary: done && widget.waitForNext ? const [] : secondary,
-              hidden: done && !widget.waitForNext,
-            ),
-          ],
         ],
-      ),
+        const SizedBox(height: 16),
+        // The slot stays when there is nothing to say: no jump when there is.
+        ConstrainedBox(
+          constraints: BoxConstraints(minHeight: textScaler.scale(14) * 1.5),
+          child: status == null
+              ? const SizedBox.shrink()
+              : Text(status, style: theme.textTheme.bodyMedium?.copyWith(color: statusColor)),
+        ),
+        if (showGuide) ...[
+          RestrictedSettingsGuide(
+            key: const ValueKey('access-restricted'),
+            rom: RomFamily.of(readings.manufacturer ?? readings.vendor ?? widget.vendor),
+            suggestAppInfo: suggestAppInfo,
+            onOpen: _away || _asking
+                ? null
+                : (destination) => unawaited(_go(item, appInfo: destination == RestrictedDestination.appInfo)),
+          ),
+          if (state == AccessState.unreadable || _away)
+            TextButton(onPressed: () => unawaited(_onResume()), child: Text(l10n.accessPoll)),
+          TextButton(onPressed: _asking ? null : skip.$2, child: Text(skip.$1)),
+        ] else ...[
+          const Spacer(flex: 2),
+          const SizedBox(height: 24),
+          AccessActions(
+            primary: done && widget.waitForNext ? l10n.accessNextItem : primary,
+            onPrimary: _away || _asking ? null : (done && widget.waitForNext ? _advance : onPrimary),
+            secondary: done && widget.waitForNext ? const [] : secondary,
+            hidden: done && !widget.waitForNext,
+          ),
+        ],
+      ],
     );
+    return _withBack(AppStepTransition(step: item.index, child: page));
   }
 }

@@ -155,7 +155,9 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
   // The tab last felt, so a swipe and a tap each tick once as the tab changes.
   int _feltTab = 0;
   final _scroll = ScrollController();
-  final _offset = ValueNotifier(0.0);
+  final _barOpacity = ValueNotifier(0.0);
+  final _heroOpacity = ValueNotifier(1.0);
+  final _titleOpacity = ValueNotifier(0.0);
   final _heroKey = GlobalKey();
 
   /// Last measured hero height (after layout; never read during build).
@@ -189,7 +191,15 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
       initialIndex: _tabs.contains(initial) ? _tabs.indexOf(initial) : 0,
     )..addListener(_onTab);
     _feltTab = _controller.index;
-    _scroll.addListener(() => _offset.value = _scroll.hasClients ? _scroll.offset : 0);
+    _scroll.addListener(_syncFades);
+  }
+
+  // Keep the bar, tab strip and title idle once their transitions finish.
+  void _syncFades() {
+    final offset = _scroll.hasClients ? _scroll.offset : 0.0;
+    _barOpacity.value = (offset / 24).clamp(0.0, 1.0);
+    _heroOpacity.value = (1 - offset / (_heroHeight * 0.6)).clamp(0.0, 1.0);
+    _titleOpacity.value = ((offset - _heroHeight * 0.4) / 20).clamp(0.0, 1.0);
   }
 
   // One tab for every form: a sheet that folds into the panel, or a panel
@@ -235,7 +245,9 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
   void dispose() {
     _controller.dispose();
     _scroll.dispose();
-    _offset.dispose();
+    _barOpacity.dispose();
+    _heroOpacity.dispose();
+    _titleOpacity.dispose();
     super.dispose();
   }
 
@@ -243,6 +255,7 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
     final box = _heroKey.currentContext?.findRenderObject();
     if (box is RenderBox && box.hasSize) {
       _heroHeight = box.size.height.clamp(40.0, 400.0);
+      _syncFades();
     }
   }
 
@@ -264,15 +277,11 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
             const SizedBox(width: 8),
             Expanded(
               child: ValueListenableBuilder<double>(
-                valueListenable: _offset,
-                builder: (context, offset, child) {
-                  // In as the hero is half gone, fully 20dp later.
-                  final t = ((offset - _heroHeight * 0.4) / 20).clamp(0.0, 1.0);
-                  return Opacity(
-                    opacity: t,
-                    child: Transform.translate(offset: Offset(0, 6 * (1 - t)), child: child),
-                  );
-                },
+                valueListenable: _titleOpacity,
+                builder: (context, t, child) => Opacity(
+                  opacity: t,
+                  child: Transform.translate(offset: Offset(0, 6 * (1 - t)), child: child),
+                ),
                 child: Text(
                   title,
                   textAlign: TextAlign.center,
@@ -395,9 +404,8 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
                 children: [
                   Positioned.fill(
                     child: ValueListenableBuilder<double>(
-                      valueListenable: _offset,
-                      builder: (context, offset, child) =>
-                          Opacity(opacity: (offset / 24).clamp(0.0, 1.0), child: child),
+                      valueListenable: _barOpacity,
+                      builder: (context, t, child) => Opacity(opacity: t, child: child),
                       child: _SolidTop(height: barTop, color: band),
                     ),
                   ),
@@ -408,12 +416,8 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
           ),
         SliverToBoxAdapter(
           child: ValueListenableBuilder<double>(
-            valueListenable: _offset,
-            builder: (context, offset, child) => Opacity(
-              opacity: (1 - offset / (_heroHeight * 0.6)).clamp(0.0, 1.0),
-              alwaysIncludeSemantics: true,
-              child: child,
-            ),
+            valueListenable: _heroOpacity,
+            builder: (context, t, child) => Opacity(opacity: t, alwaysIncludeSemantics: true, child: child),
             child: KeyedSubtree(
               key: _heroKey,
               child: Padding(
@@ -434,11 +438,11 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
           delegate: _PinnedBox(
             extent: _tabsHeight,
             child: ValueListenableBuilder<double>(
-              valueListenable: _offset,
-              builder: (context, offset, child) {
+              valueListenable: _barOpacity,
+              builder: (context, t, child) {
                 // Continues the bar's band, then feathers out so
                 // the strip has no hard bottom edge.
-                final a = 0.96 * (offset / 24).clamp(0.0, 1.0);
+                final a = 0.96 * t;
                 return DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(

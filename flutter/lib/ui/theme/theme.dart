@@ -4,7 +4,6 @@ export './accent.dart';
 export './app_theme.dart';
 export './backdrop.dart';
 export './feather.dart';
-export './frame_clock.dart';
 export './highlight_theme.dart';
 export './ink_glow.dart';
 export './motion.dart';

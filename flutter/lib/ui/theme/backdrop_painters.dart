@@ -137,7 +137,6 @@ abstract final class _PatternTiles {
   }
 }
 
-
 /// Linearly maps a 0..1 [ValueListenable] onto [begin]..[end] without allocating state.
 class _LerpDoubleListenable implements ValueListenable<double> {
   const _LerpDoubleListenable(this.source, this.begin, this.end);
@@ -211,6 +210,8 @@ class _VeilPainter extends CustomPainter {
     final rect = fromTop
         ? Rect.fromLTWH(0, 0, size.width, band)
         : Rect.fromLTWH(0, size.height - band, size.width, band);
+    final flat = backdrop.flatColor;
+    final ink = flat ?? Colors.black;
     final fade = (f / band).clamp(0.0, 1.0);
     // Eased ramp: a linear one reads as a crease at both ends.
     final samples = f > 16 ? 16 : 8;
@@ -218,19 +219,31 @@ class _VeilPainter extends CustomPainter {
     final colors = <Color>[];
     if (fromTop) {
       stops.add(0);
-      colors.add(Colors.black);
+      colors.add(ink);
     }
     for (var i = 0; i <= samples; i++) {
       final t = i / samples;
       stops.add(fromTop ? 1 - fade + fade * t : fade * t);
       final alpha = Curves.easeInOutCubic.transform(t);
-      colors.add(Colors.black.withValues(alpha: fromTop ? 1 - alpha : alpha));
+      colors.add(ink.withValues(alpha: fromTop ? 1 - alpha : alpha));
     }
     if (!fromTop) {
       stops.add(1);
-      colors.add(Colors.black);
+      colors.add(ink);
     }
 
+    final gradient = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: colors,
+      stops: stops,
+    ).createShader(rect);
+    // An opaque flat page needs just the feather itself, not an offscreen
+    // copy of the background followed by a dstIn pass.
+    if (flat != null) {
+      canvas.drawRect(rect, Paint()..shader = gradient);
+      return;
+    }
     canvas.saveLayer(rect, Paint());
     if (f <= 0) canvas.clipRect(rect);
     // Paint only the veil band of the backdrop so live animated blurs filter the strip, not the whole screen.
@@ -242,12 +255,7 @@ class _VeilPainter extends CustomPainter {
     canvas.drawPaint(
       Paint()
         ..blendMode = BlendMode.dstIn
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: colors,
-          stops: stops,
-        ).createShader(rect),
+        ..shader = gradient,
     );
     canvas.restore();
   }
@@ -325,8 +333,21 @@ class _BackdropPainter extends CustomPainter {
   /// What this repaints on, for a [_VeilPainter] to repaint with it.
   final Listenable? signals;
 
+  // Default Material You uses one solid colour and two invisible glows.
+  Color? get flatColor {
+    if (picture != null || pack != null || top != bottom || top.a != 1) return null;
+    if ((glowPrimary?.a ?? 0) > 0 || (glowSecondary?.a ?? 0) > 0) return null;
+    return top;
+  }
+
   @override
-  void paint(Canvas canvas, Size canvasSize) => paintRegion(canvas, canvasSize, null);
+  void paint(Canvas canvas, Size canvasSize) {
+    if (flatColor case final color?) {
+      canvas.drawRect(Offset.zero & canvasSize, Paint()..color = color);
+    } else {
+      paintRegion(canvas, canvasSize, null);
+    }
+  }
 
   /// Paints the backdrop, optionally restricting live blur work to [band] (in canvas coords).
   void paintRegion(Canvas canvas, Size canvasSize, Rect? band) {

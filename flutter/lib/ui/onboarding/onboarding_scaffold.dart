@@ -35,17 +35,20 @@ class OnboardingProgress extends InheritedWidget {
 /// the backdrop and step bar alive across step changes. On its
 /// own (settings, install, standalone pages) it draws the whole frame.
 class OnboardingScaffold extends StatelessWidget {
-  const OnboardingScaffold({super.key, required this.children, this.leading});
+  const OnboardingScaffold({super.key, required this.children, this.leading, this.fillHeight = true});
 
   /// Laid out in a full-height column; use [Spacer]s to distribute space.
   final List<Widget> children;
+
+  /// Reading pages don't need flex spacing or an extra intrinsic layout pass.
+  final bool fillHeight;
 
   /// Optional widget pinned at the top-left (the back button).
   final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
-    final body = _OnboardingBody(children: children);
+    final body = _OnboardingBody(fillHeight: fillHeight, children: children);
     if (_OnboardingChromeScope.maybeOf(context) != null) return body;
     return _OnboardingFrame(leading: leading, showProgress: true, child: body);
   }
@@ -149,24 +152,27 @@ class _OnboardingFrame extends StatelessWidget {
 }
 
 class _OnboardingBody extends StatelessWidget {
-  const _OnboardingBody({required this.children});
+  const _OnboardingBody({required this.children, required this.fillHeight});
 
   final List<Widget> children;
+  final bool fillHeight;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => SingleChildScrollView(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: constraints.maxHeight),
-        child: IntrinsicHeight(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-          ),
+  Widget build(BuildContext context) {
+    final content = Padding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    );
+    if (!fillHeight) return SingleChildScrollView(child: content);
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: IntrinsicHeight(child: content),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Thin segmented bar: one segment per step, done ones filled, the current one
@@ -188,6 +194,7 @@ class OnboardingStepBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
+    final motion = AppPageMotion.of(context);
     final track = scheme.onSurface.withValues(alpha: scheme.brightness == Brightness.dark ? 0.14 : 0.10);
     Widget segment(double fill) => ClipRRect(
       borderRadius: BorderRadius.circular(height),
@@ -222,47 +229,14 @@ class OnboardingStepBar extends StatelessWidget {
                     : TweenAnimationBuilder<double>(
                         key: ValueKey('onboarding-step-$step'),
                         tween: Tween(begin: animate ? 0 : 1, end: 1),
-                        duration: AppMotion.of(context, AppMotion.page),
-                        curve: AppMotion.enter,
+                        duration: motion.duration,
+                        curve: motion.curve,
                         builder: (context, t, _) => segment(t),
                       ),
               ),
             ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Only the current page is mounted. An outgoing page must never receive
-/// touches, a lifecycle callback or a Back event intended for its successor.
-class OnboardingSwitcher extends StatelessWidget {
-  const OnboardingSwitcher({super.key, required this.child, this.forward = true});
-
-  final Widget child;
-  final bool forward;
-
-  @override
-  Widget build(BuildContext context) {
-    final offset = forward ? 18.0 : -18.0;
-    return ClipRect(
-      child: AnimatedSwitcher(
-        duration: AppMotion.of(context, AppMotion.page),
-        switchInCurve: AppMotion.enter,
-        layoutBuilder: (current, _) => current ?? const SizedBox.shrink(),
-        transitionBuilder: (child, animation) => AnimatedBuilder(
-          animation: animation,
-          builder: (context, child) => IgnorePointer(
-            ignoring: !animation.isCompleted,
-            child: Opacity(
-              opacity: animation.value,
-              child: Transform.translate(offset: Offset(offset * (1 - animation.value), 0), child: child),
-            ),
-          ),
-          child: child,
-        ),
-        child: child,
       ),
     );
   }

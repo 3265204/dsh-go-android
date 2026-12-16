@@ -228,7 +228,6 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
     final reduced =
         performance.reduceMotion || WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
     final fluid = performance.fluidMotion && !reduced;
-    FrameClock.instance.enabled = fluid;
     final platformBrightness =
         MediaQuery.maybePlatformBrightnessOf(context) ?? WidgetsBinding.instance.platformDispatcher.platformBrightness;
     final needDark =
@@ -268,33 +267,46 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
       localizationsDelegates: L10n.localizationsDelegates,
       // A phone on its side: the cutout's inset on both sides (side_insets). Over everything,
       // the launch screen of a cold start (启动画面).
-      builder: (context, child) {
-        final media = MediaQuery.of(context);
-        return MediaQuery(
-          key: _layers,
-          data: media.copyWith(disableAnimations: media.disableAnimations || performance.reduceMotion),
-          child: AppMotionScope(
-            fluid: fluid,
-            textShimmer: performance.textShimmer && !reduced,
-            textScramble: performance.textScramble && !reduced,
-            dynamicToolbar: performance.dynamicToolbar && !reduced,
-            child: ThemeRevealHost(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  LaunchUnder(
-                    child: Platform.operatingSystem == 'ohos'
-                        ? EasedKeyboardInset(child: MirroredSideInsets(child: child!))
-                        : MirroredSideInsets(child: child!),
-                  ),
-                  const LaunchLayer(),
-                ],
-              ),
+      builder: (context, child) => _MotionMediaQuery(
+        key: _layers,
+        reduceMotion: performance.reduceMotion,
+        child: AppMotionScope(
+          fluid: fluid,
+          textShimmer: performance.textShimmer && !reduced,
+          textScramble: performance.textScramble && !reduced,
+          dynamicToolbar: performance.dynamicToolbar && !reduced,
+          child: ThemeRevealHost(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                LaunchUnder(
+                  child: Platform.operatingSystem == 'ohos'
+                      ? EasedKeyboardInset(child: MirroredSideInsets(child: child!))
+                      : MirroredSideInsets(child: child!),
+                ),
+                const LaunchLayer(),
+              ],
             ),
           ),
-        );
-      },
+        ),
+      ),
       home: widget.home ?? const RootGate(),
     );
+  }
+}
+
+/// Keyboard insets change every animation frame. Forward the new media data
+/// without reconstructing the launch, theme and routing wrappers each time.
+class _MotionMediaQuery extends StatelessWidget {
+  const _MotionMediaQuery({super.key, required this.reduceMotion, required this.child});
+
+  final bool reduceMotion;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final data = reduceMotion ? media.copyWith(disableAnimations: true) : media;
+    return MediaQuery(data: data, child: child);
   }
 }

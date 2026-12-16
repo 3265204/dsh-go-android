@@ -644,8 +644,8 @@ class _WebViewPageState extends State<WebViewPage> {
   /// unusable and the page says so until it is reopened.
   bool _gone = false;
 
-  /// Each reopen is a new WebView (a new platform view).
-  int _generation = 0;
+  /// Keep the platform widget stable during keyboard motion and load progress.
+  late WebViewWidget _webView;
 
   /// The app's look the WebView follows (set before the first frame).
   bool _dark = false;
@@ -671,6 +671,7 @@ class _WebViewPageState extends State<WebViewPage> {
   void _open() {
     _files.invalidate();
     final controller = _controller = WebViewController();
+    _webView = WebViewWidget(key: ObjectKey(controller), controller: controller);
     _loading = true;
     _progress = 0;
     _error = null;
@@ -768,7 +769,6 @@ class _WebViewPageState extends State<WebViewPage> {
   void _reopen() {
     setState(() {
       _gone = false;
-      _generation++;
       _targetSent = false;
       _bgFor = null;
       _open();
@@ -1124,9 +1124,7 @@ class _WebViewPageState extends State<WebViewPage> {
                     ? EdgeInsets.zero
                     : EdgeInsets.only(left: padding.left, right: padding.right, bottom: shrink),
                 // A dead WebView leaves the tree; a reopen is a new one.
-                child: _gone
-                    ? const SizedBox.expand()
-                    : WebViewWidget(key: ValueKey(_generation), controller: _controller),
+                child: _gone ? const SizedBox.expand() : _webView,
               ),
               // No divider: the page colour fades in behind the controls.
               if (!widget.dshWeb)

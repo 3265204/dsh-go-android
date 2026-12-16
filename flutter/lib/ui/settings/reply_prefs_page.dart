@@ -120,16 +120,11 @@ class _ReplyPrefsPageState extends ConsumerState<ReplyPrefsPage> {
             const SizedBox(height: FormBottomBar.height),
           ],
         ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-          child: FormBottomBar(
-            child: FilledButton(
-              key: const ValueKey('reply-prefs-save'),
-              onPressed: changed && !_saving ? _save : null,
-              child: Text(_saving ? l10n.pluginsSaving : l10n.commonSave),
-            ),
+        FormBottomBar.docked(
+          child: FilledButton(
+            key: const ValueKey('reply-prefs-save'),
+            onPressed: changed && !_saving ? _save : null,
+            child: Text(_saving ? l10n.pluginsSaving : l10n.commonSave),
           ),
         ),
       ],

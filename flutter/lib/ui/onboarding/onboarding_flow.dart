@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../common/step_transition.dart';
 import 'access_step.dart';
 import 'appearance_step.dart';
 import 'connect_page.dart';
@@ -38,14 +39,12 @@ class OnboardingFlow extends StatefulWidget {
 
 class _OnboardingFlowState extends State<OnboardingFlow> {
   late DateTime _since = DateTime.now();
-  bool _forward = true;
 
   @override
   void didUpdateWidget(OnboardingFlow oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.step != widget.step) {
       _since = DateTime.now();
-      _forward = widget.step.index > oldWidget.step.index;
     }
   }
 
@@ -86,20 +85,17 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       child: OnboardingChrome(
         showProgress: number != 0,
         showBack: back != null,
-        child: OnboardingSwitcher(
-          forward: _forward,
-          child: KeyedSubtree(
-            key: ValueKey(step),
-            child: ownsBack || back == null
-                ? page
-                : PopScope<void>(
-                    canPop: false,
-                    onPopInvokedWithResult: (didPop, _) {
-                      if (!didPop) back();
-                    },
-                    child: page,
-                  ),
-          ),
+        child: AppStepTransition(
+          step: step.index,
+          child: ownsBack || back == null
+              ? page
+              : PopScope<void>(
+                  canPop: false,
+                  onPopInvokedWithResult: (didPop, _) {
+                    if (!didPop) back();
+                  },
+                  child: page,
+                ),
         ),
       ),
     );

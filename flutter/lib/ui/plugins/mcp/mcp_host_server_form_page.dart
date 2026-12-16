@@ -533,21 +533,16 @@ class _McpHostServerFormPageState extends ConsumerState<McpHostServerFormPage> {
       child: Stack(
         children: [
           page,
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-            child: FormBottomBar(
-              child: FilledButton(
-                key: const ValueKey('mcp-host-save'),
-                onPressed: busy || !writable ? null : _save,
-                child: _saving
-                    ? SizedBox.square(
-                        dimension: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: theme.colorScheme.onPrimary),
-                      )
-                    : Text(l10n.commonSave),
-              ),
+          FormBottomBar.docked(
+            child: FilledButton(
+              key: const ValueKey('mcp-host-save'),
+              onPressed: busy || !writable ? null : _save,
+              child: _saving
+                  ? SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: theme.colorScheme.onPrimary),
+                    )
+                  : Text(l10n.commonSave),
             ),
           ),
         ],

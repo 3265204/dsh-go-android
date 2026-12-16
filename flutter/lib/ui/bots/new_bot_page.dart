@@ -222,28 +222,23 @@ class _NewBotPageState extends ConsumerState<NewBotPage> {
       child: Stack(
         children: [
           page,
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-            child: FormBottomBar(
-              child: FilledButton(
-                key: const ValueKey('bot-create'),
-                onPressed: saving || _scope == null || !_scope!.writable(ref) ? null : _create,
-                child: saving
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox.square(
-                            dimension: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: scheme.onPrimary),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(l10n.botsCreating),
-                        ],
-                      )
-                    : Text(l10n.commonCreate),
-              ),
+          FormBottomBar.docked(
+            child: FilledButton(
+              key: const ValueKey('bot-create'),
+              onPressed: saving || _scope == null || !_scope!.writable(ref) ? null : _create,
+              child: saving
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: scheme.onPrimary),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(l10n.botsCreating),
+                      ],
+                    )
+                  : Text(l10n.commonCreate),
             ),
           ),
         ],

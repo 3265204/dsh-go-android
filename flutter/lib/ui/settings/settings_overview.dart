@@ -41,11 +41,16 @@ class _SettingsOverviewState extends ConsumerState<SettingsOverview> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final account = ref.watch(accountProvider);
-    final settings = ref.watch(settingsProvider);
+    final apiKey = ref.watch(settingsProvider.select((s) => s.apiKey));
     final balance = ref.watch(balanceProvider);
     final wallets = ref.watch(accountWalletBalanceProvider);
-    final runtime = ref.watch(localRuntimeProvider);
-    final engine = EngineStatusView.of(runtime);
+    // Runtime notices and internal status updates don't change either row.
+    final engine = ref.watch(
+      localRuntimeProvider.select((runtime) {
+        final view = EngineStatusView.of(runtime);
+        return (label: view.label, tone: view.tone, version: runtime.status.dshVersion);
+      }),
+    );
     final colors = DshColors.of(context);
 
     // The account's wallets when signed in; otherwise the key's balance.
@@ -68,13 +73,13 @@ class _SettingsOverviewState extends ConsumerState<SettingsOverview> {
       case AccountPhase.signingIn:
         title = l10n.hubSettingsAccount;
         subtitle = l10n.hubSettingsSigningIn;
-      case _ when settings.hasApiKey:
+      case _ when apiKey.trim().isNotEmpty:
         title = l10n.hubSettingsApiKey;
         if (balance.status == BalanceStatus.invalidKey) {
           subtitle = l10n.hubSettingsInvalidKey;
           warn = true;
         } else {
-          subtitle = balanceLine ?? maskApiKey(settings.apiKey);
+          subtitle = balanceLine ?? maskApiKey(apiKey);
           mono = balanceLine == null;
           warn = low;
         }
@@ -85,7 +90,7 @@ class _SettingsOverviewState extends ConsumerState<SettingsOverview> {
         title = l10n.hubSettingsSignInAccount;
         subtitle = l10n.hubSettingsOrApiKey;
     }
-    final dsh = runtime.status.dshVersion;
+    final dsh = engine.version;
     void openAccount() => _push(const AccountPage());
     return SettingsSection(
       children: [

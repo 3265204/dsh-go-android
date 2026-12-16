@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../state/account/account_state.dart';
 import '../../state/core/onboarding_state.dart';
 import '../account/account_widgets.dart';
+import '../common/step_transition.dart';
 import '../providers/provider_form_page.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -38,10 +39,6 @@ class _ConnectPageState extends ConsumerState<ConnectPage> {
   bool _succeeded = false;
   bool _leaving = false;
 
-  /// Depth of the page shown last (choice 0, key entry / signing in 1): going
-  /// deeper slides forward, coming back slides back.
-  int _depth = 0;
-  bool _forward = true;
   Timer? _doneTimer;
 
   @override
@@ -122,13 +119,8 @@ class _ConnectPageState extends ConsumerState<ConnectPage> {
         onSkip: _skip,
       );
     }
-    final depth = page is _Choose ? 0 : 1;
-    if (depth != _depth) {
-      _forward = depth > _depth;
-      _depth = depth;
-    }
-    return OnboardingSwitcher(
-      forward: _forward,
+    return AppStepTransition(
+      step: page is _Choose ? 0 : 1,
       child: page is ApiKeyPage
           ? page
           : PopScope<void>(

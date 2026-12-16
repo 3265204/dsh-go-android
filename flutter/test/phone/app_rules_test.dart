@@ -77,7 +77,17 @@ void main() {
     await _tap(tester, 'app-rules-defaults');
     expect(_key('rule-demo.bank'), findsOneWidget);
     await _tap(tester, 'app-rules-add');
-    await tester.enterText(_key('app-rules-search'), 'new');
+    final search = _key('app-rules-search');
+    await tester.tap(search);
+    await tester.pumpAndSettle();
+    final field = tester.widget(search);
+    for (final bottom in [100.0, 200.0, 300.0]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: bottom);
+      await tester.pump();
+      expect(tester.widget(search), same(field));
+    }
+    tester.view.resetViewInsets();
+    await tester.enterText(search, 'new');
     await tester.pumpAndSettle();
     expect(_key('pick-demo.bank'), findsNothing);
     await _tap(tester, 'pick-demo.news');

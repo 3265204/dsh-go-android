@@ -45,6 +45,21 @@ class _InAppSheet extends InheritedWidget {
   bool updateShouldNotify(_InAppSheet oldWidget) => false;
 }
 
+/// Only the outer spacing follows the keyboard. In particular, a model or
+/// app search shouldn't scan its entire candidate list as the IME slides in.
+class SheetKeyboardArea extends StatelessWidget {
+  const SheetKeyboardArea({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    minimum: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: child,
+  );
+}
+
 /// 统一的底部弹层入口。
 ///
 /// [glass] = true 时弹层是模糊玻璃(背后的聊天内容透出来、被柔化);

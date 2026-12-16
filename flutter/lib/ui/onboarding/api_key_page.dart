@@ -57,6 +57,7 @@ class ApiKeyPage extends ConsumerStatefulWidget {
 class _ApiKeyPageState extends ConsumerState<ApiKeyPage> with FieldPaste<ApiKeyPage> {
   final _controller = TextEditingController();
   final _focus = FocusNode();
+  String _lastText = '';
   bool _obscure = true;
   bool _saving = false;
   late final bool _replacing;
@@ -65,7 +66,13 @@ class _ApiKeyPageState extends ConsumerState<ApiKeyPage> with FieldPaste<ApiKeyP
   void initState() {
     super.initState();
     _replacing = ref.read(settingsProvider).hasApiKey;
-    _controller.addListener(() => setState(() {}));
+    _controller.addListener(_onEdit);
+  }
+
+  void _onEdit() {
+    // Cursor and IME composition changes belong to the field, not the form.
+    final text = _controller.text;
+    if (text != _lastText) setState(() => _lastText = text);
   }
 
   @override
@@ -146,15 +153,10 @@ class _ApiKeyPageState extends ConsumerState<ApiKeyPage> with FieldPaste<ApiKeyP
               const SizedBox(height: FormBottomBar.height),
             ],
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-            child: FormBottomBar(
-              child: FilledButton(
-                onPressed: ready ? _save : null,
-                child: Text(_saving ? l10n.shellSaving : l10n.commonSave, textAlign: TextAlign.center),
-              ),
+          FormBottomBar.docked(
+            child: FilledButton(
+              onPressed: ready ? _save : null,
+              child: Text(_saving ? l10n.shellSaving : l10n.commonSave, textAlign: TextAlign.center),
             ),
           ),
         ],

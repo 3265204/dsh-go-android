@@ -12,6 +12,7 @@ import 'package:dsh_app/ui/settings/system_access_page.dart';
 import 'package:dsh_app/ui/shell/system_entry_host.dart';
 import 'package:dsh_app/ui/theme/app_theme.dart';
 import 'package:dsh_app/ui/web/web_home.dart';
+import 'package:flutter/rendering.dart' show debugOnProfilePaint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -132,6 +133,36 @@ void main() {
     expect(find.text(appL10n.phoneRestrictedTryAccessibility), findsOneWidget);
     expect(tester.widget<GuideDiagram>(find.byType(GuideDiagram)).advanced, advanced);
   }
+
+  testWidgets('scrolling moves the guide without repainting its content; switching ROM updates it', (tester) async {
+    driver.readings = const AccessReadings(accessibility: false, sdk: 36, manufacturer: 'samsung');
+    await render(tester);
+    expectGuide(tester, advanced: false);
+    final position = Scrollable.of(tester.element(find.byType(RestrictedSettingsGuide))).position;
+    final content = {
+      tester.renderObject(find.text(RomFamily.xiaomi.label)),
+      tester.renderObject(find.text(appL10n.phoneRestrictedTryAccessibility)),
+      tester.renderObject(find.byType(GuideDiagram)),
+    };
+    final previous = debugOnProfilePaint;
+    var paints = 0;
+    try {
+      debugOnProfilePaint = (node) {
+        if (content.contains(node)) paints++;
+      };
+      for (var i = 1; i <= 24; i++) {
+        position.jumpTo(position.maxScrollExtent * i / 24);
+        await tester.pump(const Duration(milliseconds: 8));
+      }
+      expect(position.pixels, greaterThan(0));
+      expect(paints, 0);
+      await tap(tester, find.text(RomFamily.xiaomi.label));
+      expectGuide(tester);
+      expect(paints, greaterThan(0));
+    } finally {
+      debugOnProfilePaint = previous;
+    }
+  });
 
   testWidgets('walk shows the illustrated guide without opening a second page and respects consent', (tester) async {
     consent = false;

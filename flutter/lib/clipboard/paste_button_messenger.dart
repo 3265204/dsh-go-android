@@ -1,7 +1,18 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show WidgetsFlutterBinding;
 
 import './binary_text.dart';
 import './paste_reader.dart';
+
+/// Install the clipboard adapter without changing Flutter's engine timestamps.
+/// Scroll simulations and refresh-rate detection share that clock.
+class ClipboardBinding extends WidgetsFlutterBinding {
+  @override
+  BinaryMessenger createBinaryMessenger() =>
+      clipboardMessengerFor(Platform.operatingSystem, super.createBinaryMessenger());
+}
 
 // A text field's own 粘贴, from its long-press menu or Ctrl+V. Flutter shows the item
 // whenever the system says the clipboard holds something, which a plain HarmonyOS package
