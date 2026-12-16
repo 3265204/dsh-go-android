@@ -1,5 +1,5 @@
 {
-  "readListUpdating": "更新中，上次结果",
-  "readListOffline": "离线，上次结果",
-  "readListFailed": "未更新，上次结果"
+  "readListUpdating": "正在更新，暂时显示上次结果",
+  "readListOffline": "当前离线，显示上次结果",
+  "readListFailed": "更新失败，显示上次结果"
 }

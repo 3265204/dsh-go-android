@@ -41,16 +41,16 @@ final themePackPickerProvider = Provider<Future<File?> Function()>(
 );
 
 String themeImportProblemText(ThemeImportException error, {required bool english}) => switch (error.problem) {
-  ThemeImportProblem.notAZip => english ? 'Selected file is not a valid ZIP archive.' : '所选文件不是有效的 ZIP 压缩包。',
-  ThemeImportProblem.noPack => english ? 'No theme.json found in the archive.' : '压缩包中未找到 theme.json 清单。',
+  ThemeImportProblem.notAZip => english ? 'Selected file is not a valid ZIP archive.' : '无法打开这个文件，请选择有效的 ZIP 压缩包。',
+  ThemeImportProblem.noPack => english ? 'No theme.json found in the archive.' : '压缩包中缺少 theme.json，请检查主题包是否完整。',
   ThemeImportProblem.badPack =>
-    english ? 'Invalid theme.json (${error.detail ?? 'schema'}).' : '主题配置格式有误（${error.detail ?? 'schema'}）。',
+    english ? 'Invalid theme.json (${error.detail ?? 'schema'}).' : '请检查 theme.json 的格式（${error.detail ?? 'schema'}）。',
   ThemeImportProblem.missingAsset =>
-    english ? 'Missing referenced asset: ${error.detail ?? ''}.' : '缺少主题引用的素材文件：${error.detail ?? ''}。',
+    english ? 'Missing referenced asset: ${error.detail ?? ''}.' : '主题包中缺少素材：${error.detail ?? ''}。',
   ThemeImportProblem.badAsset =>
-    english ? 'Invalid image or font asset: ${error.detail ?? ''}.' : '主题图片或字体素材无效：${error.detail ?? ''}。',
-  ThemeImportProblem.tooLarge => english ? 'Theme pack or asset exceeds size limits.' : '主题包或素材体积超出上限。',
-  ThemeImportProblem.storage => english ? 'Could not write theme pack to local storage.' : '无法写入本地存储。',
+    english ? 'Invalid image or font asset: ${error.detail ?? ''}.' : '无法使用以下图片或字体：${error.detail ?? ''}。',
+  ThemeImportProblem.tooLarge => english ? 'Theme pack or asset exceeds size limits.' : '主题包或素材过大，请缩小文件后重试。',
+  ThemeImportProblem.storage => english ? 'Could not write theme pack to local storage.' : '无法保存主题包，请检查设备的可用空间。',
 };
 
 class ThemePacksSection extends ConsumerStatefulWidget {
@@ -85,8 +85,8 @@ class _ThemePacksSectionState extends ConsumerState<ThemePacksSection> {
       showBriefNotice(
         context,
         replaced
-            ? (english ? 'Theme pack updated and applied.' : '主题包已更新并启用。')
-            : (english ? 'Theme pack imported and applied.' : '主题包已导入并启用。'),
+            ? (english ? 'Theme pack updated and applied.' : '已更新并应用主题包。')
+            : (english ? 'Theme pack imported and applied.' : '已导入并应用主题包。'),
       );
     } on ThemeImportException catch (error) {
       if (mounted) {
@@ -94,7 +94,7 @@ class _ThemePacksSectionState extends ConsumerState<ThemePacksSection> {
       }
     } on Object {
       if (mounted) {
-        showBriefNotice(context, english ? 'Failed to import theme pack.' : '导入主题包失败。');
+        showBriefNotice(context, english ? 'Failed to import theme pack.' : '无法导入主题包，请检查压缩包是否完整。');
       }
     } finally {
       if (zip != null) {
@@ -126,7 +126,7 @@ class _ThemePacksSectionState extends ConsumerState<ThemePacksSection> {
       }
     } on Object {
       if (mounted) {
-        showBriefNotice(context, english ? 'Failed to export theme pack.' : '导出主题包失败。');
+        showBriefNotice(context, english ? 'Failed to export theme pack.' : '无法导出主题包，请检查可用空间后重试。');
       }
     } finally {
       if (tempDir != null) {
@@ -166,7 +166,7 @@ class _ThemePacksSectionState extends ConsumerState<ThemePacksSection> {
     if (!mounted) return;
     showBriefNotice(
       context,
-      AppLocale.isEnglish ? 'Saved and applied "${saved.displayName('en')}".' : '已保存并启用「${saved.displayName('zh')}」。',
+      AppLocale.isEnglish ? 'Saved and applied "${saved.displayName('en')}".' : '已保存并应用「${saved.displayName('zh')}」。',
     );
   }
 
@@ -219,8 +219,8 @@ class _ThemePacksSectionState extends ConsumerState<ThemePacksSection> {
         ListPageRow(
           key: const ValueKey('theme-pack-studio'),
           icon: AppIcons.color,
-          title: english ? 'Create Custom Theme Pack' : '自定义并创建主题包',
-          subtitle: english ? 'Live preview，any color, surface, local font & artwork' : '实时预览，任意色号、材质、本地字体与背景/插画自由组合',
+          title: english ? 'Create Custom Theme Pack' : '创建主题包',
+          subtitle: english ? 'Live preview，any color, surface, local font & artwork' : '调整配色、材质、字体和背景，实时预览效果',
           chevron: true,
           onTap: () => unawaited(_openStudio(ref.read(activeThemePackProvider))),
         ),
@@ -228,10 +228,10 @@ class _ThemePacksSectionState extends ConsumerState<ThemePacksSection> {
         ListPageRow(
           key: const ValueKey('theme-pack-import'),
           icon: AppIcons.download,
-          title: english ? 'Import Theme Pack (.zip)' : '导入主题包 (.zip)',
+          title: english ? 'Import Theme Pack (.zip)' : '导入主题包',
           subtitle: english
               ? 'Load a declarative theme.json archive with fonts or artwork'
-              : '导入含 theme.json、自定义字体或插画的主题压缩包',
+              : '选择含有 theme.json 的 ZIP 压缩包',
           onTap: _busy ? null : () => unawaited(_importZip()),
         ),
       ],
@@ -385,8 +385,8 @@ class _ThemePackRow extends StatelessWidget {
               };
             },
             itemBuilder: (_) => [
-              PopupMenuItem(value: _PackMenuAction.customize, child: Text(english ? 'Edit / Remix' : '以此为模板编辑')),
-              PopupMenuItem(value: _PackMenuAction.exportZip, child: Text(english ? 'Export ZIP' : '导出主题包 (.zip)')),
+              PopupMenuItem(value: _PackMenuAction.customize, child: Text(english ? 'Edit / Remix' : '自定义主题')),
+              PopupMenuItem(value: _PackMenuAction.exportZip, child: Text(english ? 'Export ZIP' : '导出主题包（ZIP）')),
               if (onDelete != null)
                 PopupMenuItem(
                   value: _PackMenuAction.delete,

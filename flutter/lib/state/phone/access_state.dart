@@ -19,7 +19,7 @@ import './system_actions_state.dart';
 
 /// What a person picks on first run: things DSH Go does, not permission names.
 /// What [os] offers is [accessFeaturesFor]'s, never all of these.
-enum AccessFeature { files, phone, background, alerts, systemActions }
+enum AccessFeature { files, phone, background, calendar, alerts, systemActions }
 
 /// What first run and 系统权限 offer on [os], in their order. HarmonyOS and iOS
 /// have only what works there: their files and windows over other apps aren't
@@ -28,7 +28,12 @@ enum AccessFeature { files, phone, background, alerts, systemActions }
 /// phone only through 系统操作, which needs no permission of its own.
 List<AccessFeature> accessFeaturesFor(String os) => switch (os) {
   'ohos' => const [AccessFeature.alerts, AccessFeature.systemActions],
-  _ when androidSystemFeaturesOn(os) => const [AccessFeature.files, AccessFeature.phone, AccessFeature.background],
+  _ when androidSystemFeaturesOn(os) => const [
+    AccessFeature.files,
+    AccessFeature.phone,
+    AccessFeature.background,
+    AccessFeature.calendar,
+  ],
   _ => const [AccessFeature.alerts],
 };
 
@@ -40,7 +45,8 @@ enum AccessItem {
   vendorBackground,
   autostart,
   accessibility,
-  popup;
+  popup,
+  calendar;
 
   /// A maker's own switch: no API reports it, so the person says it is set.
   bool get vendor => vendorWire != null;
@@ -56,7 +62,8 @@ enum AccessItem {
   /// Asked for on [os] with a system dialog: the answer is back when the call
   /// returns. HarmonyOS and iOS ask for notifications that way; Android's come
   /// with their channels, and this opens their settings page.
-  bool dialogOn(String os) => this == storage || (this == notifications && !androidSystemFeaturesOn(os));
+  bool dialogOn(String os) =>
+      this == storage || this == calendar || (this == notifications && !androidSystemFeaturesOn(os));
 }
 
 /// Where an item stands.
@@ -104,6 +111,7 @@ List<AccessItem> accessItemsFor(AccessFeature feature, String? vendor) {
       AccessItem.vendorBackground,
       AccessItem.autostart,
     ],
+    AccessFeature.calendar => [AccessItem.calendar],
     AccessFeature.alerts => [AccessItem.notifications],
     AccessFeature.systemActions => <AccessItem>[],
   };
@@ -131,6 +139,7 @@ class AccessReadings {
     this.notifications,
     this.battery,
     this.accessibility,
+    this.calendar,
     this.restricted,
     this.sdk,
     this.manufacturer,
@@ -146,6 +155,7 @@ class AccessReadings {
   final bool? notifications;
   final bool? battery;
   final bool? accessibility;
+  final bool? calendar;
 
   final RestrictedSettingsState? restricted;
   final int? sdk;
@@ -157,6 +167,7 @@ class AccessReadings {
     AccessItem.notifications => notifications,
     AccessItem.battery => battery,
     AccessItem.accessibility => accessibility,
+    AccessItem.calendar => calendar,
     AccessItem.vendorBackground || AccessItem.autostart || AccessItem.popup => null,
   };
 
@@ -174,26 +185,6 @@ AccessState accessStateOf(AccessItem item, AccessReadings readings, Set<AccessIt
     null => AccessState.unreadable,
   };
 }
-
-/// The step of 「先允许受限制的设置」 the accessibility page is on, 1-based
-/// (1 tap the greyed switch once, 2 allow it on App info, 3 turn it on);
-/// null when nothing stands in front of the switch.
-///
-/// Read from the system when it says ([state]); otherwise, on a phone where
-/// it may apply, only after a trip to Accessibility came back without the
-/// switch on ([tried]) — that trip was step 1.
-int? restrictedStep({
-  required RestrictedSettingsState? state,
-  required bool mayNeed,
-  required bool tried,
-  required bool wasRestricted,
-  required bool appInfoVisited,
-}) => switch (state) {
-  RestrictedSettingsState.guarded => 1,
-  RestrictedSettingsState.acknowledged => 2,
-  RestrictedSettingsState.clear => wasRestricted ? 3 : null,
-  null => !mayNeed || !tried ? null : (appInfoVisited ? 3 : 2),
-};
 
 // ── Reading and opening ─────────────────────────────────────────────────────
 
@@ -247,6 +238,7 @@ class SystemAccessDriver implements AccessDriver {
     final storage = _safe(() async => (await bridge.storageStatus()).granted);
     final notify = _readNotifications();
     final battery = _safe(bridge.batteryExempt);
+    final calendar = _safe(bridge.calendarGranted);
     final phoneRead = _safe(() async {
       await phone.refreshStatus();
       return true;
@@ -263,6 +255,7 @@ class SystemAccessDriver implements AccessDriver {
       storage: await storage,
       notifications: await notify,
       battery: await battery,
+      calendar: await calendar,
       accessibility: status.ready ? status.a11y.enabled : null,
       restricted: status.device.restricted,
       sdk: status.device.sdkInt,
@@ -283,6 +276,10 @@ class SystemAccessDriver implements AccessDriver {
           if (access.permission && !access.legacy) return bridge.openAllFilesAccess();
           // Denied again: the dialog won't come back, the app's page will.
           if (again) return ref.read(phoneProvider.notifier).openAppDetails();
+          return true;
+        case AccessItem.calendar:
+          if (again) return ref.read(phoneProvider.notifier).openAppDetails();
+          await bridge.requestCalendar();
           return true;
         case AccessItem.notifications:
           final notify = ref.read(notifyChannelProvider);
@@ -372,7 +369,14 @@ class AccessVisitedController extends Notifier<Set<AccessItem>> {
 /// First run's picks while it walks them (`onboarding_access`), so a launch
 /// after the app was killed in system settings comes back to the same walk.
 class AccessSetup {
-  const AccessSetup({this.loaded = false, this.features, this.phoneMode, this.skipped = const {}});
+  const AccessSetup({
+    this.loaded = false,
+    this.features,
+    this.phoneMode,
+    this.skipped = const {},
+    this.reviewAll = false,
+    this.reviewed = const {},
+  });
 
   final bool loaded;
 
@@ -383,6 +387,12 @@ class AccessSetup {
 
   /// Items passed over with 「跳过」.
   final Set<AccessItem> skipped;
+
+  /// Reviewing all supported permissions does not opt into any Agent capability.
+  final bool reviewAll;
+  final Set<AccessItem> reviewed;
+
+  bool permits(AccessItem item) => !reviewAll || reviewed.contains(item);
 }
 
 final accessSetupProvider = NotifierProvider<AccessSetupController, AccessSetup>(AccessSetupController.new);
@@ -419,6 +429,8 @@ class AccessSetupController extends Notifier<AccessSetup> {
         features: features.isEmpty ? null : features,
         phoneMode: PhoneConfirmMode.values.asNameMap()[map['phoneMode']],
         skipped: names(map['skipped'], AccessItem.values),
+        reviewAll: map['reviewAll'] == true,
+        reviewed: names(map['reviewed'], AccessItem.values),
       );
     } catch (_) {
       if (ref.mounted) state = const AccessSetup(loaded: true);
@@ -438,6 +450,8 @@ class AccessSetupController extends Notifier<AccessSetup> {
             if (state.phoneMode != null) 'phoneMode': state.phoneMode!.name,
             'features': [for (final f in features) f.name],
             'skipped': [for (final i in state.skipped) i.name],
+            if (state.reviewAll) 'reviewAll': true,
+            if (state.reviewAll) 'reviewed': [for (final i in state.reviewed) i.name],
           }),
         );
       }
@@ -451,14 +465,39 @@ class AccessSetupController extends Notifier<AccessSetup> {
     await _save();
   }
 
+  Future<void> startReview() async {
+    state = AccessSetup(
+      loaded: true,
+      features: accessFeaturesFor(ref.read(operatingSystemProvider)).toSet(),
+      reviewAll: true,
+    );
+    await _save();
+  }
+
+  Future<void> recordPhoneMode(PhoneConfirmMode mode) async {
+    _record(phoneMode: mode);
+    await _save();
+  }
+
+  Future<void> markReviewed(AccessItem item) async {
+    _record(reviewed: {...state.reviewed, item}, skipped: {...state.skipped}..remove(item));
+    await _save();
+  }
+
   Future<void> skip(AccessItem item) async {
+    _record(reviewed: {...state.reviewed}..remove(item), skipped: {...state.skipped, item});
+    await _save();
+  }
+
+  void _record({PhoneConfirmMode? phoneMode, Set<AccessItem>? reviewed, Set<AccessItem>? skipped}) {
     state = AccessSetup(
       loaded: true,
       features: state.features,
-      phoneMode: state.phoneMode,
-      skipped: {...state.skipped, item},
+      phoneMode: phoneMode ?? state.phoneMode,
+      skipped: skipped ?? state.skipped,
+      reviewAll: state.reviewAll,
+      reviewed: reviewed ?? state.reviewed,
     );
-    await _save();
   }
 
   /// The step is over.
@@ -495,6 +534,7 @@ class AccessSetupController extends Notifier<AccessSetup> {
 
     var restart = false;
     if (features.contains(AccessFeature.files) &&
+        state.permits(AccessItem.storage) &&
         readings.storage == true &&
         !ref.read(settingsProvider).phoneStorage) {
       await attempt(() => ref.read(settingsProvider.notifier).setPhoneStorage(true));
@@ -502,6 +542,7 @@ class AccessSetupController extends Notifier<AccessSetup> {
     }
     var restarting = false;
     if (features.contains(AccessFeature.phone) &&
+        state.permits(AccessItem.accessibility) &&
         readings.accessibility == true &&
         ref.read(phoneProvider).disclosureAccepted) {
       final phone = ref.read(phoneProvider.notifier);

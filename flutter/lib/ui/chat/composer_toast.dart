@@ -52,6 +52,7 @@ void showComposerToast(
               duration: composerToastActionDuration,
               persist: false,
               action: SnackBarAction(label: actionLabel, onPressed: onAction ?? () {}),
+              behavior: SnackBarBehavior.floating,
               margin: margin,
             ),
     );

@@ -11,11 +11,11 @@ import '../../runtime/local_footprint.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
 import '../../share_code/guest_fs.dart';
+import '../../state/account/notify_state.dart' show launchNoticeShownProvider;
 import '../../state/core/android_features.dart';
+import '../../state/core/onboarding_state.dart';
 import '../../state/engine/engine_control.dart';
 import '../../state/engine/hosts_state.dart';
-import '../../state/account/notify_state.dart';
-import '../../state/core/onboarding_state.dart';
 import '../../state/settings/settings_state.dart';
 import '../../state/settings/ui_mode_state.dart';
 import '../../ui_config/ui_skill.dart';
@@ -26,66 +26,40 @@ import '../theme/theme.dart';
 import '../web/mode_home.dart';
 import './brand_mark.dart';
 
-/// Where a launch should start, given what is installed and configured.
-///
-/// - Truly fresh install (nothing installed, not declined, no resumed setup,
-///   and welcome unseen) → welcome, followed by the official-channels notice.
-/// - Official-channels notice unseen (fresh install after welcome, or an
-///   existing install launching after upgrading to this release), unless an
-///   unpack is already underway → official channels notice.
-/// - First run on this phone, set up while the runtime unpacked
-///   ([OnboardingPrefs.setupStep]) and not over yet → back to that page; the
-///   connection page only while nothing is connected, the waiting page only
-///   while the runtime is not there.
-/// - Runtime mid-install → setup, which carries on.
-/// - Runtime uninstalled by the user → home.
-/// - Runtime outdated or missing → local setup.
-/// - Runtime ready but nothing to talk to (no DeepSeek key, no custom provider
-///   on the local engine), and the user never chose "稍后设置" → key entry.
-/// - Otherwise → home (`null`).
+/// A saved step is the destination *after* a successful install. This also
+/// resumes older installs which allowed setup to run alongside the unpack.
 OnboardingStep? initialOnboardingStep({
   required RuntimeStatus status,
   required bool hasApiKey,
   required OnboardingPrefs prefs,
   bool hasCustomProvider = false,
 }) {
-  final installedCurrent = status.installedVersion != null && status.installedVersion == status.bundledVersion;
-  final needsRuntime = switch (status.phase) {
-    RuntimePhase.notInstalled || RuntimePhase.installing => true,
-    RuntimePhase.error => !installedCurrent,
-    _ => false,
-  };
-  final freshWelcome =
-      needsRuntime && !prefs.localDeclined && prefs.setupStep == null && runtimeStepAsks(status) && !prefs.welcomeSeen;
-  if (freshWelcome) return OnboardingStep.welcome;
+  final fresh = !prefs.localDeclined && prefs.setupStep == null && runtimeStepAsks(status);
+  if (fresh && !prefs.welcomeSeen) return OnboardingStep.welcome;
   if (!prefs.officialChannelsSeen && status.phase != RuntimePhase.installing) {
     return OnboardingStep.officialChannels;
   }
-  // A saved first-run step must survive a trip into Android settings.
-  if (prefs.setupStep case final resume?
-      when !prefs.localDeclined && (installedCurrent || status.installedVersion == null)) {
-    final connected = hasApiKey || hasCustomProvider || prefs.keySkipped;
-    return switch (resume) {
-      SetupStep.appearance => OnboardingStep.appearance,
-      SetupStep.access => OnboardingStep.access,
-      SetupStep.connect when !connected => OnboardingStep.apiKey,
-      _ => needsRuntime ? OnboardingStep.finishing : null,
-    };
+  if (fresh) return OnboardingStep.runtime;
+  if (setupRuntimeOf(status) != SetupRuntime.ready) {
+    if (prefs.localDeclined && status.phase != RuntimePhase.installing) return null;
+    return OnboardingStep.installing;
   }
-  if (needsRuntime) {
-    // An install that was running when the app went away carries on.
-    if (status.phase == RuntimePhase.installing) return OnboardingStep.runtime;
-    // The user explicitly removed their runtime.
-    if (prefs.localDeclined) return null;
-    return OnboardingStep.runtime;
+  if (!prefs.localDeclined) {
+    switch (prefs.setupStep) {
+      case SetupStep.appearance:
+        return OnboardingStep.appearance;
+      case SetupStep.access:
+        return OnboardingStep.access;
+      case SetupStep.connect || SetupStep.finishing || null:
+        break;
+    }
   }
-  if (!hasApiKey && !hasCustomProvider && !prefs.keySkipped) return OnboardingStep.apiKey;
-  return null;
+  return hasApiKey || hasCustomProvider || prefs.keySkipped ? null : OnboardingStep.apiKey;
 }
 
-/// A new local install needs confirmation; upgrades and in-progress installs do not.
 bool runtimeStepAsks(RuntimeStatus status) =>
-    status.installedVersion == null && status.phase != RuntimePhase.installing;
+    status.installedVersion == null &&
+    (status.phase == RuntimePhase.notInstalled || status.phase == RuntimePhase.error);
 
 /// App root: waits for settings and the native runtime to report in, then shows
 /// onboarding or the home shell, and auto-starts the local engine once per launch
@@ -108,127 +82,102 @@ class _RootGateState extends ConsumerState<RootGate> {
   OnboardingStep? _step;
   bool _autoStartDone = false;
 
-  /// First run is the only path through the permission walkthrough.
-  bool _chooseRuntime = false;
-
-  /// First run on this phone, setting up while the runtime unpacks.
-  bool _beside = false;
-
-  /// The engine was asked to start for it, once.
-  bool _besideEngine = false;
+  bool _firstRun = false;
+  bool _moving = false;
+  bool _reviewIntro = false;
+  bool _skippedAccess = false;
+  bool _returnToSummary = false;
 
   ProviderContainer get _container => ProviderScope.containerOf(context, listen: false);
-
-  void _goTo(OnboardingStep? step) {
-    if (!mounted) return;
-    setState(() => _step = step);
-  }
-
-  void _afterOfficialChannels() {
-    unawaited(_prefs.markOfficialChannelsSeen());
-    final settings = ref.read(settingsProvider);
-    final status = ref.read(localRuntimeProvider).status;
-    final prefs = ref.read(onboardingPrefsProvider).copyWith(officialChannelsSeen: true);
-    _chooseRuntime = runtimeStepAsks(status);
-    final next = initialOnboardingStep(
-      status: status,
-      hasApiKey: settings.hasApiKey,
-      hasCustomProvider: settings.customProviderIds.isNotEmpty,
-      prefs: prefs,
-    );
-    if (_chooseRuntime && next != null) ref.read(localFootprintProvider);
-    if (next == null) {
-      ref.read(launchNoticeShownProvider.notifier).set(true);
-    }
-    _goTo(next);
-    if (prefs.setupStep != null) _resumeBeside(prefs.setupStep, status);
-  }
-
-  void _afterRuntime() {
-    // Boot DSH in the background while the user deals with the key.
-    _autoStartDone = true;
-    unawaited(EngineControl.ensureStarted(_container));
-    final settings = ref.read(settingsProvider);
-    final prefs = ref.read(onboardingPrefsProvider);
-    _goTo(settings.hasModelAccess || prefs.keySkipped ? null : OnboardingStep.apiKey);
-  }
-
-  void _afterKey() {
-    if (_beside) return _finishBeside();
-    _autoStartDone = true;
-    unawaited(EngineControl.ensureStarted(_container));
-    _goTo(null);
-  }
-
-  // ── Set up beside the unpack ──
-
   OnboardingPrefsController get _prefs => ref.read(onboardingPrefsProvider.notifier);
 
-  /// The unpack, through the one entry (a second request is the first one).
-  void _startUnpack() {
-    // Time left is estimated from the first progress report on.
-    ref.read(installEtaProvider);
-    unawaited(ref.read(runtimeInstallProvider.notifier).install());
-    // Android 13 asks about notifications once the channels exist: now, as the
-    // unpack (and its notification) starts, not over a later step.
-    unawaited(ref.read(notifyChannelProvider).status().then<void>((_) {}, onError: (_) {}));
-  }
-
-  /// The engine for the sign-in (and a custom provider's save), as soon as
-  /// the runtime is there.
-  void _startEngineBeside() {
-    if (_besideEngine) return;
-    _besideEngine = true;
+  void _startEngine() {
+    if (_autoStartDone) return;
     _autoStartDone = true;
     unawaited(EngineControl.ensureStarted(_container));
   }
 
-  /// Keep this path independent of optional hosts. Save progress before
-  /// starting the unpack so a system dialog cannot strand a first-time user.
-  void _chooseLocal() {
-    if (_beside) return;
-    _beside = true;
-    unawaited(_prefs.setSetupStep(SetupStep.appearance));
-    _goTo(OnboardingStep.appearance);
-    _startUnpack();
-  }
-
-  void _afterAppearance() {
-    unawaited(_prefs.setSetupStep(SetupStep.access));
-    _goTo(OnboardingStep.access);
-  }
-
-  void _afterAccess() {
-    final connected = ref.read(settingsProvider).hasModelAccess || ref.read(onboardingPrefsProvider).keySkipped;
-    if (connected) return _finishBeside();
-    unawaited(_prefs.setSetupStep(SetupStep.connect));
-    _goTo(OnboardingStep.apiKey);
-  }
-
-  /// Everything set: home if the runtime is there, else wait for it.
-  void _finishBeside() {
-    if (ref.read(setupRuntimeProvider) != SetupRuntime.ready) {
-      unawaited(_prefs.setSetupStep(SetupStep.finishing));
-      _goTo(OnboardingStep.finishing);
-      return;
-    }
-    _startEngineBeside();
-    _leaveBeside();
-    _goTo(null);
-  }
-
-  /// The unpack the waiting page showed is done.
-  void _afterFinishing() {
-    _startEngineBeside();
-    _leaveBeside();
+  OnboardingStep? _resume() {
     final settings = ref.read(settingsProvider);
-    final prefs = ref.read(onboardingPrefsProvider);
-    _goTo(settings.hasModelAccess || prefs.keySkipped ? null : OnboardingStep.apiKey);
+    return initialOnboardingStep(
+      status: ref.read(localRuntimeProvider).status,
+      hasApiKey: settings.hasApiKey,
+      hasCustomProvider: settings.customProviderIds.isNotEmpty,
+      prefs: ref.read(onboardingPrefsProvider),
+    );
   }
 
-  void _leaveBeside() {
-    _beside = false;
-    unawaited(_prefs.setSetupStep(null));
+  Future<OnboardingStep?> _next(OnboardingStep step) async {
+    switch (step) {
+      case OnboardingStep.welcome:
+        await _prefs.markWelcomeSeen();
+        if (!mounted) return null;
+        return _reviewIntro || !ref.read(onboardingPrefsProvider).officialChannelsSeen
+            ? OnboardingStep.officialChannels
+            : OnboardingStep.runtime;
+      case OnboardingStep.officialChannels:
+        await _prefs.markOfficialChannelsSeen();
+        if (!mounted) return null;
+        final next = _reviewIntro ? OnboardingStep.runtime : _resume();
+        if (next == null) ref.read(launchNoticeShownProvider.notifier).set(true);
+        return next;
+      case OnboardingStep.runtime:
+        // Persist the destination before Android starts work. Revisiting this
+        // page never requests a second install or overwrites a later checkpoint.
+        if (ref.read(onboardingPrefsProvider).setupStep == null) {
+          await _prefs.setSetupStep(SetupStep.appearance);
+        }
+        return mounted ? _resume() : null;
+      case OnboardingStep.installing:
+        if (ref.read(setupRuntimeProvider) != SetupRuntime.ready) return step;
+        _startEngine();
+        return _resume();
+      case OnboardingStep.appearance:
+        return OnboardingStep.access;
+      case OnboardingStep.access:
+        final connected = ref.read(settingsProvider).hasModelAccess || ref.read(onboardingPrefsProvider).keySkipped;
+        return connected ? null : OnboardingStep.apiKey;
+      case OnboardingStep.apiKey:
+        _startEngine();
+        return null;
+    }
+  }
+
+  OnboardingStep _previous(OnboardingStep step) => switch (step) {
+    OnboardingStep.welcome || OnboardingStep.officialChannels => OnboardingStep.welcome,
+    OnboardingStep.runtime => OnboardingStep.officialChannels,
+    OnboardingStep.installing || OnboardingStep.appearance => OnboardingStep.runtime,
+    OnboardingStep.access => OnboardingStep.appearance,
+    OnboardingStep.apiKey => OnboardingStep.access,
+  };
+
+  /// Only one step can commit at a time, including Android Back and late
+  /// callbacks from a page that has just been removed.
+  Future<void> _navigate(OnboardingStep from, {bool back = false, bool skipped = false}) async {
+    if (!mounted || _step != from || _moving) return;
+    _moving = true;
+    try {
+      final next = back ? _previous(from) : await _next(from);
+      if (!mounted || next == from) return;
+      if (_firstRun) {
+        if (back && (from == OnboardingStep.runtime || from == OnboardingStep.officialChannels)) _reviewIntro = true;
+        if (!back && from == OnboardingStep.access) _skippedAccess = skipped;
+        _returnToSummary = back && from == OnboardingStep.apiKey && !_skippedAccess;
+        final checkpoint = switch (next) {
+          OnboardingStep.appearance => SetupStep.appearance,
+          OnboardingStep.access => SetupStep.access,
+          OnboardingStep.apiKey => SetupStep.connect,
+          _ => null,
+        };
+        if (checkpoint != null || next == null) await _prefs.setSetupStep(checkpoint);
+        if (!mounted) return;
+        if (checkpoint != null) _startEngine();
+        if (next == null) _firstRun = false;
+      }
+      setState(() => _step = next);
+    } finally {
+      _moving = false;
+    }
   }
 
   void _maybeAutoStart() {
@@ -242,29 +191,6 @@ class _RootGateState extends ConsumerState<RootGate> {
     if (EngineControl.startsAtLaunch(status)) {
       unawaited(ref.read(localRuntimeProvider.notifier).start());
     }
-  }
-
-  /// Back to first run's set-up-beside-the-unpack after the app went away:
-  /// an unpack that died with the process starts again (from scratch, as
-  /// Android always does); one that is done gets the engine going.
-  void _resumeBeside(SetupStep? saved, RuntimeStatus status) {
-    if (saved == null) return;
-    _beside = switch (_step) {
-      OnboardingStep.appearance || OnboardingStep.access || OnboardingStep.apiKey || OnboardingStep.finishing => true,
-      _ => false,
-    };
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      // First run was completed while away.
-      if (!_beside) return unawaited(_prefs.setSetupStep(null));
-      switch (setupRuntimeOf(status)) {
-        case SetupRuntime.absent:
-          _startUnpack();
-        case SetupRuntime.ready when _step != OnboardingStep.finishing:
-          _startEngineBeside();
-        case _:
-      }
-    });
   }
 
   @override
@@ -287,15 +213,9 @@ class _RootGateState extends ConsumerState<RootGate> {
           next == RuntimePhase.notInstalled &&
           prev != RuntimePhase.notInstalled &&
           !ref.read(onboardingPrefsProvider).localDeclined) {
-        _chooseRuntime = false;
-        _goTo(OnboardingStep.runtime);
-      }
-    });
-    // Setting up beside the unpack: the engine starts the moment the runtime
-    // is there (the waiting page goes on by itself and starts it then).
-    ref.listen(setupRuntimeProvider, (prev, next) {
-      if (_beside && next == SetupRuntime.ready && prev != SetupRuntime.ready && _step != OnboardingStep.finishing) {
-        _startEngineBeside();
+        _autoStartDone = false;
+        _firstRun = false;
+        setState(() => _step = OnboardingStep.installing);
       }
     });
     // Each start of the on-device engine writes the bundled skills (dsh-go-ui,
@@ -326,30 +246,29 @@ class _RootGateState extends ConsumerState<RootGate> {
       if (!_decided) {
         _decided = true;
         _step = pendingStep;
-        _chooseRuntime = runtimeStepAsks(runtime.status);
-        // The choice shows what installing costs: read it before it opens.
-        if (_chooseRuntime && _step != null) ref.read(localFootprintProvider);
-        if (_step != OnboardingStep.officialChannels) {
-          _resumeBeside(prefs.setupStep, runtime.status);
+        _firstRun =
+            _step != null && !prefs.localDeclined && (prefs.setupStep != null || runtimeStepAsks(runtime.status));
+        if (_firstRun) ref.read(localFootprintProvider);
+        if (prefs.setupStep != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            if (_step == null) {
+              unawaited(_prefs.setSetupStep(null));
+            } else if (_firstRun && ref.read(setupRuntimeProvider) == SetupRuntime.ready) {
+              _startEngine();
+            }
+          });
         }
       }
       if (_step case final step?) {
         child = OnboardingFlow(
           step: step,
-          beside: _beside,
-          onLocal: _chooseRuntime ? _chooseLocal : null,
-          onAppearanceDone: _afterAppearance,
-          onAccessDone: _afterAccess,
-          onFinished: _afterFinishing,
-          onWelcomeDone: () {
-            unawaited(ref.read(onboardingPrefsProvider.notifier).markWelcomeSeen());
-            _chooseRuntime = runtimeStepAsks(ref.read(localRuntimeProvider).status);
-            final seen = ref.read(onboardingPrefsProvider).officialChannelsSeen;
-            _goTo(seen ? OnboardingStep.runtime : OnboardingStep.officialChannels);
-          },
-          onOfficialChannelsDone: _afterOfficialChannels,
-          onRuntimeDone: _afterRuntime,
-          onKeyDone: _afterKey,
+          firstRun: _firstRun,
+          reviewInstall: prefs.setupStep != null,
+          startAtSummary: _returnToSummary,
+          onNext: () => unawaited(_navigate(step)),
+          onSkipAccess: () => unawaited(_navigate(step, skipped: true)),
+          onBack: _firstRun && step != OnboardingStep.welcome ? () => unawaited(_navigate(step, back: true)) : null,
         );
       } else {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -371,7 +290,8 @@ class _RootGateState extends ConsumerState<RootGate> {
     return AnimatedSwitcher(
       duration: AppMotion.of(context, AppMotion.page),
       switchInCurve: AppMotion.enter,
-      switchOutCurve: AppMotion.exit,
+      // Never leave an onboarding PopScope active over home or a reset.
+      layoutBuilder: (current, _) => current ?? const SizedBox.shrink(),
       child: KeyedSubtree(
         key: ValueKey(child is _Splash ? 'splash' : (_step == null ? 'home' : 'onboarding')),
         child: child,

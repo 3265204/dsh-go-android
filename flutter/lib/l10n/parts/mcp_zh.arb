@@ -1,21 +1,21 @@
 {
   "mcpAddTitle": "添加 MCP 服务器",
-  "mcpImport": "从 Codex / Claude Code 导入",
+  "mcpImport": "从 Codex 或 Claude Code 导入",
   "mcpOff": "已关闭",
-  "mcpUnrecognized": "无法识别的配置，只能在主机上改",
-  "mcpNotEditable": "这个服务器由连接器提供，不能在这里改",
-  "mcpEnableFailed": "没能打开连接器插件",
-  "mcpUnsupported": "这台主机的 DSH 不能在这里管理 MCP 服务器",
-  "mcpChangedElsewhere": "这个服务器刚在别处改过，关掉重新打开再改",
-  "mcpConflict": "服务器列表刚变过，请再试一次",
+  "mcpUnrecognized": "无法识别此配置，请在主机上修改。",
+  "mcpNotEditable": "请在提供此服务器的连接器中修改设置。",
+  "mcpEnableFailed": "无法打开连接器插件",
+  "mcpUnsupported": "当前主机上的 DSH 不支持在此管理 MCP 服务器。",
+  "mcpChangedElsewhere": "此服务器的设置已在其他位置更改。请重新打开页面后再编辑。",
+  "mcpConflict": "服务器列表已更新，请重试。",
   "mcpSignIn": "登录",
-  "mcpNameHint": "字母、数字、- 或 _，最多 32 个字符",
-  "mcpNameFixed": "名称保存后不能改",
+  "mcpNameHint": "最多 32 个字符，仅限字母、数字、短横线和下划线",
+  "mcpNameFixed": "保存后无法更改名称",
   "mcpNameRequired": "请填写名称",
   "mcpTransport": "连接方式",
   "mcpTransportHttp": "远程地址",
   "mcpTransportStdio": "本地命令",
-  "mcpCommandHelp": "命令以你的权限在主机上运行，不在沙箱里",
+  "mcpCommandHelp": "命令将以你的权限在主机上运行，不受沙箱限制。请只填写可信命令。",
   "mcpUrl": "地址",
   "mcpUrlRequired": "请填写服务器地址",
   "mcpHeaders": "请求头",
@@ -34,11 +34,11 @@
   "mcpEnv": "环境变量",
   "mcpEnvAdd": "添加环境变量",
   "mcpCwd": "工作目录",
-  "mcpCwdHint": "不填就用主机的默认目录",
+  "mcpCwdHint": "留空时使用主机的默认目录",
   "mcpRowValue": "值",
   "mcpRowSecret": "密钥",
-  "mcpRowSecretHelp": "标为密钥的值存进主机的凭据，配置里只留引用",
-  "mcpSecretKept": "已保存，留空就不变",
+  "mcpRowSecretHelp": "密钥保存在主机的凭据库中，配置文件只记录引用。",
+  "mcpSecretKept": "已保存。留空则保留原值",
   "mcpAuth": "认证",
   "mcpAuthNone": "无",
   "mcpAuthToken": "令牌",
@@ -46,8 +46,8 @@
   "mcpTokenRequired": "请填写令牌",
   "mcpClientId": "Client ID（可选）",
   "mcpScope": "Scope（可选）",
-  "mcpOAuthHelp": "保存并打开后，就在这一页登录",
-  "mcpInheritedNote": "这个服务器由插件加进来，可以改或关掉，不能删",
+  "mcpOAuthHelp": "保存并启用服务器后，可在此页登录。",
+  "mcpInheritedNote": "此服务器由插件添加，可修改或关闭，无法删除。",
   "mcpDelete": "删除服务器",
   "mcpDeleteTitle": "删除「{name}」？",
   "@mcpDeleteTitle": {
@@ -57,19 +57,19 @@
       }
     }
   },
-  "mcpDeleteBody": "它保存的密钥和 OAuth 授权会一起删掉",
-  "mcpProblemNameInvalid": "名称只能用字母、数字、- 和 _，最多 32 个字符",
-  "mcpProblemNameTaken": "已经有同名的服务器（大小写、- 和 _ 不算区别）",
-  "mcpProblemUrlInvalid": "地址要以 http:// 或 https:// 开头",
-  "mcpProblemRowKeyMissing": "每一行都要有名称",
+  "mcpDeleteBody": "同时删除此服务器保存的密钥和 OAuth 授权。",
+  "mcpProblemNameInvalid": "名称最多 32 个字符，仅限字母、数字、短横线和下划线。",
+  "mcpProblemNameTaken": "已有同名服务器。名称不区分大小写，短横线和下划线也视为相同。",
+  "mcpProblemUrlInvalid": "地址必须以 http:// 或 https:// 开头",
+  "mcpProblemRowKeyMissing": "请为每一行填写名称",
   "mcpProblemRowKeyReserved": "名称不能是 __jsExpr",
-  "mcpProblemRowKeyDuplicate": "有名称重复的行（大小写、- 和 _ 不算区别）",
-  "mcpProblemRowSecretMissing": "标为密钥的行要填值",
-  "mcpProblemAuthorizationHeader": "用令牌或 OAuth 时，不要再加 Authorization 请求头",
-  "mcpProblemNameOAuth": "用 OAuth 时，名称只能用小写字母、数字和 -，并以字母开头",
+  "mcpProblemRowKeyDuplicate": "名称重复。名称不区分大小写，短横线和下划线也视为相同。",
+  "mcpProblemRowSecretMissing": "请为标记为密钥的项目填写值",
+  "mcpProblemAuthorizationHeader": "使用令牌或 OAuth 时，请移除手动添加的 Authorization 请求头。",
+  "mcpProblemNameOAuth": "使用 OAuth 时，名称必须以小写字母开头，且只能包含小写字母、数字和短横线。",
   "mcpImportTitle": "导入 MCP 服务器",
-  "mcpImportNote": "只带上名称和地址或命令；请求头、令牌、OAuth 和环境变量导入后再到服务器里设置",
-  "mcpImportMissing": "没有这个文件：{path}",
+  "mcpImportNote": "仅导入名称和地址或命令。请在导入后单独设置请求头、令牌、OAuth 和环境变量。",
+  "mcpImportMissing": "找不到文件：{path}",
   "@mcpImportMissing": {
     "placeholders": {
       "path": {
@@ -77,7 +77,7 @@
       }
     }
   },
-  "mcpImportUnreadable": "读不了这个文件：{path}",
+  "mcpImportUnreadable": "无法读取文件：{path}",
   "@mcpImportUnreadable": {
     "placeholders": {
       "path": {
@@ -85,7 +85,7 @@
       }
     }
   },
-  "mcpImportEmpty": "里面没有 MCP 服务器",
+  "mcpImportEmpty": "文件中没有 MCP 服务器配置",
   "mcpImportAction": "导入 {count} 个",
   "@mcpImportAction": {
     "placeholders": {
@@ -94,7 +94,7 @@
       }
     }
   },
-  "mcpImportDone": "导入了 {count} 个服务器",
+  "mcpImportDone": "已导入 {count} 个服务器",
   "@mcpImportDone": {
     "placeholders": {
       "count": {
@@ -102,8 +102,8 @@
       }
     }
   },
-  "mcpImportDisabled": "在原工具里是关着的",
-  "mcpImportProject": "仅项目 {project}",
+  "mcpImportDisabled": "原配置中已禁用",
+  "mcpImportProject": "仅用于项目 {project}",
   "@mcpImportProject": {
     "placeholders": {
       "project": {
@@ -112,8 +112,8 @@
     }
   },
   "mcpImportImported": "已导入",
-  "mcpImportSkipped": "没导入：读完之后配置又变了",
-  "mcpImportFailedItem": "没完成：{message}",
+  "mcpImportSkipped": "读取后配置已变更，未导入",
+  "mcpImportFailedItem": "导入失败：{message}",
   "@mcpImportFailedItem": {
     "placeholders": {
       "message": {
@@ -121,10 +121,10 @@
       }
     }
   },
-  "mcpBlockedAppEntry": "由 Codex 应用提供，只能在 Codex 里运行",
-  "mcpBlockedTemplate": "含有 DSH 留不住的 ${…} 表达式",
-  "mcpBlockedDirectory": "所属的项目文件夹已经不在了",
-  "mcpBlockedTransport": "不支持 {detail} 连接方式",
+  "mcpBlockedAppEntry": "此服务器由 Codex 应用提供，只能在 Codex 中运行。",
+  "mcpBlockedTemplate": "包含 DSH 不支持的 ${…} 表达式",
+  "mcpBlockedDirectory": "所属项目的文件夹已不存在",
+  "mcpBlockedTransport": "不支持连接方式：{detail}",
   "@mcpBlockedTransport": {
     "placeholders": {
       "detail": {
@@ -132,7 +132,7 @@
       }
     }
   },
-  "mcpBlockedEnvironment": "在 Codex 环境 {detail} 里运行，不在这台主机上",
+  "mcpBlockedEnvironment": "此服务器运行在 Codex 环境 {detail} 中，无法在当前主机上运行。",
   "@mcpBlockedEnvironment": {
     "placeholders": {
       "detail": {
@@ -140,7 +140,7 @@
       }
     }
   },
-  "mcpBlockedEntry": "配置项 {detail} 缺失或用不了",
+  "mcpBlockedEntry": "配置项 {detail} 缺失或无效",
   "@mcpBlockedEntry": {
     "placeholders": {
       "detail": {
@@ -148,7 +148,7 @@
       }
     }
   },
-  "mcpBlockedNameTaken": "和已有的服务器「{detail}」重名",
+  "mcpBlockedNameTaken": "与已有服务器「{detail}」重名",
   "@mcpBlockedNameTaken": {
     "placeholders": {
       "detail": {
@@ -156,7 +156,7 @@
       }
     }
   },
-  "mcpBlockedDraft": "DSH 不接受这项配置：",
+  "mcpBlockedDraft": "DSH 不支持此配置：",
   "connectorsOfficial": "官方连接器",
   "connectorFeishu": "飞书",
   "connectorWecom": "企业微信",
@@ -168,9 +168,9 @@
   "connectorDingtalkHint": "在对话中使用钉钉的日程、待办、文档、AI 表格、群聊和通讯录",
   "connectorTencentMeetingHint": "在对话中使用腾讯会议的会议、录制、纪要和会议报告",
   "connectorNotionHint": "在对话中使用 Notion 页面、数据库及其他已授权的内容",
-  "connectorTencentDocsHint": "在对话中使用有权限的腾讯文档内容",
+  "connectorTencentDocsHint": "在对话中使用已授权的腾讯文档",
   "connectorLinearHint": "在对话中使用 Linear 的问题、项目和评论",
-  "connectorStillRemoving": "「{title}」还在卸载，等它卸完再装",
+  "connectorStillRemoving": "正在卸载「{title}」，请等待卸载完成后再安装。",
   "@connectorStillRemoving": {
     "placeholders": {
       "title": {
@@ -179,40 +179,40 @@
     }
   },
   "mcpHostAdd": "添加到主机设置",
-  "mcpHostAddHint": "能设工具怎么加载、超时和断线重连",
-  "mcpHostHint": "写在主机设置里的 MCP 服务器，改动立刻生效。",
-  "mcpHostPlainValues": "请求头和环境变量按原样存在主机设置里，不进密钥库；令牌请用「添加 MCP 服务器」。",
-  "mcpHeaderLines": "每行一个，名称: 值",
+  "mcpHostAddHint": "可设置工具加载方式、超时时间和断线重连",
+  "mcpHostHint": "服务器配置将写入主机设置，修改后立即生效。",
+  "mcpHostPlainValues": "请求头和环境变量会以明文保存在主机设置中，不会存入密钥库。要使用令牌，请改用「添加 MCP 服务器」。",
+  "mcpHeaderLines": "每行填写一项，格式为「名称: 值」",
   "mcpArgs": "参数",
   "mcpArgLines": "每行一个参数",
-  "mcpEnvLines": "每行一个，名称=值",
+  "mcpEnvLines": "每行填写一项，格式为「名称=值」",
   "mcpToolLoading": "加载工具",
   "mcpToolLoadingEager": "启动时全部加载",
-  "mcpToolLoadingOnDemand": "用到时再加载",
-  "mcpToolLoadingHint": "工具很多的服务器适合「用到时再加载」：模型先只看到目录，要用时再取。",
+  "mcpToolLoadingOnDemand": "按需加载",
+  "mcpToolLoadingHint": "工具较多时建议选择「按需加载」。模型先读取工具目录，使用时再加载具体工具。",
   "mcpTimeouts": "超时（秒）",
-  "mcpDefaultsHint": "不填就用框里浅色的值。",
+  "mcpDefaultsHint": "留空则使用输入框中显示的默认值。",
   "mcpTimeoutToolCall": "每次工具调用",
   "mcpTimeoutStartup": "启动",
   "mcpTimeoutClose": "关闭",
   "mcpReconnect": "断线重连",
   "mcpReconnectOn": "断线后自动重连",
-  "mcpReconnectAttempts": "最多重试次数",
-  "mcpReconnectFirst": "第一次等待（秒）",
-  "mcpReconnectLongest": "最长等待（秒）",
+  "mcpReconnectAttempts": "最大重试次数",
+  "mcpReconnectFirst": "首次等待时间（秒）",
+  "mcpReconnectLongest": "最长等待时间（秒）",
   "mcpUseOAuth": "用 OAuth 登录",
-  "mcpHostOAuthHelp": "这里只改 OAuth 选项。要在 App 里登录，请用「添加 MCP 服务器」添加这个服务器",
+  "mcpHostOAuthHelp": "此处仅设置 OAuth 选项。如需在应用内登录，请通过「添加 MCP 服务器」添加。",
   "mcpOAuthRequestTimeout": "请求超时（秒）",
   "mcpOAuthWait": "等待授权（秒）",
   "mcpOpenAuthorization": "打开授权页",
-  "mcpHostInherited": "这个服务器来自主机的默认配置，可以改或关掉，不能删",
-  "mcpHostDeleteBody": "它会从主机设置里删掉，已保存的 OAuth 授权不受影响",
-  "mcpWholeNumber": "重试次数要填正整数",
-  "mcpPositiveSeconds": "时间要填大于 0 的秒数",
-  "mcpSecondsTooLong": "时间太长了，最多约 24 天",
+  "mcpHostInherited": "此服务器来自主机默认配置，可修改或关闭，无法删除。",
+  "mcpHostDeleteBody": "仅从主机设置中移除此服务器，不会删除已保存的 OAuth 授权。",
+  "mcpWholeNumber": "重试次数必须是正整数",
+  "mcpPositiveSeconds": "请输入大于 0 的秒数",
+  "mcpSecondsTooLong": "超出时间上限，最长约 24 天",
   "mcpAdvanced": "高级",
   "mcpAdvancedHint": "工具加载、超时和断线重连",
-  "mcpAdvancedUnavailable": "现在改不了这些：服务器没有在运行，或者这台主机还不支持。",
-  "mcpAdvancedReadOnly": "这台主机上，这些设置只能看，不能在 App 里改。",
-  "mcpReconnectOrder": "第一次等待不能比最长等待还长"
+  "mcpAdvancedUnavailable": "服务器未运行或主机不支持，暂时无法修改这些设置。",
+  "mcpAdvancedReadOnly": "此主机的设置在应用内只读，请在主机上修改。",
+  "mcpReconnectOrder": "首次等待时间不能超过最长等待时间"
 }

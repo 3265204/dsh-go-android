@@ -457,7 +457,8 @@ class PalettePicker extends ConsumerWidget {
   static double heightFor(BuildContext context) {
     final label = PickerGrid.labelStyle(context, selected: true);
     final line = MediaQuery.textScalerOf(context).scale(label.fontSize!) * (label.height ?? 1.35);
-    return 2 * PickerGrid.inset + disc + 2 * (ringGap + ringWidth) + PickerGrid.labelGap + line;
+    // Paragraph layout can round a fractional line height up to the next pixel.
+    return 2 * PickerGrid.inset + disc + 2 * (ringGap + ringWidth) + PickerGrid.labelGap + line.ceilToDouble();
   }
 
   /// Swatch disc, its ring, and the widest a slot (disc + name) gets.

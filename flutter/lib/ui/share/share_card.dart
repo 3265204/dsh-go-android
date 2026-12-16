@@ -13,13 +13,12 @@ import '../plugins/plugin_widgets.dart' show PluginAvatar;
 import '../shell/brand_mark.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
-import './qr_code.dart';
 import './share_content.dart';
 import './share_gallery.dart';
 
 // The share card (晒成果) — a fixed-width poster of a reply, a stretch of a
 // conversation, a file or a plugin, in the app's own type and the person's
-// accent colour, with the dsh-go lockup and a QR code to the project page.
+// accent colour, with the dsh-go lockup.
 
 /// The card's look. Every template draws the same content.
 enum ShareTemplate {
@@ -30,7 +29,7 @@ enum ShareTemplate {
   dark,
 
   /// Warm white paper, set for reading: longer leading, an accent rule over
-  /// the title, the QR code printed straight on the page.
+  /// the title.
   paper,
 
   /// A frosted pane over the accent's misty gradient: the launcher icon's
@@ -68,8 +67,8 @@ enum ShareTemplate {
 /// │                  ╰─────────────────╯  │
 /// │ The answer, as Markdown, ▢ pictures…  │
 /// │ ───────────────────────────────────── │
-/// │ ◖● dsh-go                     ▣▣▣▣    │  brand + QR; the QR's corner
-/// │    手机上的 DSH，扫码获取       ▣▣▣▣    │  as far from both edges
+/// │ ◖● dsh-go                             │  brand lockup
+/// │    手机上的 DSH                         │
 /// └──────────────────────────────────────┘
 /// ```
 class ShareCard extends StatelessWidget {
@@ -95,7 +94,7 @@ class ShareCard extends StatelessWidget {
   static const width = 390.0;
 
   /// Content inset of the page templates (light, dark, paper): left, right
-  /// and bottom (the QR code's corner); the top has [topInset].
+  /// and bottom; the top has [topInset].
   static const inset = 24.0;
   static const topInset = 32.0;
 
@@ -108,31 +107,6 @@ class ShareCard extends StatelessWidget {
 
   /// The panel's corner radius.
   static const panelRadius = 24.0;
-
-  static const qrSize = 72.0;
-
-  /// Light modules round the card's code.
-  static const qrQuietZone = 3;
-
-  /// The finest module, in logical pixels, a card's QR code is drawn at.
-  ///
-  /// A card exported at 2× and then halved shows the code at one pixel per
-  /// logical pixel. In that and every other halving tried (box, bilinear,
-  /// Lanczos, JPEG), on all five templates, zxing-cpp read version 6 at 72
-  /// (1.53 a module) every time and missed version 7 (1.41).
-  static const qrMinModule = 1.5;
-
-  /// The code the card draws for [link] and the plate its logo clears, or
-  /// null when even the plain code would be finer than [qrMinModule] (a
-  /// plugin's landing link carries the whole plugin): the card then goes
-  /// without a QR code rather than print one that can't be scanned.
-  static (QrCode, QrLogoPlate?)? qrFor(String link) {
-    bool scans(QrCode code) => qrSize / (code.size + 2 * qrQuietZone) >= qrMinModule;
-    final drawn = QrCodeView.codeFor(link, QrEcc.medium, logo: true, size: qrSize, quietZone: qrQuietZone);
-    if (scans(drawn.$1)) return drawn;
-    final plain = QrCodeView.codeFor(link, QrEcc.medium, size: qrSize, quietZone: qrQuietZone);
-    return scans(plain.$1) ? plain : null;
-  }
 
   /// The width the body is laid out in.
   static double contentWidth(ShareTemplate template) =>
@@ -273,7 +247,6 @@ abstract final class _PaperLook {
   static final bottom = const Oklch(0.968, 0.010, hue - 6).toColor();
   static final bubble = const Oklch(0.935, 0.014, hue).toColor();
   static final rule = const Oklch(0.86, 0.012, hue).toColor();
-  static final ink = const Oklch(0.24, 0.012, hue - 20).toColor();
 }
 
 /// 浅色 / 深色 / 纸张: content straight on the page.
@@ -312,10 +285,8 @@ class _PageLayout extends StatelessWidget {
               thickness: 0.5,
               color: paper ? _PaperLook.rule : scheme.outlineVariant.withValues(alpha: 0.8),
             ),
-            // With no code, the brand block alone sits as far below the rule as
-            // above the card's edge.
-            SizedBox(height: ShareCard.qrFor(card.content.link) == null ? ShareCard.inset : 20),
-            _Footer(link: card.content.link, template: card.template, qrBackground: paper ? _PaperLook.bottom : null),
+            const SizedBox(height: ShareCard.inset),
+            _Footer(template: card.template),
           ],
         ),
       ),
@@ -375,7 +346,7 @@ class _FieldLayout extends StatelessWidget {
           children: [
             KeyedSubtree(key: const ValueKey('share-panel'), child: panel),
             const SizedBox(height: ShareCard.fieldInset),
-            _Footer(link: card.content.link, template: card.template),
+            _Footer(template: card.template),
           ],
         ),
       ),
@@ -933,22 +904,13 @@ class _Plugin extends StatelessWidget {
 }
 
 /// The brand line: the 「DSH Go」 lockup with one short line under its word,
-/// the QR code at the right edge, the two centred on each other. A link too
-/// long to scan at the card's size ([ShareCard.qrFor]) leaves the lockup alone.
 class _Footer extends StatelessWidget {
-  const _Footer({required this.link, required this.template, this.qrBackground});
+  const _Footer({required this.template});
 
-  final String link;
   final ShareTemplate template;
-
-  /// Paper prints the code straight on the page: its ground is the paper.
-  final Color? qrBackground;
 
   /// The wordmark's size.
   static const word = 17.0;
-
-  /// The QR tile's corner radius (inside the code's three-module margin).
-  static const qrRadius = 10.0;
 
   @override
   Widget build(BuildContext context) {
@@ -957,10 +919,8 @@ class _Footer extends StatelessWidget {
     final scheme = theme.colorScheme;
     final colors = DshColors.of(context);
     final onField = template.onField;
-    final paper = template == ShareTemplate.paper;
     final ink = onField ? Colors.white : scheme.onSurface;
     final muted = onField ? Colors.white.withValues(alpha: 0.80) : colors.textTertiary;
-    final code = ShareCard.qrFor(link);
     final brand = Column(
       key: const ValueKey('share-brand'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -972,7 +932,7 @@ class _Footer extends StatelessWidget {
           // Under the word, not the glyph.
           padding: EdgeInsets.only(left: BrandLockup.wordInset(word)),
           child: Text(
-            code == null ? l10n.viewShareBrandLineNoQr : l10n.viewShareBrandLine,
+            l10n.viewShareBrandLine,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.35, letterSpacing: 0.2),
@@ -980,51 +940,9 @@ class _Footer extends StatelessWidget {
         ),
       ],
     );
-    // A link too long to scan at this size: the brand block alone, where the
-    // body's text starts.
-    if (code == null) {
-      return Row(
-        key: const ValueKey('share-footer'),
-        children: [Expanded(child: brand)],
-      );
-    }
-    final qr = QrCodeView(
-      data: link,
-      size: ShareCard.qrSize,
-      color: paper ? _PaperLook.ink : const Color(0xFF111318),
-      background:
-          qrBackground ??
-          (template == ShareTemplate.dark
-              ? NeutralTones.forAccent(DshSurfaces.of(context).accent).mistLow
-              : Colors.white),
-      quietZone: ShareCard.qrQuietZone,
-      // The app's tile in the centre when the link is short enough.
-      logo: code.$2 != null,
-      semanticLabel: l10n.viewShareProjectQr,
-    );
     return Row(
       key: const ValueKey('share-footer'),
-      children: [
-        Expanded(child: brand),
-        const SizedBox(width: 16),
-        KeyedSubtree(
-          key: const ValueKey('share-qr'),
-          child: paper
-              ? qr
-              : DecoratedBox(
-                  position: DecorationPosition.foreground,
-                  decoration: ShapeDecoration(
-                    shape: roundedBorder(
-                      qrRadius,
-                      side: template == ShareTemplate.light
-                          ? BorderSide(color: scheme.outlineVariant, width: 0.5)
-                          : BorderSide.none,
-                    ),
-                  ),
-                  child: roundedClip(radius: qrRadius, child: qr),
-                ),
-        ),
-      ],
+      children: [Expanded(child: brand)],
     );
   }
 }

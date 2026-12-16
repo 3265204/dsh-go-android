@@ -2,21 +2,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/l10n.dart';
+import '../shell/page_frame.dart';
+import '../theme/app_icons.dart';
 import '../theme/theme.dart';
-import './setup_progress.dart';
 
 /// Where a first-run page sits in the flow; [OnboardingScaffold] draws it as a
 /// thin step bar in the top row. Provided by `OnboardingFlow`; absent when a
 /// page is opened on its own (API key from settings).
 class OnboardingProgress extends InheritedWidget {
-  const OnboardingProgress({
-    super.key,
-    required this.step,
-    required this.steps,
-    this.since,
-    this.runtime = false,
-    required super.child,
-  });
+  const OnboardingProgress({super.key, required this.step, required this.steps, this.since, required super.child});
 
   /// 1-based step shown as current.
   final int step;
@@ -26,18 +20,11 @@ class OnboardingProgress extends InheritedWidget {
   /// right then, not again when a step swaps its own inner pages.
   final DateTime? since;
 
-  /// The runtime unpacks beside this step (first run on this phone): the
-  /// scaffold keeps it in view with a [SetupProgressCapsule].
-  final bool runtime;
-
   static OnboardingProgress? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<OnboardingProgress>();
 
   @override
-  bool updateShouldNotify(OnboardingProgress oldWidget) =>
-      step != oldWidget.step ||
-      steps != oldWidget.steps ||
-      runtime != oldWidget.runtime;
+  bool updateShouldNotify(OnboardingProgress oldWidget) => step != oldWidget.step || steps != oldWidget.steps;
 }
 
 /// Shared frame for the first-run pages: backdrop, safe area, a 440dp reading column
@@ -45,10 +32,10 @@ class OnboardingProgress extends InheritedWidget {
 /// keyboard (or a large font scale) needs more room.
 ///
 /// Inside [OnboardingChrome] this renders only the page body; the chrome keeps
-/// the backdrop, step bar and setup capsule alive across step changes. On its
+/// the backdrop and step bar alive across step changes. On its
 /// own (settings, install, standalone pages) it draws the whole frame.
 class OnboardingScaffold extends StatelessWidget {
-  const OnboardingScaffold({super.key, required this.children, this.leading, this.showRuntime = true});
+  const OnboardingScaffold({super.key, required this.children, this.leading});
 
   /// Laid out in a full-height column; use [Spacer]s to distribute space.
   final List<Widget> children;
@@ -56,32 +43,40 @@ class OnboardingScaffold extends StatelessWidget {
   /// Optional widget pinned at the top-left (the back button).
   final Widget? leading;
 
-  /// False on a page that shows the unpack itself (a big halo): no capsule.
-  final bool showRuntime;
-
-  /// Space under the capsule, above the bottom safe area.
-  static const capsuleBottom = 12.0;
-
   @override
   Widget build(BuildContext context) {
     final body = _OnboardingBody(children: children);
     if (_OnboardingChromeScope.maybeOf(context) != null) return body;
-    return _OnboardingFrame(leading: leading, showRuntime: showRuntime, showProgress: true, child: body);
+    return _OnboardingFrame(leading: leading, showProgress: true, child: body);
   }
 }
 
-/// The lasting part of the first-run flow: backdrop, step bar and setup capsule.
+/// The lasting part of the first-run flow: backdrop and step bar.
 /// Only the page body switches inside it, so the frame never fades or slides
 /// away between steps.
 class OnboardingChrome extends StatelessWidget {
-  const OnboardingChrome({super.key, required this.child, this.showProgress = true});
+  const OnboardingChrome({super.key, required this.child, this.showProgress = true, this.showBack = false});
 
   final Widget child;
   final bool showProgress;
+  final bool showBack;
 
   @override
   Widget build(BuildContext context) => _OnboardingChromeScope(
-    child: _OnboardingFrame(leading: null, showRuntime: true, showProgress: showProgress, child: child),
+    child: _OnboardingFrame(
+      // Dispatch through PopScope so nested forms and permission screens
+      // handle the toolbar arrow and Android Back in exactly the same order.
+      leading: showBack
+          ? DshIconButton(
+              key: const ValueKey('onboarding-back'),
+              icon: AppIcons.back,
+              tooltip: context.l10n.commonBack,
+              onPressed: () => Navigator.of(context).maybePop(),
+            )
+          : null,
+      showProgress: showProgress,
+      child: child,
+    ),
   );
 }
 
@@ -96,18 +91,16 @@ class _OnboardingChromeScope extends InheritedWidget {
 }
 
 class _OnboardingFrame extends StatelessWidget {
-  const _OnboardingFrame({required this.child, this.leading, required this.showRuntime, required this.showProgress});
+  const _OnboardingFrame({required this.child, this.leading, required this.showProgress});
 
   final Widget child;
   final Widget? leading;
-  final bool showRuntime;
   final bool showProgress;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final progress = OnboardingProgress.maybeOf(context);
-    final capsule = showRuntime && (progress?.runtime ?? false) && MediaQuery.viewInsetsOf(context).bottom == 0;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dshSystemOverlay(theme.brightness),
       child: AppBackdrop(
@@ -144,12 +137,6 @@ class _OnboardingFrame extends StatelessWidget {
                       ),
                     ),
                     Expanded(child: child),
-                    if (capsule)
-                      Padding(
-                        key: const ValueKey('setup-capsule-slot'),
-                        padding: const EdgeInsets.only(bottom: OnboardingScaffold.capsuleBottom),
-                        child: const Center(child: SetupProgressCapsule()),
-                      ),
                   ],
                 ),
               ),
@@ -248,53 +235,33 @@ class OnboardingStepBar extends StatelessWidget {
   }
 }
 
-/// Cross-fade between first-run pages with a short horizontal drift: forward,
-/// the new page comes from the right and the old one leaves left; back, the
-/// other way. Each child needs its own key.
+/// Only the current page is mounted. An outgoing page must never receive
+/// touches, a lifecycle callback or a Back event intended for its successor.
 class OnboardingSwitcher extends StatelessWidget {
   const OnboardingSwitcher({super.key, required this.child, this.forward = true});
 
   final Widget child;
   final bool forward;
 
-  static const _drift = 18.0;
-
   @override
   Widget build(BuildContext context) {
-    final current = child.key;
+    final offset = forward ? 18.0 : -18.0;
     return ClipRect(
       child: AnimatedSwitcher(
         duration: AppMotion.of(context, AppMotion.page),
-        switchInCurve: Curves.linear,
-        switchOutCurve: Curves.linear,
-        layoutBuilder: (current, previous) => Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
-        transitionBuilder: (child, animation) {
-          final incoming = child.key == current;
-          final direction = forward ? 1.0 : -1.0;
-          // Shared-axis rhythm without moving the frame: the old page leaves
-          // quickly (first 42%), then the new one drifts in from the travel
-          // direction with a decelerating fade. Reduced motion resolves to 0.
-          return AnimatedBuilder(
-            animation: animation,
-            builder: (context, child) {
-              if (incoming) {
-                final fade = Interval(0.18, 1, curve: AppMotion.enter).transform(animation.value);
-                final move = AppMotion.enter.transform(animation.value);
-                return Opacity(
-                  opacity: fade,
-                  alwaysIncludeSemantics: true,
-                  child: Transform.translate(offset: Offset(direction * _drift * (1 - move), 0), child: child),
-                );
-              }
-              final fade = Interval(0, 0.42, curve: AppMotion.exit).transform(animation.value);
-              return Opacity(
-                opacity: fade,
-                child: Transform.translate(offset: Offset(-direction * _drift * 0.35 * (1 - fade), 0), child: child),
-              );
-            },
-            child: child,
-          );
-        },
+        switchInCurve: AppMotion.enter,
+        layoutBuilder: (current, _) => current ?? const SizedBox.shrink(),
+        transitionBuilder: (child, animation) => AnimatedBuilder(
+          animation: animation,
+          builder: (context, child) => IgnorePointer(
+            ignoring: !animation.isCompleted,
+            child: Opacity(
+              opacity: animation.value,
+              child: Transform.translate(offset: Offset(offset * (1 - animation.value), 0), child: child),
+            ),
+          ),
+          child: child,
+        ),
         child: child,
       ),
     );

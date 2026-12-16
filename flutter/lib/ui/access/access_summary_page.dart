@@ -6,6 +6,7 @@ import '../../state/phone/access_state.dart';
 import '../onboarding/onboarding_scaffold.dart';
 import '../settings/settings_widgets.dart';
 import '../theme/app_icons.dart';
+import './access_text.dart';
 import './access_widgets.dart';
 import './system_access_route.dart';
 
@@ -22,20 +23,26 @@ import './system_access_route.dart';
 ///   (               继续               )
 /// ```
 class AccessSummaryPage extends ConsumerWidget {
-  const AccessSummaryPage({super.key, required this.items, required this.onDone});
+  const AccessSummaryPage({super.key, required this.items, required this.onDone, this.beforeReview, this.onReviewed});
 
   /// What the picked features need, in walk order.
   final List<AccessItem> items;
 
   final VoidCallback onDone;
+  final Future<bool> Function(AccessItem)? beforeReview;
+  final ValueChanged<AccessItem>? onReviewed;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final readings = ref.watch(accessReadingsProvider).value ?? const AccessReadings();
     final visited = ref.watch(accessVisitedProvider);
+    final setup = ref.watch(accessSetupProvider);
+    bool skippedForAgent(AccessItem item) =>
+        (item == AccessItem.storage || item == AccessItem.accessibility) && !setup.permits(item);
     final rows = [for (final item in items) (item, accessStateOf(item, readings, visited))];
-    final left = rows.where((r) => !r.$2.settled).length;
+    final left = rows.where((r) => !r.$2.settled || skippedForAgent(r.$1)).length;
+    void open(AccessItem item) => openAccessItem(context, item, beforeReview: beforeReview, onReviewed: onReviewed);
     return OnboardingScaffold(
       children: [
         const Spacer(),
@@ -51,12 +58,17 @@ class AccessSummaryPage extends ConsumerWidget {
           footer: null,
           children: [
             for (final (item, state) in rows)
-              AccessItemTile(
-                item: item,
-                state: state,
-                vendor: readings.vendor,
-                onTap: () => openAccessItem(context, item),
-              ),
+              if (state == AccessState.on && skippedForAgent(item))
+                SettingsTile(
+                  key: ValueKey('access-item-${item.name}'),
+                  icon: item.icon,
+                  tinted: false,
+                  title: item.title(l10n, vendor: readings.vendor),
+                  subtitle: l10n.accessOnNotUsed,
+                  onTap: () => open(item),
+                )
+              else
+                AccessItemTile(item: item, state: state, vendor: readings.vendor, onTap: () => open(item)),
           ],
         ),
         const Spacer(flex: 2),

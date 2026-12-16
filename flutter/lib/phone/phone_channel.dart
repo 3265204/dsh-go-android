@@ -1034,19 +1034,15 @@ enum PhoneConfirmMode {
   /// rest of it.
   task,
 
-  /// 始终免确认: nothing is asked.
+  /// Skip routine actions only. The app blocklist and action-specific checks stay active.
   always;
 
   /// Unknown or missing values read as [ask], the strictest.
   static PhoneConfirmMode parse(Object? wire) => values.firstWhere((m) => m.name == wire, orElse: () => ask);
 }
 
-/// `getPolicies` / `setPolicies`. Only the two lists, 始终允许 and
-/// [confirmMode] go back over the wire; [labels] and the defaults are optional
-/// extras the native side may send. [unlocks] never rides along: it changes
-/// only through [PhoneChannel.setUnlock], so a stale copy can't lift or
-/// restore a rule. [localOcrEnabled] and [autoDismissEnabled] also use
-/// separate single-field updates.
+/// Native policy snapshot. Update only the edited fields: first-run choices,
+/// app restrictions and legacy exemptions must not overwrite each other.
 class PhonePolicies {
   const PhonePolicies({
     this.denyPackages = const [],
@@ -1093,7 +1089,7 @@ class PhonePolicies {
   final List<String> denyPackages;
   final List<String> confirmEveryWritePackages;
 
-  /// 始终允许: send content to these apps without asking.
+  /// Legacy app exemptions only affect routine first use.
   final bool alwaysAllowEnabled;
   final List<String> alwaysAllowPackages;
 
@@ -1117,14 +1113,6 @@ class PhonePolicies {
 
   /// Local pause preference only; never authorizes input while locked.
   final bool pauseBackgroundOnScreenOff;
-
-  Map<String, Object?> toWire() => {
-    'denyPackages': denyPackages,
-    'confirmEveryWritePackages': confirmEveryWritePackages,
-    'alwaysAllowEnabled': alwaysAllowEnabled,
-    'alwaysAllowPackages': alwaysAllowPackages,
-    'confirmMode': confirmMode.name,
-  };
 
   PhonePolicies withConfirmMode(PhoneConfirmMode mode) => PhonePolicies(
     denyPackages: denyPackages,
@@ -1219,9 +1207,9 @@ class PhonePolicies {
 
   String labelFor(String package) => labels[package] ?? knownAppLabels[package] ?? package;
 
-  PhonePolicies withRule(String package, AppRule rule) {
-    final deny = [...denyPackages]..remove(package);
-    final confirm = [...confirmEveryWritePackages]..remove(package);
+  PhonePolicies withRule(String package, AppRule rule, {String? label}) {
+    final deny = [...denyPackages]..removeWhere((p) => p == package);
+    final confirm = [...confirmEveryWritePackages]..removeWhere((p) => p == package);
     switch (rule) {
       case AppRule.deny:
         deny.add(package);
@@ -1235,7 +1223,7 @@ class PhonePolicies {
       confirmEveryWritePackages: confirm,
       alwaysAllowEnabled: alwaysAllowEnabled,
       alwaysAllowPackages: alwaysAllowPackages,
-      labels: labels,
+      labels: label == null ? labels : {...labels, package: label},
       defaultDeny: defaultDeny,
       defaultConfirm: defaultConfirm,
       confirmMode: confirmMode,
@@ -1698,13 +1686,33 @@ class PhoneChannel {
     }
   }
 
-  Future<bool> setPolicies(PhonePolicies policies) => _bool('setPolicies', policies.toWire());
+  /// Only requested after the person opens the app picker. No launch or phone task.
+  Future<Map<String, String>> appRuleCandidates() async {
+    try {
+      return await _methods.invokeMapMethod<String, String>('appRuleCandidates') ?? const {};
+    } on MissingPluginException {
+      return const {};
+    } on PlatformException {
+      return const {};
+    }
+  }
+
+  Future<bool> setAppRules(PhonePolicies rules) => _bool('setPolicies', {
+    'denyPackages': rules.denyPackages,
+    'confirmEveryWritePackages': rules.confirmEveryWritePackages,
+  });
+
+  Future<bool> setAlwaysAllow(bool enabled, List<String> packages) =>
+      _bool('setPolicies', {'alwaysAllowEnabled': enabled, 'alwaysAllowPackages': packages});
+
+  Future<bool> setConfirmMode(PhoneConfirmMode mode) => _bool('setPolicies', {'confirmMode': mode.name});
 
   Future<bool> setLocalOcrEnabled(bool enabled) => _bool('setPolicies', {'localOcrEnabled': enabled});
 
   Future<bool> setAutoDismissEnabled(bool enabled) => _bool('setPolicies', {'autoDismissEnabled': enabled});
 
-  Future<bool> setPauseBackgroundOnScreenOff(bool enabled) => _bool('setPolicies', {'pauseBackgroundOnScreenOff': enabled});
+  Future<bool> setPauseBackgroundOnScreenOff(bool enabled) =>
+      _bool('setPolicies', {'pauseBackgroundOnScreenOff': enabled});
 
   /// Lifts or restores one hard rule, and nothing else (`setPolicies` keeps
   /// what it isn't sent).

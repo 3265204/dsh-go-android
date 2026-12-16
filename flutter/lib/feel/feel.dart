@@ -159,7 +159,7 @@ ValueChanged<bool>? feelToggle(ValueChanged<bool>? onChanged) => onChanged == nu
 
 @immutable
 class FeelPrefs {
-  const FeelPrefs({this.haptics = true, this.streamHaptics = true, this.sounds = true, this.launchSound = true});
+  const FeelPrefs({this.haptics = true, this.streamHaptics = true, this.sounds = false, this.launchSound = false});
 
   final bool haptics;
 
@@ -272,11 +272,11 @@ abstract final class Feel {
     _probeDone = false;
     try {
       final stored = await SharedPreferences.getInstance();
-      prefs.value = FeelPrefs(
-        haptics: stored.getBool(_hapticsKey) ?? true,
-        streamHaptics: stored.getBool(_streamKey) ?? true,
-        sounds: stored.getBool(_soundsKey) ?? true,
-        launchSound: stored.getBool(_launchKey) ?? true,
+      prefs.value = const FeelPrefs().copyWith(
+        haptics: stored.getBool(_hapticsKey),
+        streamHaptics: stored.getBool(_streamKey),
+        sounds: stored.getBool(_soundsKey),
+        launchSound: stored.getBool(_launchKey),
       );
       prefsLoaded.complete();
       try {
@@ -294,12 +294,7 @@ abstract final class Feel {
       } on MissingPluginException {
         return;
       }
-      if (prefs.value.sounds) {
-        final launchOk = await _loadLaunchSound();
-        if (launchOk && !_restDeferred && prefs.value.sounds) {
-          await _loadRestSounds();
-        }
-      }
+      if (prefs.value.sounds) await _loadEnabledSounds();
     } finally {
       if (!prefsLoaded.isCompleted) prefsLoaded.complete();
       _launchSettled();
@@ -319,7 +314,7 @@ abstract final class Feel {
     prefs.value = value;
     if (value.sounds) {
       _restDeferred = false;
-      unawaited(_loadAllSounds());
+      if (_probeDone) unawaited(_loadEnabledSounds());
     }
     final stored = await SharedPreferences.getInstance();
     await Future.wait([
@@ -484,6 +479,7 @@ abstract final class Feel {
   /// iPhone's silent switch) keeps it quiet.
   static void cue(Cue cue) {
     if (!prefs.value.sounds || !_nativeSounds || !_inFront) return;
+    if (cue == Cue.launch && !prefs.value.launchSound) return;
     if (cue != Cue.launch && !_restLoaded && (_restDeferred || _restLoading != null)) {
       unawaited(() async {
         await loadRestSounds();
@@ -522,10 +518,10 @@ abstract final class Feel {
     // Skipped while it waited: the picture it belongs to is gone.
     if (!identical(pending, _pendingLaunch)) return;
     haptic(Haptic.launch);
-    final ready = prefs.value.launchSound && await settled(_launchReady);
+    final ready = prefs.value.sounds && prefs.value.launchSound && await settled(_launchReady);
     if (!identical(pending, _pendingLaunch)) return;
     _pendingLaunch = null;
-    if (ready && _launchLoaded && prefs.value.launchSound) cue(Cue.launch);
+    if (ready && _launchLoaded) cue(Cue.launch);
   }
 
   /// Cuts [cue] short: on Android a sound still ringing stops (an iOS system sound plays out), and a
@@ -556,9 +552,10 @@ abstract final class Feel {
     _ => false,
   };
 
-  static Future<void> _loadAllSounds() async {
-    final launchOk = await _loadLaunchSound();
-    if (launchOk && prefs.value.sounds) await _loadRestSounds();
+  static Future<void> _loadEnabledSounds() async {
+    if (!_nativeSounds) return;
+    if (prefs.value.launchSound) await _loadLaunchSound();
+    if (!_restDeferred && prefs.value.sounds) await _loadRestSounds();
   }
 
   // A full or unwritable cache, or a sound or player that wouldn't load: no sounds this time;

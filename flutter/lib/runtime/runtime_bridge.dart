@@ -769,6 +769,10 @@ class RuntimeBridge {
   Future<StorageAccess> requestStorage() async =>
       StorageAccess.fromMap(await _methods.invokeMapMethod<Object?, Object?>('requestStorage') ?? const {});
 
+  Future<bool?> calendarGranted() => _methods.invokeMethod<bool>('calendarGranted');
+
+  Future<bool?> requestCalendar() => _methods.invokeMethod<bool>('requestCalendar');
+
   /// Opens Android's "All files access" page for this app (fallback when legacy access is off).
   Future<bool> openAllFilesAccess() async => await _methods.invokeMethod<bool>('openAllFilesAccess') ?? false;
 

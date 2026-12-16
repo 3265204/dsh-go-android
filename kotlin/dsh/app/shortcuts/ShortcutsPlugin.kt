@@ -24,7 +24,7 @@ import java.util.concurrent.Executors
  * Launcher shortcuts and the Quick Settings tile: MethodChannel `dsh/shortcuts`.
  *
  * Entries ([EntryActivity] → MainActivity as [ACTION_ENTRY]) are pushed to Dart as `entry`
- * calls, `{kind: new | chat, sessionId?, host?, text?, draftId?}`, after
+ * calls, `{kind: new | chat | accessibility, sessionId?, host?, text?, draftId?}`, after
  * Dart's `ready` (held until then, like links/LinksPlugin). An entry without this process's
  * [token] is ignored. `text` is
  * Text arrives in the composer without being sent.
@@ -141,7 +141,7 @@ class ShortcutsPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHa
         val kind = intent.getStringExtra(EXTRA_KIND) ?: return true
         // Consumed either way: an entry without our token goes nowhere.
         if (intent.getStringExtra(EXTRA_TOKEN) != token) return true
-        if (kind != KIND_NEW && kind != KIND_CHAT) return true
+        if (kind != KIND_NEW && kind != KIND_CHAT && kind != KIND_ACCESSIBILITY) return true
         val sessionId = intent.getStringExtra(EXTRA_SESSION)
         if (kind == KIND_CHAT && sessionId.isNullOrEmpty()) return true
         val event = mutableMapOf(
@@ -164,6 +164,7 @@ class ShortcutsPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHa
         const val EXTRA_TOKEN = "dsh.go.android.entry.TOKEN"
         private const val EXTRA_TAKEN = "dsh.go.android.entry.TAKEN"
 
+        const val KIND_ACCESSIBILITY = "accessibility"
         const val KIND_NEW = "new"
         const val KIND_CHAT = "chat"
 

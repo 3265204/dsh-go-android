@@ -52,10 +52,13 @@ class _AccessPickPageState extends ConsumerState<AccessPickPage> {
       final bool ok;
       if (feature == AccessFeature.phone) {
         ok = await _phoneDisclosure() && await _chooseMode();
+        if (ok && mounted && !ref.read(phoneProvider).disclosureAccepted) {
+          await ref.read(phoneProvider.notifier).acceptDisclosure();
+        }
       } else if (feature == AccessFeature.systemActions) {
         ok = await _systemActionsDisclosure();
       } else if (feature == AccessFeature.files) {
-        ok = await confirmRisk(context, RiskNotices.phoneFilesFirstRun);
+        ok = await confirmRisk(context, RiskNotices.phoneFilesFirstRun, onboarding: true);
       } else {
         ok = true;
       }
@@ -67,14 +70,12 @@ class _AccessPickPageState extends ConsumerState<AccessPickPage> {
 
   Future<bool> _phoneDisclosure() async {
     if (ref.read(phoneProvider).disclosureAccepted) return true;
-    if (!await showPhoneDisclosure(context)) return false;
-    await ref.read(phoneProvider.notifier).acceptDisclosure();
-    return true;
+    return showPhoneDisclosure(context, onboarding: true);
   }
 
   Future<bool> _systemActionsDisclosure() async {
     if (ref.read(systemActionsProvider).disclosureAccepted) return true;
-    if (!await showPhoneDisclosure(context, harmony: true)) return false;
+    if (!await showPhoneDisclosure(context, harmony: true, onboarding: true)) return false;
     await ref.read(systemActionsProvider.notifier).acceptDisclosure();
     return true;
   }

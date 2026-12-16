@@ -12,18 +12,15 @@ import '../../share_code/share_codec.dart';
 import '../../share_code/share_link.dart';
 import '../../share_code/share_models.dart';
 import '../../share_code/share_net.dart';
-import '../common/app_sheet.dart';
 import '../common/discard_guard.dart';
 import '../common/expand_reveal.dart';
-import '../common/sheet_navigator.dart';
-import '../share/qr_code.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import './share_code_widgets.dart';
 import './share_out.dart';
 
 // The second half of every 「分享…」 sheet — the code made, then its ways out in
-// one row of round keys, as on the share panel: 复制链接，二维码，(图片)，分享,
+// one row of round keys, as on the share panel: 复制链接，(图片)，分享,
 // and for a profile 存为文件. A plugin's link always fits, so it has no file key;
 // a profile too large for a link goes out as a `.dshgo` file, or as a Gist link
 // when a GitHub token is given.
@@ -34,7 +31,7 @@ class ShareCodePanel extends ConsumerStatefulWidget {
 
   final SharePayload payload;
 
-  /// What the link is called in the share text and under the QR code.
+  /// What the link is called in the share text.
   final String title;
 
   /// 「图片」: a picture card of it (a plugin the market knows).
@@ -122,20 +119,6 @@ class _ShareCodePanelState extends ConsumerState<ShareCodePanel> {
     if (mounted) _flash(_Done.copied);
   }
 
-  void _qr() {
-    final link = _web;
-    if (link == null) return;
-    final sheet = SheetNavigator.maybeOf(context);
-    final page = ShareQrPage(link: link, title: widget.title);
-    if (sheet != null) {
-      sheet.push((_) => page);
-    } else {
-      unawaited(
-        showAppSheet<void>(context, dismissal: SheetDismissal.drag, isScrollControlled: true, builder: (_) => page),
-      );
-    }
-  }
-
   Future<void> _share() async {
     if (_sharing) return;
     setState(() {
@@ -220,12 +203,6 @@ class _ShareCodePanelState extends ConsumerState<ShareCodePanel> {
               label: _done == _Done.copied ? l10n.commonCopied : l10n.commonCopyLink,
               done: _done == _Done.copied,
               onTap: hasLink ? _copy : null,
-            ),
-            ShareAction(
-              key: const ValueKey('share-code-qr'),
-              icon: AppIcons.qrCode,
-              label: l10n.pluginsQrCode,
-              onTap: hasLink ? _qr : null,
             ),
             if (widget.onImage case final onImage?)
               ShareAction(
@@ -417,77 +394,6 @@ class _GistLinkState extends ConsumerState<_GistLink> {
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The QR code of a share link, large, on a white card (scans in both themes).
-class ShareQrPage extends StatelessWidget {
-  const ShareQrPage({super.key, required this.link, required this.title});
-
-  final String link;
-  final String title;
-
-  /// Side of the code; the card adds [padding] around it.
-  static const size = 248.0;
-  static const padding = 16.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final ecc = link.length > 600 ? QrEcc.low : QrEcc.medium;
-    return SafeArea(
-      top: false,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SheetHeader(l10n.pluginsQrCode),
-          const SizedBox(height: 8),
-          Center(
-            child: DecoratedBox(
-              key: const ValueKey('share-qr-card'),
-              decoration: ShapeDecoration(
-                color: Colors.white,
-                shape: roundedBorder(
-                  AppShape.lg,
-                  side: BorderSide(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6), width: 0.5),
-                ),
-                shadows: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: theme.brightness == Brightness.dark ? 0.24 : 0.05),
-                    blurRadius: 24,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(padding),
-                child: QrCodeView(
-                  data: link,
-                  size: size,
-                  ecc: ecc,
-                  quietZone: 2,
-                  semanticLabel: l10n.pluginsShareQrCode,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: kSheetGutter),
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium,
-            ),
-          ),
-          const SizedBox(height: 28),
         ],
       ),
     );

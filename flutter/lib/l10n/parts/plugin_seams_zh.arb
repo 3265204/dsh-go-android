@@ -1,7 +1,7 @@
 {
-  "seamsTitle": "App 内界面",
-  "seamsOverlay": "聊天页浮层",
-  "seamsOverlayNote": "常驻聊天区域，内存紧张时自动让位",
+  "seamsTitle": "应用内界面",
+  "seamsOverlay": "对话页浮层",
+  "seamsOverlayNote": "显示在对话上方，内存不足时自动隐藏",
   "seamsSidebarPage": "侧栏入口",
   "seamsSettingsPage": "插件设置页",
   "seamsDetailPage": "插件详情扩展"

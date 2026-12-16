@@ -8,7 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
 import '../../state/core/android_features.dart';
-import '../../state/account/notify_state.dart';
+import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
 import '../common/progress_halo.dart';
 import '../engine/diagnostics_export_card.dart';
@@ -20,8 +20,6 @@ import '../theme/theme.dart';
 import './onboarding_scaffold.dart';
 import './setup_progress.dart';
 
-enum _SetupView { waiting, installing, done, failed }
-
 /// Unpacks the bundled Linux runtime (about 150 MB of xz into about 750 MB;
 /// the exact figures are in its manifest, see `local_footprint.dart`).
 ///
@@ -29,18 +27,11 @@ enum _SetupView { waiting, installing, done, failed }
 /// short line about what is happening, and a rough time estimate. Logs are one
 /// tap away but never on screen by default. On failure the halo turns the danger
 /// colour and the page offers retry, logs and a diagnostics export.
-///
-/// With [waiting], it is first run's last stop: everything else is set and
-/// only the unpack is left.
 class RuntimeSetupPage extends ConsumerStatefulWidget {
-  const RuntimeSetupPage({super.key, required this.onDone, this.waiting = false, this.leading});
+  const RuntimeSetupPage({super.key, required this.onDone, this.leading});
 
   /// Called once, shortly after the runtime is installed.
   final VoidCallback onDone;
-
-  /// Set up while unpacking and done with it: the progress says it will go
-  /// on by itself (and, when it can, that a notification will say so).
-  final bool waiting;
 
   /// Top-left key (the back key when opened from settings).
   final Widget? leading;
@@ -51,9 +42,7 @@ class RuntimeSetupPage extends ConsumerStatefulWidget {
 
 class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
   bool _upgrade = false;
-  bool _finishing = false;
   Timer? _finishTimer;
-  bool _notifyPrimed = false;
 
   @override
   void initState() {
@@ -62,8 +51,7 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
     _upgrade = status.phase == RuntimePhase.notInstalled && status.installedVersion != null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final phase = ref.read(localRuntimeProvider).status.phase;
-      if (phase == RuntimePhase.notInstalled) _install();
+      if (ref.read(setupRuntimeProvider) == SetupRuntime.absent) _install();
     });
   }
 
@@ -75,35 +63,33 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
     unawaited(ref.read(runtimeInstallProvider.notifier).install(dropKept: dropKept));
   }
 
-  _SetupView _viewFor(LocalRuntimeState state, {required bool launchFailed}) {
-    final status = state.status;
-    final installedCurrent = status.installedVersion != null && status.installedVersion == status.bundledVersion;
-    return switch (status.phase) {
-      RuntimePhase.installing => _SetupView.installing,
-      RuntimePhase.installed ||
-      RuntimePhase.starting ||
-      RuntimePhase.running ||
-      RuntimePhase.stopping => _SetupView.done,
-      RuntimePhase.error => installedCurrent ? _SetupView.done : _SetupView.failed,
-      RuntimePhase.notInstalled => launchFailed ? _SetupView.failed : _SetupView.waiting,
-    };
-  }
-
-  void _primeNotifications(RuntimeProgressEvent? progress) {
-    if (progress == null || _notifyPrimed) return;
-    // Reading the status creates the notification channels, which is what
-    // raises Android 13's permission prompt: let it come while this page
-    // waits rather than over the connect step.
-    _notifyPrimed = true;
-    unawaited(ref.read(notifyChannelProvider).status());
+  Future<void> _confirmDiscardKept() async {
+    final l10n = context.l10n;
+    final confirmed = await showAppDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(l10n.setupDiscardKeptTitle),
+        content: Text(l10n.setupDiscardKeptBody),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: DshColors.of(dialog).danger),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(l10n.shellRuntimeContinueWithoutKept, textAlign: TextAlign.center),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted && ref.read(localRuntimeProvider).status.keepFailed) {
+      _install(dropKept: true);
+    }
   }
 
   void _scheduleFinish() {
-    if (_finishing) return;
-    _finishing = true;
+    if (_finishTimer != null) return;
     // Let the ring fill, 100 and then the check land, and the light go out before moving on.
     _finishTimer = Timer(const Duration(milliseconds: 1400), () {
-      if (mounted) widget.onDone();
+      if (mounted && ref.read(setupRuntimeProvider) == SetupRuntime.ready) widget.onDone();
     });
   }
 
@@ -115,50 +101,46 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(localRuntimeProvider.select((s) => s.progress), (_, next) => _primeNotifications(next));
     final state = ref.watch(localRuntimeProvider);
-    final view = _viewFor(state, launchFailed: ref.watch(runtimeInstallProvider));
-    if (view == _SetupView.done) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _scheduleFinish());
+    final view = ref.watch(setupRuntimeProvider);
+    // Keep progress visible while a log or recovery sheet is open.
+    if (view == SetupRuntime.ready && ModalRoute.isCurrentOf(context) != false) {
+      _scheduleFinish();
+    } else {
+      _finishTimer?.cancel();
+      _finishTimer = null;
     }
     return _progress(context, state, view);
   }
 
-  Widget _progress(BuildContext context, LocalRuntimeState state, _SetupView view) {
+  Widget _progress(BuildContext context, LocalRuntimeState state, SetupRuntime view) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final colors = DshColors.of(context);
     final progress = state.progress;
     final fraction = switch (view) {
-      _SetupView.done => 1.0,
-      _SetupView.installing => progress?.fraction,
-      _SetupView.failed => 0.0,
-      _SetupView.waiting => null,
+      SetupRuntime.ready => 1.0,
+      SetupRuntime.unpacking => progress?.fraction,
+      SetupRuntime.failed => 0.0,
+      SetupRuntime.absent => null,
     };
 
     final title = switch (view) {
-      _SetupView.waiting || _SetupView.installing => _upgrade ? l10n.shellRuntimeUpdating : l10n.shellRuntimePreparing,
-      _SetupView.done => l10n.shellRuntimeReady,
-      _SetupView.failed => l10n.shellRuntimeIncomplete,
+      SetupRuntime.absent ||
+      SetupRuntime.unpacking => _upgrade ? l10n.shellRuntimeUpdating : l10n.shellRuntimePreparing,
+      SetupRuntime.ready => l10n.shellRuntimeReady,
+      SetupRuntime.failed => l10n.shellRuntimeIncomplete,
     };
     final body = switch (view) {
-      _SetupView.waiting || _SetupView.installing when widget.waiting => l10n.setupWaitingBody,
-      _SetupView.waiting ||
-      _SetupView.installing => _upgrade ? l10n.shellRuntimeFilesKept : l10n.shellRuntimeFirstSetup,
-      _SetupView.done => l10n.shellRuntimeContinuing,
-      _SetupView.failed when state.status.keepFailed => l10n.shellRuntimeRestoreFailed,
-      _SetupView.failed => humanizeRuntimeError(state.status.error) ?? l10n.shellRuntimeExtractFailed,
+      SetupRuntime.absent ||
+      SetupRuntime.unpacking => _upgrade ? l10n.shellRuntimeFilesKept : l10n.shellRuntimeFirstSetup,
+      SetupRuntime.ready => l10n.shellRuntimeContinuing,
+      SetupRuntime.failed when state.status.keepFailed => l10n.shellRuntimeRestoreFailed,
+      SetupRuntime.failed => humanizeRuntimeError(state.status.error) ?? l10n.shellRuntimeExtractFailed,
     };
-    final meta = view == _SetupView.installing ? installMetaLine(l10n, progress, ref.watch(installEtaProvider)) : null;
-    // Set up and waiting: when a notification can say it's done, say so. HarmonyOS
-    // has none for it, and suspends the app if it leaves the screen.
+    final meta = view == SetupRuntime.unpacking ? installMetaLine(l10n, progress, ref.watch(installEtaProvider)) : null;
     final ohos = ref.watch(operatingSystemProvider) == 'ohos';
-    final notifies =
-        !ohos &&
-        widget.waiting &&
-        ref.watch(notifySystemStatusProvider.select((s) => s.value?.native == true && s.value?.enabled == true));
-
     // A phone on its side: a smaller ring, so the page fits without scrolling.
     final short = MediaQuery.sizeOf(context).height < WindowClass.compactHeight;
     return OnboardingScaffold(
@@ -170,7 +152,7 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
             value: fraction,
             size: short ? 128 : 184,
             strokeWidth: 4,
-            color: view == _SetupView.failed ? colors.danger : null,
+            color: view == SetupRuntime.failed ? colors.danger : null,
             // The percentage reads the ring as drawn, so the two climb together.
             builder: (context, shown, _) => AnimatedSwitcher(
               duration: AppMotion.of(context, AppMotion.emphasized),
@@ -181,19 +163,19 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
               ),
               child: switch (view) {
                 // One figure from the unpack to done: it rolls on to 100 with the ring, then the check.
-                _SetupView.installing || _SetupView.done => SetupFigure(
+                SetupRuntime.unpacking || SetupRuntime.ready => SetupFigure(
                   key: const ValueKey('figure'),
                   value: shown,
-                  done: view == _SetupView.done,
+                  done: view == SetupRuntime.ready,
                   check: Icon(AppIcons.done, size: 48, color: scheme.primary),
                 ),
-                _SetupView.failed => Icon(
+                SetupRuntime.failed => Icon(
                   AppIcons.attention,
                   key: const ValueKey('failed'),
                   size: 44,
                   color: colors.danger,
                 ),
-                _SetupView.waiting => const SizedBox.shrink(key: ValueKey('waiting')),
+                SetupRuntime.absent => const SizedBox.shrink(key: ValueKey('waiting')),
               },
             ),
           ),
@@ -225,7 +207,7 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
                 ),
         ),
         const Spacer(flex: 2),
-        if (view == _SetupView.failed) ...[
+        if (view == SetupRuntime.failed) ...[
           Row(
             children: [
               Expanded(
@@ -257,15 +239,11 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(notifies ? AppIcons.notifications : AppIcons.localOnly, size: 16, color: colors.textTertiary),
+              Icon(AppIcons.localOnly, size: 16, color: colors.textTertiary),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  notifies
-                      ? l10n.setupNotifyWhenDone
-                      : ohos && view == _SetupView.installing
-                      ? l10n.harmonySetupStay
-                      : l10n.shellRuntimeLocalOnly,
+                  ohos && view == SetupRuntime.unpacking ? l10n.harmonySetupStay : l10n.shellRuntimeLocalOnly,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary),
                 ),
@@ -273,7 +251,7 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
             ],
           ),
         const SizedBox(height: 8),
-        if (view != _SetupView.failed)
+        if (view != SetupRuntime.failed)
           Center(
             child: TextButton(
               onPressed: () => showRuntimeLogSheet(context, title: l10n.shellInstallLogs),
@@ -285,7 +263,7 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
           // The way out when kept files cannot go back: quiet, in the log link's place.
           Center(
             child: TextButton(
-              onPressed: () => _install(dropKept: true),
+              onPressed: () => unawaited(_confirmDiscardKept()),
               style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
               child: Text(l10n.shellRuntimeContinueWithoutKept, textAlign: TextAlign.center),
             ),

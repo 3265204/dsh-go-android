@@ -1,0 +1,4 @@
+{
+  "setupDiscardKeptTitle": "Discard the data kept for restore?",
+  "setupDiscardKeptBody": "Continuing will discard the data this install could not restore. This cannot be undone. Cancel if you still need it."
+}

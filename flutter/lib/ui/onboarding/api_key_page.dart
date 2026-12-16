@@ -97,6 +97,7 @@ class _ApiKeyPageState extends ConsumerState<ApiKeyPage> with FieldPaste<ApiKeyP
     setState(() => _saving = true);
     try {
       await ref.read(settingsProvider.notifier).setApiKey(key);
+      if (!mounted) return;
       await ref.read(onboardingPrefsProvider.notifier).setKeySkipped(false);
     } catch (e) {
       if (!mounted) return;
@@ -117,9 +118,11 @@ class _ApiKeyPageState extends ConsumerState<ApiKeyPage> with FieldPaste<ApiKeyP
   }
 
   Future<void> _skip() async {
+    if (_saving) return;
+    setState(() => _saving = true);
     FocusScope.of(context).unfocus();
     await ref.read(onboardingPrefsProvider.notifier).setKeySkipped(true);
-    widget.onDone?.call();
+    if (mounted) widget.onDone?.call();
   }
 
   @override
@@ -157,33 +160,39 @@ class _ApiKeyPageState extends ConsumerState<ApiKeyPage> with FieldPaste<ApiKeyP
         ],
       );
     }
-    return OnboardingScaffold(
-      leading: widget.onBack == null
-          ? null
-          : DshIconButton(icon: AppIcons.back, tooltip: l10n.commonBack, onPressed: widget.onBack),
-      children: [
-        const Spacer(),
-        OnboardingHeader(icon: AppIcons.apiKey, title: l10n.shellEnterApiKey, message: l10n.shellApiKeyBilling),
-        const SizedBox(height: 28),
-        ..._fields(context),
-        const Spacer(flex: 2),
-        const SizedBox(height: 24),
-        FilledButton(
-          onPressed: ready ? _save : null,
-          child: _saving
-              ? SizedBox.square(
-                  dimension: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2.2, color: scheme.onPrimary),
-                )
-              : Text(l10n.shellSaveContinue, textAlign: TextAlign.center),
-        ),
-        const SizedBox(height: 6),
-        TextButton(
-          onPressed: _saving ? null : _skip,
-          style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
-          child: Text(l10n.shellSetUpLater, textAlign: TextAlign.center),
-        ),
-      ],
+    return PopScope<void>(
+      canPop: widget.onBack == null && !_saving,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_saving) widget.onBack?.call();
+      },
+      child: OnboardingScaffold(
+        leading: widget.onBack == null
+            ? null
+            : DshIconButton(icon: AppIcons.back, tooltip: l10n.commonBack, onPressed: _saving ? null : widget.onBack),
+        children: [
+          const Spacer(),
+          OnboardingHeader(icon: AppIcons.apiKey, title: l10n.shellEnterApiKey, message: l10n.shellApiKeyBilling),
+          const SizedBox(height: 28),
+          ..._fields(context),
+          const Spacer(flex: 2),
+          const SizedBox(height: 24),
+          FilledButton(
+            onPressed: ready ? _save : null,
+            child: _saving
+                ? SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2.2, color: scheme.onPrimary),
+                  )
+                : Text(l10n.shellSaveContinue, textAlign: TextAlign.center),
+          ),
+          const SizedBox(height: 6),
+          TextButton(
+            onPressed: _saving ? null : _skip,
+            style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
+            child: Text(l10n.shellSetUpLater, textAlign: TextAlign.center),
+          ),
+        ],
+      ),
     );
   }
 

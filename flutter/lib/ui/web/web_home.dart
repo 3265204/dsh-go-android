@@ -15,6 +15,7 @@ import '../../state/chat/compose_inbox.dart';
 import '../../state/engine/hosts_state.dart';
 import '../../state/session/sessions_state.dart';
 import '../../state/settings/ui_mode_state.dart';
+import '../access/system_access_route.dart';
 import '../common/discard_guard.dart';
 import '../common/empty_view.dart';
 
@@ -279,6 +280,8 @@ class _WebEntryHostState extends ConsumerState<WebEntryHost> {
 
   Future<void> _onEntry(LauncherEntry entry) async {
     switch (entry) {
+      case AccessibilityGuideEntry():
+        if (mounted) await openAccessibilityGuide(context, ref);
       case NewChatEntry(:final text):
         // Siri's supplied text still
         // belongs in the web composer, without sending it.

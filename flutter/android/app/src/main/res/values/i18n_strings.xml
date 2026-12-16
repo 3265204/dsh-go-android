@@ -189,8 +189,8 @@
     <string name="phone_stopped">Stopped.</string>
     <string name="phone_background_error">Background mode failed</string>
     <string name="phone_fix_channel">Phone control setup</string>
-    <string name="phone_a11y_disconnected_notice">The system turned off DSH’s accessibility service. Tap to turn it back on.</string>
-    <string name="phone_a11y_enable_notice">DSH needs accessibility to read the screen. Tap to turn it on.</string>
+    <string name="phone_a11y_disconnected_notice">Service enabled but disconnected. Tap to open settings and switch DSH Phone Control off and back on.</string>
+    <string name="phone_a11y_enable_notice">Tap for setup instructions. Accessibility lets DSH read and interact with the screen during phone tasks.</string>
     <string name="phone_a11y_title">Phone control needs accessibility</string>
     <string name="phone_waived_status">No approval needed · %1$s</string>
     <string name="phone_move_background">Move “%1$s” from your screen to the background display for DSH to control it.</string>

@@ -260,7 +260,11 @@ class AccessActions extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            FilledButton(key: const ValueKey('access-primary'), onPressed: onPrimary, child: Text(primary)),
+            FilledButton(
+              key: const ValueKey('access-primary'),
+              onPressed: onPrimary,
+              child: Text(primary, textAlign: TextAlign.center),
+            ),
             const SizedBox(height: 6),
             Row(
               children: [

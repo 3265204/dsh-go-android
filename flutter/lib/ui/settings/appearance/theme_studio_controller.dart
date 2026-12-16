@@ -527,7 +527,7 @@ class ThemeStudioController extends ChangeNotifier {
     } on ThemeImportException catch (e) {
       fail(themeImportProblemText(e, english: AppLocale.isEnglish));
     } on Object {
-      fail(_t('读取图片失败。', 'Could not read the image.'));
+      fail(_t('无法读取图片，请重新选择。', 'Could not read the image.'));
     }
   }
 
@@ -535,7 +535,7 @@ class ThemeStudioController extends ChangeNotifier {
   void useImage(ThemeImageSlot slot, Uint8List bytes) {
     // The stored name takes the type the bytes really are, whatever the picked file was called.
     final extension = themeImageExtensions.where((e) => themeImageHeaderMatches('x$e', bytes)).firstOrNull;
-    if (extension == null) return fail(_t('这不是 PNG、WebP 或 GIF 图片。', 'Not a PNG, WebP or GIF image.'));
+    if (extension == null) return fail(_t('请选择 PNG、WebP 或 GIF 图片。', 'Not a PNG, WebP or GIF image.'));
     final name = '${slot.stem}$extension';
     try {
       ThemePackValidator.validateParts(
@@ -547,7 +547,7 @@ class ThemeStudioController extends ChangeNotifier {
         {name: bytes},
       );
     } on ThemeValidationException catch (e) {
-      return fail(_t('这张图片没通过检查（${e.code}）。', 'This image did not pass the check (${e.code}).'));
+      return fail(_t('无法使用这张图片（${e.code}），请选择其他图片。', 'This image did not pass the check (${e.code}).'));
     }
     _pushUndo();
     assets[name] = bytes;
@@ -584,13 +584,13 @@ class ThemeStudioController extends ChangeNotifier {
     } on ThemeImportException catch (e) {
       fail(themeImportProblemText(e, english: AppLocale.isEnglish));
     } on Object {
-      fail(_t('读取字体失败。', 'Could not read the font.'));
+      fail(_t('无法读取字体文件，请重新选择。', 'Could not read the font.'));
     }
   }
 
   /// Makes [bytes], picked as the file [pickedName], the font of [role].
   Future<void> useFont(ThemeFontRole role, String pickedName, Uint8List bytes) async {
-    if (!isValidThemeFontBytes(bytes)) return fail(_t('这不是有效的 TTF/OTF 字体。', 'Not a valid TTF/OTF font.'));
+    if (!isValidThemeFontBytes(bytes)) return fail(_t('请选择有效的 TTF 或 OTF 字体文件。', 'Not a valid TTF/OTF font.'));
     final extension = String.fromCharCodes(bytes.sublist(0, 4)) == 'OTTO' ? '.otf' : '.ttf';
     final stem = pickedName
         .replaceFirst(RegExp(r'\.[^.]*$'), '')
@@ -653,28 +653,28 @@ class ThemeStudioController extends ChangeNotifier {
     if (pack.name.isEmpty) return _t('请填写主题名称。', 'Please enter a theme name.');
     if (!isValidThemeId(pack.id) || ThemePack.builtInById(pack.id) != null) {
       return _t(
-        '主题 ID 只能用小写字母、数字和连字符，且不能和内置主题重名。',
+        '主题 ID 不能与内置主题重复。请用小写字母或数字，可用短横线分隔，最多 40 个字符。',
         'The ID takes lower-case letters, digits and hyphens, and cannot be a built-in theme\'s.',
       );
     }
     if (!savesOverInitial && existingIds.contains(pack.id)) {
       return _t(
-        '主题 ID「${pack.id}」已经有了，换一个以免盖掉原来的主题。',
+        '主题 ID「${pack.id}」已被使用，请换一个。',
         'A theme with ID "${pack.id}" already exists. Pick another ID so it is not replaced.',
       );
     }
     final empty = pack.emptyState;
     final drawsGlyph = empty.heroStyle == ThemeHeroStyle.glyph || empty.heroStyle == ThemeHeroStyle.seal;
     if (drawsGlyph && empty.heroGlyph == null) {
-      return _t('文字和印章样式要先填 1–4 个字。', 'The glyph and seal styles need 1–4 characters.');
+      return _t('使用文字或印章样式时，请输入 1 至 4 个字符。', 'The glyph and seal styles need 1–4 characters.');
     }
     if (empty.heroStyle == ThemeHeroStyle.customImage && empty.heroImage == null) {
-      return _t('请先选一张主视觉图。', 'Pick a hero image first.');
+      return _t('请为新对话页选择一张主图。', 'Pick a hero image first.');
     }
     final missing = missingAssets;
     if (missing.isNotEmpty) {
       return _t(
-        '还缺素材文件：${missing.join('、')}。请在用到它的地方重新选一个。',
+        '找不到以下素材：${missing.join('、')}。请在对应设置中重新选择。',
         'Missing files: ${missing.join(', ')}. Pick them again where they are used.',
       );
     }

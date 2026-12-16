@@ -12,9 +12,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///   every launch after that (they may have configured the key inside DSH's own
 ///   Web UI); settings shows the key as missing instead.
 /// - [localDeclined]: the user uninstalled the on-device runtime in settings.
-/// - [setupStep]: first run picked 「本机」 and is setting up while the runtime
-///   unpacks; the page to come back to after the app was killed. Cleared once
-///   first run reaches home.
+/// - [setupStep]: first run's destination once the local runtime is ready.
+///   Survives trips to Android settings and is cleared on reaching home.
 class OnboardingPrefs {
   const OnboardingPrefs({
     this.loaded = false,
@@ -49,7 +48,7 @@ class OnboardingPrefs {
   );
 }
 
-/// The first-run pages that run while the runtime unpacks, in order.
+/// First-run checkpoints. Their names are persisted across app versions.
 enum SetupStep {
   /// 选择外观.
   appearance,
@@ -60,7 +59,7 @@ enum SetupStep {
   /// 连接 DeepSeek.
   connect,
 
-  /// Everything set; waiting for the unpack to finish.
+  /// Older versions let setup finish before the mandatory install completed.
   finishing;
 
   static SetupStep? parse(String? wire) => wire == 'slim' ? appearance : SetupStep.values.asNameMap()[wire];
@@ -130,7 +129,7 @@ class OnboardingPrefsController extends Notifier<OnboardingPrefs> {
     } catch (_) {}
   }
 
-  /// Where first run's set-up-while-unpacking stands; null when it is over.
+  /// Resume destination; null outside initial setup.
   Future<void> setSetupStep(SetupStep? step) async {
     if (state.loaded && state.setupStep == step) return;
     state = step == null ? state.copyWith(clearSetupStep: true) : state.copyWith(setupStep: step);

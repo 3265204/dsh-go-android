@@ -16,6 +16,7 @@ import '../../state/phone/phone_overlay_prefs.dart';
 import '../../state/phone/phone_skills_state.dart';
 import '../../state/phone/phone_state.dart';
 import '../../state/phone/phone_turn_end.dart';
+import '../access/system_access_route.dart';
 import '../common/app_sheet.dart';
 import '../common/app_dialog.dart';
 import '../common/ask_ai.dart';
@@ -34,7 +35,6 @@ import '../theme/theme.dart';
 import './action_log_page.dart';
 import './android_shell_page.dart';
 import './a11y_restore_sheet.dart';
-import './always_allow_page.dart';
 import './app_rules_page.dart';
 import './dnd_mode_page.dart';
 import './phone_confirm_mode_text.dart';
@@ -47,7 +47,6 @@ import '../chat/widgets/phone_skill_banner.dart';
 import './phone_skills_page.dart';
 import './phone_widgets.dart';
 import './paused_phone_tasks.dart';
-import './restricted_settings_guide.dart';
 
 /// Where a row of 确认方式's 「这些由你来操作」 goes.
 enum _ConfirmLink { appRules, unlocks }
@@ -68,16 +67,10 @@ class PhoneControlScreen extends ConsumerStatefulWidget {
 class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
   late final AppLifecycleListener _lifecycle;
 
-  /// Sent to the accessibility settings and not back with it on yet.
-  bool _awaitingA11y = false;
-
-  /// Came back from there still off: point at the restricted-settings guide.
-  bool _a11yAttemptFailed = false;
   bool _ocrSaving = false;
   bool _dismissSaving = false;
   bool _interruptionBusy = false;
   bool _backgroundGuideShown = false;
-  int _resumeRead = 0;
 
   PhoneController get _phone => ref.read(phoneProvider.notifier);
 
@@ -101,15 +94,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
   Future<void> _onResume() async {
     // Notifications, 实时活动 or the vendor's permission may have changed in the system settings.
     ref.invalidate(phoneSystemIslandProvider);
-    final read = ++_resumeRead;
     await _phone.refreshStatus();
-    if (!mounted || read != _resumeRead) return;
-    if (!_awaitingA11y) return;
-    final on = ref.read(phoneProvider).status.a11y.enabled;
-    setState(() {
-      _awaitingA11y = false;
-      _a11yAttemptFailed = !on;
-    });
   }
 
   Future<void> _setLocalOcr(bool enabled) async {
@@ -154,6 +139,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     final picked = await showAppSheet<Object>(
       context,
       isScrollControlled: true,
+      waitUntilClosed: true,
       builder: (sheet) => SafeArea(
         top: false,
         child: Column(
@@ -172,6 +158,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                             icon: mode.icon,
                             title: mode.label,
                             subtitle: mode.detail,
+                            subtitleMaxLines: 8,
                             chevron: false,
                             trailing: mode == current
                                 ? Icon(AppIcons.selected, size: 22, color: Theme.of(sheet).colorScheme.primary)
@@ -260,12 +247,13 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
   }
 
   Future<void> _openA11y() async {
-    setState(() => _awaitingA11y = true);
-    final ok = await _phone.openAccessibilitySettings();
-    if (!ok && mounted) {
-      setState(() => _awaitingA11y = false);
-      _toast(context.l10n.phoneOpenAccessibilityFailed);
+    if (!ref.read(phoneProvider).status.a11y.enabled) {
+      await openAccessibilityGuide(context, ref);
+      return;
     }
+    // Already enabled but disconnected: repair the existing service.
+    final ok = await _phone.openAccessibilitySettings();
+    if (!ok && mounted) _toast(context.l10n.phoneRestrictedOpenAccessibilityFailed);
   }
 
   Future<void> _openAppDetails() async {
@@ -642,7 +630,6 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
   List<Widget> _setup(PhoneStatus status) {
     final a11y = status.a11y;
     final confirmationReady = status.notifications && status.confirmationNotifications != false;
-    final showRestricted = !a11y.enabled && (status.device.mayNeedRestrictedSettings || _a11yAttemptFailed);
     return [
       if (!a11y.ok || !confirmationReady)
         ListPageCard(
@@ -651,30 +638,14 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
             if (!a11y.ok)
               PhoneStepRow(
                 step: 1,
-                done: a11y.ok,
+                key: const ValueKey('phone-accessibility'),
+                done: false,
                 title: context.l10n.phoneControlAccessibilityService,
-                subtitle: a11y.ok
-                    ? context.l10n.phoneControlAccessibilityReady
-                    : a11y.enabled
-                    ? context.l10n.phoneControlAccessibilityReconnect
-                    : context.l10n.phoneControlAccessibilityHint,
-                trailing: a11y.ok
-                    ? const DoneMark()
-                    : FixButton(
-                        label: a11y.enabled ? context.l10n.phoneControlGoSettings : context.l10n.phoneControlGoEnable,
-                        onPressed: _openA11y,
-                      ),
-              ),
-            if (showRestricted)
-              ListPageRow(
-                icon: AppIcons.unlock,
-                iconColor: _a11yAttemptFailed ? DshColors.of(context).warning : null,
-                title: context.l10n.phoneControlAccessibilityBlocked,
-                subtitle: _a11yAttemptFailed
-                    ? context.l10n.phoneControlRestrictedAfterAttempt
-                    : context.l10n.phoneControlRestrictedHint,
-                subtitleMaxLines: 2,
-                onTap: () => _push(const RestrictedSettingsGuidePage()),
+                subtitle: a11y.enabled ? context.l10n.phoneControlAccessibilityReconnect : context.l10n.accessA11yWhy,
+                trailing: FixButton(
+                  label: a11y.enabled ? context.l10n.phoneControlGoSettings : context.l10n.phoneControlGoEnable,
+                  onPressed: _openA11y,
+                ),
               ),
             if (a11y.ok && !confirmationReady)
               PhoneStepRow(
@@ -829,12 +800,6 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
         title: context.l10n.phoneControlRules,
         children: [
           ListPageRow(
-            icon: AppIcons.appRules,
-            spot: SettingsIndex.entry(SettingsPageId.phoneAppRules),
-            subtitle: apps,
-            onTap: () => _push(const PhoneAppRulesPage()),
-          ),
-          ListPageRow(
             icon: policies?.confirmMode.icon ?? AppIcons.askFirst,
             spot: Spots.phoneConfirm,
             subtitle: policies?.confirmMode.label ?? context.l10n.phoneControlLoading,
@@ -842,17 +807,18 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
             onTap: policies == null ? null : () => _pickConfirmMode(policies.confirmMode),
           ),
           ListPageRow(
+            icon: AppIcons.appRules,
+            spot: SettingsIndex.entry(SettingsPageId.phoneAppRules),
+            subtitle: apps,
+            subtitleMaxLines: 3,
+            onTap: () => _push(const PhoneAppRulesPage()),
+          ),
+          ListPageRow(
             icon: AppIcons.unlocks,
             iconColor: policies?.unlocks.isNotEmpty ?? false ? DshColors.of(context).warning : null,
             spot: SettingsIndex.entry(SettingsPageId.phoneUnlocks),
             subtitle: phoneUnlockSummary(context.l10n, policies) ?? context.l10n.phoneControlLoading,
             onTap: () => _push(const PhoneUnlockPage()),
-          ),
-          ListPageRow(
-            icon: AppIcons.allowed,
-            spot: SettingsIndex.entry(SettingsPageId.phoneAlwaysAllow),
-            subtitle: phoneAlwaysAllowSummary(context.l10n, policies) ?? context.l10n.phoneControlLoading,
-            onTap: policies == null ? null : () => _push(const PhoneAlwaysAllowPage()),
           ),
         ],
       ),

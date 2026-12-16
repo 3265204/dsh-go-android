@@ -28,7 +28,6 @@ class OfficialChannelsPage extends StatelessWidget {
     final l10n = context.l10n;
     final colors = DshColors.of(context);
     return OnboardingScaffold(
-      showRuntime: false,
       children: [
         const Spacer(),
         FadeSlideIn(

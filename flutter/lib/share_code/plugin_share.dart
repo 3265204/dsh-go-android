@@ -1,7 +1,5 @@
 import 'package:dsh_client/dsh_client.dart';
 
-import './share_codec.dart';
-import './share_link.dart';
 import './share_models.dart';
 import './share_net.dart';
 
@@ -67,11 +65,3 @@ Future<SharedPlugin> withNpmFacts(ShareNet net, SharedPlugin plugin) async {
   if (facts == null) return plugin;
   return plugin.copyWith(integrity: facts.integrity, author: plugin.author ?? facts.publisher);
 }
-
-/// The landing-page link of [plugin] (no integrity: no network needed), for
-/// QR codes on share images. Null when the plugin can't travel in a link.
-String? pluginShareWebLink(SharedPlugin? plugin) =>
-    plugin == null ? null : ShareLink.inline(ShareKind.plugin, encodeShareCode(PluginShare(plugin))).webLink;
-
-/// [pluginShareWebLink] of a market entry's newest version.
-String? marketPluginShareWebLink(MarketPlugin plugin) => pluginShareWebLink(sharedPluginFromMarket(plugin));

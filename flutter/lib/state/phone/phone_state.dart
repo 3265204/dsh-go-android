@@ -22,7 +22,6 @@ class PhoneState {
     this.status = const PhoneStatus.notReady(),
     this.loaded = false,
     this.policies,
-    this.retained = const [],
     this.log = const [],
     this.toggling = false,
     this.retryingCleanup = const {},
@@ -36,10 +35,6 @@ class PhoneState {
 
   /// Null until read, or when the native side doesn't answer.
   final PhonePolicies? policies;
-
-  /// Packages the person changed this session: they stay listed after leaving
-  /// both lists, so a change can be undone without typing the package again.
-  final List<String> retained;
 
   /// Newest first.
   final List<PhoneLogEntry> log;
@@ -57,7 +52,6 @@ class PhoneState {
     PhoneStatus? status,
     bool? loaded,
     PhonePolicies? policies,
-    List<String>? retained,
     List<PhoneLogEntry>? log,
     bool? toggling,
     Set<int>? retryingCleanup,
@@ -66,7 +60,6 @@ class PhoneState {
     status: status ?? this.status,
     loaded: loaded ?? this.loaded,
     policies: policies ?? this.policies,
-    retained: retained ?? this.retained,
     log: log ?? this.log,
     toggling: toggling ?? this.toggling,
     retryingCleanup: retryingCleanup ?? this.retryingCleanup,
@@ -323,65 +316,42 @@ class PhoneController extends Notifier<PhoneState> {
 
   Future<PhoneResult> adbConnect({int? port}) => _thenRefresh(_channel.adbConnect(port: port));
 
-  /// Changes one app's rule; false when the native side refused (nothing changes).
-  Future<bool> setRule(String package, AppRule rule) async {
+  bool _writingRules = false;
+
+  Future<bool> setRule(String package, AppRule rule, {String? label}) async {
     final current = state.policies;
-    if (current == null) return false;
-    final next = current.withRule(package, rule);
-    final ok = await _channel.setPolicies(next);
-    if (!ok || !ref.mounted) return false;
-    state = state.copyWith(
-      policies: _acceptedPolicyWrite(next),
-      retained: state.retained.contains(package) ? state.retained : [...state.retained, package],
-    );
-    return true;
+    if (current == null || _writingRules) return false;
+    _writingRules = true;
+    try {
+      final ok = await _channel.setAppRules(current.withRule(package, rule));
+      if (!ok || !ref.mounted) return false;
+      state = state.copyWith(policies: state.policies!.withRule(package, rule, label: label));
+      return true;
+    } finally {
+      _writingRules = false;
+    }
   }
 
-  /// 始终允许: the switch and the app list, written together. False when the
-  /// native side refused (nothing changes).
+  /// Old installs can disable or remove exemptions, not silently expand them.
   Future<bool> setAlwaysAllow({required bool enabled, required List<String> packages}) async {
     final current = state.policies;
-    if (current == null) return false;
-    final next = current.withAlwaysAllow(enabled: enabled, packages: packages);
-    final ok = await _channel.setPolicies(next);
+    if (current == null || !current.alwaysAllowPackages.toSet().containsAll(packages)) return false;
+    final ok = await _channel.setAlwaysAllow(enabled, packages);
     if (!ok || !ref.mounted) return false;
-    state = state.copyWith(policies: _acceptedPolicyWrite(next));
+    state = state.copyWith(
+      policies: state.policies!.withAlwaysAllow(enabled: enabled, packages: packages),
+    );
     return true;
   }
 
-  /// 每次都询问 / 本任务免确认 / 始终免确认; false when the native side refused
-  /// (nothing changes). Written, it also settles a first-run choice still
-  /// pending: the latest word wins.
+  /// A settings change supersedes a first-run choice, but never rewrites app lists.
   Future<bool> setConfirmMode(PhoneConfirmMode mode) async {
-    final current = state.policies;
-    if (current == null) return false;
-    final next = current.withConfirmMode(mode);
-    final ok = await _channel.setPolicies(next);
+    if (state.policies == null) return false;
+    final ok = await _channel.setConfirmMode(mode);
     if (!ok || !ref.mounted) return false;
-    state = state.copyWith(policies: _acceptedPolicyWrite(next));
+    state = state.copyWith(policies: state.policies!.withConfirmMode(mode));
     await _clearPendingConfirmMode();
     return true;
-  }
-
-  // The old setter writes these fields. Preserve newer read-only settings,
-  // unlocks, OCR and dismissal state rather than restoring the pre-await object.
-  PhonePolicies? _acceptedPolicyWrite(PhonePolicies written) {
-    final current = state.policies;
-    if (current == null) return null;
-    return PhonePolicies(
-      denyPackages: written.denyPackages,
-      confirmEveryWritePackages: written.confirmEveryWritePackages,
-      alwaysAllowEnabled: written.alwaysAllowEnabled,
-      alwaysAllowPackages: written.alwaysAllowPackages,
-      confirmMode: written.confirmMode,
-      labels: current.labels,
-      defaultDeny: current.defaultDeny,
-      defaultConfirm: current.defaultConfirm,
-      unlocks: current.unlocks,
-      localOcrEnabled: current.localOcrEnabled,
-      autoDismissEnabled: current.autoDismissEnabled,
-      pauseBackgroundOnScreenOff: current.pauseBackgroundOnScreenOff,
-    );
   }
 
   Future<bool> setLocalOcrEnabled(bool enabled) async {

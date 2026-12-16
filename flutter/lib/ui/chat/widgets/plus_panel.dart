@@ -548,6 +548,7 @@ class _ConfirmModePage extends ConsumerWidget {
                   icon: mode.icon,
                   title: mode.label,
                   subtitle: mode.detail,
+                  subtitleMaxLines: 8,
                   chevron: false,
                   trailing: mode == current
                       ? Icon(AppIcons.selected, size: 22, color: Theme.of(context).colorScheme.primary)

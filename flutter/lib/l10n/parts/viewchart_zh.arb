@@ -38,7 +38,7 @@
       }
     }
   },
-  "viewChartNoData": "无数据",
+  "viewChartNoData": "暂无数据",
   "viewChartPointsSemantics": "{count} 个点，x 从 {xLow} 到 {xHigh}，y 从 {yLow} 到 {yHigh}",
   "@viewChartPointsSemantics": {
     "placeholders": {
@@ -126,7 +126,7 @@
       }
     }
   },
-  "viewChartUnknownKind": "未知图表 {value}，按柱状图画；可用：bar, hbar, line, area, donut, scatter, radar, gauge, heatmap, gantt, funnel, waterfall, boxplot, candlestick",
+  "viewChartUnknownKind": "未知图表类型 {value}，已改用柱状图。支持：bar, hbar, line, area, donut, scatter, radar, gauge, heatmap, gantt, funnel, waterfall, boxplot, candlestick",
   "@viewChartUnknownKind": {
     "placeholders": {
       "value": {
@@ -134,7 +134,7 @@
       }
     }
   },
-  "viewChartRadarAxes": "雷达图要 3–12 个轴（categories），这里有 {count} 个，按柱状图画",
+  "viewChartRadarAxes": "雷达图需要 3–12 个轴（categories），当前有 {count} 个，已改用柱状图",
   "@viewChartRadarAxes": {
     "placeholders": {
       "count": {
@@ -142,9 +142,9 @@
       }
     }
   },
-  "viewChartStackedKinds": "只有 bar、hbar、area 能堆叠，stacked 已忽略",
-  "viewChartSkippedPoints": "应该是点的数组，每个点有 x 和 y，这组已跳过",
-  "viewChartBadPoints": "{count} 个点缺少有效的 x 或 y（都要是有限数），已跳过",
+  "viewChartStackedKinds": "仅 bar、hbar 和 area 支持堆叠，已忽略 stacked",
+  "viewChartSkippedPoints": "数据应为点数组，每个点必须包含 x 和 y。已跳过此组。",
+  "viewChartBadPoints": "{count} 个点的 x 或 y 缺失或不是有限数值，已跳过",
   "@viewChartBadPoints": {
     "placeholders": {
       "count": {
@@ -163,7 +163,7 @@
       }
     }
   },
-  "viewChartGaugeRange": "max 要大于 min，已改成 {low} 到 {high}",
+  "viewChartGaugeRange": "max 必须大于 min，范围已调整为 {low} 到 {high}",
   "@viewChartGaugeRange": {
     "placeholders": {
       "low": {
@@ -174,7 +174,7 @@
       }
     }
   },
-  "viewChartBadBands": "bands 里 {count} 项缺 to 或 tone，已忽略",
+  "viewChartBadBands": "bands 中有 {count} 项缺少 to 或 tone，已忽略",
   "@viewChartBadBands": {
     "placeholders": {
       "count": {
@@ -182,8 +182,8 @@
       }
     }
   },
-  "viewChartExpectedMatrix": "应该是二维数组：每行一组数",
-  "viewChartHeatLimit": "热力图最多 {maxRows} 行、{maxColumns} 列、共 {max} 格，只画前 {rows} 行、{columns} 列",
+  "viewChartExpectedMatrix": "请提供二维数组，每行包含一组数值",
+  "viewChartHeatLimit": "热力图最多支持 {maxRows} 行、{maxColumns} 列，共 {max} 格。当前仅显示前 {rows} 行、{columns} 列。",
   "@viewChartHeatLimit": {
     "placeholders": {
       "max": {
@@ -203,7 +203,7 @@
       }
     }
   },
-  "viewChartFirstCells": "只画前 {rows} 行 × {columns} 列",
+  "viewChartFirstCells": "仅显示前 {rows} 行 × {columns} 列",
   "@viewChartFirstCells": {
     "placeholders": {
       "rows": {

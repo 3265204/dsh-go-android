@@ -5,7 +5,7 @@ Tap the gear at the bottom of the chat list to open Settings; touch and hold it 
 <!-- nav: commonSettings -->
 `Settings`  [Open](dshgo://open/settings)
 
-During setup, grant system permissions for the features you need. If you skipped or declined one, open [Settings › System permissions](dshgo://open/system-permissions) later. For command and file access in chats, see AI permissions below.
+On Android, setup explains each supported permission and lets you allow or skip it separately. A system grant alone does not authorize AI file access or phone control. If you skipped or declined one, open [Settings › System permissions](dshgo://open/system-permissions) later. For command and file access in chats, see AI permissions below.
 
 ## Search
 
@@ -46,7 +46,7 @@ At the top of Settings, open [Account](dshgo://open/account) to manage your Deep
 
   - **Default home screen**: choose **Native** or **Web**. See [Web mode](05-web.md).
   - Chat and shortcuts: toggle new-chat **Chat suggestions**, **Send with hardware Enter**, **Table tint**, and configure **Swipe-left shortcuts** (see [Chat](01-chat.md)).
-  - **Sounds & haptics**: adjust touch feedback, haptics while replying, interface sounds and launch sound.
+  - **Sounds & haptics**: Adjust haptics, interface sounds, and the launch sound separately. Interface sounds and the built-in launch sound default to off. The first-run appearance step only enables interface sounds.
 - **Language**: **System**, **简体中文** or **English**.
 
 ## Engine and performance

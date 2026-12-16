@@ -20,6 +20,7 @@ import '../theme/theme.dart';
 import './connect_page.dart';
 import './onboarding_scaffold.dart';
 import './runtime_setup_page.dart';
+import './setup_progress.dart';
 
 /// Missing native support cannot be repaired by opening a removed host page.
 Future<void> openLocalInstall(BuildContext context, {bool useWhenDone = false}) async {
@@ -106,16 +107,30 @@ class _LocalInstallPageState extends ConsumerState<LocalInstallPage> {
 }
 
 class LocalInstallConfirmation extends ConsumerWidget {
-  const LocalInstallConfirmation({super.key, this.leading, this.firstRun = false, required this.onInstall});
+  const LocalInstallConfirmation({
+    super.key,
+    this.leading,
+    this.firstRun = false,
+    this.review = false,
+    required this.onInstall,
+  });
 
   final Widget? leading;
   final bool firstRun;
+  final bool review;
   final VoidCallback onInstall;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final footprint = ref.watch(localFootprintProvider).value;
+    final status = review ? ref.watch(setupRuntimeProvider) : null;
+    final title = switch (status) {
+      null => l10n.localEnvInstallTitle,
+      SetupRuntime.absent || SetupRuntime.unpacking => l10n.shellRuntimePreparing,
+      SetupRuntime.failed => l10n.shellRuntimeIncomplete,
+      _ => l10n.shellRuntimeReady,
+    };
     final colors = DshColors.of(context);
     final unpacked = footprint?.unpackedMb;
     return OnboardingScaffold(
@@ -124,11 +139,11 @@ class LocalInstallConfirmation extends ConsumerWidget {
         const Spacer(),
         OnboardingHeader(
           icon: AppIcons.thisPhone,
-          title: l10n.localEnvInstallTitle,
-          message: firstRun ? l10n.setupLocalMessage : l10n.localEnvInstallMessage,
+          title: title,
+          message: firstRun && !review ? l10n.setupLocalMessage : l10n.localEnvInstallMessage,
         ),
         const SizedBox(height: 28),
-        if (footprint != null && footprint.lowStorage)
+        if (!review && footprint != null && footprint.lowStorage)
           OnboardingFact(
             icon: AppIcons.artifacts,
             text: l10n.localEnvLowStorage(footprint.requiredRoundedMb!),
@@ -143,7 +158,14 @@ class LocalInstallConfirmation extends ConsumerWidget {
         FilledButton(
           key: const ValueKey('install-local-runtime'),
           onPressed: onInstall,
-          child: Text(firstRun ? l10n.setupLocalInstall : l10n.commonInstall, textAlign: TextAlign.center),
+          child: Text(
+            review
+                ? l10n.commonContinue
+                : firstRun
+                ? l10n.setupLocalInstall
+                : l10n.commonInstall,
+            textAlign: TextAlign.center,
+          ),
         ),
         if (firstRun)
           TextButton(

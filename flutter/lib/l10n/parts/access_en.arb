@@ -3,6 +3,13 @@
   "accessPickTitle": "Set up permissions",
   "accessPickMessage": "Choose the features you want, then grant access one permission at a time. You can skip this and still chat.",
   "accessPickConfirm": "Review permissions",
+  "accessReviewIntro": "Review what each permission does. Allow only what you want; you can skip any item and still chat. The app does not grant permissions on your behalf.",
+  "accessReviewStart": "Review one at a time",
+  "accessNextItem": "Next permission",
+  "accessSkipItem": "Not now",
+  "accessUseExisting": "Use this permission",
+  "accessAlreadyOnReview": "Already allowed in system settings. No new system prompt is needed.",
+  "accessOnNotUsed": "Granted by the system, not enabled for AI",
   "accessSkip": "Skip",
   "accessFeatureFiles": "Read and write phone files",
   "accessFeatureFilesNeeds": "File access for photos, downloads and documents",
@@ -12,7 +19,7 @@
   "accessFeatureBackgroundNeeds": "Notifications and battery settings for tasks that run in the background",
   "accessFeatureAlerts": "Reply alerts",
   "accessFeatureAlertsNeeds": "Needs notifications",
-  "accessFilesRiskBody": "AI can read and change your photos, downloads and documents.",
+  "accessFilesRiskBody": "AI can read and edit files in shared storage, including photos, downloads and documents.",
   "accessStepCount": "{index} / {total}",
   "@accessStepCount": {
     "placeholders": {
@@ -39,15 +46,17 @@
     }
   },
   "accessOpenFailed": "Couldn't open system settings",
+  "accessCalendarTitle": "Allow calendar access",
+  "accessCalendarWhy": "When you ask about your schedule, AI can read event titles and times from your phone. This does not let it create or change events.",
   "accessStorageTitle": "Allow file access",
-  "accessStorageWhy": "Lets AI read and write photos, downloads and documents",
+  "accessStorageWhy": "Lets AI read or change files in shared storage, such as photos, downloads, and documents, when you ask.",
   "accessNotifyTitle": "Allow notifications",
-  "accessNotifyWhy": "Tells you when a task finishes or needs you",
+  "accessNotifyWhy": "Show a system notification when a task finishes or needs your confirmation.",
   "accessBatteryTitle": "Allow background running",
-  "accessBatteryWhy": "Tasks keep going when you switch apps",
-  "accessVendorBackgroundWhy": "Keeps the system from cutting tasks off in the background",
+  "accessBatteryWhy": "Makes the system less likely to stop tasks when you switch apps. This can use more battery.",
+  "accessVendorBackgroundWhy": "Helps prevent the phone from cutting the connection or stopping the app in the background.",
   "accessAutostartTitle": "Allow auto-start",
-  "accessAutostartWhy": "Lets DSH Go come back after the system clears it",
+  "accessAutostartWhy": "Lets the phone restart the app when system conditions allow, which can help recover background tasks.",
   "accessVivoAutostartPath": "Permission management › Auto-start › {app}",
   "@accessVivoAutostartPath": {
     "placeholders": {
@@ -65,9 +74,9 @@
     }
   },
   "accessA11yTitle": "Turn on accessibility",
-  "accessA11yWhy": "Phone control reads the screen and taps through it",
+  "accessA11yWhy": "Lets AI read screens, tap, or swipe while doing a phone task you asked for. You choose separately when it must ask first.",
   "accessPopupTitle": "Allow pop-ups in background",
-  "accessPopupWhy": "Brings you back to DSH Go when phone control is done",
+  "accessPopupWhy": "Lets DSH Go come back to the foreground after a phone task.",
   "accessVivoPopupPath": "Permission management › {app} › Display pop-up windows in background",
   "@accessVivoPopupPath": {
     "placeholders": {
@@ -84,20 +93,12 @@
       }
     }
   },
-  "accessRestrictedTitle": "Allow restricted settings first",
-  "accessRestrictedTap": "In Accessibility, tap “DSH Phone Control”; when “Restricted setting” appears, tap OK",
-  "accessRestrictedMenu": "In App info, tap the three dots at the top right and choose “Allow restricted settings”",
-  "accessRestrictedAdvanced": "In App info, open “Advanced settings” and turn on “Allow restricted settings”",
-  "accessRestrictedBack": "Back in Accessibility, turn on “DSH Phone Control”",
-  "accessRestrictedHelp": "See how",
-  "accessOpenA11y": "Open accessibility",
-  "accessOpenAppInfo": "Open app info",
   "accessStateOn": "On",
-  "accessStateOff": "Off. Tap to set up",
-  "accessStateVisited": "Visited",
-  "accessStateUnknown": "Open settings",
+  "accessStateOff": "Off",
+  "accessStateVisited": "Confirmed manually",
+  "accessStateUnknown": "Check manually",
   "accessSummaryAllSet": "Permissions reviewed",
-  "accessSummaryLeft": "{count, plural, =1{1 still off} other{{count} still off}}",
+  "accessSummaryLeft": "{count, plural, =1{1 permission pending} other{{count} permissions pending}}",
   "@accessSummaryLeft": {
     "placeholders": {
       "count": {
@@ -105,7 +106,7 @@
       }
     }
   },
-  "accessSummaryMessage": "Tap an item to retry. You can also open Settings › General › System permissions later.",
+  "accessSummaryMessage": "Change permissions later in Settings › System permissions. Text chat works without them.",
   "accessFinishFailed": "Couldn’t finish setup",
   "accessPageTitle": "System permissions",
   "accessPageSubtitle": "What each feature needs from Android",

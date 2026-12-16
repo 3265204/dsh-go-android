@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import dsh.app.files.saf.RootMaintenanceActiveException
 import dsh.app.files.saf.SafDocumentsUi
 import android.net.Uri
@@ -38,6 +39,7 @@ class RuntimePlugin :
     private var sink: RuntimeController.EventSink? = null
     private var listenGen = 0L
     private var activity: ActivityPluginBinding? = null
+    private var pendingCalendarResult: MethodChannel.Result? = null
     private var pendingStorageResult: MethodChannel.Result? = null
     private var pendingLocationResult: (() -> Unit)? = null
     private val protection get() = AndroidBackgroundProtection.get(appContext)
@@ -98,6 +100,7 @@ class RuntimePlugin :
         activity?.removeRequestPermissionsResultListener(this)
         activity = null
         finishLocationRequest()
+        finishCalendarRequest()
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -275,6 +278,8 @@ class RuntimePlugin :
             "networkMetered" -> result.success(networkMetered())
             "storageStatus" -> result.success(PhoneStorage.status(appContext))
             "requestStorage" -> requestStorage(result)
+            "calendarGranted" -> result.success(calendarGranted())
+            "requestCalendar" -> requestCalendar(result)
             "openAllFilesAccess" -> {
                 val intent = PhoneStorage.allFilesAccessIntent(appContext)
                 result.success(intent != null && runCatching { appContext.startActivity(intent) }.isSuccess)
@@ -356,6 +361,28 @@ class RuntimePlugin :
         )
     }
 
+    private fun calendarGranted(): Boolean =
+        appContext.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+
+    private fun requestCalendar(result: MethodChannel.Result) {
+        if (calendarGranted()) return result.success(true)
+        val host = activity?.activity ?: return result.error("no_activity", null, null)
+        if (pendingCalendarResult != null) return result.error("permission_pending", null, null)
+        pendingCalendarResult = result
+        try {
+            host.requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), CALENDAR_REQUEST)
+        } catch (_: RuntimeException) {
+            pendingCalendarResult = null
+            result.error("permission_request_failed", null, null)
+        }
+    }
+
+    private fun finishCalendarRequest() {
+        val result = pendingCalendarResult ?: return
+        pendingCalendarResult = null
+        result.success(calendarGranted())
+    }
+
     private fun setBackgroundProtection(call: MethodCall, result: MethodChannel.Result) {
         val locationEnabled = call.argument<Boolean>("locationEnabled")
         protection.setEnabled(call.argument<Boolean>("audioEnabled"), locationEnabled)
@@ -404,6 +431,10 @@ class RuntimePlugin :
             finishLocationRequest()
             return true
         }
+        if (requestCode == CALENDAR_REQUEST) {
+            finishCalendarRequest()
+            return true
+        }
         if (requestCode != STORAGE_REQUEST) return false
         pendingStorageResult?.success(PhoneStorage.status(appContext))
         pendingStorageResult = null
@@ -444,5 +475,6 @@ class RuntimePlugin :
     companion object {
         private const val STORAGE_REQUEST = 0x5d5
         private const val LOCATION_REQUEST = 0x5d9
+        private const val CALENDAR_REQUEST = 0x5da
     }
 }

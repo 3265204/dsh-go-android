@@ -15,7 +15,7 @@ import '../common/duration_format.dart' show formatSpan;
 // (credentials, home folders, app storage), visual replies summarised,
 // pictures gathered into galleries and long code lines folded.
 
-/// The project page every card's QR code and footer point at.
+/// The project page included in share text.
 const dshGoProjectUrl = 'https://github.com/$updateRepo';
 
 /// One piece of a share card's body.
@@ -222,7 +222,6 @@ class ShareContent {
     this.model,
     this.stats,
     this.process = const [],
-    this.link = dshGoProjectUrl,
     this.sessionId,
   });
 
@@ -238,9 +237,6 @@ class ShareContent {
 
   /// What the agent did on the way (most frequent first), under the meta.
   final List<ShareProcessItem> process;
-
-  /// Where the QR code goes.
-  final String link;
 
   /// The conversation the pictures come from; null: the one open in the chat.
   final String? sessionId;
@@ -263,7 +259,6 @@ class ShareContent {
     model: model,
     stats: stats,
     process: process,
-    link: link,
     sessionId: sessionId ?? this.sessionId,
   );
 }

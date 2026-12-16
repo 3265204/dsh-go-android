@@ -1,9 +1,9 @@
 {
   "shellDeletePermanently": "永久删除",
-  "shellDeleteNoUndo": "无法撤销，与归档不同",
-  "shellDeleteChecking": "正在检查此主机是否支持永久删除…",
-  "shellDeleteUnsupported": "这台主机不支持永久删除，可以先用归档。",
-  "shellDeleteUnavailable": "永久删除暂不可用，请重连或更新主机（未自动归档）。",
+  "shellDeleteNoUndo": "永久删除无法撤销，归档后仍可恢复",
+  "shellDeleteChecking": "正在检查主机是否支持永久删除…",
+  "shellDeleteUnsupported": "当前主机不支持永久删除。你仍可归档对话。",
+  "shellDeleteUnavailable": "暂时无法永久删除。请重新连接或更新主机后重试，对话尚未归档。",
   "shellDeleteChatConfirmation": "永久删除「{title}」？",
   "@shellDeleteChatConfirmation": {
     "placeholders": {
@@ -20,8 +20,8 @@
       }
     }
   },
-  "shellDeleteWarning": "将永久删除所选对话及其子代理对话，无法撤销。\n\n工作目录、文件、分叉对话、共享附件和云端分享都会保留（云端分享需单独删）。运行中或带定时任务的对话会被拒绝删除。",
-  "shellDeleteOwnerChanged": "主机或连接变了，原确认已失效，请取消后重新操作。",
+  "shellDeleteWarning": "所选对话及其子代理对话将永久删除，无法恢复。正在运行或关联定时任务的对话无法删除。\n\n工作目录、文件、分叉对话和共享附件都会保留。云端分享也会保留，如需取消分享，请单独删除。",
+  "shellDeleteOwnerChanged": "主机或连接已更改。请取消后重新确认删除。",
   "shellDeletingChats": "正在删除对话…",
   "shellChatsDeleted": "已永久删除 {count} 个对话",
   "@shellChatsDeleted": {
@@ -42,14 +42,14 @@
       }
     }
   },
-  "shellDeleteRunning": "请先停掉正在跑的任务（含活动任务和定时任务）。",
-  "shellDeleteRelated": "这个对话还挂着定时任务，主机已拦下删除。",
-  "shellDeleteWriterHeld": "别的进程正占着这个对话，先关掉再试。",
-  "shellDeleteNotFound": "主机上找不到这个对话了，刷新一下列表吧。",
-  "shellDeleteConnectionLost": "连接断了，不确定删没删掉。请刷新列表后再看。",
-  "shellDeleteArchivePending": "这个对话正在归档，先等它完成或撤销后再删。",
-  "shellDeleteInventoryChanged": "对话列表刚变过，刷新一下重选吧。",
-  "shellDeleteProtocolError": "不确定有没有删掉，刷新列表确认一下吧。",
-  "shellDeleteNotAttempted": "还没执行删除，核对列表后再试。",
-  "shellDeleteFailed": "主机没确认删没删成，先刷新看看再决定。"
+  "shellDeleteRunning": "请先停止当前对话中正在运行的任务和定时任务，再重试。",
+  "shellDeleteRelated": "此对话仍有关联的定时任务，无法删除。请先移除定时任务。",
+  "shellDeleteWriterHeld": "其他进程正在使用此对话。请关闭相关进程后重试。",
+  "shellDeleteNotFound": "主机上未找到此对话，请刷新列表。",
+  "shellDeleteConnectionLost": "连接已断开，无法确认删除结果。请刷新对话列表。",
+  "shellDeleteArchivePending": "正在归档此对话。请等待归档完成或撤销归档后再删除。",
+  "shellDeleteInventoryChanged": "对话列表已更新，请刷新后重新选择。",
+  "shellDeleteProtocolError": "无法确认删除结果，请刷新对话列表查看。",
+  "shellDeleteNotAttempted": "尚未执行删除。请核对对话列表后重试。",
+  "shellDeleteFailed": "主机未返回删除结果。请先刷新列表，确认后再决定是否重试。"
 }

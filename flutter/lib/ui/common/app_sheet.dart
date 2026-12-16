@@ -55,6 +55,8 @@ class _InAppSheet extends InheritedWidget {
 /// Button-only sheets cannot be dismissed by a drag or barrier tap.
 /// A draggable sheet holding unsaved input ([SheetDragHolds], e.g. a dirty
 /// `DiscardGuard`) asks before a drag closes it, like the handle and back do.
+/// Set [waitUntilClosed] when the result leads straight to another sheet or
+/// system prompt. A normal push resolves as soon as the exit animation starts.
 ///
 /// 从底部升起时快出、长尾减速([AppMotion.sheetRise],像有一点阻尼,
 /// 不回弹);下拉跟手,松手按位置 / 速度决定收起或弹回。
@@ -63,6 +65,7 @@ Future<T?> showAppSheet<T>(
   required WidgetBuilder builder,
   double? heightFactor,
   bool isScrollControlled = false,
+  bool waitUntilClosed = false,
   SheetDismissal? dismissal,
   void Function(ModalRoute<Object?> route, Route<dynamic>? nextRoute)? onRouteChanged,
 }) {
@@ -135,7 +138,8 @@ Future<T?> showAppSheet<T>(
   );
   // Capture the exact route before push makes the owning page non-current.
   onRouteChanged?.call(route, null);
-  return navigator.push(route).whenComplete(() => onRouteChanged?.call(route, null));
+  final popped = navigator.push(route);
+  return (waitUntilClosed ? route.completed : popped).whenComplete(() => onRouteChanged?.call(route, null));
 }
 
 /// Only an opted-in owner observes this sheet, including a later route above

@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('onboarding chrome stays single while page bodies switch', (tester) async {
+  testWidgets('only the current onboarding body is mounted, including during animation', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -47,7 +47,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 160));
     expect(tester.takeException(), isNull);
     expect(find.byType(OnboardingStepBar), findsOneWidget);
-    expect(find.text('Page 1'), findsOneWidget);
+    expect(find.text('Page 1', skipOffstage: false), findsNothing);
     expect(find.text('Page 2'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(OnboardingStepBar), findsOneWidget);

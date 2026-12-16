@@ -23,7 +23,7 @@
       }
     }
   },
-  "plugViewBadActionId": "动作 id {value} 不合规，这个元素不可点",
+  "plugViewBadActionId": "动作 id {value} 无效，已禁用此元素的点击操作",
   "@plugViewBadActionId": {
     "placeholders": {
       "value": {
@@ -31,7 +31,7 @@
       }
     }
   },
-  "plugViewBadAction": "动作应该是 id 字符串或 {shape}，已忽略",
+  "plugViewBadAction": "动作必须为 id 字符串或 {shape}，已忽略",
   "@plugViewBadAction": {
     "placeholders": {
       "shape": {
@@ -47,7 +47,7 @@
       }
     }
   },
-  "plugViewUnknownIcon": "未知图标 {value}，画默认图标",
+  "plugViewUnknownIcon": "未知图标 {value}，已使用默认图标",
   "@plugViewUnknownIcon": {
     "placeholders": {
       "value": {
@@ -55,7 +55,7 @@
       }
     }
   },
-  "plugViewExpectedItems": "应该是数组，每项是 {shape}",
+  "plugViewExpectedItems": "必须是数组，每项的格式为 {shape}",
   "@plugViewExpectedItems": {
     "placeholders": {
       "shape": {
@@ -63,7 +63,7 @@
       }
     }
   },
-  "plugViewSkippedItem": "应该是 {shape}，这项已跳过",
+  "plugViewSkippedItem": "格式应为 {shape}，已跳过此项",
   "@plugViewSkippedItem": {
     "placeholders": {
       "shape": {
@@ -71,7 +71,7 @@
       }
     }
   },
-  "plugViewBadMax": "max 应该是大于 0 的数，按 100 算",
+  "plugViewBadMax": "max 必须大于 0，已使用默认值 100",
   "plugViewColumnLimit": "{first} 列，超过上限 {second}",
   "@plugViewColumnLimit": {
     "placeholders": {
@@ -99,9 +99,9 @@
       }
     }
   },
-  "plugViewOnePrimary": "一张视图只能有一个主按钮，这个按普通按钮画",
-  "plugViewBadImageSource": "图片只收插件资源 asset:<路径>（png、jpg、webp、gif）或 data:image/…",
-  "plugViewBadAspect": "aspect 应该是 0.25 到 4 之间的数，已忽略",
+  "plugViewOnePrimary": "每个视图只能有一个主按钮，其余按普通按钮显示",
+  "plugViewBadImageSource": "图片仅支持插件资源 asset:<路径>（PNG、JPG、WebP、GIF）或 data:image/…",
+  "plugViewBadAspect": "aspect 必须在 0.25 到 4 之间，已忽略",
   "plugViewImageTooLarge": "data: 图片超过 {limit} 字节",
   "@plugViewImageTooLarge": {
     "placeholders": {
@@ -110,8 +110,8 @@
       }
     }
   },
-  "plugViewImageDecode": "图片无法解码（只收 PNG、JPEG、WebP、GIF）",
-  "plugViewImagePixels": "图片尺寸超过上限：单边 4096、总数 400 万像素",
+  "plugViewImageDecode": "无法解码图片，仅支持 PNG、JPEG、WebP 和 GIF",
+  "plugViewImagePixels": "图片尺寸超出限制：宽和高均不得超过 4096 像素，总像素数不得超过 400 万",
   "plugViewTooDeep": "JSON 嵌套超过 {limit} 层",
   "@plugViewTooDeep": {
     "placeholders": {
@@ -121,7 +121,7 @@
     }
   },
   "plugViewV2Content": "插件内容",
-  "plugViewVersionFallback": "暂不支持视图版本 {version}，已使用兼容显示",
+  "plugViewVersionFallback": "暂不支持视图版本 {version}，已切换到兼容模式",
   "@plugViewVersionFallback": {
     "placeholders": {
       "version": {
@@ -137,7 +137,7 @@
       }
     }
   },
-  "plugViewStyleReserved": "此样式由 App 保留，已忽略",
+  "plugViewStyleReserved": "此样式为应用保留，已忽略",
   "plugViewStyleContainerOnly": "此样式仅用于 stack 和 row",
   "plugViewStyleTextOnly": "此样式仅用于 text、metric 和 callout",
   "plugViewContrastAdjusted": "{mode}：{before} 已校正为 {after}，对比度至少 {minimum}:1",
@@ -158,7 +158,7 @@
     }
   },
   "plugViewRichLimit": "富文本超出上限，已截断",
-  "plugViewBadTrend": "trend 要 2–{max} 个数字（可以有 null），已忽略",
+  "plugViewBadTrend": "trend 必须包含 2–{max} 个数值（允许 null），已忽略",
   "@plugViewBadTrend": {
     "placeholders": {
       "max": {

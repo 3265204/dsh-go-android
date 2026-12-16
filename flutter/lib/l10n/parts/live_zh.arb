@@ -1,8 +1,8 @@
 {
   "liveSettingsTitle": "实时活动",
   "liveSettingsSwitch": "显示实时活动",
-  "liveSettingsSubtitle": "干活、等你确认或操控手机时，把进度挂在状态栏、锁屏或灵动岛上",
-  "liveSettingsFooter": "基于 Android 16 Live Updates：支持小米 HyperOS 3.1+、OPPO/一加 ColorOS 16、荣耀 MagicOS 10 与 Pixel。vivo 原子岛和三星 Now Bar 暂仅开放给厂商合作应用。",
-  "liveIosSubtitle": "干活或等你确认时，在灵动岛和锁屏显示进度和用时",
-  "liveIosFooter": "需 iOS 16.2+（支持灵动岛或锁屏，锁屏隐藏标题）。iOS 17+ 可直接在卡片上停止本轮；App 被系统挂起时会显示「暂停更新」。"
+  "liveSettingsSubtitle": "AI 执行任务、等待确认或操作手机时，在状态栏或锁屏上显示进度。",
+  "liveSettingsFooter": "使用 Android 16 的实时更新功能。显示位置和样式取决于手机型号和系统版本，部分设备可能只显示普通通知。",
+  "liveIosSubtitle": "AI 执行任务或等待确认时，在灵动岛和锁屏上显示进度和用时。",
+  "liveIosFooter": "需要 iOS 16.2 或更高版本，锁屏时隐藏标题。iOS 17 或更高版本可在卡片中停止本轮对话。应用被系统挂起时，卡片会显示「暂停更新」。"
 }

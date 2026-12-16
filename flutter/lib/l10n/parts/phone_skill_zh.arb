@@ -4,7 +4,7 @@
   "phoneSkillImport": "导入手机技能",
   "phoneSkillImportHint": "选择一个 UTF-8 编码的 .md 文件",
   "phoneSkillImportPreview": "导入预览",
-  "phoneSkillImportPreviewHint": "下方是将保存的内容。导入不会运行手机任务。",
+  "phoneSkillImportPreviewHint": "下方内容会保存为技能；导入时不会运行手机任务。",
   "phoneSkillImportConfirm": "确认导入",
   "phoneSkillImportDone": "已导入手机技能",
   "phoneSkillImportExtension": "请选择 .md 文件。",
@@ -36,8 +36,8 @@
     }
   },
   "phoneSkillsLearn": "从做过的事里学",
-  "phoneSkillsLearnHint": "手机操控办成的事会起草成技能，你收下才会用",
-  "phoneSkillsLearnOffHint": "关着时不再起草新技能，已收下的照常用",
+  "phoneSkillsLearnHint": "手机任务完成后，DSH Go 可以整理成技能草稿，只有你确认保存后才会使用。",
+  "phoneSkillsLearnOffHint": "关闭后不再创建新草稿，已保存的技能仍可使用。",
   "phoneSkillsTabMine": "我的技能",
   "phoneSkillsTabDrafts": "待确认 {count}",
   "@phoneSkillsTabDrafts": {
@@ -118,9 +118,9 @@
   "phoneSkillRecentMiss": "不灵",
   "phoneSkillRecentVoid": "不算",
   "phoneSkillRecentSeparator": "、",
-  "phoneSkillErrorChanged": "这项技能在你改的时候变了，这次修改没有覆盖它。回去重新看看。",
-  "phoneSkillErrorInvalid": "有一节是空的或格式不对，每一节都写上内容再存。",
-  "phoneSkillErrorSensitive": "里面有密码、验证码这类内容，去掉再存。",
+  "phoneSkillErrorChanged": "这项技能在编辑期间已被更新。你的修改没有覆盖新版，请重新打开并核对。",
+  "phoneSkillErrorInvalid": "无法保存。请检查每一节都有内容，且格式正确。",
+  "phoneSkillErrorSensitive": "内容含密码、验证码等敏感信息。请删除这些信息后再保存。",
   "phoneSkillErrorUnavailable": "手机技能暂时用不了，稍后再试。",
   "phoneSkillPromoted": "「{name}」用它办成了事，转为常用",
   "@phoneSkillPromoted": {

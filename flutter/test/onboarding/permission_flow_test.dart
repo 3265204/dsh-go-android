@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/runtime/local_footprint.dart';
 import 'package:dsh_app/state/core/android_features.dart';
@@ -58,6 +60,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> skipItem(WidgetTester tester) async {
+    final button = find.widgetWithText(TextButton, appL10n.accessSkipItem);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> resume(WidgetTester tester) async {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -70,11 +79,8 @@ void main() {
       tester,
       OnboardingFlow(
         step: OnboardingStep.runtime,
-        onWelcomeDone: () {},
-        onOfficialChannelsDone: () {},
-        onRuntimeDone: () {},
-        onKeyDone: () {},
-        onLocal: () => starts++,
+        firstRun: true,
+        onNext: () => starts++,
       ),
     );
     expect(find.byType(OnboardingStepBar), findsOneWidget);
@@ -86,18 +92,18 @@ void main() {
   testWidgets('skip without choosing requests nothing and leaves onboarding', (tester) async {
     var done = false;
     await render(tester, AccessStepPage(onDone: () => done = true), dark: true);
-    expect(find.text(appL10n.accessFeaturePhoneNeeds), findsOneWidget);
-    expect(tester.widget<FilledButton>(key('access-primary')).onPressed, isNull);
-    expect(key('access-feature-files'), findsOneWidget);
-    expect(key('access-feature-phone'), findsOneWidget);
+    expect(find.text(appL10n.accessReviewIntro), findsOneWidget);
+    expect(tester.widget<FilledButton>(key('access-primary')).onPressed, isNotNull);
+    expect(driver.calls, isEmpty);
     await tap(tester, 'access-secondary-0');
     expect(done, isTrue);
     expect(driver.calls, isEmpty);
   });
   testWidgets('system settings: denial, retry, grant, skip and reopen from summary', (tester) async {
     await render(tester, AccessStepPage(onDone: () {}));
-    await tap(tester, 'access-feature-background');
     await tap(tester, 'access-primary');
+    expect(key('access-step-storage'), findsOneWidget);
+    await skipItem(tester);
     expect(key('access-step-notifications'), findsOneWidget);
     expect(driver.calls, isEmpty);
     await tap(tester, 'access-primary');
@@ -110,9 +116,16 @@ void main() {
     await resume(tester);
     await tester.pump(AccessWalk.doneHold);
     await tester.pumpAndSettle();
+    expect(key('access-step-battery'), findsNothing);
+    expect(find.text(appL10n.accessNextItem), findsOneWidget);
+    await tap(tester, 'access-primary');
     expect(key('access-step-battery'), findsOneWidget);
-    await tap(tester, 'access-secondary-0');
-    expect(find.text(appL10n.accessSummaryLeft(1)), findsOneWidget);
+    await skipItem(tester);
+    expect(key('access-step-accessibility'), findsOneWidget);
+    await skipItem(tester);
+    expect(key('access-step-calendar'), findsOneWidget);
+    await skipItem(tester);
+    expect(find.text(appL10n.accessSummaryLeft(4)), findsOneWidget);
     expect(find.text(appL10n.accessStateOn), findsOneWidget);
     expect(find.text(appL10n.accessStateOff), findsOneWidget);
     await tap(tester, 'access-item-battery');
@@ -122,19 +135,137 @@ void main() {
     await resume(tester);
     await tester.pump(AccessWalk.doneHold);
     await tester.pumpAndSettle();
-    expect(find.text(appL10n.accessSummaryAllSet), findsOneWidget);
+    expect(find.text(appL10n.accessNextItem), findsOneWidget);
+    await tap(tester, 'access-primary');
+    expect(find.text(appL10n.accessSummaryLeft(3)), findsOneWidget);
     expect(driver.calls.length, 3);
   });
   testWidgets('unreadable permission does not get a false checkmark', (tester) async {
     driver.readings = const AccessReadings(battery: true);
     await render(tester, AccessStepPage(onDone: () {}), dark: true);
-    await tap(tester, 'access-feature-background');
     await tap(tester, 'access-primary');
+    expect(key('access-step-storage'), findsOneWidget);
     expect(find.text(appL10n.accessReadFailed), findsOneWidget);
-    await tap(tester, 'access-secondary-1');
-    expect(find.text(appL10n.accessSummaryLeft(1)), findsOneWidget);
+    await skipItem(tester);
+    expect(key('access-step-notifications'), findsOneWidget);
     expect(driver.calls, isEmpty);
   });
+  testWidgets('an existing file grant still needs separate consent for the agent', (tester) async {
+    driver.readings = const AccessReadings(storage: true, notifications: true, battery: true, accessibility: true);
+    await render(tester, AccessStepPage(onDone: () {}));
+    await tap(tester, 'access-primary');
+    expect(key('access-step-storage'), findsOneWidget);
+    expect(find.text(appL10n.accessUseExisting), findsOneWidget);
+    await tap(tester, 'access-primary');
+    expect(find.text(appL10n.accessFilesRiskBody), findsOneWidget);
+    expect(driver.calls, isEmpty);
+    await tap(tester, 'risk-confirm');
+    await tester.pump(AccessWalk.doneHold);
+    await tester.pumpAndSettle();
+    expect(key('access-step-storage'), findsOneWidget);
+    expect(key('access-step-notifications'), findsNothing);
+    await tap(tester, 'access-primary');
+    expect(key('access-step-notifications'), findsOneWidget);
+    expect(find.text(appL10n.accessUseExisting), findsOneWidget);
+    final setup = ProviderScope.containerOf(tester.element(find.byType(AccessStepPage))).read(accessSetupProvider);
+    expect(setup.reviewed, {AccessItem.storage});
+    expect(setup.permits(AccessItem.accessibility), isFalse);
+    expect(driver.calls, isEmpty);
+  });
+
+  testWidgets('all supported settings are offered once, even if every step is skipped', (tester) async {
+    driver.readings = const AccessReadings(
+      vendor: 'xiaomi',
+      calendar: true,
+      storage: true,
+      notifications: true,
+      battery: true,
+      accessibility: true,
+    );
+    await render(tester, AccessStepPage(onDone: () {}));
+    await tap(tester, 'access-primary');
+    for (final item in AccessItem.values) {
+      expect(key('access-step-${item.name}'), findsOneWidget);
+      expect(find.text(appL10n.accessSkipItem), findsOneWidget);
+      await skipItem(tester);
+    }
+    expect(key('access-summary-card'), findsOneWidget);
+    expect(find.text(appL10n.accessOnNotUsed), findsNWidgets(2));
+    final setup = ProviderScope.containerOf(tester.element(find.byType(AccessStepPage))).read(accessSetupProvider);
+    expect(setup.reviewed, isEmpty);
+    expect(setup.skipped, AccessItem.values.toSet());
+    expect(driver.calls, isEmpty);
+  });
+
+  testWidgets('calendar is requested only after a separate tap during a resumed review', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      AccessSetupController.prefsKey: jsonEncode({
+        'features': AccessFeature.values.map((f) => f.name).toList(),
+        'reviewAll': true,
+        'skipped': AccessItem.values.where((i) => i != AccessItem.calendar).map((i) => i.name).toList(),
+      }),
+    });
+    driver.readings = const AccessReadings(calendar: false);
+    await render(tester, AccessStepPage(onDone: () {}));
+    expect(key('access-step-calendar'), findsOneWidget);
+    expect(find.text(appL10n.accessCalendarWhy), findsOneWidget);
+    expect(driver.calls, isEmpty);
+
+    driver.readings = const AccessReadings(calendar: true);
+    await tap(tester, 'access-primary');
+    await tester.pump(AccessWalk.doneHold);
+    await tester.pumpAndSettle();
+    expect(driver.calls, [(AccessItem.calendar, false)]);
+    expect(key('access-summary-card'), findsNothing);
+    await tap(tester, 'access-primary');
+    expect(key('access-summary-card'), findsOneWidget);
+  });
+
+  testWidgets('Back revisits permission choices without another settings launch', (tester) async {
+    driver.readings = const AccessReadings(
+      storage: true,
+      notifications: false,
+      battery: false,
+      accessibility: false,
+      calendar: false,
+    );
+    var prior = 0;
+    await render(tester, AccessStepPage(onDone: () {}, onBack: () => prior++));
+    await tap(tester, 'access-primary');
+    await skipItem(tester);
+    expect(key('access-step-notifications'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(key('access-step-storage'), findsOneWidget);
+    expect(key('access-step-notifications'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(key('review-intro'), findsOneWidget);
+    expect(prior, 0);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(prior, 1);
+    expect(driver.calls, isEmpty);
+  });
+
+  testWidgets('return from the next onboarding page can reopen permission summary first', (tester) async {
+    driver.readings = const AccessReadings(
+      storage: true,
+      notifications: true,
+      battery: true,
+      accessibility: true,
+      calendar: true,
+    );
+    await render(tester, AccessStepPage(startAtSummary: true, onDone: () {}, onBack: () {}));
+    expect(key('access-summary-card'), findsOneWidget);
+    expect(key('access-step-calendar'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(key('access-step-calendar'), findsOneWidget);
+    expect(key('access-summary-card'), findsNothing);
+    expect(driver.calls, isEmpty);
+  });
+
   testWidgets('runtime dialog re-reads an existing selection even without a lifecycle trip', (tester) async {
     driver.readings = const AccessReadings(storage: false);
     var complete = false;

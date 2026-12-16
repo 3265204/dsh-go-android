@@ -35,6 +35,8 @@ SnackBar briefNoticeBar(String text, {EdgeInsetsGeometry? margin}) => SnackBar(
   // Put the padding inside the tap target, including the empty space beside text.
   padding: EdgeInsets.zero,
   duration: briefNoticeDuration(text),
+  // A custom margin is only valid for floating snack bars.
+  behavior: margin == null ? null : SnackBarBehavior.floating,
   margin: margin,
 );
 

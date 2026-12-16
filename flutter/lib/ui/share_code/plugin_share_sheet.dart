@@ -18,14 +18,14 @@ import '../share/share_image_page.dart';
 import './share_code_panel.dart';
 import './share_code_widgets.dart';
 
-// 「分享插件」 — a plugin as a link, a QR code, a picture card (when the market
+// 「分享插件」 — a plugin as a link, a picture card (when the market
 // knows it) or plain text. Entry points for the plugin pages:
 // [shareMarketPlugin] (a market entry) and [shareInstalledPlugin] (an
 // installed bundle). The card's page is the share panel's 「图片」.
 
 /// 「分享插件」 from a market entry ([version] defaults to the newest); [card]
 /// adds 「图片」. [webLink] (the official market's page for it) is the link
-/// copied, shown as a QR code and shared in place of the share code's.
+/// copied and shared in place of the share code's.
 Future<void> shareMarketPlugin(
   BuildContext context,
   MarketPlugin plugin, {
@@ -146,7 +146,7 @@ class _PluginShareSheetState extends ConsumerState<PluginShareSheet> {
               onImage: switch (widget.card) {
                 final card? => () => SheetNavigator.of(context).push(
                   (page) => ShareImagePage(
-                    content: pluginCardContent(page, card, webLink: widget.webLink),
+                    content: pluginCardContent(page, card),
                     linkText: pluginShareText(card, webLink: widget.webLink),
                   ),
                 ),

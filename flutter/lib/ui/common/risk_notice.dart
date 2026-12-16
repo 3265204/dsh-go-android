@@ -179,17 +179,19 @@ enum RiskChoice {
 Future<bool> confirmRisk(
   BuildContext context,
   RiskNotice notice, {
+  bool onboarding = false,
   ValueChanged<ModalRoute<Object?>>? onRouteChanged,
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final store = container.read(riskNoticeStoreProvider);
   if (notice.level == RiskLevel.medium && await store.silenced(notice.id)) return true;
   if (!context.mounted) return false;
-  final ask = container.read(askAiAvailableProvider) ? notice.ask : null;
+  final ask = !onboarding && container.read(askAiAvailableProvider) ? notice.ask : null;
   final choice = await showAppSheet<RiskChoice>(
     context,
     dismissal: SheetDismissal.button,
     isScrollControlled: true,
+    waitUntilClosed: onboarding,
     onRouteChanged: onRouteChanged == null ? null : (route, _) => onRouteChanged(route),
     builder: (_) => RiskNoticeSheet(notice: notice, canAsk: ask != null),
   );

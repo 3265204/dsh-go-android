@@ -1,0 +1,5 @@
+{
+  "setupAppearanceSoundTitle": "外观与音效",
+  "setupSoundsHint": "切换选项、收发消息或完成任务时播放提示音。音量跟随媒体音量。",
+  "setupSoundsHintIos": "切换选项、收发消息或完成任务时播放提示音。音量跟随铃声音量。"
+}

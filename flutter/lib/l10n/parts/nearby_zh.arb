@@ -1,7 +1,7 @@
 {
   "nearbyThisChat": "本对话",
   "nearbyPermissionTitle": "本对话的权限",
-  "nearbyNewChatDefault": "新对话默认：{name}",
+  "nearbyNewChatDefault": "新对话默认设置：{name}",
   "@nearbyNewChatDefault": {
     "placeholders": {
       "name": {
@@ -9,7 +9,7 @@
       }
     }
   },
-  "nearbySetAsDefault": "设为新对话默认",
+  "nearbySetAsDefault": "设为新对话的默认设置",
   "nearbyManageModels": "管理模型",
   "nearbyPermissionPill": "本对话的权限：{name}",
   "@nearbyPermissionPill": {

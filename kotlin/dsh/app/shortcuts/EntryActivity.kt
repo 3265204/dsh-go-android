@@ -48,17 +48,22 @@ class EntryActivity : Activity() {
     companion object {
         const val ACTION_NEW_CHAT = "dsh.go.android.action.NEW_CHAT"
         const val ACTION_OPEN_CHAT = "dsh.go.android.action.OPEN_CHAT"
+        private const val ACTION_ACCESSIBILITY = "dsh.go.android.action.ACCESSIBILITY_GUIDE"
         private const val ACTION_OPEN_APP = "dsh.go.android.action.OPEN_APP"
         const val EXTRA_SESSION = "session_id"
         const val EXTRA_HOST = "host"
 
         fun kindOf(action: String?): String? = when (action) {
+            ACTION_ACCESSIBILITY -> ShortcutsPlugin.KIND_ACCESSIBILITY
             ACTION_NEW_CHAT -> ShortcutsPlugin.KIND_NEW
             ACTION_OPEN_CHAT -> ShortcutsPlugin.KIND_CHAT
             else -> null
         }
 
         fun newChat(context: Context): Intent = Intent(context, EntryActivity::class.java).setAction(ACTION_NEW_CHAT)
+
+        fun accessibilityGuide(context: Context): Intent =
+            Intent(context, EntryActivity::class.java).setAction(ACTION_ACCESSIBILITY)
 
         fun openApp(context: Context): Intent = Intent(context, EntryActivity::class.java).setAction(ACTION_OPEN_APP)
 

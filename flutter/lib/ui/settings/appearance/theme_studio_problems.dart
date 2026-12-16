@@ -8,7 +8,7 @@ import './theme_studio_colors.dart' show studioColorName;
 const _fieldNames = <String, (String, String)>{
   'id': ('主题 ID', 'Theme ID'),
   'name': ('主题名称', 'Theme name'),
-  'description': ('一句话简介', 'Summary'),
+  'description': ('主题简介', 'Summary'),
   'title': ('名称', 'Name'),
   'title.zh': ('中文名称', 'Chinese name'),
   'title.en': ('英文名称', 'English name'),
@@ -18,19 +18,19 @@ const _fieldNames = <String, (String, String)>{
   'license': ('许可协议', 'License'),
   'source': ('来源链接', 'Source link'),
   'palette.seed': ('主色', 'Accent'),
-  'palette.seedDark': ('深色模式的主色', 'Accent in dark mode'),
-  'palette.tintHue': ('背景和文字偏向的色调', 'Tint of backgrounds and text'),
-  'palette.tintChroma': ('色调的浓淡', 'Tint strength'),
+  'palette.seedDark': ('深色模式主色', 'Accent in dark mode'),
+  'palette.tintHue': ('背景与文字色调', 'Tint of backgrounds and text'),
+  'palette.tintChroma': ('色调浓度', 'Tint strength'),
   'palette.glowOpacity': ('光晕强度', 'Glow strength'),
   'surfaces.preset': ('材质', 'Material'),
   'surfaces.cardOpacity': ('卡片不透明度', 'Card opacity'),
   'surfaces.pillOpacity': ('胶囊不透明度', 'Pill opacity'),
-  'surfaces.hairlineWidth': ('材质的描边粗细', 'Edge width'),
+  'surfaces.hairlineWidth': ('材质描边粗细', 'Edge width'),
   'surfaces.shadowOpacity': ('阴影', 'Shadow'),
   'surfaces.backdropImage': ('背景图', 'Backdrop'),
   'surfaces.backdropOpacity': ('背景图不透明度', 'Backdrop opacity'),
-  'surfaces.backdropRepeat': ('小图平铺', 'Tile the image'),
-  'surfaces.backdropAnimate': ('动图保持播放', 'Keep animated images playing'),
+  'surfaces.backdropRepeat': ('平铺背景图', 'Tile the image'),
+  'surfaces.backdropAnimate': ('持续播放动图', 'Keep animated images playing'),
   'surfaces.backdropBlur': ('背景图模糊', 'Backdrop blur'),
   'surfaces.backdropAlign': ('背景图对齐', 'Backdrop alignment'),
   'surfaces.pattern': ('背景纹理', 'Backdrop pattern'),
@@ -50,7 +50,7 @@ const _fieldNames = <String, (String, String)>{
   'typography.headingWeight': ('标题粗细', 'Heading weight'),
   'typography.codeScale': ('代码字号', 'Code size'),
   'shapes.cornerScale': ('整体圆角', 'Overall roundness'),
-  'shapes.cornerStyle': ('角型', 'Corner style'),
+  'shapes.cornerStyle': ('边角样式', 'Corner style'),
   'shapes.bubbleCorners': ('气泡四角', 'Bubble corners'),
   'shapes.bubbleRadius': ('气泡圆角', 'Bubble radius'),
   'shapes.cardRadius': ('卡片圆角', 'Card radius'),
@@ -60,8 +60,8 @@ const _fieldNames = <String, (String, String)>{
   'shapes.bubblePadV': ('气泡上下留白', 'Bubble top and bottom padding'),
   'shapes.bubbleMaxWidth': ('气泡最大宽度', 'Bubble max width'),
   'shapes.borderWidth': ('描边粗细', 'Border width'),
-  'shapes.turnGap': ('两轮对话之间', 'Between turns'),
-  'shapes.inTurnGap': ('同一轮里的消息之间', 'Within a turn'),
+  'shapes.turnGap': ('对话轮次间距', 'Between turns'),
+  'shapes.inTurnGap': ('同一轮对话的消息间距', 'Within a turn'),
   'shapes.gutter': ('左右页边距', 'Side margin'),
   'components.headerStyle': ('顶栏', 'Top bar'),
   'components.composerStyle': ('输入框', 'Composer'),
@@ -71,26 +71,26 @@ const _fieldNames = <String, (String, String)>{
   'components.assistantStyle': ('助手回复', 'Replies'),
   'components.codeBlockStyle': ('代码块', 'Code blocks'),
   'components.codeHeaderStyle': ('代码块标题条', 'Code block header'),
-  'components.turnDivider': ('两轮对话之间的分隔', 'Divider between turns'),
-  'components.headingStyle': ('回复里的标题', 'Headings in replies'),
+  'components.turnDivider': ('对话轮次分隔线', 'Divider between turns'),
+  'components.headingStyle': ('回复中的标题', 'Headings in replies'),
   'components.bulletStyle': ('列表符号', 'List bullets'),
-  'components.headerTitleFont': ('顶栏标题用哪种字体', 'Top bar title font'),
+  'components.headerTitleFont': ('顶栏标题字体', 'Top bar title font'),
   'components.suggestionCardStyle': ('建议卡样式', 'Suggestion card style'),
-  'components.useReadingFontForReply': ('回复正文用回复字体', 'Use the reply font for replies'),
-  'components.userLabel': ('我的小标签', 'My label'),
-  'components.assistantLabel': ('助手小标签', 'Assistant label'),
+  'components.useReadingFontForReply': ('为回复正文应用所选字体', 'Use the reply font for replies'),
+  'components.userLabel': ('我的消息标签', 'My label'),
+  'components.assistantLabel': ('助手消息标签', 'Assistant label'),
   'components.composerHint': ('输入框提示语', 'Composer hint'),
   'components.assistantAvatar': ('助手头像', 'Assistant avatar'),
   'components.userAvatar': ('我的头像', 'My avatar'),
   'emptyState.layout': ('新对话页的版式', 'New chat layout'),
-  'emptyState.heroStyle': ('主视觉', 'Hero'),
-  'emptyState.heroImage': ('主视觉图', 'Hero image'),
-  'emptyState.heroGlyph': ('主视觉上的字', 'Hero characters'),
-  'emptyState.heroScale': ('主视觉大小', 'Hero size'),
+  'emptyState.heroStyle': ('主图样式', 'Hero'),
+  'emptyState.heroImage': ('主图', 'Hero image'),
+  'emptyState.heroGlyph': ('主图文字', 'Hero characters'),
+  'emptyState.heroScale': ('主图大小', 'Hero size'),
   'emptyState.greeting': ('问候语', 'Greeting'),
   'emptyState.subtitle': ('副标题', 'Subtitle'),
-  'emptyState.useReadingFontForGreeting': ('问候语用回复字体', 'Use the reply font for the greeting'),
-  'emptyState.showConnectedSubtitle': ('连上后显示副标题', 'Show the subtitle once connected'),
+  'emptyState.useReadingFontForGreeting': ('问候语使用回复字体', 'Use the reply font for the greeting'),
+  'emptyState.showConnectedSubtitle': ('连接成功后显示副标题', 'Show the subtitle once connected'),
   'emptyState.suggestionsDisplay': ('建议卡', 'Suggestions'),
 };
 
@@ -121,7 +121,7 @@ String studioProblemText(String message) {
   final english = AppLocale.isEnglish;
   final unknown = RegExp(r'^Unknown theme\.json field: (.+)$').firstMatch(message);
   if (unknown != null) {
-    return english ? 'There is no field called "${unknown[1]}".' : '不认识「${unknown[1]}」这一项。';
+    return english ? 'There is no field called "${unknown[1]}".' : '不支持字段「${unknown[1]}」，请检查拼写或删除该字段。';
   }
   final text = message.startsWith('theme.json ') ? message.substring('theme.json '.length) : message;
   final space = text.indexOf(' ');
@@ -133,27 +133,27 @@ String studioProblemText(String message) {
   final name = '「${known ?? path}」';
   final range = RegExp(r'between (\S+) and (\S+)$').firstMatch(rule);
   if (rule.startsWith('must be between ') && range != null) {
-    return '$name要在 ${_plain(range[1]!)} 到 ${_plain(range[2]!)} 之间。';
+    return '请将$name设为 ${_plain(range[1]!)} 至 ${_plain(range[2]!)} 之间的数值。';
   }
   if (rule.startsWith('must be a multiple of 100') && range != null) {
-    return '$name要填 ${range[1]} 到 ${range[2]} 之间的整百数。';
+    return '请为$name输入 ${range[1]} 至 ${range[2]} 之间的整百数。';
   }
-  if (rule.startsWith('is not supported') || rule.startsWith('is not a supported')) return '$name这一项不认识。';
-  if (rule == 'is invalid') return '$name填得不对。';
-  if (rule.startsWith('must be #RRGGBB')) return '$name的颜色要写成 #RRGGBB。';
-  if (rule.contains('or a local ')) return '$name要选一种自带的字体，或者包里的字体文件。';
-  if (rule.startsWith('must be a local ')) return '$name要选一个包里的文件。';
-  if (rule.startsWith('is required when ')) return '$name还没填。';
+  if (rule.startsWith('is not supported') || rule.startsWith('is not a supported')) return '不支持$name，请检查字段名称。';
+  if (rule == 'is invalid') return '$name的值无效，请检查内容和格式。';
+  if (rule.startsWith('must be #RRGGBB')) return '$name的色值应为 #RRGGBB 或 #AARRGGBB 格式。';
+  if (rule.contains('or a local ')) return '请为$name指定内置字体或主题包中的字体文件。';
+  if (rule.startsWith('must be a local ')) return '请为$name指定主题包中的文件名。';
+  if (rule.startsWith('is required when ')) return '当前样式需要设置$name。';
   if (rule == 'must be a boolean') return '$name只能是 true 或 false。';
-  if (rule == 'must be an object' || rule == 'must be a string') return '$name的写法不对。';
-  if (rule == 'needs zh or en') return '$name的中文和英文至少要填一个。';
+  if (rule == 'must be an object' || rule == 'must be a string') return '$name的数据类型有误，请检查引号或花括号。';
+  if (rule == 'needs zh or en') return '请为$name填写中文或英文内容。';
   final length = RegExp(r'^must be (?:non-empty up to|1 to) (\d+) char').firstMatch(rule);
-  if (length != null) return '$name要填 1 到 ${length[1]} 个字。';
+  if (length != null) return '请为$name输入 1 至 ${length[1]} 个字符。';
   return switch (path) {
-    'id' => '主题 ID 只能用小写字母、数字和连字符，最多 40 个字符。',
+    'id' => '主题 ID 请使用小写字母或数字，可用短横线分隔，最多 40 个字符。',
     'tags' when rule.contains('unique') => '标签不能重复。',
-    'tags' => '标签最多 8 个。',
-    'source' => '来源链接要以 https:// 开头。',
+    'tags' => '最多可添加 8 个标签。',
+    'source' => '来源链接必须以 https:// 开头。',
     _ => message,
   };
 }

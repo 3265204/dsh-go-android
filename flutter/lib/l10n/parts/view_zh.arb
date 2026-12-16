@@ -8,7 +8,7 @@
     }
   },
   "viewDownloadFolder": "下载/",
-  "viewArtifactNoPreview": "无法预览",
+  "viewArtifactNoPreview": "这个文件不支持预览，可以下载后打开。",
   "viewArtifactNotText": "不是文本文件",
   "viewArtifactLarge": "文件较大",
   "viewArtifactMissing": "文件已经不在了",
@@ -46,7 +46,7 @@
   "viewArtifactEmptyTable": "空表格",
   "viewArtifactConvertFailed": "没能转换",
   "viewArtifactConverting": "正在转换为 PDF 预览…",
-  "viewArtifactImageFailed": "无法显示这张图片",
+  "viewArtifactImageFailed": "没能打开图片，可以下载后尝试打开。",
   "viewArtifactPhoneOpen": "用手机上的应用打开",
   "viewArtifactPdfFailed": "打不开这个 PDF，换其他应用试试",
   "viewArtifactPages": "共 {count} 页",
@@ -72,7 +72,7 @@
   "viewBalanceTopUp": "充值",
   "viewBalanceTitle": "DeepSeek 余额",
   "viewBalanceKeyRequired": "填写 API Key 后可查询余额",
-  "viewBalanceKeyInvalid": "API Key 无效，无法查询余额",
+  "viewBalanceKeyInvalid": "没能验证 API Key，请在账号设置里检查密钥。",
   "viewBalancePaid": "充值 {value}",
   "@viewBalancePaid": {
     "placeholders": {
@@ -90,9 +90,9 @@
     }
   },
   "viewBalanceLow": "余额不足",
-  "viewBalanceUnavailable": "已无法调用",
+  "viewBalanceUnavailable": "当前无法查询余额",
   "viewBalanceChecking": "正在查询余额…",
-  "viewBalanceCheckFailed": "暂时无法查询余额",
+  "viewBalanceCheckFailed": "没能查到余额，请稍后重试。",
   "viewBalanceNoAlert": "不提醒",
   "viewBalanceBannerHidden": "本次打开不再提醒余额",
   "viewBalanceTurnOff": "不再提醒",
@@ -819,7 +819,7 @@
       }
     }
   },
-  "viewModelLoadFailed": "模型列表加载失败",
+  "viewModelLoadFailed": "没能加载模型列表，请检查连接后重试。",
   "viewModelDisconnected": "未连接引擎",
   "viewModelConnectHint": "连接后即可选择模型",
   "viewModelEffort": "思考深度",
@@ -827,7 +827,7 @@
   "viewModelProvidersHint": "支持 DeepSeek 和其他模型渠道",
   "viewModelEnterKey": "填写 API Key",
   "viewModelAddProvider": "添加其他渠道",
-  "viewModelNone": "暂无可用模型",
+  "viewModelNone": "还没有可用模型，请在设置里检查模型配置。",
   "viewModelKeyHint": "Key 可能还没生效或已过期",
   "viewModelManageProviders": "管理渠道",
   "viewContinuePrompt": "接着附件里这段对话聊：",
@@ -879,9 +879,9 @@
   "viewLinkMonth": "30 天",
   "viewLinkForever": "永久",
   "viewShareChat": "对话",
-  "viewShareNoPermission": "没有存储权限，没能保存",
-  "viewShareOpenFailed": "没能打开分享",
-  "viewShareLinkFailed": "没能生成链接，稍后再试",
+  "viewShareNoPermission": "文件还没保存。请在系统设置里允许文件访问，再试一次。",
+  "viewShareOpenFailed": "没能打开分享菜单，请重试。",
+  "viewShareLinkFailed": "没能生成分享链接。可以稍后重试，或改为分享文件。",
   "viewShareLinkText": "「{first}」，DSH Go 对话\n{second}",
   "@viewShareLinkText": {
     "placeholders": {
@@ -893,7 +893,7 @@
       }
     }
   },
-  "viewShareEmpty": "这个对话还没有内容",
+  "viewShareEmpty": "对话里还没有可分享的内容。",
   "viewShareMessageCount": "{count} 条消息",
   "@viewShareMessageCount": {
     "placeholders": {
@@ -910,10 +910,10 @@
       }
     }
   },
-  "viewShareFileHint": "在 DSH Go 里回放、接着聊",
-  "viewShareWebHint": "任何浏览器都能打开，不用联网",
-  "viewShareMarkdownHint": "纯文本，随处可读",
-  "viewShareLinkHint": "端到端加密，服务器看不到内容",
+  "viewShareFileHint": "用 DSH Go 打开，可回放或从这里继续对话。",
+  "viewShareWebHint": "生成离线网页文件，接收人用浏览器打开，无需联网。",
+  "viewShareMarkdownHint": "导出 Markdown 文本，可在编辑器里打开。",
+  "viewShareLinkHint": "内容会加密后上传。拿到完整链接的人可以查看。",
   "viewSharePreview": "预览",
   "viewShareWhole": "整段对话",
   "viewShareScopeReply": "这条回复",
@@ -928,7 +928,7 @@
   "viewShareAsText": "文字",
   "viewShareRedacted": "密钥已隐藏",
   "viewShareAdjust": "调整",
-  "viewShareTooLarge": "超过 {value} MB，请缩小范围",
+  "viewShareTooLarge": "内容超过 {value} MB，请少选一些消息后再试。",
   "@viewShareTooLarge": {
     "placeholders": {
       "value": {
@@ -938,9 +938,8 @@
   },
   "viewShareCreateLink": "生成链接",
   "viewShareStop": "停止分享",
-  "viewShareStopTitle": "停止分享？",
-  "viewShareStopped": "已停止分享",
-  "viewQrCode": "二维码",
+  "viewShareStopTitle": "让这个链接失效？",
+  "viewShareStopped": "链接已失效",
   "viewShareTurn": "第 {value} 轮",
   "@viewShareTurn": {
     "placeholders": {
@@ -949,7 +948,7 @@
       }
     }
   },
-  "viewReplayContinue": "接着聊",
+  "viewReplayContinue": "从这里继续对话",
   "viewReplayTurns": "第 {first}–{second} 轮",
   "@viewReplayTurns": {
     "placeholders": {
@@ -977,7 +976,7 @@
       }
     }
   },
-  "viewReplayFull": "全文",
+  "viewReplayFull": "查看全文",
   "viewReplayPause": "暂停",
   "viewReplayRestart": "重新播放",
   "viewReplayPlay": "播放",
@@ -992,9 +991,7 @@
   "viewTemplatePaper": "纸张",
   "viewTemplateGlass": "玻璃",
   "viewTemplateCard": "卡片",
-  "viewShareProjectQr": "项目主页二维码",
-  "viewShareBrandLine": "手机上的 DSH，扫码获取",
-  "viewShareBrandLineNoQr": "手机上的 DSH",
+  "viewShareBrandLine": "手机上的 DSH",
   "viewShareSteps": "{count} 步",
   "@viewShareSteps": {
     "placeholders": {
@@ -1058,7 +1055,7 @@
     }
   },
   "viewShareYou": "你",
-  "viewShareImageFailed": "没能生成图片，请重试",
+  "viewShareImageFailed": "没能生成分享图片，请缩小分享范围后重试。",
   "viewShareQuestion": "提问",
   "viewShareModelSteps": "模型与过程",
   "viewShareImagePreview": "分享图片预览",

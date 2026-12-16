@@ -1,34 +1,34 @@
 {
   "hubSessionDetails": "对话详情",
   "hubTerminal": "终端",
-  "hubSessionNoTurns": "还没有完整的一轮",
+  "hubSessionNoTurns": "还没有完成的对话轮次",
   "hubSessionElapsed": "用时",
   "hubSessionSteps": "步骤",
-  "hubSessionChangedFiles": "改动文件",
-  "hubSessionTrajectoryHint": "每一轮的步骤和用时会排在这里",
-  "hubSessionLoadEarlier": "加载更早的轮次",
+  "hubSessionChangedFiles": "修改过的文件",
+  "hubSessionTrajectoryHint": "每轮对话结束后，可在这里查看步骤和用时",
+  "hubSessionLoadEarlier": "加载更早的记录",
   "hubSessionShowInChat": "在对话中查看",
   "hubSessionShowSteps": "查看步骤",
   "hubSessionError": "出错",
-  "hubSessionInterrupted": "被中断",
-  "hubSessionOutputLimit": "达到输出上限",
-  "hubSessionNoChanges": "还没有改过文件",
-  "hubSessionShellChangesHint": "用 shell 命令改的文件不在这里",
-  "hubSessionChanges": "对话改动",
-  "hubSessionChangesNote": "只统计已加载的记录里，用写入和编辑工具做的改动",
+  "hubSessionInterrupted": "已中断",
+  "hubSessionOutputLimit": "已达到输出上限",
+  "hubSessionNoChanges": "暂无文件改动",
+  "hubSessionShellChangesHint": "通过 Shell 命令修改的文件不在此列",
+  "hubSessionChanges": "文件改动",
+  "hubSessionChangesNote": "仅统计已加载记录中通过写入和编辑工具修改的文件",
   "hubSessionNoGoal": "还没有目标或待办",
-  "hubSessionGoalHint": "复杂任务里 AI 会列出待办，进度在这里看",
+  "hubSessionGoalHint": "AI 列出待办后，可在这里查看进度",
   "hubSessionGoal": "目标",
   "hubSessionPlanMode": "计划模式",
   "hubSessionPlanSwitching": "正在切换计划模式",
-  "hubSessionPlanHint": "AI 先出方案，不改文件",
+  "hubSessionPlanHint": "AI 只制定计划，不修改文件",
   "hubSessionTodos": "待办",
   "hubSessionNotStarted": "未开始",
   "hubSessionTokenSpeed": "tokens/秒",
   "hubSessionTurnUsage": "每轮用量",
-  "hubSessionNoSubagents": "没有派出子代理",
-  "hubSessionDelegations": "派活记录",
-  "hubTabTrajectory": "轨迹",
+  "hubSessionNoSubagents": "暂无子代理",
+  "hubSessionDelegations": "任务分配记录",
+  "hubTabTrajectory": "执行过程",
   "hubTabChanges": "改动",
   "hubTabFiles": "文件",
   "hubTabProgress": "进度",
@@ -38,18 +38,18 @@
   "hubSessionJobs": "后台任务",
   "hubPlugins": "插件",
   "hubSettingsFullAccessTitle": "开启完全权限？",
-  "hubSettingsFullAccessBody": "AI 执行命令、改动文件前不再问你。",
-  "hubSettingsStorageTitle": "让 AI 访问手机文件？",
+  "hubSettingsFullAccessBody": "AI 执行命令和修改文件前不再请求确认。请仅在信任任务内容时开启。",
+  "hubSettingsStorageTitle": "允许 AI 读写手机文件？",
   "hubSettingsStorageAllow": "允许读写",
-  "hubSettingsStorageDenied": "没有拿到存储权限。到系统设置里给 DSH Go 开启「所有文件访问」后再试",
+  "hubSettingsStorageDenied": "请在系统设置中允许 DSH Go 访问所有文件，然后重试。",
   "hubSettingsRestartRequired": "重启引擎后生效",
   "hubSettingsRestartNow": "立即重启",
   "hubSettingsInterface": "首页与交互",
   "hubSettingsChat": "对话",
   "hubSettingsPhoneFiles": "访问手机文件",
-  "hubSettingsPhoneFilesHint": "AI 可读写手机存储",
+  "hubSettingsPhoneFilesHint": "允许 AI 读取和修改手机中的文件",
   "hubSettingsVisualReplies": "可视化回复",
-  "hubSettingsVisualRepliesHint": "图表、对比卡和可点的选项",
+  "hubSettingsVisualRepliesHint": "在回复中显示图表、对比卡片和可选项",
   "hubSettingsPreferences": "个人偏好",
   "hubSettingsAppearance": "外观与语言",
   "hubSettingsCollapseSteps": "回复完成后折叠步骤",
@@ -61,9 +61,9 @@
   "hubSettingsLicenses": "开源许可",
   "hubSettingsAccount": "DeepSeek 账号",
   "hubSettingsSigningIn": "正在登录…",
-  "hubSettingsInvalidKey": "Key 无效，查不到余额",
+  "hubSettingsInvalidKey": "API Key 无效，无法查询余额",
   "hubSettingsNoApiKey": "未设置 API Key",
-  "hubSettingsApiKeyHint": "填写 Key 后即可对话",
+  "hubSettingsApiKeyHint": "输入 API Key 后即可开始对话",
   "hubSettingsSignInAccount": "登录 DeepSeek 账号",
   "hubSettingsOrApiKey": "或填写 API Key",
   "hubPluginShare": "分享插件",
@@ -72,23 +72,23 @@
   "hubPluginWebOnly": "仅网页版",
   "hubPluginStars": "星标",
   "hubPluginSource": "来源",
-  "hubPluginInstalledVersion": "已装版本",
+  "hubPluginInstalledVersion": "已安装版本",
   "hubPluginRequiresDsh": "需要 DSH",
   "hubPluginPackageName": "包名",
   "hubPluginHomepage": "主页",
   "hubPluginRepository": "代码仓库",
   "hubPluginManageTitle": "管理插件",
   "hubPluginManage": "管理",
-  "hubPluginSafeModeInstall": "安全模式下不能安装",
+  "hubPluginSafeModeInstall": "安全模式下无法安装插件",
   "hubPluginInstallCommand": "获取安装命令",
   "hubPluginInstallComputer": "在电脑上安装",
-  "hubPluginInstalling": "安装中…",
+  "hubPluginInstalling": "正在安装…",
   "hubPluginAllowBuilds": "允许构建脚本并重试",
   "hubPluginRetryInstall": "重试安装",
   "hubPluginOfficial": "DSH 官方",
-  "hubPluginNotLoaded": "没有正常加载",
+  "hubPluginNotLoaded": "加载失败",
   "hubPluginComponents": "组件",
-  "hubPluginSafeModeRemove": "安全模式下不能卸载",
+  "hubPluginSafeModeRemove": "安全模式下无法卸载插件",
   "hubPluginRemoveCommand": "获取卸载命令",
   "hubPluginRemoveComputer": "在电脑上卸载",
   "hubPluginUninstall": "卸载",
@@ -116,7 +116,7 @@
       }
     }
   },
-  "hubSessionWaitTime": "等你 {duration}",
+  "hubSessionWaitTime": "等待用户 {duration}",
   "@hubSessionWaitTime": {
     "placeholders": {
       "duration": {
@@ -140,7 +140,7 @@
       }
     }
   },
-  "hubSessionEditCount": "改了 {count} 次",
+  "hubSessionEditCount": "修改了 {count} 次",
   "@hubSessionEditCount": {
     "placeholders": {
       "count": {
@@ -159,7 +159,7 @@
       }
     }
   },
-  "hubSessionCacheHit": "命中 {percent}",
+  "hubSessionCacheHit": "缓存命中率 {percent}",
   "@hubSessionCacheHit": {
     "placeholders": {
       "percent": {
@@ -176,7 +176,7 @@
       }
     }
   },
-  "hubSessionTodoSemantics": "{content},{status}",
+  "hubSessionTodoSemantics": "{content}，{status}",
   "@hubSessionTodoSemantics": {
     "placeholders": {
       "content": {
@@ -187,7 +187,7 @@
       }
     }
   },
-  "hubSettingsStorageBody": "AI 能读取和修改相册、下载、文档等手机文件，引擎会重启一次。",
+  "hubSettingsStorageBody": "开启后，AI 可读取和修改相册、下载目录和文档中的文件。引擎将重启一次。",
   "hubSettingsBalance": "余额 {amount}",
   "@hubSettingsBalance": {
     "placeholders": {
@@ -196,7 +196,7 @@
       }
     }
   },
-  "hubSettingsBalanceLow": "余额 {amount}，余额不足",
+  "hubSettingsBalanceLow": "余额不足，剩余 {amount}",
   "@hubSettingsBalanceLow": {
     "placeholders": {
       "amount": {
@@ -227,7 +227,7 @@
     }
   },
   "hubSettingsApiKey": "DeepSeek API Key",
-  "hubPluginBrowserFailed": "没能打开浏览器，请手动访问 {address}",
+  "hubPluginBrowserFailed": "无法打开浏览器，请手动访问 {address}",
   "@hubPluginBrowserFailed": {
     "placeholders": {
       "address": {
@@ -254,7 +254,7 @@
       }
     }
   },
-  "hubPluginInstallOn": "安装到{host}",
+  "hubPluginInstallOn": "安装到 {host}",
   "@hubPluginInstallOn": {
     "placeholders": {
       "host": {
@@ -273,8 +273,8 @@
   "hubPluginComponentSeparator": "、",
   "hubSettingsAccountAndKey": "账号与 API Key",
   "hubSettingsAiPermissions": "AI 操作权限",
-  "hubSettingsSystemAccessHint": "查看或开启文件访问、无障碍和通知权限",
-  "hubSettingsHelpHint": "在新对话中向 AI 提问，由你确认发送",
+  "hubSettingsSystemAccessHint": "查看和设置文件访问、无障碍、通知等权限",
+  "hubSettingsHelpHint": "在新对话中预填问题，确认后再发送",
   "hubGroupAi": "AI 与对话",
   "hubGroupCapabilities": "工具与插件",
   "hubGroupGeneral": "系统与隐私",
@@ -289,13 +289,13 @@
   "hubInterfaceHome": "默认首页",
   "hubInterfaceWebHint": "启动时打开 DSH 网页版",
   "hubInterfaceOpenWeb": "打开网页版",
-  "hubInterfacePhoneLayout": "网页版手机布局",
+  "hubInterfacePhoneLayout": "网页版适配手机屏幕",
   "hubTableTint": "表格底色",
   "hubTableTintFollow": "跟随主题",
   "hubTableTintFill": "隔行着色",
   "hubTableTintNone": "无底色",
   "hubTableTintFillHint": "每隔一行显示浅色背景，方便阅读长表格",
-  "hubTableTintFollowHint": "表头浅底，表身跟随正文",
+  "hubTableTintFollowHint": "表头使用浅色背景，其他行与正文一致",
   "hubTableTintNoneHint": "只显示网格线",
   "hubAbout": "关于 DSH Go",
   "hubValueOff": "未开启",
@@ -304,10 +304,10 @@
   "hubPermissionPhone": "手机",
   "hubPermissionPhoneConfirm": "手机操控确认",
   "hubHardwareEnterSends": "外接键盘按 Enter 发送",
-  "hubHardwareEnterSendsHint": "开启后用 Shift+Enter 换行。屏幕键盘仍可换行，Ctrl/⌘+Enter 始终发送。",
+  "hubHardwareEnterSendsHint": "开启后，按 Shift+Enter 换行。屏幕键盘仍可换行，Ctrl/⌘+Enter 始终发送消息。",
   "hubQuickPanel": "左滑快捷入口",
   "hubQuickPanelSwipe": "左滑打开",
-  "hubQuickPanelSwipeHint": "在对话里从右向左滑。代码块、表格这些能横向滚动的内容不受影响。",
+  "hubQuickPanelSwipeHint": "在对话中向左滑动即可打开。代码块和表格仍可左右滚动。",
   "hubQuickPanelItems": "快捷入口列表",
-  "hubQuickPanelItemsNone": "还没有快捷入口，左滑不会打开面板"
+  "hubQuickPanelItemsNone": "添加快捷入口后，左滑即可打开面板"
 }

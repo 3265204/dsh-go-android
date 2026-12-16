@@ -955,7 +955,8 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     fun foregroundLine(): String? = liveTask()?.let { foregroundLine(it) }
 
     fun foregroundLine(task: LiveTask): String =
-        task.line ?: AppStrings.get(app, R.string.phone_running) + (task.app?.let { label -> " · $label" } ?: "")
+        task.line ?: listOfNotNull(AppStrings.get(app, R.string.phone_running), task.app)
+            .joinToString(AppStrings.get(app, R.string.phone_title_separator))
 
     /** Receiver ownership stays on main; a pending selfcheck outlives an engine bridge. */
     private fun refreshScreenOff() {
@@ -1481,16 +1482,17 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
 
     override fun notifyFix(kind: String) = notifyFixFor(tasks, kind)
 
-    private fun notifyFixFor(task: PhoneTasks, kind: String, open: Boolean = false) {
+    private fun notifyFixFor(task: PhoneTasks, kind: String) {
         if (!task.firstNotice(kind)) return
-        if (open) runCatching { app.startActivity(accessibilitySettingsIntent()) }
         if (!nm.areNotificationsEnabled()) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL_FIX, AppStrings.get(app, R.string.phone_fix_channel), NotificationManager.IMPORTANCE_HIGH))
         }
-        val pi = PendingIntent.getActivity(app, 0, accessibilitySettingsIntent(), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val disconnected = a11yEnabledInSettings()
+        val target = if (disconnected) accessibilitySettingsIntent() else EntryActivity.accessibilityGuide(app)
+        val pi = PendingIntent.getActivity(app, NOTIFY_FIX_ID, target, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(app, CHANNEL_FIX) else @Suppress("DEPRECATION") Notification.Builder(app)
-        val text = if (a11yEnabledInSettings()) AppStrings.get(app, R.string.phone_a11y_disconnected_notice) else AppStrings.get(app, R.string.phone_a11y_enable_notice)
+        val text = if (disconnected) AppStrings.get(app, R.string.phone_a11y_disconnected_notice) else AppStrings.get(app, R.string.phone_a11y_enable_notice)
         nm.notify(
             NOTIFY_FIX_ID,
             b.setSmallIcon(R.drawable.ic_stat_dsh).setContentTitle(AppStrings.get(app, R.string.phone_a11y_title)).setContentText(text)

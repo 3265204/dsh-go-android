@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="phone_title_separator">" · "</string>
     <string name="phone_prompt_approval_title">DSH Go · Approval</string>
     <string name="phone_prompt_review_title">DSH Go · Review needed</string>
     <string name="phone_prompt_native_title">DSH Go · Phone control</string>

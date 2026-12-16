@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../share_code/conversation_redact.dart' show redactText;
-import '../../share_code/plugin_share.dart' show marketPluginShareWebLink;
 import '../../state/content/artifact_files.dart';
 import '../../state/content/artifacts.dart';
 import '../../state/chat/chat_state.dart';
@@ -129,17 +128,12 @@ Future<ShareContent?> _artifactExtras(
 }
 
 /// A market plugin as a card: what the plugin share sheet's 「图片」 draws.
-ShareContent pluginCardContent(BuildContext context, MarketEntry entry, {String? webLink}) {
+ShareContent pluginCardContent(BuildContext context, MarketEntry entry) {
   final plugin = entry.plugin;
   final stars = plugin.sortKeys['stars'];
   final published = plugin.latest.published.toLocal();
   return ShareContent(
     title: null,
-    // The share-code landing link when it can travel. It carries the whole
-    // plugin, usually too long to scan at the card's size: the card then goes
-    // without a QR code (ShareCard.qrFor); the text shared with it carries the
-    // install command and the plugin page.
-    link: webLink ?? marketPluginShareWebLink(plugin) ?? dshGoProjectUrl,
     blocks: [
       SharePlugin(
         name: plugin.name,

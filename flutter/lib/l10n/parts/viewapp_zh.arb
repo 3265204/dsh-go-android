@@ -10,8 +10,8 @@
       }
     }
   },
-  "viewAppIncomplete": "小应用没有写完",
-  "viewAppTooLarge": "小应用有 {size} KB，超过上限 {limit} KB，没有运行",
+  "viewAppIncomplete": "小应用代码不完整",
+  "viewAppTooLarge": "小应用大小为 {size} KB，超过 {limit} KB 上限，无法运行。",
   "@viewAppTooLarge": {
     "placeholders": {
       "size": {
@@ -22,13 +22,13 @@
       }
     }
   },
-  "viewAppUnsupported": "这台设备不能运行小应用，下面是它的源码",
+  "viewAppUnsupported": "此设备不支持运行小应用，可在下方查看源代码。",
   "viewAppStarting": "正在启动小应用",
   "viewAppTapToRun": "点按运行",
   "viewAppInFullscreen": "正在全屏运行",
   "viewAppFullscreen": "全屏",
   "viewAppReload": "重新运行",
-  "viewAppSource": "源码",
+  "viewAppSource": "源代码",
   "viewAppClosed": "小应用已停止",
   "viewAppErrors": "{count} 个错误",
   "@viewAppErrors": {
@@ -50,7 +50,7 @@
       }
     }
   },
-  "viewAppOpenLink": "在浏览器打开 {host}？",
+  "viewAppOpenLink": "在浏览器中打开 {host}？",
   "@viewAppOpenLink": {
     "placeholders": {
       "host": {
@@ -58,6 +58,6 @@
       }
     }
   },
-  "viewAppOk": "好",
-  "viewAppLeft": "小应用试图离开自己的页面，已重新载入"
+  "viewAppOk": "确定",
+  "viewAppLeft": "已阻止小应用跳转到其他页面，并重新加载原页面。"
 }

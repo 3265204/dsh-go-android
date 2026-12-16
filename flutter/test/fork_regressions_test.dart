@@ -2,6 +2,7 @@ import 'package:dsh_app/links/launcher_entries.dart';
 import 'package:dsh_app/phone/phone_channel.dart';
 import 'package:dsh_app/state/plugins/recognition_filter.dart';
 import 'package:dsh_app/update/update_config.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -47,11 +48,28 @@ void main() {
     expect(isRecognitionPlugin('voice-activity-detection'), isFalse);
   });
 
-  test('pause is opt-in, old allow flags and unrelated policy writes cannot opt in', () {
+  testWidgets('pause is opt-in, old allow flags and unrelated policy writes cannot opt in', (tester) async {
     expect(PhonePolicies.fromMap({'allowLocked': true}).pauseBackgroundOnScreenOff, isFalse);
     final policies = PhonePolicies.fromMap({'pauseBackgroundOnScreenOff': true});
     expect(policies.pauseBackgroundOnScreenOff, isTrue);
-    expect(policies.toWire(), isNot(contains('pauseBackgroundOnScreenOff')));
-    expect(policies.toWire(), isNot(contains('allowLocked')));
+    const methods = MethodChannel('test/fork-phone');
+    final channel = PhoneChannel(methods: methods);
+    final writes = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(methods, (call) async {
+      expect(call.method, 'setPolicies');
+      writes.add(call.arguments);
+      return true;
+    });
+    await channel.setAppRules(policies);
+    await channel.setConfirmMode(PhoneConfirmMode.always);
+    expect(writes, [
+      {'denyPackages': [], 'confirmEveryWritePackages': []},
+      {'confirmMode': 'always'},
+    ]);
+    for (final payload in writes) {
+      expect(payload, isNot(contains('pauseBackgroundOnScreenOff')));
+      expect(payload, isNot(contains('allowLocked')));
+      expect(payload, isNot(contains('alwaysAllowEnabled')));
+    }
   });
 }

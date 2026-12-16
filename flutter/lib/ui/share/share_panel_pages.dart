@@ -13,7 +13,6 @@ import '../common/sheet_navigator.dart';
 import '../replay/conversation_out.dart';
 import '../replay/replay_page.dart' show openConversationReplay;
 import '../session/workspace_files.dart' show formatBytes;
-import '../share_code/share_code_panel.dart' show ShareQrPage;
 import '../share_code/share_code_widgets.dart';
 import '../share_hosted/hosted_links_page.dart' show linkExpiryText;
 import '../theme/app_icons.dart';
@@ -317,7 +316,7 @@ class _FileTile extends StatelessWidget {
 /// (  7 天  (( 30 天 ))  永久  )
 /// 🔒 端到端加密，服务器看不到内容
 /// ┌ 🔗 go.chimneys.ai/c/a1B2c3D4e5，11 月 24 日到期 ┐
-/// (复制链接) (二维码) (分享) (停止分享)       or  [ 生成链接 ]
+/// (复制链接) (分享) (停止分享)       or  [ 生成链接 ]
 ///               我的分享链接
 /// ```
 class ShareLinkPage extends StatefulWidget {
@@ -356,13 +355,6 @@ class _ShareLinkPageState extends State<ShareLinkPage> {
     _copiedReset = Timer(const Duration(milliseconds: 1600), () {
       if (mounted) setState(() => _copied = false);
     });
-  }
-
-  void _qr(SharePanelModel model) {
-    final link = model.link;
-    final built = model.built;
-    if (link == null || built == null) return;
-    SheetNavigator.of(context).push((_) => ShareQrPage(link: '${link.url}', title: built.share.title));
   }
 
   Future<void> _stop(SharePanelModel model) async {
@@ -493,12 +485,6 @@ class _ShareLinkPageState extends State<ShareLinkPage> {
             label: _copied ? l10n.commonCopied : l10n.commonCopyLink,
             done: _copied,
             onTap: _copy,
-          ),
-          ShareAction(
-            key: const ValueKey('share-link-qr'),
-            icon: AppIcons.qrCode,
-            label: l10n.viewQrCode,
-            onTap: () => _qr(model),
           ),
           ShareAction(
             key: const ValueKey('share-link-share'),

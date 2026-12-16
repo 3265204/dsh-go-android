@@ -62,7 +62,7 @@ class StudioInfoGroup extends _Group {
           key: const ValueKey('theme-studio-description'),
           value: p.description,
           onChanged: (text) => c.update(c.pack.copyWith(description: text)),
-          label: _t('一句话简介（可选）', 'Summary (optional)'),
+          label: _t('主题简介（可选）', 'Summary (optional)'),
         ),
       ],
       more: [
@@ -74,7 +74,7 @@ class StudioInfoGroup extends _Group {
                 value: p.titleZh ?? '',
                 onChanged: (text) => c.setMeta(titleZh: () => _blankToNull(text)),
                 label: _t('中文名称', 'Chinese name'),
-                hint: _t('不填就用主题名称', 'Defaults to the theme name'),
+                hint: _t('默认使用主题名称', 'Defaults to the theme name'),
               ),
             ),
             const SizedBox(width: 8),
@@ -83,7 +83,7 @@ class StudioInfoGroup extends _Group {
                 value: p.titleEn ?? '',
                 onChanged: (text) => c.setMeta(titleEn: () => _blankToNull(text)),
                 label: _t('英文名称', 'English name'),
-                hint: _t('不填就用主题名称', 'Defaults to the theme name'),
+                hint: _t('默认使用主题名称', 'Defaults to the theme name'),
               ),
             ),
           ],
@@ -235,7 +235,7 @@ class StudioColorGroup extends _Group {
         ),
         StudioChoice<double>(
           label: _t('背景光晕', 'Backdrop glow'),
-          items: [(0.0, _t('没有', 'None')), (0.45, _t('柔和', 'Soft')), (1.0, _t('明显', 'Full'))],
+          items: [(0.0, _t('无', 'None')), (0.45, _t('柔和', 'Soft')), (1.0, _t('明显', 'Full'))],
           value: palette.glowOpacity,
           onChanged: (v) => c.palette((p) => p.copyWith(glowOpacity: v)),
         ),
@@ -247,7 +247,7 @@ class StudioColorGroup extends _Group {
               key: const ValueKey('theme-studio-all-colors'),
               icon: const Icon(AppIcons.color, size: 16),
               label: Text(
-                changed == 0 ? _t('全部颜色', 'All colors') : _t('全部颜色，已改 $changed 项', 'All colors，$changed changed'),
+                changed == 0 ? _t('全部颜色', 'All colors') : _t('全部颜色（已修改 $changed 项）', 'All colors，$changed changed'),
               ),
               onPressed: () => unawaited(
                 showAppSheet<void>(
@@ -261,7 +261,7 @@ class StudioColorGroup extends _Group {
               OutlinedButton.icon(
                 key: const ValueKey('theme-studio-harmonize'),
                 icon: const Icon(AppIcons.featured, size: 16),
-                label: Text(_t('按主色自动协调', 'Harmonize from accent')),
+                label: Text(_t('根据主色自动配色', 'Harmonize from accent')),
                 onPressed: c.harmonizeFromSeed,
               ),
           ],
@@ -275,7 +275,7 @@ class StudioColorGroup extends _Group {
               child: StudioHexField(
                 value: palette.seedDark,
                 onChanged: (argb) => c.palette((p) => p.copyWith(seedDark: () => argb)),
-                label: _t('深色主色（可选）', 'Dark accent'),
+                label: _t('深色模式主色（可选）', 'Dark accent'),
                 onPick: () => unawaited(
                   _pick(
                     context,
@@ -292,7 +292,7 @@ class StudioColorGroup extends _Group {
                 key: const ValueKey('theme-studio-dark-bubble-hex'),
                 value: palette.dark.userBubble,
                 onChanged: (argb) => c.setUserBubble(argb, dark: true),
-                label: _t('深色气泡（可选）', 'Dark bubble'),
+                label: _t('深色模式气泡（可选）', 'Dark bubble'),
                 hint: '#2F2A25',
                 onPick: () => unawaited(
                   _pick(context, _now('userBubble', dark: true), (argb) => c.setUserBubble(argb, dark: true)),
@@ -339,7 +339,7 @@ class StudioColorGroup extends _Group {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(_t('背景和文字偏向的色调', 'Tint of backgrounds and text'), style: theme.textTheme.bodyMedium),
+                    child: Text(_t('背景与文字色调', 'Tint of backgrounds and text'), style: theme.textTheme.bodyMedium),
                   ),
                   Text(
                     hue == null ? _t('跟随主色', 'Follows the accent') : '${hue.round()}°',
@@ -367,7 +367,7 @@ class StudioColorGroup extends _Group {
           ],
         ),
         StudioSlider(
-          label: _t('色调的浓淡', 'Tint strength'),
+          label: _t('色调浓度', 'Tint strength'),
           value: palette.tintChroma,
           min: 0,
           max: 2,
@@ -473,7 +473,7 @@ class StudioSurfaceGroup extends _Group {
             onChanged: (v) => c.surfaces((s) => s.copyWith(backdropOpacity: v)),
           ),
           StudioSwitch(
-            label: _t('小图平铺', 'Tile the image'),
+            label: _t('平铺背景图', 'Tile the image'),
             value: s.backdropRepeat,
             onChanged: (v) => c.surfaces((s) => s.copyWith(backdropRepeat: v)),
           ),
@@ -501,7 +501,7 @@ class StudioSurfaceGroup extends _Group {
             onChanged: (v) => c.surfaces((s) => s.copyWith(backdropAlign: v)),
           ),
           StudioSwitch(
-            label: _t('动图保持播放', 'Keep animated images playing'),
+            label: _t('持续播放动图', 'Keep animated images playing'),
             value: s.backdropAnimate,
             onChanged: (v) => c.surfaces((s) => s.copyWith(backdropAnimate: v)),
           ),
@@ -509,7 +509,7 @@ class StudioSurfaceGroup extends _Group {
         StudioChoice<ThemeBackdropPattern>(
           label: _t('背景纹理', 'Backdrop pattern'),
           items: [
-            (ThemeBackdropPattern.none, _t('没有', 'None')),
+            (ThemeBackdropPattern.none, _t('无', 'None')),
             (ThemeBackdropPattern.dots, _t('圆点', 'Dots')),
             (ThemeBackdropPattern.grid, _t('网格', 'Grid')),
             (ThemeBackdropPattern.lines, _t('横线', 'Lines')),
@@ -554,7 +554,7 @@ class StudioSurfaceGroup extends _Group {
           value: s.glowLayout,
           onChanged: (v) => c.surfaces((s) => s.copyWith(glowLayout: v)),
         ),
-        StudioCaption(_t('材质微调（没动过的跟着材质走）', 'Material tuning (untouched values follow the material)')),
+        StudioCaption(_t('材质细节（未修改的选项沿用预设）', 'Material tuning (untouched values follow the material)')),
         tune(
           _t('卡片不透明度', 'Card opacity'),
           s.cardOpacity,
@@ -635,7 +635,7 @@ class _FontChoice extends StatelessWidget {
             ActionChip(
               key: ValueKey('theme-studio-font-${role.name}'),
               avatar: const Icon(AppIcons.add, size: 14),
-              label: Text(_t('选字体文件', 'Pick a font file')),
+              label: Text(_t('选择字体文件', 'Pick a font file')),
               visualDensity: VisualDensity.compact,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               shape: const StadiumBorder(),
@@ -664,7 +664,7 @@ class StudioTypographyGroup extends _Group {
         _FontChoice(
           c: c,
           role: ThemeFontRole.reading,
-          label: _t('回复字体（.ttf / .otf 也可以）', 'Reply font (.ttf / .otf work too)'),
+          label: _t('回复字体（支持 TTF 和 OTF）', 'Reply font (.ttf / .otf work too)'),
         ),
         StudioChoice<double>(
           label: _t('回复行距', 'Reply line spacing'),
@@ -678,7 +678,7 @@ class StudioTypographyGroup extends _Group {
         _FontChoice(c: c, role: ThemeFontRole.heading, label: _t('标题字体', 'Heading font')),
         _FontChoice(c: c, role: ThemeFontRole.code, label: _t('代码字体', 'Code font')),
         StudioSwitch(
-          label: _t('回复正文用回复字体', 'Use the reply font for replies'),
+          label: _t('为回复正文应用所选字体', 'Use the reply font for replies'),
           value: c.pack.components.useReadingFontForReply,
           onChanged: (v) => c.components((p) => p.copyWith(useReadingFontForReply: v)),
         ),
@@ -813,16 +813,16 @@ class StudioShapeGroup extends _Group {
       ],
       more: [
         StudioChoice<ThemeCornerStyle>(
-          label: _t('角型', 'Corner style'),
-          items: [(ThemeCornerStyle.round, _t('正圆角', 'Round')), (ThemeCornerStyle.bevel, _t('切角', 'Bevel'))],
+          label: _t('边角样式', 'Corner style'),
+          items: [(ThemeCornerStyle.round, _t('圆角', 'Round')), (ThemeCornerStyle.bevel, _t('切角', 'Bevel'))],
           value: s.cornerStyle,
           onChanged: (v) => c.shapes((s) => s.copyWith(cornerStyle: v)),
         ),
         StudioChoice<ThemeBubbleCorners>(
           label: _t('气泡四角', 'Bubble corners'),
           items: [
-            (ThemeBubbleCorners.uniform, _t('四角一样', 'Even')),
-            (ThemeBubbleCorners.tail, _t('带小尾巴', 'Tail')),
+            (ThemeBubbleCorners.uniform, _t('四角一致', 'Even')),
+            (ThemeBubbleCorners.tail, _t('带尾角', 'Tail')),
             (ThemeBubbleCorners.leaf, _t('叶片', 'Leaf')),
           ],
           value: s.bubbleCorners,
@@ -895,7 +895,7 @@ class StudioShapeGroup extends _Group {
           onChanged: (v) => c.shapes((s) => s.copyWith(borderWidth: v)),
         ),
         StudioSlider(
-          label: _t('两轮对话之间', 'Between turns'),
+          label: _t('对话轮次间距', 'Between turns'),
           value: s.turnGap,
           min: 12,
           max: 40,
@@ -904,7 +904,7 @@ class StudioShapeGroup extends _Group {
           onChanged: (v) => c.shapes((s) => s.copyWith(turnGap: v)),
         ),
         StudioSlider(
-          label: _t('同一轮里的消息之间', 'Within a turn'),
+          label: _t('同一轮对话的消息间距', 'Within a turn'),
           value: s.inTurnGap,
           min: 4,
           max: 20,
@@ -1010,7 +1010,7 @@ class StudioComponentGroup extends _Group {
           label: _t('发送键形状', 'Send button shape'),
           items: [
             (ThemeSendButtonShape.circle, _t('圆形', 'Circle')),
-            (ThemeSendButtonShape.rounded, _t('圆角方', 'Rounded')),
+            (ThemeSendButtonShape.rounded, _t('圆角方形', 'Rounded')),
             (ThemeSendButtonShape.square, _t('方形', 'Square')),
           ],
           value: p.sendButtonShape,
@@ -1020,15 +1020,15 @@ class StudioComponentGroup extends _Group {
           label: _t('代码块标题条', 'Code block header'),
           items: [
             (ThemeCodeHeaderStyle.bar, _t('填色', 'Filled')),
-            (ThemeCodeHeaderStyle.plain, _t('只留文字', 'Text only')),
+            (ThemeCodeHeaderStyle.plain, _t('仅显示文字', 'Text only')),
           ],
           value: p.codeHeaderStyle,
           onChanged: (v) => c.components((p) => p.copyWith(codeHeaderStyle: v)),
         ),
         StudioChoice<ThemeTurnDivider>(
-          label: _t('两轮对话之间的分隔', 'Divider between turns'),
+          label: _t('对话轮次分隔线', 'Divider between turns'),
           items: [
-            (ThemeTurnDivider.none, _t('没有', 'None')),
+            (ThemeTurnDivider.none, _t('无', 'None')),
             (ThemeTurnDivider.hairline, _t('细线', 'Hairline')),
             (ThemeTurnDivider.dashed, _t('虚线', 'Dashed')),
             (ThemeTurnDivider.dots, _t('圆点', 'Dots')),
@@ -1038,12 +1038,12 @@ class StudioComponentGroup extends _Group {
           onChanged: (v) => c.components((p) => p.copyWith(turnDivider: v)),
         ),
         StudioChoice<ThemeHeadingStyle>(
-          label: _t('回复里的标题', 'Headings in replies'),
+          label: _t('回复中的标题', 'Headings in replies'),
           items: [
             (ThemeHeadingStyle.plain, _t('普通', 'Plain')),
-            (ThemeHeadingStyle.accent, _t('上色', 'Coloured')),
+            (ThemeHeadingStyle.accent, _t('彩色', 'Coloured')),
             (ThemeHeadingStyle.underline, _t('下划线', 'Underlined')),
-            (ThemeHeadingStyle.marker, _t('小竖条', 'Marker')),
+            (ThemeHeadingStyle.marker, _t('竖线', 'Marker')),
           ],
           value: p.headingStyle,
           onChanged: (v) => c.components((p) => p.copyWith(headingStyle: v)),
@@ -1061,7 +1061,7 @@ class StudioComponentGroup extends _Group {
           onChanged: (v) => c.components((p) => p.copyWith(bulletStyle: v)),
         ),
         StudioChoice<ThemeHeaderTitleFont>(
-          label: _t('顶栏标题用哪种字体', 'Top bar title font'),
+          label: _t('顶栏标题字体', 'Top bar title font'),
           items: [
             (ThemeHeaderTitleFont.ui, _t('界面字体', 'Interface')),
             (ThemeHeaderTitleFont.heading, _t('标题字体', 'Heading')),
@@ -1071,13 +1071,13 @@ class StudioComponentGroup extends _Group {
           onChanged: (v) => c.components((p) => p.copyWith(headerTitleFont: v)),
         ),
         StudioLocalizedText(
-          label: _t('我的小标签', 'My label'),
+          label: _t('我的消息标签', 'My label'),
           value: p.userLabel,
           maxLength: 16,
           onChanged: (v) => c.components((p) => p.copyWith(userLabel: () => v)),
         ),
         StudioLocalizedText(
-          label: _t('助手小标签', 'Assistant label'),
+          label: _t('助手消息标签', 'Assistant label'),
           value: p.assistantLabel,
           maxLength: 16,
           onChanged: (v) => c.components((p) => p.copyWith(assistantLabel: () => v)),
@@ -1133,7 +1133,7 @@ class StudioEmptyStateGroup extends _Group {
           onChanged: (v) => c.emptyState((e) => e.copyWith(layout: v)),
         ),
         StudioChoice<ThemeHeroStyle>(
-          label: _t('主视觉', 'Hero'),
+          label: _t('主图样式', 'Hero'),
           items: [
             (ThemeHeroStyle.whale, _t('鲸尾', 'Whale')),
             (ThemeHeroStyle.badge, _t('徽章', 'Badge')),
@@ -1153,14 +1153,14 @@ class StudioEmptyStateGroup extends _Group {
             key: const ValueKey('theme-studio-hero-glyph'),
             value: e.heroGlyph ?? '',
             onChanged: (text) => c.emptyState((e) => e.copyWith(heroGlyph: () => _blankToNull(text))),
-            label: _t('主视觉上的字（1–4 个）', 'Hero characters (1–4)'),
+            label: _t('主图文字（1 至 4 个字符）', 'Hero characters (1–4)'),
             maxLength: 4,
-            errorText: e.heroGlyph == null ? _t('这里要填', 'Required') : null,
+            errorText: e.heroGlyph == null ? _t('请输入主图文字', 'Required') : null,
           ),
         if (e.heroStyle == ThemeHeroStyle.customImage)
           StudioAssetRow(
-            title: _t('主视觉图', 'Hero image'),
-            pickLabel: _t('选择主视觉图（PNG / WebP / GIF）', 'Pick a hero image (PNG / WebP / GIF)'),
+            title: _t('主图', 'Hero image'),
+            pickLabel: _t('选择主图（PNG / WebP / GIF）', 'Pick a hero image (PNG / WebP / GIF)'),
             fileName: e.heroImage,
             missing: c.isMissing(e.heroImage),
             onPick: () => unawaited(c.pickImage(ThemeImageSlot.hero)),
@@ -1190,7 +1190,7 @@ class StudioEmptyStateGroup extends _Group {
       ],
       more: [
         StudioSlider(
-          label: _t('主视觉大小', 'Hero size'),
+          label: _t('主图大小', 'Hero size'),
           value: e.heroScale,
           min: 0.6,
           max: 2,
@@ -1211,12 +1211,12 @@ class StudioEmptyStateGroup extends _Group {
           onChanged: (v) => c.emptyState((e) => e.copyWith(subtitle: () => v)),
         ),
         StudioSwitch(
-          label: _t('问候语用回复字体', 'Use the reply font for the greeting'),
+          label: _t('问候语使用回复字体', 'Use the reply font for the greeting'),
           value: e.useReadingFontForGreeting,
           onChanged: (v) => c.emptyState((e) => e.copyWith(useReadingFontForGreeting: v)),
         ),
         StudioSwitch(
-          label: _t('连上后显示副标题', 'Show the subtitle once connected'),
+          label: _t('连接成功后显示副标题', 'Show the subtitle once connected'),
           value: e.showConnectedSubtitle,
           onChanged: (v) => c.emptyState((e) => e.copyWith(showConnectedSubtitle: v)),
         ),

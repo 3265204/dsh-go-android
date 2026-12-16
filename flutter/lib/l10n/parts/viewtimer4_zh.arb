@@ -1,5 +1,5 @@
 {
-  "viewTimerAlarmText": "{length}到了",
+  "viewTimerAlarmText": "{length}计时结束",
   "@viewTimerAlarmText": {
     "placeholders": {
       "length": {
@@ -32,6 +32,6 @@
     }
   },
   "viewTimerAlarmChannel": "计时器",
-  "viewTimerAlarmOff": "通知没开，App 在后台时计时到点不会提醒你",
-  "viewTimerAlarmSettings": "去打开"
+  "viewTimerAlarmOff": "通知已关闭。应用在后台时，计时结束后不会发出提醒。",
+  "viewTimerAlarmSettings": "开启通知"
 }

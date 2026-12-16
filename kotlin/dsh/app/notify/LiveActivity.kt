@@ -253,14 +253,14 @@ object LiveActivity {
             phoneSince = System.currentTimeMillis()
         }
         val title = AppStrings.get(ctx, R.string.phone_running)
-        // 「微信 · 点「发送」」: the line without its 「DSH 正在操作 · 」, after the app.
+        // Show the app name and action without repeating the status prefix.
         val line = task.line?.let {
             StatusLines(AppStrings.get(ctx, R.string.phone_waived_status), AppStrings.get(ctx, R.string.phone_acting)).parse(it).text
         }
         return LiveContent(
             kind = LiveContent.Kind.PHONE,
             title = title,
-            text = listOfNotNull(task.app, line).joinToString(" · "),
+            text = listOfNotNull(task.app, line).joinToString(AppStrings.get(ctx, R.string.phone_title_separator)),
             chip = AppStrings.get(ctx, if (task.paused) R.string.live_chip_paused else R.string.live_chip_phone),
             publicText = title,
             sinceMs = phoneSince,

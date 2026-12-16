@@ -29,6 +29,7 @@ sealed class LauncherEntry {
     final draftId = raw['draftId'];
     return switch (raw['kind']) {
       'new' => NewChatEntry(text: text),
+      'accessibility' => const AccessibilityGuideEntry(),
       'chat'
           when draftId != null &&
               ((host != null && host != HostRef.local.encode()) ||
@@ -47,6 +48,11 @@ sealed class LauncherEntry {
   static final _draftUuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
 
 
+}
+
+/// Internal phone-control repair notification. Never initiates a grant.
+class AccessibilityGuideEntry extends LauncherEntry {
+  const AccessibilityGuideEntry();
 }
 
 /// A new conversation.

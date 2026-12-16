@@ -148,16 +148,14 @@ class InterfacePage extends ConsumerWidget {
                   // Android's play on the media stream, iOS's are system sounds (lib/feel/feel.dart).
                   subtitle: os == 'ios' ? l10n.feelSoundsHintIos : l10n.feelSoundsHint,
                   value: feel.sounds,
-                  onChanged: (v) {
-                    unawaited(Feel.set(feel.copyWith(sounds: v)));
-                    // The tile's own sound came while they were still off (heard if they are loaded).
-                    if (v) Feel.cue(Cue.on);
-                  },
+                  playSound: false,
+                  onChanged: (v) => unawaited(Feel.set(feel.copyWith(sounds: v))),
                 ),
                 SettingsSwitchTile(
                   spot: Spots.feelLaunchSound,
                   subtitle: l10n.feelLaunchSoundHint,
                   value: feel.sounds && feel.launchSound,
+                  playSound: false,
                   onChanged: feel.sounds ? (v) => unawaited(Feel.set(feel.copyWith(launchSound: v))) : null,
                 ),
               ],

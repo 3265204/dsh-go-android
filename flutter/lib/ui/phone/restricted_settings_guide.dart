@@ -1,15 +1,9 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-
 import '../../state/account/app_info.dart';
-import '../../state/phone/phone_state.dart';
 import '../common/capsule_chip.dart';
 import '../common/list_page_row.dart';
-import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import './phone_widgets.dart';
@@ -83,106 +77,103 @@ class RomGuide {
   }
 }
 
-/// Step-by-step help for Android 13+'s "restricted settings", which greys out the
-/// accessibility switch for sideloaded apps. A sketch adapts to each ROM family.
-class RestrictedSettingsGuidePage extends ConsumerStatefulWidget {
-  const RestrictedSettingsGuidePage({super.key, this.rom});
+enum RestrictedDestination { appInfo, accessibility }
 
-  /// Preselected family; null → from the device's manufacturer.
-  final RomFamily? rom;
+/// All entry points use the same illustration and actions. The permission
+/// walk owns consent, opening Settings and re-reading the service on return.
+class RestrictedSettingsGuide extends StatefulWidget {
+  const RestrictedSettingsGuide({super.key, required this.rom, required this.suggestAppInfo, required this.onOpen});
+
+  final RomFamily rom;
+  final bool suggestAppInfo;
+  final ValueChanged<RestrictedDestination>? onOpen;
 
   @override
-  ConsumerState<RestrictedSettingsGuidePage> createState() => _RestrictedSettingsGuidePageState();
+  State<RestrictedSettingsGuide> createState() => _RestrictedSettingsGuideState();
 }
 
-class _RestrictedSettingsGuidePageState extends ConsumerState<RestrictedSettingsGuidePage> {
-  /// Picked by the person; until then, from the device.
+class _RestrictedSettingsGuideState extends State<RestrictedSettingsGuide> {
   RomFamily? _picked;
-  late final AppLifecycleListener _lifecycle;
-
-  @override
-  void initState() {
-    super.initState();
-    _lifecycle = AppLifecycleListener(onResume: () => unawaited(ref.read(phoneProvider.notifier).refreshStatus()));
-  }
-
-  @override
-  void dispose() {
-    _lifecycle.dispose();
-    super.dispose();
-  }
-
-  Future<void> _open(Future<bool> Function() action, String fallback) async {
-    final ok = await action();
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(fallback)));
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final done = ref.watch(phoneProvider.select((s) => s.status.a11y.enabled));
-    final rom =
-        _picked ?? widget.rom ?? RomFamily.of(ref.watch(phoneProvider.select((s) => s.status.device.manufacturer)));
+    final theme = Theme.of(context);
+    final rom = _picked ?? widget.rom;
     final guide = RomGuide.of(rom);
-    final phone = ref.read(phoneProvider.notifier);
-    return AppPage.list(
-      title: l10n.phoneRestrictedTitle,
-      subtitle: Text(l10n.phoneRestrictedSubtitle(l10n.phoneRestrictedAccessibility)),
+    Widget action(RestrictedDestination destination, String label) {
+      final primary = (destination == RestrictedDestination.appInfo) == widget.suggestAppInfo;
+      final key = ValueKey(primary ? 'access-primary' : 'access-restricted-alternate');
+      final onPressed = widget.onOpen == null ? null : () => widget.onOpen?.call(destination);
+      final text = Text(label, textAlign: TextAlign.center);
+      const size = Size.fromHeight(48);
+      return primary
+          ? FilledButton(
+              key: key,
+              style: FilledButton.styleFrom(minimumSize: size),
+              onPressed: onPressed,
+              child: text,
+            )
+          : OutlinedButton(
+              key: key,
+              style: OutlinedButton.styleFrom(minimumSize: size),
+              onPressed: onPressed,
+              child: text,
+            );
+    }
+
+    final info = action(RestrictedDestination.appInfo, l10n.phoneRestrictedOpenInfo);
+    final accessibility = action(RestrictedDestination.accessibility, l10n.phoneRestrictedOpenAccessibility);
+    final stacked = MediaQuery.textScalerOf(context).scale(16) > 20 || MediaQuery.sizeOf(context).width < 360;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (done)
-          PhoneNote(icon: AppIcons.completed, text: l10n.phoneRestrictedDone(l10n.phoneRestrictedAccessibility)),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final family in RomFamily.values)
-                CapsuleChoiceChip(
-                  label: family.label,
-                  selected: family == rom,
-                  onSelected: () => setState(() => _picked = family),
-                ),
-            ],
-          ),
+        Semantics(header: true, child: Text(l10n.phoneRestrictedTitle, style: theme.textTheme.titleMedium)),
+        const SizedBox(height: 6),
+        Text(l10n.phoneRestrictedSubtitle(l10n.phoneRestrictedAccessibility), style: theme.textTheme.bodyMedium),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final family in RomFamily.values)
+              CapsuleChoiceChip(
+                label: family.label,
+                selected: family == rom,
+                onSelected: () => setState(() => _picked = family),
+              ),
+          ],
         ),
         ListPageCard(
-          margin: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          margin: const EdgeInsets.symmetric(vertical: 12),
           title: l10n.phoneRestrictedSteps,
           children: [NumberedSteps(guide.steps)],
         ),
         if (guide.spot case final spot?)
           ListPageCard(
-            margin: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            margin: const EdgeInsets.only(bottom: 12),
             title: l10n.phoneRestrictedDiagram,
             children: [GuideDiagram(advanced: spot == GuideSpot.advancedSection)],
           ),
-        if (guide.note case final note?) PhoneNote(text: note, tone: guide.noteTone),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: Row(
+        if (guide.note case final note?)
+          PhoneNote(text: note, tone: guide.noteTone, margin: const EdgeInsets.only(bottom: 12)),
+        if (stacked) ...[
+          info,
+          const SizedBox(height: 8),
+          accessibility,
+        ] else
+          Row(
             children: [
-              Expanded(
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                  onPressed: () => _open(phone.openAppDetails, l10n.phoneOpenAppInfoFailed),
-                  child: Text(l10n.phoneRestrictedOpenInfo),
-                ),
-              ),
+              Expanded(child: info),
               const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                  onPressed: () => _open(phone.openAccessibilitySettings, l10n.phoneRestrictedOpenAccessibilityFailed),
-                  child: Text(l10n.phoneRestrictedOpenAccessibility),
-                ),
-              ),
+              Expanded(child: accessibility),
             ],
           ),
+        const SizedBox(height: 12),
+        Text(
+          l10n.phoneRestrictedFootnote,
+          style: theme.textTheme.bodySmall?.copyWith(color: DshColors.of(context).textTertiary),
         ),
-        PageFootnote(l10n.phoneRestrictedFootnote),
       ],
     );
   }
@@ -356,50 +347,47 @@ class _MiniPhone extends StatelessWidget {
         const SizedBox(height: 8),
       ],
     );
-    return AspectRatio(
-      aspectRatio: 0.6,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: scheme.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: AppShape.radiusLg,
-            side: BorderSide(color: scheme.outlineVariant, width: 1.5),
-          ),
-        ),
-        child: ClipRRect(
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: scheme.surface,
+        shape: RoundedRectangleBorder(
           borderRadius: AppShape.radiusLg,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: Opacity(opacity: dimmed ? 0.35 : 1, child: page),
-              ),
-              if (popup case final items?)
-                Positioned(
-                  top: 22,
-                  right: 4,
-                  left: 14,
-                  child: DecoratedBox(
-                    decoration: ShapeDecoration(
-                      color: scheme.surfaceContainerHighest,
-                      shadows: const [BoxShadow(blurRadius: 8, color: Color(0x33000000), offset: Offset(0, 2))],
-                      shape: const RoundedRectangleBorder(borderRadius: AppShape.radiusSm),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final (i, item) in items.indexed)
-                            item == null
-                                ? const _MiniRow.placeholder(dense: true)
-                                : _MiniRow(item, highlight: i == items.length - 1, dense: true),
-                        ],
-                      ),
+          side: BorderSide(color: scheme.outlineVariant, width: 1.5),
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: AppShape.radiusLg,
+        child: Stack(
+          children: [
+            // A phone-shaped minimum; larger system fonts can grow the sketch.
+            const AspectRatio(aspectRatio: 0.6),
+            Opacity(opacity: dimmed ? 0.35 : 1, child: page),
+            if (popup case final items?)
+              Positioned(
+                top: 22,
+                right: 4,
+                left: 14,
+                child: DecoratedBox(
+                  decoration: ShapeDecoration(
+                    color: scheme.surfaceContainerHighest,
+                    shadows: const [BoxShadow(blurRadius: 8, color: Color(0x33000000), offset: Offset(0, 2))],
+                    shape: const RoundedRectangleBorder(borderRadius: AppShape.radiusSm),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (i, item) in items.indexed)
+                          item == null
+                              ? const _MiniRow.placeholder(dense: true)
+                              : _MiniRow(item, highlight: i == items.length - 1, dense: true),
+                      ],
                     ),
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );

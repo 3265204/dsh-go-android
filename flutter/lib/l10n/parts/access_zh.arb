@@ -1,18 +1,25 @@
 {
   "@@locale": "zh",
   "accessPickTitle": "设置系统权限",
-  "accessPickMessage": "选择你想用的功能，下一步逐项授权。跳过也能聊天，之后可在设置里开启。",
+  "accessPickMessage": "选择你要用的功能，再决定是否授权。跳过也能聊天，之后可在设置里调整。",
   "accessPickConfirm": "逐项授权",
+  "accessReviewIntro": "逐项查看权限用途。可单独授权或跳过，不影响普通聊天。",
+  "accessReviewStart": "逐项查看",
+  "accessNextItem": "下一项",
+  "accessSkipItem": "跳过此项",
+  "accessUseExisting": "使用这项权限",
+  "accessAlreadyOnReview": "系统已授权，无需再次申请。",
+  "accessOnNotUsed": "系统已授权，未允许 AI 使用",
   "accessSkip": "跳过",
   "accessFeatureFiles": "读写手机里的文件",
-  "accessFeatureFilesNeeds": "需要文件权限，才能读写相册、下载和文档",
+  "accessFeatureFilesNeeds": "允许后，AI 才能按你的要求读写共享文件。",
   "accessFeaturePhone": "手机操控",
-  "accessFeaturePhoneNeeds": "无障碍用于读屏和点按，通知用于确认操作",
+  "accessFeaturePhoneNeeds": "无障碍用于读取界面和代你点按，通知用来提醒你确认。",
   "accessFeatureBackground": "后台持续运行",
-  "accessFeatureBackgroundNeeds": "通知和电池设置，方便切到后台后继续任务",
+  "accessFeatureBackgroundNeeds": "允许通知并调整省电设置，切到别的 App 后更不容易中断任务。",
   "accessFeatureAlerts": "回复提醒",
   "accessFeatureAlertsNeeds": "需要通知权限",
-  "accessFilesRiskBody": "AI 能读取和修改相册、下载、文档等手机文件。",
+  "accessFilesRiskBody": "AI 可读取和修改共享存储中的文件，包括照片、下载的文件和文档。",
   "accessStepCount": "{index} / {total}",
   "@accessStepCount": {
     "placeholders": {
@@ -28,7 +35,7 @@
   "accessItsSet": "设好了",
   "accessOpenAgain": "再去一次",
   "accessIsOn": "已开启",
-  "accessNotOnYet": "尚未授权，可重试或跳过",
+  "accessNotOnYet": "未授权。可重试或跳过。",
   "accessDidYouSet": "在那一页打开了吗？",
   "accessWhere": "位置：{path}",
   "@accessWhere": {
@@ -38,16 +45,18 @@
       }
     }
   },
-  "accessOpenFailed": "没能打开系统设置",
+  "accessOpenFailed": "打不开系统设置。你可以重试，或从手机设置里手动开启。",
+  "accessCalendarTitle": "允许读取日历",
+  "accessCalendarWhy": "AI 按你的要求查日程时，可以读取手机日历里的标题和时间，不会新增或修改日程。",
   "accessStorageTitle": "允许访问文件",
-  "accessStorageWhy": "让 AI 读写相册、下载和文档",
+  "accessStorageWhy": "允许后，AI 可以按你的要求读取或修改手机共享存储里的文件，例如照片、下载和文档。",
   "accessNotifyTitle": "允许通知",
-  "accessNotifyWhy": "任务跑完、需要确认时提醒你",
+  "accessNotifyWhy": "任务完成或需要你确认时，可以发系统通知。",
   "accessBatteryTitle": "允许在后台运行",
-  "accessBatteryWhy": "切到别的 App 时任务照常跑",
-  "accessVendorBackgroundWhy": "锁屏或切走后，不被系统断网、清理",
+  "accessBatteryWhy": "切到别的 App 后，系统更不容易因为省电而中止任务，可能会增加耗电。",
+  "accessVendorBackgroundWhy": "减少系统在切走或锁屏后断网、停止任务的情况。",
   "accessAutostartTitle": "允许自启动",
-  "accessAutostartWhy": "被系统清理后能自己恢复",
+  "accessAutostartWhy": "允许手机在系统条件满足时重新启动 App，有助于恢复后台任务。",
   "accessVivoAutostartPath": "权限管理 › 自启动 › {app}",
   "@accessVivoAutostartPath": {
     "placeholders": {
@@ -64,10 +73,10 @@
       }
     }
   },
-  "accessA11yTitle": "打开无障碍",
-  "accessA11yWhy": "手机操控靠它看屏幕、点按",
+  "accessA11yTitle": "无障碍服务",
+  "accessA11yWhy": "执行手机任务时读取屏幕并点按或滑动。可单独设置需要确认的操作。",
   "accessPopupTitle": "允许后台弹出界面",
-  "accessPopupWhy": "手机操控做完能回到 DSH Go",
+  "accessPopupWhy": "完成手机任务后，可以从后台回到 DSH Go 界面。",
   "accessVivoPopupPath": "权限管理 › {app} › 后台弹出界面",
   "@accessVivoPopupPath": {
     "placeholders": {
@@ -84,20 +93,12 @@
       }
     }
   },
-  "accessRestrictedTitle": "先允许受限制的设置",
-  "accessRestrictedTap": "在无障碍里点一下「DSH 手机操控」，出现「受限制的设置」时点确定",
-  "accessRestrictedMenu": "在应用信息里点右上角的三个点，选「允许受限制的设置」",
-  "accessRestrictedAdvanced": "在应用信息的「高级设置」里打开「允许受限制的设置」",
-  "accessRestrictedBack": "回到无障碍，打开「DSH 手机操控」",
-  "accessRestrictedHelp": "看图示",
-  "accessOpenA11y": "去无障碍",
-  "accessOpenAppInfo": "去应用信息",
   "accessStateOn": "已开启",
-  "accessStateOff": "未开启，点按授权",
-  "accessStateVisited": "已去设置",
-  "accessStateUnknown": "去设置",
+  "accessStateOff": "未开启",
+  "accessStateVisited": "已手动确认",
+  "accessStateUnknown": "需手动确认",
   "accessSummaryAllSet": "权限设置完成",
-  "accessSummaryLeft": "还有 {count} 项没开",
+  "accessSummaryLeft": "{count} 项权限待设置",
   "@accessSummaryLeft": {
     "placeholders": {
       "count": {
@@ -105,11 +106,11 @@
       }
     }
   },
-  "accessSummaryMessage": "点按未开启的项目可重新授权。以后也可以在「设置 › 通用 › 系统权限」里调整。",
-  "accessFinishFailed": "没能完成设置",
+  "accessSummaryMessage": "未授权不影响文字聊天。可稍后在「设置 › 系统权限」中调整。",
+  "accessFinishFailed": "设置没有保存完成。请重试。",
   "accessPageTitle": "系统权限",
-  "accessPageSubtitle": "各项功能用到的系统权限",
-  "accessReadFailed": "暂时无法确认权限，请重试或跳过。",
+  "accessPageSubtitle": "查看各项权限的用途和当前状态。",
+  "accessReadFailed": "无法读取权限状态。可重新检查或跳过。",
   "accessGrantAction": "申请权限",
   "accessWait": "正在检查权限…",
   "accessPoll": "重新检查"

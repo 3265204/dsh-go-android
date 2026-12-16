@@ -13,6 +13,7 @@ import '../../state/chat/draft_store.dart';
 import '../../state/engine/hosts_state.dart';
 import '../../state/phone/phone_skill_draft_target.dart';
 import '../../state/session/sessions_state.dart';
+import '../access/system_access_route.dart';
 import '../common/discard_guard.dart';
 
 // The ways in from the rest of the phone, sent where they
@@ -128,6 +129,8 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
             (generation == _entryGeneration &&
                 ref.read(currentSessionProvider.notifier).selectionRevision == selection));
     switch (entry) {
+      case AccessibilityGuideEntry():
+        if (mounted) await openAccessibilityGuide(context, ref);
       case NewChatEntry(:final text):
         if (mounted) await _compose(ComposeRequest(text: text));
       case OpenChatEntry(:final host, :final sessionId, :final draftId):

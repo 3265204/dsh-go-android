@@ -13,15 +13,14 @@ import '../theme/theme.dart';
 /// How the disclosure was left (null: dragged away).
 enum PhoneDisclosureAnswer { agree, notNow, ask }
 
-/// The 显著披露 before 「手机操控」 is first turned on: what is read, when, who
-/// gets it, and what DSH never does. Resolves true on 「同意并开启」;
-/// 「不确定？问 AI」 resolves false and opens the question in a new chat.
-/// [harmony]: the same sheet for 系统操作, which reads nothing off the screen.
-Future<bool> showPhoneDisclosure(BuildContext context, {bool harmony = false}) async {
+/// Only explicit agreement authorizes the next step. Setup has no active chat
+/// and must finish dismissing this sheet before it asks for a confirmation mode.
+Future<bool> showPhoneDisclosure(BuildContext context, {bool harmony = false, bool onboarding = false}) async {
   final answer = await showAppSheet<PhoneDisclosureAnswer>(
     context,
     isScrollControlled: true,
-    builder: (sheet) => PhoneDisclosureSheet(harmony: harmony),
+    waitUntilClosed: onboarding,
+    builder: (_) => PhoneDisclosureSheet(harmony: harmony, onboarding: onboarding),
   );
   if (answer == PhoneDisclosureAnswer.ask && context.mounted) {
     unawaited(askAi(context, AskAiTopic.phoneControl));
@@ -30,25 +29,25 @@ Future<bool> showPhoneDisclosure(BuildContext context, {bool harmony = false}) a
 }
 
 class PhoneDisclosureSheet extends ConsumerWidget {
-  const PhoneDisclosureSheet({super.key, this.harmony = false});
+  const PhoneDisclosureSheet({super.key, this.harmony = false, this.onboarding = false});
 
   final bool harmony;
+  final bool onboarding;
 
-  static List<(IconData, int, String, String)> get items => [
-    (AppIcons.readText, 0, appL10n.phoneDisclosureWhatTitle, appL10n.phoneDisclosureWhatBody),
-    (AppIcons.time, 2, appL10n.phoneDisclosureWhenTitle, appL10n.phoneDisclosureWhenBody),
-    (AppIcons.cloud, 6, appL10n.phoneDisclosureWhoTitle, appL10n.phoneDisclosureWhoBody),
-    (AppIcons.blocked, 3, appL10n.phoneDisclosureNeverTitle, appL10n.phoneDisclosureNeverBody),
-    (AppIcons.operate, 5, appL10n.phoneDisclosureStopTitle, appL10n.phoneDisclosureStopBody),
-  ];
-
-  static List<(IconData, int, String, String)> get harmonyItems => [
-    (AppIcons.operate, 0, appL10n.systemActionsDisclosureWhatTitle, appL10n.systemActionsDisclosureWhatBody),
-    (AppIcons.time, 2, appL10n.systemActionsDisclosureWhenTitle, appL10n.systemActionsDisclosureWhenBody),
-    (AppIcons.cloud, 6, appL10n.systemActionsDisclosureWhoTitle, appL10n.systemActionsDisclosureWhoBody),
-    (AppIcons.blocked, 3, appL10n.systemActionsDisclosureNeverTitle, appL10n.systemActionsDisclosureNeverBody),
-    (AppIcons.lock, 5, appL10n.systemActionsDisclosureStopTitle, appL10n.systemActionsDisclosureStopBody),
-  ];
+  List<Widget> _items(L10n l10n) => harmony
+      ? [
+          _Item(AppIcons.operate, l10n.systemActionsDisclosureWhatTitle, l10n.systemActionsDisclosureWhatBody),
+          _Item(AppIcons.time, l10n.systemActionsDisclosureWhenTitle, l10n.systemActionsDisclosureWhenBody),
+          _Item(AppIcons.cloud, l10n.systemActionsDisclosureWhoTitle, l10n.systemActionsDisclosureWhoBody),
+          _Item(AppIcons.blocked, l10n.systemActionsDisclosureNeverTitle, l10n.systemActionsDisclosureNeverBody),
+          _Item(AppIcons.lock, l10n.systemActionsDisclosureStopTitle, l10n.systemActionsDisclosureStopBody),
+        ]
+      : [
+          _Item(AppIcons.readText, l10n.phoneDisclosureWhatTitle, l10n.phoneDisclosureWhatBody),
+          _Item(AppIcons.cloud, l10n.phoneDisclosureWhoTitle, l10n.phoneDisclosureWhoBody),
+          _Item(AppIcons.blocked, l10n.phoneDisclosureNeverTitle, l10n.phoneDisclosureNeverBody),
+          _Item(AppIcons.operate, l10n.phoneDisclosureStopTitle, l10n.phoneDisclosureStopBody),
+        ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -56,14 +55,14 @@ class PhoneDisclosureSheet extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = DshColors.of(context);
     // The question it would ask is about reading the screen.
-    final canAsk = !harmony && ref.watch(askAiAvailableProvider);
+    final canAsk = !onboarding && !harmony && ref.watch(askAiAvailableProvider);
     return SafeArea(
       top: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SheetHeader(harmony ? l10n.systemActionsDisclosureTitle : l10n.phoneDisclosureTitle),
+          SheetHeader(harmony ? l10n.systemActionsDisclosureTitle : l10n.phoneDisclosureTitle, maxLines: null),
           Flexible(
             child: SingleChildScrollView(
               child: Column(
@@ -76,13 +75,8 @@ class PhoneDisclosureSheet extends ConsumerWidget {
                       style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
                   ),
-                  SheetGroup(
-                    children: [
-                      for (final (icon, tint, title, text) in harmony ? harmonyItems : items)
-                        _Item(icon: icon, tint: tint, title: title, text: text),
-                    ],
-                  ),
-                  if (!harmony)
+                  SheetGroup(children: _items(l10n)),
+                  if (!onboarding && !harmony)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(kSheetGutter, 10, kSheetGutter, 0),
                       child: Text(
@@ -102,15 +96,21 @@ class PhoneDisclosureSheet extends ConsumerWidget {
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                     onPressed: () => Navigator.pop(context, PhoneDisclosureAnswer.notNow),
-                    child: Text(l10n.phoneDisclosureNotNow),
+                    child: Text(onboarding ? l10n.commonBack : l10n.phoneDisclosureNotNow, textAlign: TextAlign.center),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton(
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                      padding: const EdgeInsets.all(10),
+                    ),
                     onPressed: () => Navigator.pop(context, PhoneDisclosureAnswer.agree),
-                    child: Text(l10n.phoneDisclosureAgreeEnable),
+                    child: Text(
+                      onboarding ? l10n.phoneDisclosureAgreeContinue : l10n.phoneDisclosureAgreeEnable,
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ),
               ],
@@ -128,10 +128,9 @@ class PhoneDisclosureSheet extends ConsumerWidget {
 }
 
 class _Item extends StatelessWidget {
-  const _Item({required this.icon, required this.tint, required this.title, required this.text});
+  const _Item(this.icon, this.title, this.text);
 
   final IconData icon;
-  final int tint;
   final String title;
   final String text;
 
@@ -140,11 +139,11 @@ class _Item extends StatelessWidget {
     final theme = Theme.of(context);
     return MergeSemantics(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(width: 32, height: 22, child: Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant)),
+            SizedBox(width: 24, height: 22, child: Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

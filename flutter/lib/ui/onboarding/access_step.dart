@@ -5,38 +5,52 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/phone/access_state.dart';
+import '../../state/core/android_features.dart';
+import '../../state/phone/phone_state.dart';
 import '../access/access_pick_page.dart';
 import '../access/access_summary_page.dart';
 import '../access/access_walk.dart';
+import '../access/access_widgets.dart';
+import '../access/phone_mode_sheet.dart';
+import '../common/risk_notice.dart';
+import '../phone/phone_disclosure_sheet.dart';
+import '../theme/app_icons.dart';
 import './onboarding_scaffold.dart';
 
 // First run, step 3 of 4 on this phone, while the runtime unpacks: what DSH Go
 // should do, then each permission it needs, one at a time, then where they all ended up.
 
-/// 想让 DSH Go 帮你做哪些事 → 逐项开启 → 汇总. 跳过 on the first page goes on
+/// Review permissions one at a time, then show a summary. Skipping the intro goes on
 /// with nothing changed. The picks are kept until the step is over, so a
 /// launch after the app was killed in system settings comes back to the walk.
 class AccessStepPage extends ConsumerStatefulWidget {
-  const AccessStepPage({super.key, required this.onDone});
+  const AccessStepPage({super.key, required this.onDone, this.onBack, this.onSkip, this.startAtSummary = false});
 
   final VoidCallback onDone;
+  final VoidCallback? onBack;
+  final VoidCallback? onSkip;
+  final bool startAtSummary;
 
   @override
   ConsumerState<AccessStepPage> createState() => _AccessStepPageState();
 }
 
 class _AccessStepPageState extends ConsumerState<AccessStepPage> {
-  bool _summary = false;
+  late bool _summary = widget.startAtSummary;
+  bool _intro = false;
+  AccessItem? _initialItem;
   bool _walkedOnce = false;
   bool _finishing = false;
 
-  Future<void> _walked() async {
+  void _walked() {
     if (_walkedOnce) return;
     _walkedOnce = true;
-    final readings = await ref.read(accessReadingsProvider.notifier).refresh();
-    if (!mounted) return;
-    // Nothing to sum up: 系统操作 alone asks the phone for nothing.
-    if (accessWalk(ref.read(accessSetupProvider).features ?? const {}, readings.vendor).isEmpty) return _finish();
+    final readings = ref.read(accessReadingsProvider).value;
+    // 系统操作 alone has no system permission to review.
+    if (accessWalk(ref.read(accessSetupProvider).features ?? const {}, readings?.vendor).isEmpty) {
+      unawaited(_finish());
+      return;
+    }
     setState(() => _summary = true);
   }
 
@@ -47,6 +61,10 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
   Future<void> _finish() async {
     if (_finishing) return;
     _finishing = true;
+    if (ref.read(accessSetupProvider).features == null) {
+      widget.onDone();
+      return;
+    }
     try {
       await ref.read(accessSetupProvider.notifier).finish();
     } catch (_) {
@@ -70,21 +88,115 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
     if (mounted) widget.onDone();
   }
 
+  Future<void> _skipReview() async {
+    if (_finishing) return;
+    _finishing = true;
+    await ref.read(accessSetupProvider.notifier).clear();
+    if (mounted) (widget.onSkip ?? widget.onDone)();
+  }
+
+  Future<bool> _authorizeUse(AccessItem item) async {
+    final setup = ref.read(accessSetupProvider);
+    if (setup.reviewed.contains(item)) return true;
+    if (item == AccessItem.storage) {
+      return confirmRisk(context, RiskNotices.phoneFilesFirstRun, onboarding: true);
+    }
+    if (item != AccessItem.accessibility) return true;
+    final needsDisclosure = !ref.read(phoneProvider).disclosureAccepted;
+    if (needsDisclosure && !await showPhoneDisclosure(context, onboarding: true)) return false;
+    if (!mounted) return false;
+    final mode = await showPhoneModeSheet(context);
+    if (!mounted || mode == null) return false;
+    if (needsDisclosure) {
+      await ref.read(phoneProvider.notifier).acceptDisclosure();
+      if (!mounted) return false;
+    }
+    final notifier = ref.read(accessSetupProvider.notifier);
+    if (ref.read(accessSetupProvider).features == null) await notifier.startReview();
+    await notifier.recordPhoneMode(mode);
+    return mounted;
+  }
+
+  void _reviewed(AccessItem item) => unawaited(_saveReviewed(item));
+
+  Future<void> _saveReviewed(AccessItem item) async {
+    final notifier = ref.read(accessSetupProvider.notifier);
+    if (ref.read(accessSetupProvider).features == null) await notifier.startReview();
+    if (mounted) await notifier.markReviewed(item);
+  }
+
+  void _backToIntro() {
+    setState(() {
+      _walkedOnce = false;
+      _initialItem = null;
+      _intro = true;
+    });
+  }
+
+  void _backFromSummary(List<AccessItem> items) {
+    if (_finishing) return;
+    final needsWalk = ref.read(accessSetupProvider).features == null;
+    setState(() {
+      _walkedOnce = false;
+      _summary = false;
+      _initialItem = items.lastOrNull;
+      _intro = items.isEmpty;
+    });
+    if (needsWalk && items.isNotEmpty) unawaited(ref.read(accessSetupProvider.notifier).startReview());
+  }
+
+  Widget _withBack(Widget page, VoidCallback? back) => back == null
+      ? page
+      : PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) back();
+          },
+          child: page,
+        );
+
   @override
   Widget build(BuildContext context) {
     final setup = ref.watch(accessSetupProvider);
     final readings = ref.watch(accessReadingsProvider).value;
-    final features = setup.features;
+    final os = ref.watch(operatingSystemProvider);
+    final features = setup.features ?? (_summary ? accessFeaturesFor(os).toSet() : null);
     final Widget page;
-    if (setup.loaded && features == null) {
-      // The initial feature picker needs no platform readings.
-      page = AccessPickPage(
-        key: const ValueKey('pick'),
-        onPicked: (picked, phoneMode) =>
-            unawaited(ref.read(accessSetupProvider.notifier).choose(picked, phoneMode: phoneMode)),
-        onSkip: widget.onDone,
-      );
-    } else if (features == null || readings == null) {
+    if (setup.loaded && (features == null || _intro)) {
+      // Android starts with every supported item, not a pre-selected subset.
+      final l10n = context.l10n;
+      page = os == 'android'
+          ? OnboardingScaffold(
+              key: const ValueKey('review-intro'),
+              children: [
+                const Spacer(),
+                OnboardingHeader(
+                  icon: AppIcons.systemAccess,
+                  title: l10n.accessPickTitle,
+                  message: l10n.accessReviewIntro,
+                ),
+                const Spacer(flex: 2),
+                const SizedBox(height: 24),
+                AccessActions(
+                  primary: l10n.accessReviewStart,
+                  onPrimary: () {
+                    if (setup.features == null) unawaited(ref.read(accessSetupProvider.notifier).startReview());
+                    setState(() => _intro = false);
+                  },
+                  secondary: [(l10n.accessSkip, () => unawaited(_skipReview()))],
+                ),
+              ],
+            )
+          : AccessPickPage(
+              key: const ValueKey('pick'),
+              onPicked: (picked, phoneMode) {
+                unawaited(ref.read(accessSetupProvider.notifier).choose(picked, phoneMode: phoneMode));
+                setState(() => _intro = false);
+              },
+              onSkip: () => unawaited(_skipReview()),
+            );
+      return _withBack(page, widget.onBack);
+    } else if (features == null || readings == null || !setup.loaded) {
       page = OnboardingScaffold(
         key: const ValueKey('loading'),
         children: [
@@ -93,19 +205,33 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
           const Spacer(),
         ],
       );
+      return _withBack(page, widget.onBack);
     } else {
       final items = accessWalk(features, readings.vendor);
+      final review = setup.reviewAll || (widget.startAtSummary && os == 'android');
       page = _summary
-          ? AccessSummaryPage(key: const ValueKey('summary'), items: items, onDone: () => unawaited(_finish()))
+          ? AccessSummaryPage(
+              key: const ValueKey('summary'),
+              items: items,
+              beforeReview: review ? _authorizeUse : null,
+              onReviewed: review ? _reviewed : null,
+              onDone: () => unawaited(_finish()),
+            )
           : AccessWalk(
               key: const ValueKey('walk'),
               items: items,
               vendor: readings.vendor,
               skipped: setup.skipped,
+              reviewed: setup.reviewed,
+              onBack: _backToIntro,
+              waitForNext: true,
+              initialItem: _initialItem,
+              beforeReview: review ? _authorizeUse : null,
+              onReviewed: review ? _reviewed : null,
               onSkip: (item) => unawaited(ref.read(accessSetupProvider.notifier).skip(item)),
-              onDone: () => unawaited(_walked()),
+              onDone: _walked,
             );
+      return _summary ? _withBack(page, () => _backFromSummary(items)) : page;
     }
-    return OnboardingSwitcher(child: page);
   }
 }

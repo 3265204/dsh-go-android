@@ -144,7 +144,7 @@ class _ThemeStudioSheetState extends ConsumerState<ThemeStudioSheet> {
       builder: (sheetContext) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SheetHeader(english ? 'Start from a Template' : '切换起手模板'),
+          SheetHeader(english ? 'Start from a Template' : '切换模板'),
           Flexible(
             child: ListView(
               shrinkWrap: true,
@@ -226,7 +226,7 @@ class _ThemeStudioSheetState extends ConsumerState<ThemeStudioSheet> {
           ListenableBuilder(
             listenable: _c,
             builder: (context, _) => SheetHeader(
-              english ? 'Theme Studio' : '主题工坊创作器',
+              english ? 'Theme Studio' : '主题编辑器',
               actions: [
                 SheetIconButton(
                   key: const ValueKey('theme-studio-undo'),
@@ -237,19 +237,19 @@ class _ThemeStudioSheetState extends ConsumerState<ThemeStudioSheet> {
                 SheetIconButton(
                   key: const ValueKey('theme-studio-template'),
                   icon: AppIcons.mediaVary,
-                  tooltip: english ? 'Switch starter template' : '切换起手模板',
+                  tooltip: english ? 'Switch starter template' : '切换模板',
                   onPressed: () => unawaited(_pickTemplate()),
                 ),
                 SheetIconButton(
                   key: const ValueKey('theme-studio-randomize'),
                   icon: AppIcons.generateMedia,
-                  tooltip: english ? 'Random inspiration' : '随机灵感风格',
+                  tooltip: english ? 'Random inspiration' : '随机生成样式',
                   onPressed: _c.randomizeLook,
                 ),
                 SheetIconButton(
                   key: const ValueKey('theme-studio-json'),
                   icon: AppIcons.code,
-                  tooltip: english ? 'Edit as JSON' : '直接编辑 JSON',
+                  tooltip: english ? 'Edit as JSON' : '编辑 JSON',
                   onPressed: () => unawaited(_editJson()),
                 ),
               ],
@@ -328,7 +328,7 @@ class _ThemeStudioSheetState extends ConsumerState<ThemeStudioSheet> {
                     FilledButton(
                       key: const ValueKey('theme-studio-save'),
                       onPressed: _saving ? null : () => unawaited(_save()),
-                      child: Text(english ? 'Save & Apply Theme Pack' : '保存并启用主题包'),
+                      child: Text(english ? 'Save & Apply Theme Pack' : '保存并应用'),
                     ),
                   ],
                 ),
@@ -388,7 +388,7 @@ class _PreviewDock extends StatelessWidget {
               spacing: 12,
               children: [
                 StudioChoice<StudioPreviewPage>(
-                  label: english ? 'Preview' : '预览哪一页',
+                  label: english ? 'Preview' : '预览页面',
                   items: [
                     (StudioPreviewPage.chat, english ? 'Chat' : '对话'),
                     (StudioPreviewPage.newChat, english ? 'New chat' : '新对话页'),
@@ -397,7 +397,7 @@ class _PreviewDock extends StatelessWidget {
                   onChanged: onPage,
                 ),
                 StudioChoice<bool>(
-                  label: english ? 'Appearance' : '明暗',
+                  label: english ? 'Appearance' : '外观模式',
                   items: [(false, english ? 'Light' : '浅色'), (true, english ? 'Dark' : '深色')],
                   value: dark,
                   onChanged: onDark,

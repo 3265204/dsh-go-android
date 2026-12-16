@@ -29,8 +29,8 @@ const List<(String zh, String en, List<_Token> tokens)> _colorGroups = [
         useZh: '页面背景渐变的下端',
         useEn: 'Bottom of the page gradient',
       ),
-      (key: 'glowPrimary', zh: '主光晕', en: 'Main glow', useZh: '背景里的第一团光', useEn: 'The first glow in the backdrop'),
-      (key: 'glowSecondary', zh: '副光晕', en: 'Second glow', useZh: '背景里的第二团光', useEn: 'The second glow in the backdrop'),
+      (key: 'glowPrimary', zh: '主光晕', en: 'Main glow', useZh: '背景中的主要光晕', useEn: 'The first glow in the backdrop'),
+      (key: 'glowSecondary', zh: '副光晕', en: 'Second glow', useZh: '背景中的辅助光晕', useEn: 'The second glow in the backdrop'),
       (key: 'patternInk', zh: '纹理', en: 'Pattern', useZh: '背景纹理的点和线', useEn: 'Dots and lines of the backdrop pattern'),
     ],
   ),
@@ -39,15 +39,15 @@ const List<(String zh, String en, List<_Token> tokens)> _colorGroups = [
     'Surfaces & lines',
     [
       (key: 'surface', zh: '页面底色', en: 'Surface', useZh: '页面和面板的基础底色', useEn: 'Base colour of pages and panels'),
-      (key: 'cardFill', zh: '卡片', en: 'Cards', useZh: '卡片的填充色，可以带透明度', useEn: 'Card fill; may be translucent'),
+      (key: 'cardFill', zh: '卡片', en: 'Cards', useZh: '卡片底色，支持半透明', useEn: 'Card fill; may be translucent'),
       (
         key: 'chromeFill',
         zh: '顶栏与输入框',
         en: 'Top bar & composer',
-        useZh: '顶栏胶囊、输入框这一层的填充色',
+        useZh: '顶栏和输入框的填充色',
         useEn: 'Fill of the top bar and composer layer',
       ),
-      (key: 'sheetFill', zh: '底部面板', en: 'Sheets', useZh: '从底部升起的面板', useEn: 'Panels that rise from the bottom'),
+      (key: 'sheetFill', zh: '底部面板', en: 'Sheets', useZh: '底部弹出面板的背景色', useEn: 'Panels that rise from the bottom'),
       (
         key: 'hairline',
         zh: '细描边',
@@ -55,12 +55,12 @@ const List<(String zh, String en, List<_Token> tokens)> _colorGroups = [
         useZh: '卡片、顶栏、面板边缘的细线',
         useEn: 'Thin edge of cards, bars and sheets',
       ),
-      (key: 'outline', zh: '分隔线（深）', en: 'Outline', useZh: '比较明显的边框和分隔线', useEn: 'Stronger borders and dividers'),
+      (key: 'outline', zh: '分隔线（深）', en: 'Outline', useZh: '较深的边框和分隔线', useEn: 'Stronger borders and dividers'),
       (
         key: 'outlineVariant',
         zh: '分隔线（浅）',
         en: 'Soft outline',
-        useZh: '比较淡的边框和分隔线',
+        useZh: '较浅的边框和分隔线',
         useEn: 'Softer borders and dividers',
       ),
     ],
@@ -75,11 +75,11 @@ const List<(String zh, String en, List<_Token> tokens)> _colorGroups = [
         key: 'textTertiary',
         zh: '辅助文字',
         en: 'Faint text',
-        useZh: '时间、提示这类最淡的字',
+        useZh: '时间和提示等浅色文字',
         useEn: 'Times, hints and other faint text',
       ),
-      (key: 'heading', zh: '回复标题', en: 'Reply headings', useZh: '回复里的各级标题', useEn: 'Headings inside replies'),
-      (key: 'link', zh: '链接', en: 'Links', useZh: '回复里的链接', useEn: 'Links inside replies'),
+      (key: 'heading', zh: '回复标题', en: 'Reply headings', useZh: '回复中的各级标题', useEn: 'Headings inside replies'),
+      (key: 'link', zh: '链接', en: 'Links', useZh: '回复中的链接', useEn: 'Links inside replies'),
     ],
   ),
   (
@@ -87,26 +87,32 @@ const List<(String zh, String en, List<_Token> tokens)> _colorGroups = [
     'Accent',
     [
       (key: 'primary', zh: '主色', en: 'Accent', useZh: '按钮、开关和选中状态', useEn: 'Buttons, switches and selection'),
-      (key: 'onPrimary', zh: '主色上的字', en: 'On accent', useZh: '主色按钮上的文字和图标', useEn: 'Text and icons on accent buttons'),
+      (
+        key: 'onPrimary',
+        zh: '主色背景上的文字',
+        en: 'On accent',
+        useZh: '主色按钮上的文字和图标',
+        useEn: 'Text and icons on accent buttons',
+      ),
       (
         key: 'primaryContainer',
         zh: '主色浅底',
         en: 'Accent tint',
-        useZh: '选中项、标签的浅色底',
+        useZh: '选中项和标签的浅色背景',
         useEn: 'Tinted fill of selected items and tags',
       ),
       (
         key: 'onPrimaryContainer',
-        zh: '主色浅底上的字',
+        zh: '浅色主背景上的文字',
         en: 'On accent tint',
-        useZh: '浅色底上的文字',
+        useZh: '选中项和标签上的文字',
         useEn: 'Text on the tinted fill',
       ),
       (
         key: 'rule',
-        zh: '引线',
+        zh: '强调线',
         en: 'Rule',
-        useZh: '回复左侧竖线、标题小竖条这类强调线',
+        useZh: '回复和标题左侧的竖线',
         useEn: 'Reply side rule, heading marker and similar lines',
       ),
     ],
@@ -115,26 +121,26 @@ const List<(String zh, String en, List<_Token> tokens)> _colorGroups = [
     '消息气泡',
     'Messages',
     [
-      (key: 'userBubble', zh: '我的气泡', en: 'My bubble', useZh: '你发出的消息的底色', useEn: 'Fill of the messages you send'),
+      (key: 'userBubble', zh: '我的气泡', en: 'My bubble', useZh: '自己发送的消息背景色', useEn: 'Fill of the messages you send'),
       (
         key: 'onUserBubble',
         zh: '我的气泡文字',
         en: 'My bubble text',
-        useZh: '你发出的消息的文字',
+        useZh: '自己发送的消息文字颜色',
         useEn: 'Text of the messages you send',
       ),
       (
         key: 'userBubbleBorder',
         zh: '我的气泡描边',
         en: 'My bubble border',
-        useZh: '线框样式气泡的边',
+        useZh: '线框气泡的边框',
         useEn: 'Edge of the outlined bubble',
       ),
       (
         key: 'assistantBubble',
         zh: '回复卡片',
         en: 'Reply card',
-        useZh: '回复用卡片样式时的底色',
+        useZh: '卡片样式的回复背景色',
         useEn: 'Fill of replies shown as cards',
       ),
       (key: 'onAssistantBubble', zh: '回复文字', en: 'Reply text', useZh: '回复正文', useEn: 'Text of replies'),
@@ -142,7 +148,7 @@ const List<(String zh, String en, List<_Token> tokens)> _colorGroups = [
         key: 'assistantBorder',
         zh: '回复卡片描边',
         en: 'Reply card border',
-        useZh: '卡片和引用样式的边',
+        useZh: '卡片和引用块的边框',
         useEn: 'Edge of card and quote replies',
       ),
     ],
@@ -152,51 +158,57 @@ const List<(String zh, String en, List<_Token> tokens)> _colorGroups = [
     'Composer & send',
     [
       (key: 'composerFill', zh: '输入框底色', en: 'Composer fill', useZh: '输入框的填充色', useEn: 'Fill of the composer'),
-      (key: 'composerBorder', zh: '输入框描边', en: 'Composer border', useZh: '输入框的边', useEn: 'Edge of the composer'),
-      (key: 'sendButton', zh: '发送键', en: 'Send button', useZh: '能发送时的底色', useEn: 'Fill when a message can be sent'),
-      (key: 'onSendButton', zh: '发送键图标', en: 'Send icon', useZh: '能发送时的箭头', useEn: 'Arrow when a message can be sent'),
+      (key: 'composerBorder', zh: '输入框描边', en: 'Composer border', useZh: '输入框边框', useEn: 'Edge of the composer'),
+      (key: 'sendButton', zh: '发送键', en: 'Send button', useZh: '可发送状态下的按钮底色', useEn: 'Fill when a message can be sent'),
+      (
+        key: 'onSendButton',
+        zh: '发送键图标',
+        en: 'Send icon',
+        useZh: '可发送状态下的箭头颜色',
+        useEn: 'Arrow when a message can be sent',
+      ),
     ],
   ),
   (
     '代码',
     'Code',
     [
-      (key: 'codeWellBg', zh: '代码块底色', en: 'Code block', useZh: '代码块的底', useEn: 'Fill of code blocks'),
+      (key: 'codeWellBg', zh: '代码块底色', en: 'Code block', useZh: '代码区背景色', useEn: 'Fill of code blocks'),
       (
         key: 'codeWellHeader',
         zh: '代码块标题条',
         en: 'Code header',
-        useZh: '写着语言名的那一条',
+        useZh: '显示编程语言的标题栏',
         useEn: 'The bar with the language name',
       ),
-      (key: 'codeWellFg', zh: '代码文字', en: 'Code text', useZh: '代码块里的字', useEn: 'Text inside code blocks'),
-      (key: 'codeWellBorder', zh: '代码块描边', en: 'Code border', useZh: '代码块的边', useEn: 'Edge of code blocks'),
+      (key: 'codeWellFg', zh: '代码文字', en: 'Code text', useZh: '代码块中的文字', useEn: 'Text inside code blocks'),
+      (key: 'codeWellBorder', zh: '代码块描边', en: 'Code border', useZh: '代码块边框', useEn: 'Edge of code blocks'),
       (
         key: 'inlineCodeBg',
         zh: '行内代码底色',
         en: 'Inline code',
-        useZh: '句子中间的代码的底',
+        useZh: '正文中短代码片段的背景色',
         useEn: 'Fill of code inside a sentence',
       ),
       (
         key: 'inlineCodeFg',
         zh: '行内代码文字',
         en: 'Inline code text',
-        useZh: '句子中间的代码的字',
+        useZh: '正文中短代码片段的文字颜色',
         useEn: 'Text of code inside a sentence',
       ),
       (
         key: 'syntaxKeyword',
         zh: '关键字',
         en: 'Keywords',
-        useZh: 'if、return、class 这类词',
+        useZh: 'if、return、class 等关键字',
         useEn: 'Words like if, return, class',
       ),
-      (key: 'syntaxString', zh: '字符串', en: 'Strings', useZh: '引号里的文字', useEn: 'Text inside quotes'),
+      (key: 'syntaxString', zh: '字符串', en: 'Strings', useZh: '引号中的文字', useEn: 'Text inside quotes'),
       (key: 'syntaxNumber', zh: '数字', en: 'Numbers', useZh: '数字和常量', useEn: 'Numbers and constants'),
-      (key: 'syntaxComment', zh: '注释', en: 'Comments', useZh: '写给人看的说明', useEn: 'Notes written for people'),
-      (key: 'syntaxFunction', zh: '函数名', en: 'Functions', useZh: '函数和方法的名字', useEn: 'Names of functions and methods'),
-      (key: 'syntaxType', zh: '类型名', en: 'Types', useZh: '类和类型的名字', useEn: 'Names of classes and types'),
+      (key: 'syntaxComment', zh: '注释', en: 'Comments', useZh: '代码中的注释文字', useEn: 'Notes written for people'),
+      (key: 'syntaxFunction', zh: '函数名', en: 'Functions', useZh: '函数和方法名称', useEn: 'Names of functions and methods'),
+      (key: 'syntaxType', zh: '类型名', en: 'Types', useZh: '类和类型名称', useEn: 'Names of classes and types'),
     ],
   ),
   (
@@ -204,8 +216,8 @@ const List<(String zh, String en, List<_Token> tokens)> _colorGroups = [
     'Status',
     [
       (key: 'success', zh: '成功', en: 'Success', useZh: '完成、通过', useEn: 'Done and passed'),
-      (key: 'warning', zh: '提醒', en: 'Warning', useZh: '需要留意', useEn: 'Needs attention'),
-      (key: 'danger', zh: '危险', en: 'Danger', useZh: '出错、删除', useEn: 'Errors and deletion'),
+      (key: 'warning', zh: '提醒', en: 'Warning', useZh: '警告和注意事项', useEn: 'Needs attention'),
+      (key: 'danger', zh: '危险', en: 'Danger', useZh: '错误和删除操作', useEn: 'Errors and deletion'),
       (key: 'info', zh: '信息', en: 'Info', useZh: '一般提示', useEn: 'Neutral notices'),
     ],
   ),
@@ -348,7 +360,7 @@ class _ThemeStudioColorsSheetState extends State<ThemeStudioColorsSheet> {
                   icon: AppIcons.clearAll,
                   tooltip: english
                       ? 'Reset all ${_dark ? 'dark' : 'light'} overrides'
-                      : '清空当前${_dark ? '深色' : '浅色'}自定义',
+                      : '重置${_dark ? '深色' : '浅色'}模式的全部配色',
                   onPressed: hasAny ? () => widget.controller.clearColorOverrides(dark: _dark) : null,
                 ),
               ],
@@ -368,7 +380,7 @@ class _ThemeStudioColorsSheetState extends State<ThemeStudioColorsSheet> {
           child: Text(
             english
                 ? 'Colours left empty follow the accent and material. The grey value is what is used now.'
-                : '没填的颜色会跟着主色和材质走，灰色的色号就是现在用的。',
+                : '留空时，颜色会随主色和材质自动调整。灰色数字表示当前色值。',
             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
         ),
@@ -383,7 +395,7 @@ class _ThemeStudioColorsSheetState extends State<ThemeStudioColorsSheet> {
               return ListView(
                 padding: EdgeInsets.fromLTRB(16, 0, 8, 24 + MediaQuery.viewInsetsOf(context).bottom),
                 children: [
-                  for (final (zh, en, tokens) in [..._colorGroups, if (rest.isNotEmpty) ('其它', 'Other', rest)]) ...[
+                  for (final (zh, en, tokens) in [..._colorGroups, if (rest.isNotEmpty) ('其他', 'Other', rest)]) ...[
                     Padding(
                       padding: const EdgeInsets.only(top: 16, bottom: 4),
                       child: Text(
@@ -544,7 +556,7 @@ class _ColorPickerState extends State<_ColorPicker> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SheetHeader(english ? 'Pick a Color' : '选颜色'),
+        SheetHeader(english ? 'Pick a Color' : '选择颜色'),
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
@@ -575,7 +587,7 @@ class _ColorPickerState extends State<_ColorPicker> {
                 ),
                 const SizedBox(height: 6),
                 StudioSlider(
-                  label: english ? 'Lightness' : '明暗',
+                  label: english ? 'Lightness' : '明度',
                   value: _color.l.clamp(0.0, 1.0).toDouble(),
                   min: 0,
                   max: 1,
@@ -585,7 +597,7 @@ class _ColorPickerState extends State<_ColorPicker> {
                   onChanged: (v) => setState(() => _color = _color.copyWith(l: v)),
                 ),
                 StudioSlider(
-                  label: english ? 'Vividness' : '鲜艳程度',
+                  label: english ? 'Vividness' : '鲜艳度',
                   value: _color.c.clamp(0.0, 0.32).toDouble(),
                   min: 0,
                   max: 0.32,
@@ -608,7 +620,7 @@ class _ColorPickerState extends State<_ColorPicker> {
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: () => Navigator.of(context).pop(color.toARGB32()),
-                  child: Text(english ? 'Use This Color' : '用这个颜色'),
+                  child: Text(english ? 'Use This Color' : '应用颜色'),
                 ),
               ],
             ),

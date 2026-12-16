@@ -528,6 +528,7 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
                 async(result) { control.background.adbConnect(call.argument<Int>("port"), live) }
             }
             "getPolicies" -> async(result) { control.policiesMap() }
+            "appRuleCandidates" -> async(result) { control.system.apps().associate { it.packageName to it.label } }
             "setPolicies" -> async(result) { control.setPolicies(call.arguments as? Map<*, *>) }
             "actionLog" -> result.success(control.log.toMaps(call.argument<Int>("limit") ?: 100))
             "diagnosticLog" -> result.success(PhoneDiagnosticsLog.tail(call.argument<Int>("limit") ?: 500))

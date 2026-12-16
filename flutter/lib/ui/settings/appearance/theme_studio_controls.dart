@@ -464,12 +464,12 @@ class StudioHexField extends StatelessWidget {
     hint: hint,
     dense: dense,
     mono: true,
-    invalidText: studioText('写成 #RRGGBB', 'Use #RRGGBB'),
+    invalidText: studioText('请输入 6 位或 8 位十六进制色值', 'Use #RRGGBB'),
     prefix: onPick == null
         ? null
         : Semantics(
             button: true,
-            label: studioText('选颜色', 'Pick a color'),
+            label: studioText('选择颜色', 'Pick a color'),
             child: InkResponse(
               radius: 20,
               onTap: onPick,
@@ -604,7 +604,7 @@ class StudioMissingNote extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Text(
-        studioText('还缺文件 $fileName，重新选一个才能保存。', 'The file $fileName is missing. Pick one again before saving.'),
+        studioText('找不到文件 $fileName，请重新选择后再保存。', 'The file $fileName is missing. Pick one again before saving.'),
         style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
       ),
     );

@@ -70,6 +70,28 @@ class L10nEn extends L10n {
   String get accessPickConfirm => 'Review permissions';
 
   @override
+  String get accessReviewIntro =>
+      'Review what each permission does. Allow only what you want; you can skip any item and still chat. The app does not grant permissions on your behalf.';
+
+  @override
+  String get accessReviewStart => 'Review one at a time';
+
+  @override
+  String get accessNextItem => 'Next permission';
+
+  @override
+  String get accessSkipItem => 'Not now';
+
+  @override
+  String get accessUseExisting => 'Use this permission';
+
+  @override
+  String get accessAlreadyOnReview => 'Already allowed in system settings. No new system prompt is needed.';
+
+  @override
+  String get accessOnNotUsed => 'Granted by the system, not enabled for AI';
+
+  @override
   String get accessSkip => 'Skip';
 
   @override
@@ -97,7 +119,8 @@ class L10nEn extends L10n {
   String get accessFeatureAlertsNeeds => 'Needs notifications';
 
   @override
-  String get accessFilesRiskBody => 'AI can read and change your photos, downloads and documents.';
+  String get accessFilesRiskBody =>
+      'AI can read and edit files in shared storage, including photos, downloads and documents.';
 
   @override
   String accessStepCount(int index, int total) {
@@ -131,31 +154,42 @@ class L10nEn extends L10n {
   String get accessOpenFailed => 'Couldn\'t open system settings';
 
   @override
+  String get accessCalendarTitle => 'Allow calendar access';
+
+  @override
+  String get accessCalendarWhy =>
+      'When you ask about your schedule, AI can read event titles and times from your phone. This does not let it create or change events.';
+
+  @override
   String get accessStorageTitle => 'Allow file access';
 
   @override
-  String get accessStorageWhy => 'Lets AI read and write photos, downloads and documents';
+  String get accessStorageWhy =>
+      'Lets AI read or change files in shared storage, such as photos, downloads, and documents, when you ask.';
 
   @override
   String get accessNotifyTitle => 'Allow notifications';
 
   @override
-  String get accessNotifyWhy => 'Tells you when a task finishes or needs you';
+  String get accessNotifyWhy => 'Show a system notification when a task finishes or needs your confirmation.';
 
   @override
   String get accessBatteryTitle => 'Allow background running';
 
   @override
-  String get accessBatteryWhy => 'Tasks keep going when you switch apps';
+  String get accessBatteryWhy =>
+      'Makes the system less likely to stop tasks when you switch apps. This can use more battery.';
 
   @override
-  String get accessVendorBackgroundWhy => 'Keeps the system from cutting tasks off in the background';
+  String get accessVendorBackgroundWhy =>
+      'Helps prevent the phone from cutting the connection or stopping the app in the background.';
 
   @override
   String get accessAutostartTitle => 'Allow auto-start';
 
   @override
-  String get accessAutostartWhy => 'Lets DSH Go come back after the system clears it';
+  String get accessAutostartWhy =>
+      'Lets the phone restart the app when system conditions allow, which can help recover background tasks.';
 
   @override
   String accessVivoAutostartPath(String app) {
@@ -171,13 +205,14 @@ class L10nEn extends L10n {
   String get accessA11yTitle => 'Turn on accessibility';
 
   @override
-  String get accessA11yWhy => 'Phone control reads the screen and taps through it';
+  String get accessA11yWhy =>
+      'Lets AI read screens, tap, or swipe while doing a phone task you asked for. You choose separately when it must ask first.';
 
   @override
   String get accessPopupTitle => 'Allow pop-ups in background';
 
   @override
-  String get accessPopupWhy => 'Brings you back to DSH Go when phone control is done';
+  String get accessPopupWhy => 'Lets DSH Go come back to the foreground after a phone task.';
 
   @override
   String accessVivoPopupPath(String app) {
@@ -190,56 +225,34 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get accessRestrictedTitle => 'Allow restricted settings first';
-
-  @override
-  String get accessRestrictedTap =>
-      'In Accessibility, tap “DSH Phone Control”; when “Restricted setting” appears, tap OK';
-
-  @override
-  String get accessRestrictedMenu =>
-      'In App info, tap the three dots at the top right and choose “Allow restricted settings”';
-
-  @override
-  String get accessRestrictedAdvanced =>
-      'In App info, open “Advanced settings” and turn on “Allow restricted settings”';
-
-  @override
-  String get accessRestrictedBack => 'Back in Accessibility, turn on “DSH Phone Control”';
-
-  @override
-  String get accessRestrictedHelp => 'See how';
-
-  @override
-  String get accessOpenA11y => 'Open accessibility';
-
-  @override
-  String get accessOpenAppInfo => 'Open app info';
-
-  @override
   String get accessStateOn => 'On';
 
   @override
-  String get accessStateOff => 'Off. Tap to set up';
+  String get accessStateOff => 'Off';
 
   @override
-  String get accessStateVisited => 'Visited';
+  String get accessStateVisited => 'Confirmed manually';
 
   @override
-  String get accessStateUnknown => 'Open settings';
+  String get accessStateUnknown => 'Check manually';
 
   @override
   String get accessSummaryAllSet => 'Permissions reviewed';
 
   @override
   String accessSummaryLeft(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count still off', one: '1 still off');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count permissions pending',
+      one: '1 permission pending',
+    );
     return '$_temp0';
   }
 
   @override
   String get accessSummaryMessage =>
-      'Tap an item to retry. You can also open Settings › General › System permissions later.';
+      'Change permissions later in Settings › System permissions. Text chat works without them.';
 
   @override
   String get accessFinishFailed => 'Couldn’t finish setup';
@@ -10540,6 +10553,15 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get setupAppearanceSoundTitle => 'Appearance and sound';
+
+  @override
+  String get setupSoundsHint => 'Play sounds for switches, messages and completed tasks at the media volume.';
+
+  @override
+  String get setupSoundsHintIos => 'Play sounds for switches, messages and completed tasks at the ringer volume.';
+
+  @override
   String get performanceTitle => 'Performance';
 
   @override
@@ -10923,91 +10945,86 @@ class L10nEn extends L10n {
   String get phoneActionLogEmptyHint => 'Every step DSH takes on your phone appears here';
 
   @override
-  String get phoneAppRuleDeny => 'Hands off';
+  String get phoneAppRuleDeny => 'Block';
 
   @override
-  String get phoneAppRuleConfirm => 'Every step';
+  String get phoneAppRuleConfirm => 'Confirm each step';
 
   @override
-  String get phoneAppRuleNormal => 'As usual';
+  String get phoneAppRuleNormal => 'Follow confirmation mode';
 
   @override
-  String get phoneAppRuleDenyHint => 'No reading or tapping. Default for banking and payment apps.';
+  String get phoneAppRuleDenyHint => 'Do not open, read or control this app.';
 
   @override
-  String get phoneAppRuleConfirmHint => 'Can read. Asks before tapping or typing.';
+  String get phoneAppRuleConfirmHint => 'Allow reading. Ask before tapping or typing.';
 
   @override
-  String get phoneAppRuleNormalHint => 'Asks only before sensitive actions, like sending';
+  String get phoneAppRuleNormalHint => 'Remove this restriction and use the selected confirmation mode.';
 
   @override
-  String get phoneAppRulesTitle => 'App rules';
+  String get phoneAppRulesTitle => 'App blocklist';
 
   @override
-  String get phoneAppRulesSubtitle => 'Unlisted apps work as usual. Sensitive actions still need approval.';
+  String get phoneAppRulesSubtitle =>
+      'DSH cannot open or read blocked apps. Other apps follow your confirmation mode unless set to “Confirm each step”.';
 
   @override
-  String get phoneAppRulesUnavailable => 'Can’t read app rules';
+  String get phoneAppRulesUnavailable => 'Can’t load the app blocklist';
 
   @override
   String get phoneTryLater => 'Try again later';
 
   @override
-  String get phoneAppRulesChanged => 'As usual, Changed by you';
+  String get phoneAppRulesChanged => 'Custom rules';
+
+  @override
+  String get phoneAppRulesDefaults => 'Default rules';
+
+  @override
+  String get phoneAppRulesDefaultDeny => 'Blocked by default';
+
+  @override
+  String get phoneAppRulesDefaultDenyHint => 'Banking, investment and payment apps';
 
   @override
   String get phoneAppRulesAdd => 'Add app';
 
   @override
-  String get phoneAppRulesAddHint => 'Add by package name';
+  String get phoneAppRulesAddHint => 'Search by app name or enter a package name.';
 
   @override
-  String get phoneSensitiveActionsNote => 'Passwords, verification codes, payments and system settings are up to you';
+  String get phoneSensitiveActionsNote =>
+      'Changing app rules does not lift protections for system settings, passwords or verification codes.';
 
   @override
-  String get phoneAppRulesSaveFailed => 'Couldn’t save. Try again later.';
+  String get phoneAppRulesSaveFailed => 'Couldn’t save this app rule. Try again.';
 
   @override
-  String get phoneAppRulesAcceptRisk => 'Change anyway';
+  String get phoneAppRulesAcceptRisk => 'Change rule';
 
   @override
-  String get phoneAppRulesPackage => 'Package name';
+  String get phoneAppRulesPackage => 'App or package name';
 
   @override
-  String get phoneAppRulesPackageHint => 'Find it in Settings → Apps → App info';
+  String get phoneAppRulesPackageHint => 'No matches. Enter a full package name, such as com.example.app.';
 
   @override
-  String get phoneAlwaysAllowTitle => 'Always allow';
+  String get phoneAlwaysAllowTitle => 'Previous exemptions';
 
   @override
-  String get phoneAlwaysAllowOff => 'Off';
-
-  @override
-  String phoneAlwaysAllowCount(int count) {
-    return '$count apps allowed';
-  }
-
-  @override
-  String get phoneAlwaysAllowSwitchHint => 'Send content to the apps you pick without asking';
+  String get phoneAlwaysAllowSwitchHint =>
+      'Skip routine prompts only for the apps below. Block and confirm-each-step rules take priority.';
 
   @override
   String get phoneAlwaysAllowWarning =>
-      'Once on, DSH sends content to these apps without asking—and sent items can’t be undone.';
+      'Skip routine prompts for these apps? The blocklist and sensitive action checks still apply.';
 
   @override
-  String get phoneAlwaysAllowConfirm => 'Turn on';
-
-  @override
-  String get phoneAlwaysAllowAdd => 'Add app';
-
-  @override
-  String get phoneAlwaysAllowEmpty => 'No apps allowed yet';
+  String get phoneAlwaysAllowConfirm => 'Enable exemptions';
 
   @override
   String get phoneAlwaysAllowRemove => 'Remove';
-
-  @override
-  String get phoneAlwaysAllowSaveFailed => 'Couldn’t save';
 
   @override
   String get phoneDndRequiresAndroid => 'Requires Android 14 or later';
@@ -11228,34 +11245,37 @@ class L10nEn extends L10n {
   String get phoneDndPair => 'Pair';
 
   @override
-  String get phoneConfirmAsk => 'Always ask';
+  String get phoneConfirmAsk => 'Confirm key actions';
 
   @override
-  String get phoneConfirmTask => 'This task';
+  String get phoneConfirmTask => 'Confirm per task';
 
   @override
-  String get phoneConfirmAlways => 'Always skip';
+  String get phoneConfirmAlways => 'Skip routine prompts';
 
   @override
-  String get phoneConfirmAskHint => 'Asks before entering a new app, sending, deleting or paying';
+  String get phoneConfirmAskHint =>
+      'Ask on first use of an app and for detected sensitive actions, such as sending or deleting.';
 
   @override
-  String get phoneConfirmTaskHint => 'Asks once this round';
+  String get phoneConfirmTaskHint => 'Choose Allow for this turn to skip further prompts until the task ends.';
 
   @override
-  String get phoneConfirmAlwaysHint => 'Acts without asking';
+  String get phoneConfirmAlwaysHint =>
+      'Blocked apps stay blocked. Skip routine prompts elsewhere, except for sensitive actions and apps set to confirm each step.';
 
   @override
   String get phoneConfirmTitle => 'Confirmation';
 
   @override
-  String get phoneConfirmAlwaysTitle => 'Always skip confirmation?';
+  String get phoneConfirmAlwaysTitle => 'Skip routine prompts?';
 
   @override
-  String get phoneConfirmAlwaysBody => 'Opening apps, tapping, sending and deleting will happen without asking you.';
+  String get phoneConfirmAlwaysBody =>
+      'This applies to future tasks. The app blocklist stays in effect. DSH can tap and type in other apps without asking, except for step-by-step rules, sensitive actions and unknown targets.';
 
   @override
-  String get phoneConfirmSaveFailed => 'Couldn’t change. Try again later.';
+  String get phoneConfirmSaveFailed => 'Couldn’t save your confirmation mode. Try again.';
 
   @override
   String get phoneEnableFailed => 'Couldn’t turn on. Try again later.';
@@ -11270,9 +11290,6 @@ class L10nEn extends L10n {
   String get phoneDisabled => 'Off';
 
   @override
-  String get phoneOpenAccessibilityFailed => 'Can’t open settings. Find DSH in Settings → Accessibility.';
-
-  @override
   String get phoneOpenAppInfoFailed => 'Can’t open app info. Find DSH Go in Settings → Apps.';
 
   @override
@@ -11282,16 +11299,17 @@ class L10nEn extends L10n {
   String get phoneControlTitle => 'Phone control';
 
   @override
-  String get phoneControlSubtitle => 'Reads the screen and taps for you. Stop anytime.';
+  String get phoneControlSubtitle => 'Let AI read your screen, tap buttons, and type. Pause or stop anytime.';
 
   @override
   String get phoneControlWorking => 'Operating your phone';
 
   @override
-  String get phoneControlTaskNoConfirmHint => 'Confirmation skipped for this task, Pause or stop from the floating bar';
+  String get phoneControlTaskNoConfirmHint =>
+      'Confirmations are off for this task. You can still pause or stop from the on-screen controls.';
 
   @override
-  String get phoneControlFloatingBarHint => 'Pause or stop from the floating bar';
+  String get phoneControlFloatingBarHint => 'Pause or stop from the on-screen controls.';
 
   @override
   String get phoneControlAdvanced => 'More settings';
@@ -11340,35 +11358,20 @@ class L10nEn extends L10n {
   String get phoneControlReady => 'Ready to control your phone';
 
   @override
-  String get phoneControlSetup => 'Setup';
+  String get phoneControlSetup => 'What you need to set up';
 
   @override
   String get phoneControlAccessibilityService => 'Accessibility service';
 
   @override
-  String get phoneControlAccessibilityReady => 'Ready to read the screen and tap';
-
-  @override
-  String get phoneControlAccessibilityReconnect => 'Service disconnected. Turn it off and on again.';
-
-  @override
-  String get phoneControlAccessibilityHint => 'Needed to read the screen and tap';
+  String get phoneControlAccessibilityReconnect =>
+      'The service is on but not connected. Try again shortly or switch “DSH Phone Control” off and back on in Accessibility.';
 
   @override
   String get phoneControlGoSettings => 'Open settings';
 
   @override
   String get phoneControlGoEnable => 'Turn on';
-
-  @override
-  String get phoneControlAccessibilityBlocked => 'Accessibility switch disabled?';
-
-  @override
-  String get phoneControlRestrictedAfterAttempt =>
-      'Looks like it didn’t turn on. Sideloaded apps need “Allow restricted settings” first.';
-
-  @override
-  String get phoneControlRestrictedHint => 'Sideloaded apps need “Allow restricted settings” first';
 
   @override
   String get phoneControlNotifications => 'Notifications';
@@ -11389,7 +11392,7 @@ class L10nEn extends L10n {
   String get phoneControlLoading => 'Loading';
 
   @override
-  String get phoneControlRules => 'Rules';
+  String get phoneControlRules => 'Action permissions';
 
   @override
   String get phoneControlRecentActions => 'Recent actions';
@@ -11413,74 +11416,72 @@ class L10nEn extends L10n {
   String get phoneControlRemoteHost => 'Connected to a remote host';
 
   @override
-  String get phoneControlCapabilities => 'What you can do';
+  String get phoneControlCapabilities => 'What AI can do for you';
 
   @override
-  String get phoneControlIntents => 'Alarms, events, maps, sharing';
+  String get phoneControlIntents => 'Set an alarm, add a calendar event, open directions, or share';
 
   @override
   String get phoneControlNoExtraPermissions => 'No extra permissions needed';
 
   @override
-  String get phoneControlReadToTable => 'Read the screen into tables or tasks';
+  String get phoneControlReadToTable => 'Turn text on your screen into a table or to-do list';
 
   @override
   String get phoneControlNeedsAccessibilityHint => 'Requires accessibility';
 
   @override
-  String get phoneControlTapType => 'Tap and type for you';
+  String get phoneControlTapType => 'Tap buttons and fill in text for you';
 
   @override
   String get phoneControlSensitiveHint => 'Asks before sending or buying. Never pays.';
 
   @override
-  String get phoneDisclosureWhatTitle => 'What it reads';
+  String get phoneDisclosureWhatTitle => 'Screen access';
 
   @override
-  String get phoneDisclosureWhatBody => 'Text on screen—plus a screenshot when using a vision model.';
+  String get phoneDisclosureWhatBody =>
+      'AI reads on-screen text only for phone tasks you request. Models that support images may also receive screenshots.';
 
   @override
-  String get phoneDisclosureWhenTitle => 'When it reads';
-
-  @override
-  String get phoneDisclosureWhenBody => 'Only when you run a task—never in the background.';
-
-  @override
-  String get phoneDisclosureWhoTitle => 'Who receives it';
+  String get phoneDisclosureWhoTitle => 'Data sharing';
 
   @override
   String get phoneDisclosureWhoBody =>
-      'Sent to your chosen cloud DeepSeek model; bank card and ID numbers are masked first.';
+      'The selected model processes the screen content. If you use a cloud model, its provider receives this data.';
 
   @override
-  String get phoneDisclosureNeverTitle => 'What it won’t do by default';
+  String get phoneDisclosureNeverTitle => 'Default restrictions';
 
   @override
   String get phoneDisclosureNeverBody =>
-      'Never enters passwords/codes or changes system settings (hands back to you instead), and stays out of banking and payment apps.';
+      'You handle passwords, verification codes and system settings. AI does not operate banking or payment apps by default.';
 
   @override
-  String get phoneDisclosureStopTitle => 'Stop anytime';
+  String get phoneDisclosureStopTitle => 'Task controls';
 
   @override
   String get phoneDisclosureStopBody =>
-      'Use the floating bar anytime to pause, stop, or steer. Keep your phone unlocked and screen on.';
+      'Use the control bar to pause, stop or add instructions. Keep the phone awake and unlocked for tasks on the main screen.';
 
   @override
-  String get phoneDisclosureTitle => 'Before turning on Phone control';
+  String get phoneDisclosureTitle => 'Phone control access';
 
   @override
-  String get phoneDisclosureIntro =>
-      'DSH reads your screen and taps for you to get tasks done. Here’s what to know first:';
+  String get phoneDisclosureIntro => 'AI can tap, swipe and enter text on your behalf.';
 
   @override
-  String get phoneDisclosureRestartNote => 'The engine will restart, interrupting any reply in progress';
+  String get phoneDisclosureRestartNote =>
+      'Enabling phone control restarts the engine and interrupts any reply in progress.';
 
   @override
   String get phoneDisclosureNotNow => 'Not now';
 
   @override
-  String get phoneDisclosureAgreeEnable => 'Agree';
+  String get phoneDisclosureAgreeContinue => 'Agree and continue';
+
+  @override
+  String get phoneDisclosureAgreeEnable => 'Agree and enable';
 
   @override
   String get phoneCheckUnknown => 'Not sure';
@@ -11498,36 +11499,35 @@ class L10nEn extends L10n {
   String get phoneRestrictedAccessibility => 'Accessibility';
 
   @override
-  String get phoneRestrictedOpenAccessibility => 'Turn on accessibility';
+  String get phoneRestrictedOpenAccessibility => 'Open accessibility settings';
 
   @override
   String get phoneRestrictedTryAccessibility =>
-      'First tap DSH in “Accessibility”, then tap “OK” on the “Restricted setting” alert so the option below appears.';
+      'Turn on “DSH Phone Control” in Accessibility. If Android reports a restriction, tap OK and continue.';
 
   @override
   String get phoneRestrictedOpenInfoStep => 'Return here and tap “Open app info”.';
 
   @override
-  String get phoneRestrictedBackAccessibility => 'Return to “Accessibility” and turn on DSH.';
+  String get phoneRestrictedBackAccessibility => 'Return to Accessibility and enable “DSH Phone Control”.';
 
   @override
   String get phoneRestrictedMenuStep =>
-      'Tap the three dots at the top right, choose “Allow restricted settings”, and verify your screen lock.';
+      'Choose “Allow restricted settings” from the top-right menu and verify your identity if prompted.';
 
   @override
   String get phoneRestrictedHuaweiAccessibility =>
-      'HarmonyOS 4 and earlier usually skip this—just enable DSH in “Accessibility”.';
+      'On HarmonyOS 4 or earlier, you can usually enable “DSH Phone Control” directly in Accessibility.';
 
   @override
-  String get phoneRestrictedVivoNote =>
-      'Location varies by OriginOS version—if there are no three dots, scroll to the bottom of App info.';
+  String get phoneRestrictedVivoNote => 'On some OriginOS versions, this option is at the bottom of App info.';
 
   @override
-  String get phoneRestrictedAdvancedStep => 'In “Advanced settings”, find “Allow restricted settings” and turn it on.';
+  String get phoneRestrictedAdvancedStep => 'Open “Advanced settings” and turn on “Allow restricted settings”.';
 
   @override
   String get phoneRestrictedOppoNote =>
-      'If ColorOS hides this option, reinstall the DSH APK over the existing app via the built-in Files app (no uninstall needed; data stays), then enable Accessibility.';
+      'If the option is missing on ColorOS, acknowledge the restriction alert in Accessibility, then reopen App info.';
 
   @override
   String get phoneRestrictedHuaweiNote =>
@@ -11551,7 +11551,7 @@ class L10nEn extends L10n {
 
   @override
   String get phoneRestrictedFootnote =>
-      'Labels vary by phone—search Settings for “Restricted”, or restart your phone if it still won’t enable.';
+      'Only allow this setting if you trust the app source. Labels and locations vary by system version.';
 
   @override
   String get phoneRestrictedAppInfo => 'App info';
@@ -11883,7 +11883,7 @@ class L10nEn extends L10n {
 
   @override
   String phoneAppRulesLoosenTitle(String app) {
-    return 'Let DSH operate “$app”?';
+    return 'Unblock “$app”?';
   }
 
   @override
@@ -11942,19 +11942,7 @@ class L10nEn extends L10n {
 
   @override
   String phoneControlPolicySummary(int denied, int confirmed) {
-    String _temp0 = intl.Intl.pluralLogic(
-      denied,
-      locale: localeName,
-      other: '$denied apps off limits',
-      one: '1 app off limits',
-    );
-    String _temp1 = intl.Intl.pluralLogic(
-      confirmed,
-      locale: localeName,
-      other: '$confirmed apps confirm each step',
-      one: '1 app confirms each step',
-    );
-    return '$_temp0, $_temp1';
+    return '$denied blocked, $confirmed require confirmation';
   }
 
   @override
@@ -11964,12 +11952,7 @@ class L10nEn extends L10n {
 
   @override
   String phoneRestrictedSubtitle(String place) {
-    return 'Allow this for sideloaded apps to enable the $place switch';
-  }
-
-  @override
-  String phoneRestrictedDone(String place) {
-    return '$place is on. You can go back.';
+    return 'Only change App info settings if Android restricts $place.';
   }
 
   @override
@@ -12030,11 +12013,11 @@ class L10nEn extends L10n {
 
   @override
   String get phoneAppRulesLoosenBody =>
-      'Banking and payment apps may detect automation and restrict or freeze accounts. By default, DSH never enters passwords or pays.';
+      'DSH will be able to read and control this app. Automated actions may put your account or transactions at risk.';
 
   @override
   String get phoneAppRulesSkipStepsBody =>
-      'Apps like WeChat monitor for automation and may force-log out accounts.\n\nUnder “As usual”, only sensitive actions like sending messages still ask first.';
+      'This app will follow your confirmation mode. With “Skip routine prompts”, DSH can perform ordinary actions without asking.';
 
   @override
   String get phoneResetDeletesChatsWorkspaces => 'chats and workspaces';
@@ -12255,11 +12238,11 @@ class L10nEn extends L10n {
   String get phoneSelfCheckTitle => 'Check phone control';
 
   @override
-  String get phoneOperatorModelTitle => 'Fast phone control';
+  String get phoneOperatorModelTitle => 'Use a separate model for phone actions';
 
   @override
   String get phoneOperatorModelHint =>
-      'Pick a fast model to decide each phone step (lowest thinking) while your chat model sets the goal.\n\nIf your chat model is already fast, leaving this off is quicker.';
+      'Your main model understands the task. The other model decides what to tap or type next. If your main model is fast enough, leave this off to avoid an extra wait.';
 
   @override
   String get phoneOperatorModelOff => 'Off';
@@ -13235,39 +13218,20 @@ class L10nEn extends L10n {
   String get phoneSkillScriptGone => 'This skill no longer has a replay script.';
 
   @override
-  String get phoneModeTitle => 'How DSH confirms';
+  String get phoneModeTitle => 'Action confirmation';
 
   @override
-  String get phoneModeMessage => 'You can change this in Settings anytime';
+  String get phoneModeMessage => 'Change confirmation mode or the app blocklist in Settings → Phone control.';
 
   @override
-  String get phoneModeAsk => 'Ask me at key steps';
-
-  @override
-  String get phoneModeAskHint => 'Before a new app, sending, deleting or paying';
-
-  @override
-  String get phoneModeAuto => 'Fully automatic';
-
-  @override
-  String get phoneModeAutoHint => 'Never asks, never interrupts';
-
-  @override
-  String get phoneModeAutoNoteTitle => 'These stay with you';
+  String get phoneModeAutoNoteTitle => 'Default protections';
 
   @override
   String get phoneModeAutoNote =>
-      'System settings and permission pages, passwords and verification codes, and DSH Go itself stay with you. Banking and payment apps are off limits by default; you can change that in Settings.';
+      'Banking and payment apps are blocked by default. Handle system settings, passwords and verification codes yourself.';
 
   @override
-  String get phoneModeAutoUnlockNote =>
-      'To let AI handle system settings, passwords and the like, turn it on in Settings › Phone control › Lift limits.';
-
-  @override
-  String get phoneModeConfirmAuto => 'Go fully automatic';
-
-  @override
-  String get phoneYoursTitle => 'These stay with you';
+  String get phoneYoursTitle => 'Manual control required';
 
   @override
   String get phoneYoursSystem => 'System settings and permission pages';
@@ -13279,7 +13243,7 @@ class L10nEn extends L10n {
   String get phoneYoursOwnApp => 'DSH Go itself';
 
   @override
-  String get phoneYoursDenyList => 'Apps set to Hands off in App rules, banking and payment by default';
+  String get phoneYoursDenyList => 'Apps marked “Block” in the app blocklist';
 
   @override
   String get phoneUnlockTitle => 'Lift limits';
@@ -13315,7 +13279,7 @@ class L10nEn extends L10n {
   String get phoneUnlockBanks => 'Banking and payment apps';
 
   @override
-  String get phoneUnlockBanksHint => 'Change in App rules';
+  String get phoneUnlockBanksHint => 'Manage in App blocklist';
 
   @override
   String get phoneUnlockNone => 'None on';
@@ -14747,9 +14711,6 @@ class L10nEn extends L10n {
   String get pluginsSavePermissionDenied => 'Couldn’t save without storage permission';
 
   @override
-  String get pluginsQrCode => 'QR code';
-
-  @override
   String get pluginsSaveAsFile => 'Save as file';
 
   @override
@@ -14769,9 +14730,6 @@ class L10nEn extends L10n {
 
   @override
   String get pluginsGenerateGistLink => 'Create Gist link';
-
-  @override
-  String get pluginsShareQrCode => 'Share code QR code';
 
   @override
   String pluginsUpdateCurrentWarning(String to) {
@@ -14837,14 +14795,14 @@ class L10nEn extends L10n {
       'Runs with DSH’s permissions outside the workspace sandbox: can read/write files, run commands, and access API keys.\nOnly install plugins you trust.';
 
   @override
-  String pluginsSelectedQrCount(int count) {
+  String pluginsSelectedLinkCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count items selected',
       one: '1 item selected',
     );
-    return '$_temp0, QR code available';
+    return '$_temp0, share link available';
   }
 
   @override
@@ -15945,7 +15903,7 @@ class L10nEn extends L10n {
   String get riskAskAi => 'Not sure? Ask AI';
 
   @override
-  String get riskConfirmAlwaysAction => 'Skip confirmation';
+  String get riskConfirmAlwaysAction => 'Enable';
 
   @override
   String get riskFullAccessAction => 'Turn on Full access';
@@ -15990,11 +15948,11 @@ class L10nEn extends L10n {
 
   @override
   String get askAiQuestionPhoneAlways =>
-      'What changes with “Always skip confirmation” in phone control, and how is it riskier than asking each time?';
+      'How do “Skip routine prompts” and “Confirm key actions” differ? When does the app blocklist apply?';
 
   @override
   String get askAiQuestionAppRules =>
-      'What is the app list in phone control for, and what are the risks of allowing banking and payment apps?';
+      'How does the app blocklist work, and what are the risks of allowing banking and payment apps?';
 
   @override
   String get askAiQuestionFullAccess => 'What happens with full access on, and what are the risks?';
@@ -16012,6 +15970,13 @@ class L10nEn extends L10n {
   @override
   String get askAiQuestionRemote =>
       'How do I connect my own computer or server, and how is that different from this phone?';
+
+  @override
+  String get setupDiscardKeptTitle => 'Discard the data kept for restore?';
+
+  @override
+  String get setupDiscardKeptBody =>
+      'Continuing will discard the data this install could not restore. This cannot be undone. Cancel if you still need it.';
 
   @override
   String get phoneRuntimeUpgradeBase =>
@@ -16095,7 +16060,7 @@ class L10nEn extends L10n {
   String get searchKwPhone => 'accessibility,automation,tap,control phone';
 
   @override
-  String get searchKwAppRules => 'apps,blocklist,allowlist,deny,app list';
+  String get searchKwAppRules => 'apps,blocklist,allowlist,deny,app list,confirm each step,previous exemptions';
 
   @override
   String get searchKwDnd => 'dnd,shizuku,sui,root,adb,background';
@@ -16242,7 +16207,7 @@ class L10nEn extends L10n {
   String get searchKwNotifySystem => 'sound,banner,lock screen,system';
 
   @override
-  String get searchKwPhoneConfirm => 'don\'t ask,confirm,always ask,no confirmation';
+  String get searchKwPhoneConfirm => 'confirmation,skip routine prompts,confirm key actions,confirm per task';
 
   @override
   String get searchKwPhoneAutoCollapse => 'floating bar,collapse,bubble';
@@ -16567,35 +16532,7 @@ class L10nEn extends L10n {
   String get setupLightMode => 'Lightweight mode';
 
   @override
-  String get setupCapsulePreparing => 'Preparing runtime';
-
-  @override
-  String setupCapsuleProgress(int percent) {
-    return 'Runtime $percent%';
-  }
-
-  @override
-  String setupCapsuleProgressSemantics(int percent) {
-    return 'Preparing the runtime, $percent% done';
-  }
-
-  @override
-  String get setupCapsuleReady => 'Runtime ready';
-
-  @override
-  String get setupCapsuleFailed => 'Install failed';
-
-  @override
-  String get setupWaitingBody => 'Continues on its own when ready';
-
-  @override
-  String get setupNotifyWhenDone => 'We’ll notify you when it’s done';
-
-  @override
-  String get setupAwaitSignIn => 'DeepSeek sign-in opens when it’s ready';
-
-  @override
-  String get setupLocalMessage => 'While the engine installs, choose a theme and set up permissions.';
+  String get setupLocalMessage => 'After installation, choose a theme and review app permissions.';
 
   @override
   String get setupLocalInstall => 'Start installation';
@@ -20531,9 +20468,6 @@ class L10nEn extends L10n {
   String get viewShareStopped => 'Sharing stopped';
 
   @override
-  String get viewQrCode => 'QR code';
-
-  @override
   String viewShareTurn(int value) {
     return 'Turn $value';
   }
@@ -20585,13 +20519,7 @@ class L10nEn extends L10n {
   String get viewTemplateCard => 'Card';
 
   @override
-  String get viewShareProjectQr => 'Project QR code';
-
-  @override
-  String get viewShareBrandLine => 'DSH on your phone, Scan to get it';
-
-  @override
-  String get viewShareBrandLineNoQr => 'DSH on your phone';
+  String get viewShareBrandLine => 'DSH on your phone';
 
   @override
   String viewShareSteps(int count) {

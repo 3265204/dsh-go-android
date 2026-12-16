@@ -15,6 +15,7 @@ extension AccessFeatureText on AccessFeature {
     AccessFeature.files => AppIcons.fileAccess,
     AccessFeature.phone => AppIcons.phoneControl,
     AccessFeature.background => AppIcons.keepAlive,
+    AccessFeature.calendar => AppIcons.calendar,
     AccessFeature.alerts => AppIcons.notifications,
     AccessFeature.systemActions => AppIcons.phoneControl,
   };
@@ -23,6 +24,7 @@ extension AccessFeatureText on AccessFeature {
     AccessFeature.files => l10n.accessFeatureFiles,
     AccessFeature.phone => l10n.accessFeaturePhone,
     AccessFeature.background => l10n.accessFeatureBackground,
+    AccessFeature.calendar => l10n.accessCalendarTitle,
     AccessFeature.alerts => l10n.accessFeatureAlerts,
     AccessFeature.systemActions => l10n.systemActionsTitle,
   };
@@ -32,6 +34,7 @@ extension AccessFeatureText on AccessFeature {
     AccessFeature.files => l10n.accessFeatureFilesNeeds,
     AccessFeature.phone => l10n.accessFeaturePhoneNeeds,
     AccessFeature.background => l10n.accessFeatureBackgroundNeeds,
+    AccessFeature.calendar => l10n.accessCalendarWhy,
     AccessFeature.alerts => l10n.accessFeatureAlertsNeeds,
     AccessFeature.systemActions => l10n.catalogSystemActionsSummary,
   };
@@ -40,6 +43,7 @@ extension AccessFeatureText on AccessFeature {
 extension AccessItemText on AccessItem {
   IconData get icon => switch (this) {
     AccessItem.storage => AppIcons.fileAccess,
+    AccessItem.calendar => AppIcons.calendar,
     AccessItem.notifications => AppIcons.notifications,
     AccessItem.battery => AppIcons.keepAlive,
     AccessItem.vendorBackground => AppIcons.highPower,
@@ -51,6 +55,7 @@ extension AccessItemText on AccessItem {
   /// The switch as the system (or [vendor]'s ROM) names it.
   String title(L10n l10n, {String? vendor}) => switch (this) {
     AccessItem.storage => l10n.accessStorageTitle,
+    AccessItem.calendar => l10n.accessCalendarTitle,
     AccessItem.notifications => l10n.accessNotifyTitle,
     AccessItem.battery => l10n.accessBatteryTitle,
     AccessItem.vendorBackground => switch (vendor) {
@@ -68,6 +73,7 @@ extension AccessItemText on AccessItem {
   /// app runs.
   String why(L10n l10n, {required String os}) => switch (this) {
     AccessItem.storage => l10n.accessStorageWhy,
+    AccessItem.calendar => l10n.accessCalendarWhy,
     AccessItem.notifications => androidSystemFeaturesOn(os) ? l10n.accessNotifyWhy : l10n.harmonyNotifyWhy,
     AccessItem.battery => l10n.accessBatteryWhy,
     AccessItem.vendorBackground => l10n.accessVendorBackgroundWhy,

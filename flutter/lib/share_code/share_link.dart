@@ -26,7 +26,7 @@ const _landingUrls = [shareLandingUrl, ...legacyShareLandingUrls];
 /// Host of the app links.
 const shareLinkHost = 'share';
 
-/// Longest web link carried inline (comfortable in a QR code); a larger
+/// Longest web link carried inline; a larger
 /// profile goes to a Gist or a `.dshgo` file.
 const maxInlineLinkChars = 1800;
 
@@ -68,7 +68,7 @@ class ShareLink {
           queryParameters: {'p': code},
         );
 
-  /// The landing page link (for chats, QR codes, browsers).
+  /// The landing page link (for chats and browsers).
   String get webLink => isGist ? '$shareLandingUrl#gist=$gistId&c=$gistSum' : '$shareLandingUrl#p=$code';
 
   /// Reads an app link or a landing link; null for anything else.

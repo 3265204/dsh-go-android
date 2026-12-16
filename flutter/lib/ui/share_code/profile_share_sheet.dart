@@ -21,7 +21,7 @@ import './share_code_panel.dart';
 import './share_code_widgets.dart';
 
 // 「分享配置」 — pick what of the active engine's setup to include (a checklist with
-// sizes), then the link / QR code / file.
+// sizes), then the link / file.
 
 /// 「分享配置」 (settings): the active engine's setup as a share code.
 Future<void> showShareProfileSheet(BuildContext context) => showAppSheet<void>(
@@ -134,7 +134,7 @@ class _ProfileShareSheetState extends ConsumerState<ProfileShareSheet> {
                   share.isEmpty
                       ? l10n.pluginsNothingSelected
                       : bytes <= maxInlineLinkChars
-                      ? l10n.pluginsSelectedQrCount(selected.length)
+                      ? l10n.pluginsSelectedLinkCount(selected.length)
                       : l10n.pluginsSelectedFileCount(selected.length),
                   key: const ValueKey('share-profile-summary'),
                   style: AppType.tabular(theme.textTheme.bodySmall!.copyWith(color: colors.textTertiary)),

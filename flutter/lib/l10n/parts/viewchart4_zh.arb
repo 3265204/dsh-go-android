@@ -212,8 +212,8 @@
       }
     }
   },
-  "viewChartExpectedTasks": "应该是任务数组，每项有 name、start，以及 end 或 days",
-  "viewChartBadTasks": "{count} 项没有能读的 start 日期（如 2026-12-01），已跳过",
+  "viewChartExpectedTasks": "任务数组中的每项都需要 name、start，以及 end 或 days",
+  "viewChartBadTasks": "{count} 项任务的 start 日期无效，已跳过。日期格式示例：2026-12-01",
   "@viewChartBadTasks": {
     "placeholders": {
       "count": {
@@ -221,7 +221,7 @@
       }
     }
   },
-  "viewChartTaskSwapped": "{count} 项的 end 早于 start，已对调",
+  "viewChartTaskSwapped": "{count} 项任务的 end 早于 start，已交换起止日期",
   "@viewChartTaskSwapped": {
     "placeholders": {
       "count": {
@@ -229,7 +229,7 @@
       }
     }
   },
-  "viewChartBadDate": "应该是日期，如 2026-12-01",
+  "viewChartBadDate": "请输入有效日期，例如 2026-12-01",
   "viewChartItemLimit": "{count} 项，超过上限 {limit}",
   "@viewChartItemLimit": {
     "placeholders": {
@@ -241,7 +241,7 @@
       }
     }
   },
-  "viewChartFirstItems": "只画前 {limit} 项",
+  "viewChartFirstItems": "仅显示前 {limit} 项",
   "@viewChartFirstItems": {
     "placeholders": {
       "limit": {
@@ -249,8 +249,8 @@
       }
     }
   },
-  "viewChartExpectedStages": "应该是阶段数组，每项有 label 和 value",
-  "viewChartNegativeStages": "{count} 个阶段小于 0，按 0 画",
+  "viewChartExpectedStages": "阶段数组中的每项都需要 label 和 value",
+  "viewChartNegativeStages": "{count} 个阶段的值小于 0，已按 0 显示",
   "@viewChartNegativeStages": {
     "placeholders": {
       "count": {
@@ -258,9 +258,9 @@
       }
     }
   },
-  "viewChartExpectedSteps": "应该是步骤数组，每项有 label 和 value，合计项写 total: true",
-  "viewChartExpectedBoxes": "应该是一组箱子，每个有 values，或 min、q1、median、q3、max",
-  "viewChartBadBoxes": "{count} 个箱子读不出数，已跳过",
+  "viewChartExpectedSteps": "步骤数组中的每项都需要 label 和 value，合计项请标记为 total: true",
+  "viewChartExpectedBoxes": "每组箱线图数据都需要 values，或同时提供 min、q1、median、q3 和 max",
+  "viewChartBadBoxes": "{count} 组数据中没有有效数值，已跳过",
   "@viewChartBadBoxes": {
     "placeholders": {
       "count": {
@@ -268,7 +268,7 @@
       }
     }
   },
-  "viewChartBoxOrder": "{count} 个箱子的五个数不是从小到大，已排序",
+  "viewChartBoxOrder": "{count} 组数据的五个统计值不符合升序，已重新排序",
   "@viewChartBoxOrder": {
     "placeholders": {
       "count": {
@@ -276,7 +276,7 @@
       }
     }
   },
-  "viewChartBoxValueLimit": "每个箱子最多读 {limit} 个数",
+  "viewChartBoxValueLimit": "每组最多读取 {limit} 个数值",
   "@viewChartBoxValueLimit": {
     "placeholders": {
       "limit": {
@@ -284,8 +284,8 @@
       }
     }
   },
-  "viewChartExpectedCandles": "应该是 K 线数组，每根有 t、o、h、l、c",
-  "viewChartBadCandles": "{count} 根缺少有效的开高低收，已跳过",
+  "viewChartExpectedCandles": "K 线数组中的每项都需要 t、o、h、l 和 c",
+  "viewChartBadCandles": "{count} 根 K 线的开盘价、最高价、最低价或收盘价无效，已跳过",
   "@viewChartBadCandles": {
     "placeholders": {
       "count": {
@@ -293,7 +293,7 @@
       }
     }
   },
-  "viewChartCandleRange": "{count} 根的最高 / 最低没包住开收盘，已放宽",
+  "viewChartCandleRange": "{count} 根 K 线的价格范围未涵盖开盘价和收盘价，已扩大范围",
   "@viewChartCandleRange": {
     "placeholders": {
       "count": {
@@ -301,7 +301,7 @@
       }
     }
   },
-  "viewChartLastCandles": "只画最近 {limit} 根",
+  "viewChartLastCandles": "仅显示最近 {limit} 根 K 线",
   "@viewChartLastCandles": {
     "placeholders": {
       "limit": {
@@ -319,7 +319,7 @@
   "@viewChartWhiskers": {
     "description": "Box plot readout: the name of the row giving the whiskers' ends (min–max without outliers)."
   },
-  "viewChartLongTasks": "{count} 项任务长过 {years} 年，按 {years} 年画",
+  "viewChartLongTasks": "{count} 项任务持续时间超过 {years} 年，已按 {years} 年显示",
   "@viewChartLongTasks": {
     "description": "Gantt chart diagnostic: tasks whose given duration in days is longer than the cap are drawn at the cap.",
     "placeholders": {

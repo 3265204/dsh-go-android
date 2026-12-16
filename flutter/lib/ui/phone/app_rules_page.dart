@@ -3,16 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/phone/phone_state.dart';
+import '../../feel/feel.dart';
 import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
 import '../common/list_page_row.dart';
 import '../common/risk_notice.dart';
-import '../common/segmented_pill.dart';
 import '../features/feature_kit.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import './phone_widgets.dart';
+import './app_rule_picker.dart';
 
 extension AppRuleText on AppRule {
   String get label => switch (this) {
@@ -37,229 +38,250 @@ extension AppRuleText on AppRule {
   int get looseness => index;
 }
 
-/// Every package the page lists: both lists, the shipped defaults, and what the
-/// person changed this session.
-List<String> listedPackages(PhoneState state) {
-  final p = state.policies;
-  if (p == null) return const [];
-  return {
-    ...p.denyPackages,
-    ...p.confirmEveryWritePackages,
-    ...p.defaultDeny,
-    ...p.defaultConfirm,
-    ...state.retained,
-  }.toList();
-}
-
-/// 应用名单: banks and payment apps are off limits by default, WeChat asks at
-/// every step. Loosening a rule first shows the risk.
-class PhoneAppRulesPage extends ConsumerWidget {
+/// One editor for shipped defaults, user restrictions and older exemptions.
+class PhoneAppRulesPage extends ConsumerStatefulWidget {
   const PhoneAppRulesPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final state = ref.watch(phoneProvider);
-    final policies = state.policies;
-    final packages = listedPackages(state);
-    List<String> by(AppRule rule) => [
-      for (final p in packages)
-        if (policies!.ruleFor(p) == rule) p,
-    ];
-
-    final groups = [
-      for (final rule in AppRule.values)
-        if (by(rule) case final list when list.isNotEmpty) (rule, list),
-    ];
-    return AppPage.list(
-      title: l10n.phoneAppRulesTitle,
-      subtitle: Text(l10n.phoneAppRulesSubtitle),
-      children: [
-        if (policies == null)
-          EmptyView(
-            icon: AppIcons.appRules,
-            title: l10n.phoneAppRulesUnavailable,
-            message: l10n.phoneTryLater,
-            padding: const EdgeInsets.fromLTRB(32, 40, 32, 24),
-          )
-        else ...[
-          for (final (i, (rule, list)) in groups.indexed) ...[
-            if (i > 0) const SizedBox(height: 24),
-            ListPageCard(
-              title: switch (rule) {
-                AppRule.deny => l10n.phoneAppRuleDeny,
-                AppRule.confirmEachStep => l10n.phoneAppRuleConfirm,
-                AppRule.normal => l10n.phoneAppRulesChanged,
-              },
-              children: [for (final package in list) _AppRow(package: package, policies: policies)],
-            ),
-          ],
-          const SizedBox(height: 24),
-          ListPageCard(
-            children: [
-              ListPageRow(
-                icon: AppIcons.add,
-                iconColor: Theme.of(context).colorScheme.primary,
-                title: l10n.phoneAppRulesAdd,
-                subtitle: l10n.phoneAppRulesAddHint,
-                onTap: () => _add(context, ref),
-              ),
-            ],
-          ),
-        ],
-        PageFootnote(l10n.phoneSensitiveActionsNote),
-      ],
-    );
-  }
-
-  Future<void> _add(BuildContext context, WidgetRef ref) async {
-    final added = await showAppDialog<(String, AppRule)>(context: context, builder: (_) => const _AddAppDialog());
-    if (added == null) return;
-    final ok = await ref.read(phoneProvider.notifier).setRule(added.$1, added.$2);
-    if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.phoneAppRulesSaveFailed)));
-    }
-  }
+  ConsumerState<PhoneAppRulesPage> createState() => _PhoneAppRulesPageState();
 }
 
-class _AppRow extends ConsumerWidget {
-  const _AppRow({required this.package, required this.policies});
-
-  final String package;
-  final PhonePolicies policies;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final rule = policies.ruleFor(package);
-    final label = policies.labelFor(package);
-    final fallback = policies.defaultRuleFor(package);
-    final changed = fallback != null && fallback != rule;
-    return ListPageRow(
-      icon: rule.icon,
-      iconColor: rule == AppRule.deny ? DshColors.of(context).danger : null,
-      title: label,
-      subtitle: [
-        if (label != package) package,
-        if (changed) l10n.phoneAppRuleDefault(fallback.label),
-      ].join('，').ifEmpty(null),
-      onTap: () => _change(context, ref, rule, label),
-    );
-  }
-
-  Future<void> _change(BuildContext context, WidgetRef ref, AppRule current, String label) async {
-    final next = await showAppSheet<AppRule>(
-      context,
-      builder: (sheet) => SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SheetHeader(label),
-            SheetGroup(
-              children: [
-                for (final rule in AppRule.values)
-                  ListPageRow(
-                    icon: rule.icon,
-                    title: rule.label,
-                    subtitle: rule.detail,
-                    chevron: false,
-                    trailing: rule == current
-                        ? Icon(AppIcons.selected, size: 22, color: Theme.of(sheet).colorScheme.primary)
-                        : const SizedBox.square(dimension: 22),
-                    onTap: () => Navigator.pop(sheet, rule),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-          ],
-        ),
-      ),
-    );
-    if (next == null || next == current || !context.mounted) return;
-    if (next.looseness > current.looseness) {
-      final ok = await confirmLoosening(context, label: label, from: current);
-      if (!ok || !context.mounted) return;
-    }
-    final saved = await ref.read(phoneProvider.notifier).setRule(package, next);
-    if (!saved && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.phoneAppRulesSaveFailed)));
-    }
-  }
-}
-
-/// The risk note shown before a rule gets looser. True to go ahead.
-Future<bool> confirmLoosening(BuildContext context, {required String label, required AppRule from}) =>
-    confirmRisk(context, RiskNotices.appRule(label, fromDeny: from == AppRule.deny));
-
-class _AddAppDialog extends StatefulWidget {
-  const _AddAppDialog();
-
-  @override
-  State<_AddAppDialog> createState() => _AddAppDialogState();
-}
-
-class _AddAppDialogState extends State<_AddAppDialog> {
-  final _package = TextEditingController();
-  AppRule _rule = AppRule.deny;
-
-  static final _pattern = RegExp(r'^[A-Za-z][\w]*(\.[A-Za-z][\w]*)+$');
-
-  @override
-  void dispose() {
-    _package.dispose();
-    super.dispose();
-  }
-
-  bool get _valid => _pattern.hasMatch(_package.text.trim());
+class _PhoneAppRulesPageState extends ConsumerState<PhoneAppRulesPage> {
+  bool _showDefaults = false;
+  bool _saving = false;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AlertDialog(
-      title: Text(l10n.phoneAppRulesAdd),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    final policies = ref.watch(phoneProvider.select((s) => s.policies));
+    return AppPage.list(
+      title: l10n.phoneAppRulesTitle,
+      subtitle: Text(l10n.phoneAppRulesSubtitle),
+      children: policies == null
+          ? [
+              EmptyView(
+                icon: AppIcons.appRules,
+                title: l10n.phoneAppRulesUnavailable,
+                message: l10n.phoneTryLater,
+                padding: const EdgeInsets.fromLTRB(32, 40, 32, 24),
+              ),
+            ]
+          : _rules(policies),
+    );
+  }
+
+  List<Widget> _rules(PhonePolicies policies) {
+    final l10n = context.l10n;
+    final custom = <String>[];
+    final blocked = <String>[];
+    final confirm = <String>[];
+    for (final pkg in {
+      ...policies.denyPackages,
+      ...policies.confirmEveryWritePackages,
+      ...policies.defaultDeny,
+      ...policies.defaultConfirm,
+    }) {
+      final rule = policies.ruleFor(pkg);
+      if (policies.defaultRuleFor(pkg) != rule) {
+        custom.add(pkg);
+      } else if (rule == AppRule.deny) {
+        blocked.add(pkg);
+      } else {
+        confirm.add(pkg);
+      }
+    }
+    Widget row(String pkg) {
+      final rule = policies.ruleFor(pkg);
+      final label = policies.labelFor(pkg);
+      final original = policies.defaultRuleFor(pkg);
+      return ListPageRow(
+        key: ValueKey('rule-$pkg'),
+        icon: rule.icon,
+        iconColor: rule == AppRule.deny ? DshColors.of(context).danger : null,
+        title: label,
+        subtitle: [
+          rule.label,
+          if (original != null && original != rule && original != AppRule.normal)
+            l10n.phoneAppRuleDefault(original.label),
+          if (label != pkg) pkg,
+        ].join(l10n.phoneListSeparator),
+        subtitleMaxLines: 3,
+        onTap: _saving ? null : () => _edit(pkg, label),
+      );
+    }
+
+    const gap = SizedBox(height: 20);
+    return [
+      ListPageCard(
         children: [
-          TextField(
-            controller: _package,
-            autofocus: true,
-            autocorrect: false,
-            decoration: InputDecoration(
-              labelText: l10n.phoneAppRulesPackage,
-              hintText: 'com.taobao.taobao',
-              helperText: l10n.phoneAppRulesPackageHint,
-            ),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 16),
-          // Natural width: the dialog sizes itself by intrinsics, which a
-          // full-width (LayoutBuilder) pill can't report.
-          Center(
-            child: SegmentedPill<AppRule>(
-              expand: false,
-              segments: [
-                PillSegment(AppRule.deny, l10n.phoneAppRuleDeny),
-                PillSegment(AppRule.confirmEachStep, l10n.phoneAppRuleConfirm),
-              ],
-              selected: _rule,
-              onChanged: (rule) => setState(() => _rule = rule),
-            ),
+          ListPageRow(
+            key: const ValueKey('app-rules-add'),
+            icon: AppIcons.add,
+            iconColor: Theme.of(context).colorScheme.primary,
+            title: l10n.phoneAppRulesAdd,
+            subtitle: l10n.phoneAppRulesAddHint,
+            subtitleMaxLines: 3,
+            onTap: _saving ? null : _add,
           ),
         ],
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.commonCancel)),
-        FilledButton(
-          onPressed: _valid ? () => Navigator.pop(context, (_package.text.trim(), _rule)) : null,
-          child: Text(l10n.commonAdd),
+      if (custom.isNotEmpty) ...[
+        gap,
+        ListPageCard(title: l10n.phoneAppRulesChanged, children: custom.map(row).toList()),
+      ],
+      if (blocked.isNotEmpty || confirm.isNotEmpty) ...[
+        gap,
+        ListPageCard(
+          title: l10n.phoneAppRulesDefaults,
+          children: [
+            ...confirm.map(row),
+            if (blocked.isNotEmpty)
+              ListPageRow(
+                key: const ValueKey('app-rules-defaults'),
+                icon: AppIcons.blocked,
+                title: l10n.phoneAppRulesDefaultDeny,
+                subtitle: l10n.phoneAppRulesDefaultDenyHint,
+                subtitleMaxLines: 3,
+                trailing: Icon(_showDefaults ? AppIcons.collapse : AppIcons.expand),
+                onTap: () => setState(() => _showDefaults = !_showDefaults),
+              ),
+          ],
+        ),
+        if (_showDefaults) ...blocked.map(row),
+      ],
+      if (policies.alwaysAllowPackages.isNotEmpty) ...[
+        gap,
+        ListPageCard(
+          children: [
+            ListPageRow(
+              icon: AppIcons.history,
+              title: l10n.phoneAlwaysAllowTitle,
+              subtitle: l10n.phoneAlwaysAllowSwitchHint,
+              subtitleMaxLines: 6,
+              trailing: Switch(
+                key: const ValueKey('always-allow-switch'),
+                value: policies.alwaysAllowEnabled,
+                onChanged: feelToggle(_saving ? null : _toggleLegacy),
+              ),
+            ),
+            for (final pkg in policies.alwaysAllowPackages)
+              ListPageRow(
+                key: ValueKey('always-allow-$pkg'),
+                title: policies.labelFor(pkg),
+                subtitle: policies.ruleFor(pkg) == AppRule.normal ? pkg : policies.ruleFor(pkg).label,
+                trailing: TextButton(
+                  onPressed: _saving ? null : () => _removeLegacy(pkg),
+                  child: Text(l10n.phoneAlwaysAllowRemove),
+                ),
+              ),
+          ],
         ),
       ],
+      PageFootnote(l10n.phoneSensitiveActionsNote),
+    ];
+  }
+
+  Future<void> _add() async {
+    final result = await showAppSheet<MapEntry<String, String>>(
+      context,
+      isScrollControlled: true,
+      waitUntilClosed: true,
+      builder: (_) => const AppRulePicker(),
+    );
+    if (mounted && result != null) await _edit(result.key, result.value);
+  }
+
+  PhonePolicies? get _policies => ref.read(phoneProvider).policies;
+
+  Future<void> _edit(String pkg, String label) async {
+    final current = _policies?.ruleFor(pkg);
+    if (current == null) return;
+    final next = await showAppSheet<AppRule>(
+      context,
+      isScrollControlled: true,
+      waitUntilClosed: true,
+      builder: (sheet) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SheetHeader(label),
+              SheetGroup(
+                children: [
+                  for (final rule in AppRule.values)
+                    ListPageRow(
+                      key: ValueKey('set-rule-${rule.name}'),
+                      icon: rule.icon,
+                      title: rule.label,
+                      titleMaxLines: 2,
+                      subtitle: rule.detail,
+                      subtitleMaxLines: 5,
+                      chevron: false,
+                      trailing: rule == current
+                          ? Icon(AppIcons.selected, size: 22, color: Theme.of(sheet).colorScheme.primary)
+                          : const SizedBox.square(dimension: 22),
+                      onTap: () => Navigator.pop(sheet, rule),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || next == null || next == current) return;
+    if (next.looseness > current.looseness) {
+      final ok = await confirmRisk(context, RiskNotices.appRule(label, fromDeny: current == AppRule.deny));
+      if (!mounted || !ok) return;
+    }
+    if (_policies?.ruleFor(pkg) != current) return;
+    await _save(() => ref.read(phoneProvider.notifier).setRule(pkg, next, label: label));
+  }
+
+  Future<void> _toggleLegacy(bool enabled) async {
+    if (enabled) {
+      final confirmed = await showAppDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          content: Text(context.l10n.phoneAlwaysAllowWarning),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l10n.commonCancel)),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(context.l10n.phoneAlwaysAllowConfirm),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || confirmed != true) return;
+    }
+    final p = _policies;
+    if (p != null) {
+      await _save(
+        () => ref.read(phoneProvider.notifier).setAlwaysAllow(enabled: enabled, packages: p.alwaysAllowPackages),
+      );
+    }
+  }
+
+  Future<void> _removeLegacy(String pkg) async {
+    final p = _policies;
+    if (p == null) return;
+    final kept = [...p.alwaysAllowPackages]..remove(pkg);
+    await _save(
+      () => ref
+          .read(phoneProvider.notifier)
+          .setAlwaysAllow(enabled: p.alwaysAllowEnabled && kept.isNotEmpty, packages: kept),
     );
   }
-}
 
-extension on String {
-  String? ifEmpty(String? other) => isEmpty ? other : this;
+  Future<void> _save(Future<bool> Function() write) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final ok = await write();
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (!ok) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.phoneAppRulesSaveFailed)));
+  }
 }

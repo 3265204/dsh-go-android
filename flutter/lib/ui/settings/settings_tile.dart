@@ -191,6 +191,7 @@ class SettingsSwitchTile extends StatelessWidget {
     this.subtitle,
     required this.value,
     required this.onChanged,
+    this.playSound = true,
     this.tint = 0,
     this.tinted = true,
   }) : assert(title != null || spot != null);
@@ -203,13 +204,20 @@ class SettingsSwitchTile extends StatelessWidget {
   final String? subtitle;
   final bool value;
   final ValueChanged<bool>? onChanged;
+
+  /// Sound preference switches must not play a sample, even when turning off.
+  final bool playSound;
   final int tint;
   final bool tinted;
 
   @override
   Widget build(BuildContext context) {
     void change(bool next) {
-      Feel.toggle(next);
+      if (playSound) {
+        Feel.toggle(next);
+      } else {
+        Feel.haptic(next ? Haptic.on : Haptic.off);
+      }
       onChanged!(next);
     }
 

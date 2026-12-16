@@ -1,6 +1,6 @@
 {
   "plugInputRequired": "请填写此项",
-  "plugInputInvalidValue": "此处的值无效",
+  "plugInputInvalidValue": "输入的值无效",
   "plugInputNumber": "请输入有效数字",
   "plugInputBounds": "请输入 {min}–{max} 之间的值",
   "@plugInputBounds": {
@@ -27,16 +27,16 @@
   "plugInputPattern": "格式不正确",
   "plugInputDate": "请选择有效日期",
   "plugInputTime": "请选择有效时间",
-  "plugInputUnavailable": "此处不支持这个组件",
+  "plugInputUnavailable": "此处不支持该组件",
   "plugInputNoPassword": "插件不能使用密码输入框",
-  "plugInputBadBinding": "输入绑定必须是 data 下的字段路径",
+  "plugInputBadBinding": "输入字段必须绑定到 data 下的路径",
   "plugInputDuplicateBinding": "一个字段只能绑定一个输入组件",
-  "plugInputNamedPattern": "只支持内置的格式校验",
+  "plugInputNamedPattern": "仅支持内置的格式校验",
   "plugInputNestedForm": "表单不能嵌套",
-  "plugInputSubmitMissing": "表单缺少提交动作",
+  "plugInputSubmitMissing": "表单缺少提交操作",
   "plugInputTooLarge": "内容过多，请缩短后重试",
-  "plugInputCheckFields": "请检查标出的项目",
-  "plugInputFailed": "未保存，请重试",
+  "plugInputCheckFields": "请检查标记的项目",
+  "plugInputFailed": "保存失败，请重试",
   "plugInputSubmit": "保存",
   "plugInputChoose": "选择",
   "plugInputPrevious": "上一页",
@@ -75,5 +75,5 @@
   "plugInputDatePicker": "插件日期",
   "plugInputTimePicker": "插件时间",
   "plugInputChoices": "插件选项",
-  "plugInputGestureRequired": "该效果需要用户点按"
+  "plugInputGestureRequired": "此效果需要手动点按才能触发"
 }

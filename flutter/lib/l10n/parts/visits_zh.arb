@@ -1,6 +1,6 @@
 {
-  "visitCalendarTitle": "来过的日子",
-  "visitStreakLabel": "连续来了",
+  "visitCalendarTitle": "使用日历",
+  "visitStreakLabel": "连续使用",
   "visitDaysUnit": "{count, plural, other{天}}",
   "@visitDaysUnit": {
     "placeholders": {
@@ -10,10 +10,10 @@
     }
   },
   "visitThisMonth": "本月",
-  "visitInAll": "一共",
+  "visitInAll": "累计",
   "visitMonthPrevious": "上个月",
   "visitMonthNext": "下个月",
-  "visitDayCame": "{date}，来过",
+  "visitDayCame": "{date}，已使用",
   "@visitDayCame": {
     "placeholders": {
       "date": {
@@ -21,14 +21,14 @@
       }
     }
   },
-  "visitMilestoneFirst": "第一个泡泡，欢迎来海边",
-  "visitMilestone3": "连续 3 天，鲸鱼记住你了",
-  "visitMilestone7": "整整一周，海边多了张熟面孔",
-  "visitMilestone14": "两周没断，浪都认得你了",
-  "visitMilestone30": "连续 30 天，攒满一个月的泡泡",
-  "visitMilestone100": "100 天了，这片海有你一份",
-  "visitMilestone365": "一整年，谢谢你每天都来",
-  "visitTopLine": "来过 {count} 天",
+  "visitMilestoneFirst": "今天是你使用 DSH Go 的第一天",
+  "visitMilestone3": "已连续使用 3 天",
+  "visitMilestone7": "已连续使用 1 周",
+  "visitMilestone14": "已连续使用 2 周",
+  "visitMilestone30": "已连续使用 30 天",
+  "visitMilestone100": "已连续使用 100 天",
+  "visitMilestone365": "已连续使用 365 天，谢谢你的陪伴",
+  "visitTopLine": "已使用 {count} 天",
   "@visitTopLine": {
     "placeholders": {
       "count": {
@@ -47,7 +47,7 @@
   },
   "talkHeatLess": "少",
   "talkHeatMore": "多",
-  "talkHeatBest": "最多的一天聊了 {count} 轮",
+  "talkHeatBest": "单日最多对话 {count} 轮",
   "@talkHeatBest": {
     "placeholders": {
       "count": {
@@ -55,6 +55,6 @@
       }
     }
   },
-  "talkHeatEmpty": "聊一轮，今天这格就会亮起来",
-  "talkHeatFilling": "正在翻出以前的对话…"
+  "talkHeatEmpty": "完成一轮对话后，日历会标记今天。",
+  "talkHeatFilling": "正在加载历史对话…"
 }

@@ -96,7 +96,7 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
   void didChangeLocales(List<Locale>? locales) {
     if (ref.read(appLanguageProvider) != AppLanguage.system) return;
     setState(() {});
-    // Android re-registers the notification channels under the new language.
+    // Android updates the labels of already-created notification channels.
     unawaited(ref.read(notifyChannelProvider).status());
   }
 

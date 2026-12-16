@@ -8,7 +8,7 @@ Let DSH read the screen, tap and type to get things done on your phone. Pause or
 `Settings › Phone control`  [Open](dshgo://open/phone)
 
 1. Turn on the switch at the top. The first time, you'll see what's read and where it goes; tap **Agree**. Turning it on or off restarts a running engine, interrupting any reply in progress.
-2. Under **Setup**, tap **Turn on** next to **Accessibility service**, and turn on "DSH Phone Control" in Android's accessibility settings. If the switch won't turn on for a sideloaded app, tap **Accessibility switch disabled?** for brand-specific steps to allow restricted settings.
+2. Open **Accessibility service** and follow the illustrated guide to turn on DSH Phone Control in Android settings. If Android reports restricted settings, use the instructions for your phone on that same page. Onboarding and System permissions open the same guide.
 3. Tap **Turn on** next to **Notifications** and allow notifications in App info. Approvals and the stop button need them.
 4. Tap **Read current screen** to see what DSH can read. This reading isn't sent to the model.
 
@@ -86,28 +86,11 @@ A stop affects this turn only: the rest of this turn's phone actions don't run, 
 <!-- nav: commonSettings,hubSettingsPhoneControl,phoneConfirmTitle -->
 `Settings › Phone control › Confirmation`  [Open](dshgo://open/phone-confirm)
 
-- **Always ask** (default): asks before entering a new app or performing real outgoing sends, deletions or payments (ordinary search submissions don't prompt repeatedly).
-- **This task**: asks once this turn. Choose **Allow this turn** on the card to let the rest of the turn proceed; task approval expires after 30 idle minutes.
-- **Always skip**: acts without asking. Asks you to confirm before turning on.
+- **Confirm key actions** (default): asks before entering a new app or taking a sensitive action.
+- **Confirm per task**: choose the task approval shown on the card. It applies only to the scope listed and does not carry over to the next task.
+- **Skip routine confirmations**: skips routine prompts only in recognized apps not subject to restrictions. Sensitive actions, non-search submissions, unverified targets, retries, and apps set to require step-by-step confirmation still need approval. System safeguards do not change.
 
-The card and the notification always have the same three answers:
-
-- **Allow once**: this step only.
-- **Allow this turn**: the same app and kind of action are not asked again this turn; the next turn asks again.
-- **Cancel**: drops only this action. The rest of the turn goes on, and the turn isn't stopped.
-
-When you pick Phone control during first-time setup, you choose once after agreeing to the disclosure: **Ask me at key steps** (Always ask) or **Fully automatic** (Always skip). You can change it here anytime.
-
-An approval card left for 30 seconds counts as **Cancel**. In every mode, system settings and permission pages, passwords and verification codes, and DSH Go itself stay with you unless turned on under **Lift limits**; apps set to Hands off are changed in **App rules**. Confirmation lists these, with links to both.
-
-## Always allow
-
-<!-- nav: commonSettings,hubSettingsPhoneControl,phoneAlwaysAllowTitle -->
-`Settings › Phone control › Always allow`
-
-One switch and a list of apps, off by default. Turning it on first shows a line: “Once on, DSH can send content to these apps without asking. Sent content can’t be taken back.” It applies only after **Turn on**; turning it off takes one tap and brings ordinary confirmations back.
-
-With it on, **Add app** adds an app by package name and **Remove** takes one off the list. Ordinary confirmations are skipped for these apps; hard rules still stop system settings pages, passwords and codes, payment fields, and apps set to **Hands off**.
+**Allow once** covers only this action. Task approvals cover only the scope shown. Canceling or letting the prompt expire leaves the action unperformed. To prevent ongoing access to an app, add it to the **App blocklist** instead.
 
 ## Confirmations and return
 
@@ -120,12 +103,16 @@ When a step needs your decision, DSH Go shows a card. If the card is unavailable
 
 If the app doesn't return after a task finishes, tap **Task complete · View result** in the notification. If the system blocks notifications or background windows, open DSH Go yourself to see the result. Turning on **Back to DSH Go when done** doesn't guarantee that the system will allow it.
 
-## App rules
+## App blocklist
 
 <!-- nav: commonSettings,hubSettingsPhoneControl,phoneAppRulesTitle -->
-`Settings › Phone control › App rules`
+`Settings › Phone control › App blocklist`
 
-Set each app to **Hands off**, **Every step** or **As usual**. Payment, banking and brokerage apps are **Hands off** by default, and WeChat is **Every step**. Unlisted apps work as usual, and sensitive actions still need approval. Loosening a rule explains the risk first; tap **Change anyway** to apply it. Tap **Add app** to add one by package name.
+- **Block**: DSH does not read, open, or operate the app.
+- **Confirm each step**: actions such as tapping or typing require individual approval.
+- **Follow confirmation mode**: use the global mode. This is also the rule for apps without their own entry.
+
+Banking, payment, and brokerage apps are blocked by default. WeChat defaults to step-by-step confirmation. Skipping routine prompts does not clear or weaken those rules. Use **Add app** to search installed apps by name or package, or enter a package name manually. If you configured a legacy exception list, you can review, turn off, or remove those entries here.
 
 ## Lift limits
 

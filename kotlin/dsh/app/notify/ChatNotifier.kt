@@ -65,9 +65,12 @@ class ChatNotifier(private val app: Context) {
     private val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private val keyguard = app.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
 
-    /** Whether notifications can show at all, per channel. Creates the channels first. */
+    /** Read permissions without creating channels: on Android 13 with a legacy target,
+     * creating the first channel can trigger the system prompt during onboarding. */
     fun status(): Map<String, Any> {
-        ensureChannels()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            nm.getNotificationChannel(CHANNEL_DONE) != null &&
+            nm.getNotificationChannel(CHANNEL_ATTENTION) != null) ensureChannels()
         val groupBlocked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
             nm.getNotificationChannelGroup(GROUP_ID)?.isBlocked == true
         fun open(id: String) = !groupBlocked &&
@@ -201,8 +204,9 @@ class ChatNotifier(private val app: Context) {
             "attention" -> CHANNEL_ATTENTION
             else -> null
         }
+        // Reached only after the person chose to open notification settings.
+        ensureChannels()
         val intent = if (id != null && nm.areNotificationsEnabled()) {
-            ensureChannels()
             Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_CHANNEL_ID, id)
         } else {
             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
