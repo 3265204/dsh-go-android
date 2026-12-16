@@ -112,6 +112,18 @@ class _RestrictedSettingsGuideState extends State<RestrictedSettingsGuide> {
     final info = action(RestrictedDestination.appInfo, l10n.phoneRestrictedOpenInfo);
     final accessibility = action(RestrictedDestination.accessibility, l10n.phoneRestrictedOpenAccessibility);
     final stacked = MediaQuery.textScalerOf(context).scale(16) > 20 || MediaQuery.sizeOf(context).width < 360;
+    final steps = ListPageCard(
+      margin: EdgeInsets.zero,
+      title: l10n.phoneRestrictedSteps,
+      children: [NumberedSteps(guide.steps)],
+    );
+    final diagram = guide.spot == null
+        ? null
+        : ListPageCard(
+            margin: EdgeInsets.zero,
+            title: l10n.phoneRestrictedDiagram,
+            children: [GuideDiagram(advanced: guide.spot == GuideSpot.advancedSection)],
+          );
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -131,17 +143,26 @@ class _RestrictedSettingsGuideState extends State<RestrictedSettingsGuide> {
               ),
           ],
         ),
-        ListPageCard(
-          margin: const EdgeInsets.symmetric(vertical: 12),
-          title: l10n.phoneRestrictedSteps,
-          children: [NumberedSteps(guide.steps)],
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: diagram == null
+              ? steps
+              : LayoutBuilder(
+                  builder: (context, constraints) => constraints.maxWidth >= 620
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: steps),
+                            const SizedBox(width: 12),
+                            Expanded(child: diagram),
+                          ],
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [steps, const SizedBox(height: 12), diagram],
+                        ),
+                ),
         ),
-        if (guide.spot case final spot?)
-          ListPageCard(
-            margin: const EdgeInsets.only(bottom: 12),
-            title: l10n.phoneRestrictedDiagram,
-            children: [GuideDiagram(advanced: spot == GuideSpot.advancedSection)],
-          ),
         if (guide.note case final note?)
           PhoneNote(text: note, tone: guide.noteTone, margin: const EdgeInsets.only(bottom: 12)),
         if (stacked) ...[

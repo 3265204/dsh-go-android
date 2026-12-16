@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/l10n.dart';
+import '../shell/adaptive/adaptive_layout.dart' show WindowClass;
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -27,9 +28,8 @@ class OnboardingProgress extends InheritedWidget {
   bool updateShouldNotify(OnboardingProgress oldWidget) => step != oldWidget.step || steps != oldWidget.steps;
 }
 
-/// Shared frame for the first-run pages: backdrop, safe area, a 440dp reading column
-/// centred on tablets, and a column that fills the screen but scrolls when the
-/// keyboard (or a large font scale) needs more room.
+/// Shared first-run frame: a narrow reading column in portrait and a wider
+/// column in landscape, both inside the system safe area.
 ///
 /// Inside [OnboardingChrome] this renders only the page body; the chrome keeps
 /// the backdrop and step bar alive across step changes. On its
@@ -104,6 +104,9 @@ class _OnboardingFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final progress = OnboardingProgress.maybeOf(context);
+    final size = MediaQuery.sizeOf(context);
+    final landscape = size.width > size.height;
+    final shortLandscape = landscape && size.height < WindowClass.compactHeight;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dshSystemOverlay(theme.brightness),
       child: AppBackdrop(
@@ -115,14 +118,14 @@ class _OnboardingFrame extends StatelessWidget {
             // full tablet width would under-estimate the column and overflow.
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
+                constraints: BoxConstraints(maxWidth: landscape ? 840 : 440),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // Fixed above the scrolling content, like a page's top bar:
                     // the back key 12 in, the step bar centred on the screen.
                     SizedBox(
-                      height: 56,
+                      height: shortLandscape ? 48 : 56,
                       width: double.infinity,
                       child: Stack(
                         alignment: Alignment.center,

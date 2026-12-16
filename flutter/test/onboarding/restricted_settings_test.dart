@@ -134,6 +134,28 @@ void main() {
     expect(tester.widget<GuideDiagram>(find.byType(GuideDiagram)).advanced, advanced);
   }
 
+  testWidgets('landscape puts the guide next to the steps and keeps actions reachable at large text', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.8;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await render(tester);
+    expectGuide(tester);
+    final steps = find.text(appL10n.phoneRestrictedSteps);
+    final diagram = find.text(appL10n.phoneRestrictedDiagram);
+    expect(tester.getTopLeft(diagram).dy, greaterThan(tester.getTopLeft(steps).dy));
+
+    tester.view.physicalSize = const Size(854, 390);
+    tester.view.padding = const FakeViewPadding(left: 44, right: 24);
+    tester.view.viewPadding = tester.view.padding;
+    await tester.pumpAndSettle();
+    expectGuide(tester);
+    expect(tester.getTopLeft(diagram).dx, greaterThan(tester.getTopLeft(steps).dx));
+    expect(tester.getTopLeft(diagram).dy, closeTo(tester.getTopLeft(steps).dy, 1));
+
+    await tap(tester, find.text(appL10n.phoneRestrictedOpenInfo));
+    expect(driver.destinations, [RestrictedDestination.appInfo]);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('scrolling moves the guide without repainting its content; switching ROM updates it', (tester) async {
     driver.readings = const AccessReadings(accessibility: false, sdk: 36, manufacturer: 'samsung');
     await render(tester);

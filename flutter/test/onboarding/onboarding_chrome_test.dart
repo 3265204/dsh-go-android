@@ -7,6 +7,51 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('landscape uses the safe width without widening portrait', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(854, 390);
+    tester.view.padding = const FakeViewPadding(left: 44, right: 24);
+    tester.view.viewPadding = tester.view.padding;
+    addTearDown(tester.view.reset);
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildLightTheme(),
+        home: OnboardingProgress(
+          step: 2,
+          steps: 4,
+          child: OnboardingChrome(
+            showBack: true,
+            child: OnboardingScaffold(
+              children: [
+                const Spacer(),
+                const Text('Appearance'),
+                const Spacer(),
+                FilledButton(onPressed: () => taps++, child: const Text('Next')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final next = find.widgetWithText(FilledButton, 'Next');
+    final rect = tester.getRect(next);
+    expect(rect.left, 44 + 24);
+    expect(rect.right, 854 - 24 - 24);
+    expect(tester.getTopLeft(find.byKey(const ValueKey('onboarding-back'))).dx, greaterThanOrEqualTo(44));
+    expect(find.byType(OnboardingStepBar), findsOneWidget);
+    await tester.tap(next);
+    expect(taps, 1);
+
+    tester.view.physicalSize = const Size(600, 920);
+    tester.view.padding = const FakeViewPadding();
+    tester.view.viewPadding = tester.view.padding;
+    await tester.pumpAndSettle();
+    expect(tester.getSize(next).width, 440 - 48);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a reading page scrolls to its action without intrinsic height layout', (tester) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1;
