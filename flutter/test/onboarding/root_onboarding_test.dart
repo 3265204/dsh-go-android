@@ -15,6 +15,7 @@ import 'package:dsh_app/ui/onboarding/appearance_step.dart';
 import 'package:dsh_app/ui/onboarding/connect_page.dart';
 import 'package:dsh_app/ui/onboarding/local_install.dart';
 import 'package:dsh_app/ui/onboarding/official_channels_page.dart';
+import 'package:dsh_app/ui/onboarding/onboarding_scaffold.dart';
 import 'package:dsh_app/ui/onboarding/runtime_setup_page.dart';
 import 'package:dsh_app/ui/onboarding/welcome_page.dart';
 import 'package:dsh_app/ui/shell/root_gate.dart';
@@ -25,19 +26,33 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class _Account extends AccountController {
+  int logins = 0;
+
+  @override
+  AccountState build() => const AccountState();
+
+  @override
+  Future<SignInResult> signIn({Brightness? brightness}) async {
+    logins++;
+    return SignInResult.cancelled;
+  }
+}
+
 class _Runtime extends LocalRuntimeController {
+  _Runtime(this.initial, this.rejectInstall);
+  final RuntimeStatus initial;
+  bool rejectInstall;
   int installs = 0;
   int starts = 0;
 
   @override
-  LocalRuntimeState build() => const LocalRuntimeState(
-    loaded: true,
-    status: RuntimeStatus(phase: RuntimePhase.notInstalled, bundledVersion: '1'),
-  );
+  LocalRuntimeState build() => LocalRuntimeState(loaded: true, status: initial);
 
   @override
   Future<void> install() async {
     installs++;
+    if (rejectInstall) throw StateError('bridge failed before the first install event');
     state = state.copyWith(status: const RuntimeStatus(phase: RuntimePhase.installing));
   }
 
@@ -74,9 +89,17 @@ void main() {
   final skip = find.byKey(const ValueKey('access-secondary-0'));
   late _Runtime runtime;
   late _Prefs prefs;
+  late _Account account;
 
-  Future<void> render(WidgetTester tester, {String? resume}) async {
-    runtime = _Runtime();
+  Future<void> render(
+    WidgetTester tester, {
+    String? resume,
+    RuntimeStatus initial = const RuntimeStatus(phase: RuntimePhase.notInstalled, bundledVersion: '1'),
+    bool rejectInstall = false,
+    bool configured = false,
+  }) async {
+    runtime = _Runtime(initial, rejectInstall);
+    account = _Account();
     prefs = _Prefs();
     SharedPreferences.setMockInitialValues({
       if (resume != null) ...{
@@ -93,11 +116,13 @@ void main() {
         overrides: [
           localRuntimeProvider.overrideWith(() => runtime),
           onboardingPrefsProvider.overrideWith(() => prefs),
-          settingsProvider.overrideWithBuild((_, _) => const AppSettings(loaded: true)),
+          settingsProvider.overrideWithBuild(
+            (_, _) => AppSettings(loaded: true, apiKey: configured ? 'configured' : ''),
+          ),
           operatingSystemProvider.overrideWithValue('android'),
           uiSkillAutoInstallProvider.overrideWithBuild((_, _) => null),
           accountEngineStarterProvider.overrideWithValue(() async {}),
-          accountProvider.overrideWithBuild((_, _) => const AccountState()),
+          accountProvider.overrideWith(() => account),
           localFootprintProvider.overrideWith((_) async => const LocalFootprint(unpackedMb: 1100)),
           accessReadingsProvider.overrideWithBuild((_, _) async => const AccessReadings(calendar: true)),
         ],
@@ -124,7 +149,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('first run waits for checkpoint and install, back never reinstalls or skips a step', (tester) async {
+  Future<void> chooseWhileInstalling(WidgetTester tester, String label) async {
+    final action = find.text(label);
+    await tester.ensureVisible(action);
+    await tester.tap(action);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(RuntimeSetupPage), findsOneWidget);
+    expect(tester.widget<OnboardingStepBar>(find.byType(OnboardingStepBar)).step, 4);
+    expect(account.logins, 0);
+  }
+
+  testWidgets('first run saves consent before unpacking alongside appearance and access; Back never reinstalls', (
+    tester,
+  ) async {
     await render(tester);
     await tester.pumpAndSettle();
     expect(find.byType(WelcomePage), findsOneWidget);
@@ -152,10 +190,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
     expect(runtime.installs, 1);
-    expect(find.byType(RuntimeSetupPage), findsOneWidget);
-    expect(find.byType(AppearanceStepPage), findsNothing);
-    await finish(tester);
+    expect(find.byType(RuntimeSetupPage), findsNothing);
     expect(find.byType(AppearanceStepPage), findsOneWidget);
+    expect(runtime.starts, 0);
     await tap(tester, back);
     expect(find.byType(LocalInstallConfirmation), findsOneWidget);
     expect(find.text(appL10n.setupLocalInstall), findsNothing);
@@ -163,7 +200,13 @@ void main() {
     expect(find.byType(AppearanceStepPage), findsOneWidget);
     await tap(tester, find.text(appL10n.commonContinue));
     expect(find.byType(AccessStepPage), findsOneWidget);
+    expect(runtime.starts, 0);
+    await finish(tester);
+    expect(runtime.starts, 0);
+    expect(find.byType(AccessStepPage), findsOneWidget);
     await tap(tester, skip);
+    expect(runtime.starts, 1);
+    expect(find.byType(RuntimeSetupPage), findsNothing);
     await tap(tester, find.text(appL10n.shellUseApiKey));
     expect(find.byType(ApiKeyPage), findsOneWidget);
     await tap(tester, back);
@@ -185,9 +228,14 @@ void main() {
     expect(storage.getString('onboarding_setup_step'), isNull);
   });
 
-  testWidgets('runtime failure cancels a pending advance, retries resume the saved access step', (tester) async {
+  testWidgets('failure cancels a pending advance and manual retry resumes the requested key form', (tester) async {
     await render(tester, resume: 'access');
     prefs.saved.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(AccessStepPage), findsOneWidget);
+    await tap(tester, skip);
+    expect(find.byType(ConnectPage), findsOneWidget);
+    await chooseWhileInstalling(tester, appL10n.shellUseApiKey);
     runtime.finish();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
@@ -199,7 +247,8 @@ void main() {
     await tester.tap(find.text(appL10n.commonRetry));
     await tester.pump();
     await finish(tester);
-    expect(find.byType(AccessStepPage), findsOneWidget);
+    expect(find.byType(ApiKeyPage), findsOneWidget);
+    expect(account.logins, 0);
     expect(runtime.installs, 2);
   });
 
@@ -217,9 +266,13 @@ void main() {
     await render(tester, resume: 'connect');
     prefs.saved.complete();
     await tester.pump(const Duration(seconds: 2));
-    expect(find.byType(RuntimeSetupPage), findsOneWidget);
-    expect(find.byType(ConnectPage), findsNothing);
+    expect(find.byType(RuntimeSetupPage), findsNothing);
+    expect(find.byType(ConnectPage), findsOneWidget);
+    await chooseWhileInstalling(tester, appL10n.shellSignInDeepSeek);
+    await tap(tester, back);
+    expect(find.text(appL10n.shellSignInDeepSeek), findsOneWidget);
     await finish(tester);
+    expect(account.logins, 0);
     expect(find.byType(ConnectPage), findsOneWidget);
     await tap(tester, back);
     expect(find.byKey(const ValueKey('access-summary-card')), findsOneWidget);
@@ -227,5 +280,83 @@ void main() {
     await tap(tester, back);
     expect(find.byKey(const ValueKey('access-step-calendar')), findsOneWidget);
     expect(runtime.installs, 1);
+  });
+
+  testWidgets('an active native install is never restarted; explicit sign-in resumes once', (tester) async {
+    await render(
+      tester,
+      resume: 'connect',
+      initial: const RuntimeStatus(phase: RuntimePhase.installing),
+    );
+    prefs.saved.complete();
+    await tester.pumpAndSettle();
+    expect(runtime.installs, 0);
+    expect(account.logins, 0);
+    await chooseWhileInstalling(tester, appL10n.shellSignInDeepSeek);
+    await finish(tester);
+    expect(account.logins, 1);
+    expect(runtime.starts, 1);
+    expect(runtime.installs, 0);
+  });
+
+  testWidgets('a failed bridge does not block setup or auto-retry; later cannot enter home without DSH', (
+    tester,
+  ) async {
+    await render(tester, resume: 'appearance', rejectInstall: true);
+    prefs.saved.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(AppearanceStepPage), findsOneWidget);
+    await tap(tester, find.text(appL10n.commonContinue));
+    await tap(tester, skip);
+    await chooseWhileInstalling(tester, appL10n.shellSetUpLater);
+    expect(runtime.installs, 1);
+    expect(find.text('Home'), findsNothing);
+    expect(find.text(appL10n.commonRetry), findsOneWidget);
+    runtime.rejectInstall = false;
+    await tester.tap(find.text(appL10n.commonRetry));
+    await tester.pump();
+    await finish(tester);
+    expect(runtime.installs, 2);
+    expect(find.text('Home'), findsOneWidget);
+    expect(account.logins, 0);
+    expect((await SharedPreferences.getInstance()).getBool('onboarding_key_skipped'), isTrue);
+  });
+
+  testWidgets('already configured users wait after permissions and can go back without restarting', (tester) async {
+    await render(tester, resume: 'access', configured: true);
+    prefs.saved.complete();
+    await tester.pumpAndSettle();
+    await tester.tap(skip);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(RuntimeSetupPage), findsOneWidget);
+    expect(tester.widget<OnboardingStepBar>(find.byType(OnboardingStepBar)).step, 4);
+    await tap(tester, back);
+    expect(find.byType(AccessStepPage), findsOneWidget);
+    await finish(tester);
+    await tap(tester, skip);
+    expect(find.text('Home'), findsOneWidget);
+    expect(runtime.installs, 1);
+    expect(account.logins, 0);
+  });
+
+  testWidgets('a checkpoint never overrides disabled auto-recovery after repeated crashes', (tester) async {
+    await render(
+      tester,
+      resume: 'connect',
+      initial: const RuntimeStatus(
+        phase: RuntimePhase.installed,
+        installedVersion: '1',
+        bundledVersion: '1',
+        strikes: 2,
+        autoSafe: false,
+      ),
+    );
+    prefs.saved.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(ConnectPage), findsOneWidget);
+    expect(runtime.installs, 0);
+    expect(runtime.starts, 0);
+    expect(account.logins, 0);
   });
 }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/phone/access_state.dart';
+import '../onboarding/onboarding_button.dart';
 import '../settings/settings_widgets.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -260,11 +261,7 @@ class AccessActions extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            FilledButton(
-              key: const ValueKey('access-primary'),
-              onPressed: onPrimary,
-              child: Text(primary, textAlign: TextAlign.center),
-            ),
+            onboardingButton(key: const ValueKey('access-primary'), label: primary, onPressed: onPrimary),
             const SizedBox(height: 6),
             Row(
               children: [

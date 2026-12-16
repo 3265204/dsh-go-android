@@ -10,7 +10,7 @@ import 'onboarding_scaffold.dart';
 import 'runtime_setup_page.dart';
 import 'welcome_page.dart';
 
-enum OnboardingStep { welcome, officialChannels, runtime, installing, appearance, access, apiKey }
+enum OnboardingStep { welcome, officialChannels, runtime, appearance, access, installing, apiKey }
 
 /// The gate owns the current step. No page is built before the gate enters it.
 class OnboardingFlow extends StatefulWidget {
@@ -65,16 +65,16 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         onSkip: widget.onSkipAccess,
         startAtSummary: widget.startAtSummary,
       ),
-      OnboardingStep.apiKey => ConnectPage(onDone: next, onBack: back),
+      OnboardingStep.apiKey => ConnectPage(onDone: next, onBack: back, firstRun: widget.firstRun),
     };
     // Upgrades and standalone sign-in use the page's own frame and back key.
     if (!widget.firstRun) return page;
     final number = switch (step) {
       OnboardingStep.welcome || OnboardingStep.officialChannels => 0,
-      OnboardingStep.runtime || OnboardingStep.installing => 1,
+      OnboardingStep.runtime => 1,
       OnboardingStep.appearance => 2,
       OnboardingStep.access => 3,
-      OnboardingStep.apiKey => 4,
+      OnboardingStep.installing || OnboardingStep.apiKey => 4,
     };
     // Permission review and sign-in own their own PopScope for nested pages.
     final ownsBack = step == OnboardingStep.access || step == OnboardingStep.apiKey;

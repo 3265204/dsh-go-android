@@ -28,6 +28,8 @@ class RuntimeInstallController extends Notifier<bool> {
   /// [dropKept]: give up what a reset kept but cannot put back.
   Future<void> install({bool dropKept = false}) {
     if (_pending case final pending?) return pending;
+    // Track progress even when the first-run wizard hasn't opened the ring.
+    ref.read(installEtaProvider);
     if (ref.read(localRuntimeProvider).status.phase == RuntimePhase.installing) return Future.value();
     final run = _pending = _run(dropKept);
     return run.whenComplete(() {

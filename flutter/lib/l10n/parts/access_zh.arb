@@ -75,6 +75,8 @@
   },
   "accessA11yTitle": "无障碍服务",
   "accessA11yWhy": "执行手机任务时读取屏幕并点按或滑动。可单独设置需要确认的操作。",
+  "accessDndWhy": "AI 可通过 Shizuku 在独立画面中操作，减少对主屏的占用。使用时请保持亮屏并解锁。",
+  "accessDndSetUp": "设置不打扰模式",
   "accessPopupTitle": "允许后台弹出界面",
   "accessPopupWhy": "完成手机任务后，可以从后台回到 DSH Go 界面。",
   "accessVivoPopupPath": "权限管理 › {app} › 后台弹出界面",

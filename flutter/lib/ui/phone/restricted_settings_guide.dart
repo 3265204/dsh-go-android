@@ -4,6 +4,7 @@ import '../../l10n/l10n.dart';
 import '../../state/account/app_info.dart';
 import '../common/capsule_chip.dart';
 import '../common/list_page_row.dart';
+import '../onboarding/onboarding_button.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import './phone_widgets.dart';
@@ -105,21 +106,7 @@ class _RestrictedSettingsGuideState extends State<RestrictedSettingsGuide> {
       final primary = (destination == RestrictedDestination.appInfo) == widget.suggestAppInfo;
       final key = ValueKey(primary ? 'access-primary' : 'access-restricted-alternate');
       final onPressed = widget.onOpen == null ? null : () => widget.onOpen?.call(destination);
-      final text = Text(label, textAlign: TextAlign.center);
-      const size = Size.fromHeight(48);
-      return primary
-          ? FilledButton(
-              key: key,
-              style: FilledButton.styleFrom(minimumSize: size),
-              onPressed: onPressed,
-              child: text,
-            )
-          : OutlinedButton(
-              key: key,
-              style: OutlinedButton.styleFrom(minimumSize: size),
-              onPressed: onPressed,
-              child: text,
-            );
+      return onboardingButton(key: key, label: label, onPressed: onPressed, outlined: !primary);
     }
 
     final info = action(RestrictedDestination.appInfo, l10n.phoneRestrictedOpenInfo);

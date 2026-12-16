@@ -13,21 +13,25 @@ import '../providers/provider_form_page.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import './api_key_page.dart';
+import './onboarding_button.dart';
 import './onboarding_scaffold.dart';
+import './runtime_setup_page.dart';
+import './setup_progress.dart';
 
 /// First-run "connect DeepSeek" step: DeepSeek account sign-in first (no API
 /// key needed), the API key as the alternative, another provider (own Base URL
 /// and key), or skip for now.
 ///
-/// The engine is started as soon as this page shows: the browser callback is
-/// served by the local engine, and both paths need it anyway.
+/// On first run the gate starts the engine alongside setup. The choices can
+/// appear immediately; the browser callback and key storage need the runtime.
 class ConnectPage extends ConsumerStatefulWidget {
-  const ConnectPage({super.key, required this.onDone, this.onBack});
+  const ConnectPage({super.key, required this.onDone, this.onBack, this.firstRun = false});
 
   /// Called after a successful sign-in, a saved key, a saved custom provider,
   /// or "稍后设置".
   final VoidCallback onDone;
   final VoidCallback? onBack;
+  final bool firstRun;
 
   @override
   ConsumerState<ConnectPage> createState() => _ConnectPageState();
@@ -39,12 +43,16 @@ class _ConnectPageState extends ConsumerState<ConnectPage> {
   bool _succeeded = false;
   bool _leaving = false;
 
+  // Kept only for this visit: Back or a relaunch cancels the pending action,
+  // never the native installation. A saved checkpoint cannot authorize login.
+  VoidCallback? _afterSetup;
   Timer? _doneTimer;
 
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onResume: () => ref.read(accountProvider.notifier).noteAppResumed());
+    if (widget.firstRun) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(ref.read(accountEngineStarterProvider)().catchError((_) {}));
@@ -58,10 +66,34 @@ class _ConnectPageState extends ConsumerState<ConnectPage> {
     super.dispose();
   }
 
-  Future<void> _signIn() => ref.read(accountProvider.notifier).signIn(brightness: Theme.of(context).brightness);
+  void _whenReady(VoidCallback action) {
+    if (_afterSetup != null || _succeeded || _leaving) return;
+    if (widget.firstRun && ref.read(setupRuntimeProvider) != SetupRuntime.ready) {
+      setState(() => _afterSetup = action);
+    } else {
+      action();
+    }
+  }
+
+  void _resumeAction() {
+    final action = _afterSetup;
+    if (action == null) return;
+    setState(() => _afterSetup = null);
+    action();
+  }
+
+  Future<void> _signIn() async {
+    if (ref.read(accountProvider).signedIn) return _onSignedIn();
+    await ref.read(accountProvider.notifier).signIn(brightness: Theme.of(context).brightness);
+  }
+
+  void _enterKey() {
+    ref.read(accountProvider.notifier).dismissFailure();
+    setState(() => _keyEntry = true);
+  }
 
   Future<void> _onSignedIn() async {
-    if (_succeeded || _leaving || _keyEntry) return;
+    if (_succeeded || _leaving || _keyEntry || _afterSetup != null) return;
     setState(() => _succeeded = true);
     // The ring fills and turns into the check: signed in.
     Feel.finished();
@@ -98,7 +130,9 @@ class _ConnectPageState extends ConsumerState<ConnectPage> {
     });
     final state = ref.watch(accountProvider);
     final Widget page;
-    if (_keyEntry) {
+    if (_afterSetup != null) {
+      page = RuntimeSetupPage(key: const ValueKey('waiting-for-runtime'), onDone: _resumeAction);
+    } else if (_keyEntry) {
       page = ApiKeyPage(
         key: const ValueKey('key'),
         onDone: widget.onDone,
@@ -110,17 +144,18 @@ class _ConnectPageState extends ConsumerState<ConnectPage> {
       page = _Choose(
         key: const ValueKey('choose'),
         state: state,
-        onSignIn: _signIn,
-        onApiKey: () {
-          ref.read(accountProvider.notifier).dismissFailure();
-          setState(() => _keyEntry = true);
-        },
-        onOther: _otherProvider,
-        onSkip: _skip,
+        onSignIn: () => _whenReady(_signIn),
+        onApiKey: () => _whenReady(_enterKey),
+        onOther: () => _whenReady(_otherProvider),
+        onSkip: () => _whenReady(_skip),
       );
     }
     return AppStepTransition(
-      step: page is _Choose ? 0 : 1,
+      step: page is _Choose
+          ? 0
+          : page is RuntimeSetupPage
+          ? 1
+          : 2,
       child: page is ApiKeyPage
           ? page
           : PopScope<void>(
@@ -128,7 +163,9 @@ class _ConnectPageState extends ConsumerState<ConnectPage> {
               canPop: page is _Choose && widget.onBack == null && !_leaving,
               onPopInvokedWithResult: (didPop, result) {
                 if (didPop || _succeeded || _leaving) return;
-                if (state.signingIn) {
+                if (_afterSetup != null) {
+                  setState(() => _afterSetup = null);
+                } else if (state.signingIn) {
                   unawaited(ref.read(accountProvider.notifier).cancel());
                 } else {
                   widget.onBack?.call();
@@ -186,16 +223,10 @@ class _Choose extends StatelessWidget {
             ),
           )
         else ...[
-          FilledButton(
-            onPressed: onSignIn,
-            child: Text(l10n.shellSignInDeepSeek, textAlign: TextAlign.center),
-          ),
+          onboardingButton(onPressed: onSignIn, label: l10n.shellSignInDeepSeek),
           const SizedBox(height: 10),
         ],
-        OutlinedButton(
-          onPressed: onApiKey,
-          child: Text(l10n.shellUseApiKey, textAlign: TextAlign.center),
-        ),
+        onboardingButton(outlined: true, onPressed: onApiKey, label: l10n.shellUseApiKey),
         const SizedBox(height: 6),
         // Two equal halves: the quieter ways on.
         Row(

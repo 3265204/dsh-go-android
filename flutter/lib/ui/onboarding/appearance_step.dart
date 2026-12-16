@@ -10,6 +10,7 @@ import '../../state/core/android_features.dart';
 import '../settings/appearance/appearance_page.dart' show PalettePicker, ThemeModePicker;
 import '../settings/settings_widgets.dart';
 import '../theme/app_icons.dart';
+import './onboarding_button.dart';
 import './onboarding_scaffold.dart';
 
 /// The first-run pickers share their state with Settings. Continuing without
@@ -82,10 +83,7 @@ class AppearanceStepPage extends ConsumerWidget {
         ],
         const Spacer(flex: 2),
         const SizedBox(height: 24),
-        FilledButton(
-          onPressed: onDone,
-          child: Text(l10n.commonContinue, textAlign: TextAlign.center),
-        ),
+        onboardingButton(label: l10n.commonContinue, onPressed: onDone),
       ],
     );
   }

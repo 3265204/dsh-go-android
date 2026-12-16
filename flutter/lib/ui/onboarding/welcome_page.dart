@@ -6,6 +6,7 @@ import '../common/fade_in.dart';
 import '../launch/launch_overlay.dart';
 import '../shell/brand_mark.dart';
 import '../theme/theme.dart';
+import './onboarding_button.dart';
 import './onboarding_scaffold.dart';
 
 /// First screen on a fresh install: mostly empty space, the brand mark easing
@@ -58,10 +59,7 @@ class WelcomePage extends StatelessWidget {
         FadeSlideIn(
           enabled: revealed,
           delay: const Duration(milliseconds: 230),
-          child: FilledButton(
-            onPressed: onStart,
-            child: Text(l10n.shellGetStarted, textAlign: TextAlign.center),
-          ),
+          child: onboardingButton(label: l10n.shellGetStarted, onPressed: onStart),
         ),
         const SizedBox(height: 16),
         Text(

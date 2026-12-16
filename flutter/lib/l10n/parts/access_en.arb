@@ -75,6 +75,8 @@
   },
   "accessA11yTitle": "Turn on accessibility",
   "accessA11yWhy": "Lets AI read screens, tap, or swipe while doing a phone task you asked for. You choose separately when it must ask first.",
+  "accessDndWhy": "With Shizuku, AI can use a separate display while you use your phone. Keep the screen on and unlocked during tasks.",
+  "accessDndSetUp": "Set up non-disruptive mode",
   "accessPopupTitle": "Allow pop-ups in background",
   "accessPopupWhy": "Lets DSH Go come back to the foreground after a phone task.",
   "accessVivoPopupPath": "Permission management › {app} › Display pop-up windows in background",

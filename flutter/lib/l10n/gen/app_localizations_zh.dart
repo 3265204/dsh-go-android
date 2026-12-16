@@ -198,6 +198,12 @@ class L10nZh extends L10n {
   String get accessA11yWhy => '执行手机任务时读取屏幕并点按或滑动。可单独设置需要确认的操作。';
 
   @override
+  String get accessDndWhy => 'AI 可通过 Shizuku 在独立画面中操作，减少对主屏的占用。使用时请保持亮屏并解锁。';
+
+  @override
+  String get accessDndSetUp => '设置不打扰模式';
+
+  @override
   String get accessPopupTitle => '允许后台弹出界面';
 
   @override
@@ -15663,7 +15669,7 @@ class L10nZh extends L10n {
   String get setupLightMode => '轻量模式';
 
   @override
-  String get setupLocalMessage => '安装完成后，可设置外观和应用权限。';
+  String get setupLocalMessage => '安装期间可继续设置外观和应用权限。';
 
   @override
   String get setupLocalInstall => '开始安装';

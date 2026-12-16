@@ -449,6 +449,18 @@ abstract class L10n {
   /// **'执行手机任务时读取屏幕并点按或滑动。可单独设置需要确认的操作。'**
   String get accessA11yWhy;
 
+  /// No description provided for @accessDndWhy.
+  ///
+  /// In zh, this message translates to:
+  /// **'AI 可通过 Shizuku 在独立画面中操作，减少对主屏的占用。使用时请保持亮屏并解锁。'**
+  String get accessDndWhy;
+
+  /// No description provided for @accessDndSetUp.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置不打扰模式'**
+  String get accessDndSetUp;
+
   /// No description provided for @accessPopupTitle.
   ///
   /// In zh, this message translates to:
@@ -28670,7 +28682,7 @@ abstract class L10n {
   /// No description provided for @setupLocalMessage.
   ///
   /// In zh, this message translates to:
-  /// **'安装完成后，可设置外观和应用权限。'**
+  /// **'安装期间可继续设置外观和应用权限。'**
   String get setupLocalMessage;
 
   /// No description provided for @setupLocalInstall.

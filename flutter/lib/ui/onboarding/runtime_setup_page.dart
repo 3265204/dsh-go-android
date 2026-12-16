@@ -17,6 +17,7 @@ import '../engine/log_view.dart';
 import '../shell/adaptive/adaptive_layout.dart' show WindowClass;
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import './onboarding_button.dart';
 import './onboarding_scaffold.dart';
 import './setup_progress.dart';
 
@@ -58,8 +59,6 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
   /// Through the one entry ([runtimeInstallProvider]): a request while an
   /// unpack is on its way is that same unpack.
   void _install({bool dropKept = false}) {
-    // Sample the time left from the start.
-    ref.read(installEtaProvider);
     unawaited(ref.read(runtimeInstallProvider.notifier).install(dropKept: dropKept));
   }
 
@@ -211,17 +210,15 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton(
+                child: onboardingButton(
+                  outlined: true,
                   onPressed: () => showRuntimeLogSheet(context, title: l10n.shellInstallLogs),
-                  child: Text(l10n.commonViewLogs, textAlign: TextAlign.center),
+                  label: l10n.commonViewLogs,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: FilledButton(
-                  onPressed: () => _install(),
-                  child: Text(l10n.commonRetry, textAlign: TextAlign.center),
-                ),
+                child: onboardingButton(onPressed: _install, label: l10n.commonRetry),
               ),
             ],
           ),

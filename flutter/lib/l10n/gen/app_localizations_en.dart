@@ -209,6 +209,13 @@ class L10nEn extends L10n {
       'Lets AI read screens, tap, or swipe while doing a phone task you asked for. You choose separately when it must ask first.';
 
   @override
+  String get accessDndWhy =>
+      'With Shizuku, AI can use a separate display while you use your phone. Keep the screen on and unlocked during tasks.';
+
+  @override
+  String get accessDndSetUp => 'Set up non-disruptive mode';
+
+  @override
   String get accessPopupTitle => 'Allow pop-ups in background';
 
   @override
@@ -16532,7 +16539,7 @@ class L10nEn extends L10n {
   String get setupLightMode => 'Lightweight mode';
 
   @override
-  String get setupLocalMessage => 'After installation, choose a theme and review app permissions.';
+  String get setupLocalMessage => 'Choose a theme and review app permissions while DSH installs.';
 
   @override
   String get setupLocalInstall => 'Start installation';

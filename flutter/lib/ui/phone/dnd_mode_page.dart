@@ -77,7 +77,10 @@ bool _shizukuInstalled(ShizukuStatus s) => s.provider == 'shizuku' || (s.appInst
 /// picks, authorizes, keeps or runs su on its own: not opening the page, not a
 /// status refresh, not the suggestion.
 class PhoneDndPage extends ConsumerStatefulWidget {
-  const PhoneDndPage({super.key});
+  const PhoneDndPage({super.key, this.expandShizuku = false});
+
+  /// Onboarding links to the instructions, not a channel selection.
+  final bool expandShizuku;
 
   @override
   ConsumerState<PhoneDndPage> createState() => _PhoneDndPageState();
@@ -254,7 +257,13 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
     final previewTasks = _previewTasks(status);
     final using = bg.effectiveMode;
     final waiting = using == PhonePrivilegedMode.root && bg.root.starting;
-    final open = _open ?? (bg.effectiveReady ? PhonePrivilegedMode.off : using);
+    final open =
+        _open ??
+        (widget.expandShizuku && using == PhonePrivilegedMode.off
+            ? PhonePrivilegedMode.shizuku
+            : bg.effectiveReady
+            ? PhonePrivilegedMode.off
+            : using);
     final others = [
       for (final mode in bg.supportedModes)
         if (mode != PhonePrivilegedMode.off && mode != using) mode,

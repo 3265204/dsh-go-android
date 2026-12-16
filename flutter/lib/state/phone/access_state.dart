@@ -376,6 +376,7 @@ class AccessSetup {
     this.skipped = const {},
     this.reviewAll = false,
     this.reviewed = const {},
+    this.pendingDnd = false,
   });
 
   final bool loaded;
@@ -392,8 +393,26 @@ class AccessSetup {
   final bool reviewAll;
   final Set<AccessItem> reviewed;
 
+  /// The review has already been applied. Resuming should offer setup, never
+  /// restore the settings route, request authorization or apply consent twice.
+  final bool pendingDnd;
+
   bool permits(AccessItem item) => !reviewAll || reviewed.contains(item);
 }
+
+final accessDndAvailableProvider = Provider.autoDispose<bool>((ref) {
+  final phone = ref.watch(phoneProvider);
+  final status = phone.status;
+  return ref.watch(operatingSystemProvider) == 'android' &&
+      phone.loaded &&
+      phone.disclosureAccepted &&
+      status.ready &&
+      status.enabled &&
+      status.a11y.enabled &&
+      status.background.androidOk &&
+      status.background.supportedModes.contains(PhonePrivilegedMode.shizuku) &&
+      ref.watch(phoneBlockerProvider) == null;
+});
 
 final accessSetupProvider = NotifierProvider<AccessSetupController, AccessSetup>(AccessSetupController.new);
 
@@ -431,6 +450,7 @@ class AccessSetupController extends Notifier<AccessSetup> {
         skipped: names(map['skipped'], AccessItem.values),
         reviewAll: map['reviewAll'] == true,
         reviewed: names(map['reviewed'], AccessItem.values),
+        pendingDnd: map['pendingDnd'] == true && features.contains(AccessFeature.phone),
       );
     } catch (_) {
       if (ref.mounted) state = const AccessSetup(loaded: true);
@@ -451,6 +471,7 @@ class AccessSetupController extends Notifier<AccessSetup> {
             'features': [for (final f in features) f.name],
             'skipped': [for (final i in state.skipped) i.name],
             if (state.reviewAll) 'reviewAll': true,
+            if (state.pendingDnd) 'pendingDnd': true,
             if (state.reviewAll) 'reviewed': [for (final i in state.reviewed) i.name],
           }),
         );
@@ -489,7 +510,12 @@ class AccessSetupController extends Notifier<AccessSetup> {
     await _save();
   }
 
-  void _record({PhoneConfirmMode? phoneMode, Set<AccessItem>? reviewed, Set<AccessItem>? skipped}) {
+  void _record({
+    PhoneConfirmMode? phoneMode,
+    Set<AccessItem>? reviewed,
+    Set<AccessItem>? skipped,
+    bool pendingDnd = false,
+  }) {
     state = AccessSetup(
       loaded: true,
       features: state.features,
@@ -497,6 +523,7 @@ class AccessSetupController extends Notifier<AccessSetup> {
       skipped: skipped ?? state.skipped,
       reviewAll: state.reviewAll,
       reviewed: reviewed ?? state.reviewed,
+      pendingDnd: pendingDnd,
     );
   }
 
@@ -515,8 +542,17 @@ class AccessSetupController extends Notifier<AccessSetup> {
 
   Future<void> _finish() async {
     final readings = await ref.read(accessReadingsProvider.notifier).refresh();
-    await apply(readings);
-    await clear();
+    if (!state.pendingDnd) await apply(readings);
+    if (state.features?.contains(AccessFeature.phone) == true &&
+        state.permits(AccessItem.accessibility) &&
+        readings.accessibility == true &&
+        ref.read(accessDndAvailableProvider) &&
+        ref.read(phoneProvider).status.background.effectiveMode == PhonePrivilegedMode.off) {
+      _record(pendingDnd: true);
+      await _save();
+    } else {
+      await clear();
+    }
   }
 
   /// Only enable a selected feature after its actual system grant. Restart

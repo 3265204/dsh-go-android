@@ -11,6 +11,7 @@ import '../common/fade_in.dart';
 import '../settings/settings_widgets.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import './onboarding_button.dart';
 import './onboarding_scaffold.dart';
 
 // First-launch and post-upgrade notice: direct users to this fork's downloads.
@@ -61,10 +62,10 @@ class OfficialChannelsPage extends StatelessWidget {
         const SizedBox(height: 20),
         FadeSlideIn(
           index: 2,
-          child: FilledButton(
+          child: onboardingButton(
             key: const ValueKey('official-channels-continue'),
+            label: l10n.shellOfficialChannelsContinue,
             onPressed: onContinue,
-            child: Text(l10n.shellOfficialChannelsContinue, textAlign: TextAlign.center),
           ),
         ),
       ],

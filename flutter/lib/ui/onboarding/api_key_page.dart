@@ -13,6 +13,7 @@ import '../settings/credential_recovery_dialog.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import './onboarding_button.dart';
 import './onboarding_scaffold.dart';
 import '../common/brief_notice.dart';
 
@@ -178,14 +179,15 @@ class _ApiKeyPageState extends ConsumerState<ApiKeyPage> with FieldPaste<ApiKeyP
           ..._fields(context),
           const Spacer(flex: 2),
           const SizedBox(height: 24),
-          FilledButton(
+          onboardingButton(
+            label: l10n.shellSaveContinue,
             onPressed: ready ? _save : null,
             child: _saving
                 ? SizedBox.square(
                     dimension: 20,
                     child: CircularProgressIndicator(strokeWidth: 2.2, color: scheme.onPrimary),
                   )
-                : Text(l10n.shellSaveContinue, textAlign: TextAlign.center),
+                : null,
           ),
           const SizedBox(height: 6),
           TextButton(

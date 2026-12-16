@@ -12,7 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///   every launch after that (they may have configured the key inside DSH's own
 ///   Web UI); settings shows the key as missing instead.
 /// - [localDeclined]: the user uninstalled the on-device runtime in settings.
-/// - [setupStep]: first run's destination once the local runtime is ready.
+/// - [setupStep]: the current first-run step after installation consent.
 ///   Survives trips to Android settings and is cleared on reaching home.
 class OnboardingPrefs {
   const OnboardingPrefs({

@@ -14,6 +14,7 @@ import '../access/access_widgets.dart';
 import '../access/phone_mode_sheet.dart';
 import '../common/risk_notice.dart';
 import '../common/step_transition.dart';
+import '../phone/dnd_mode_page.dart';
 import '../phone/phone_disclosure_sheet.dart';
 import '../theme/app_icons.dart';
 import './onboarding_scaffold.dart';
@@ -42,6 +43,8 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
   AccessItem? _initialItem;
   bool _walkedOnce = false;
   bool _finishing = false;
+  // Null follows the saved checkpoint until Back or Continue takes over.
+  bool? _showDnd;
 
   void _walked() {
     if (_walkedOnce) return;
@@ -86,7 +89,69 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
       }
       return;
     }
+    if (!mounted) return;
+    if (ref.read(accessSetupProvider).pendingDnd) {
+      setState(() {
+        _showDnd = true;
+        _finishing = false;
+      });
+      return;
+    }
+    widget.onDone();
+  }
+
+  Future<void> _completeDnd() async {
+    if (_finishing) return;
+    _finishing = true;
+    _showDnd = true;
+    await ref.read(accessSetupProvider.notifier).clear();
     if (mounted) widget.onDone();
+  }
+
+  Future<void> _configureDnd() async {
+    if (_finishing || !ref.read(accessDndAvailableProvider)) return;
+    _finishing = true;
+    try {
+      await Navigator.of(context)
+          .push<void>(MaterialPageRoute(builder: (_) => const PhoneDndPage(expandShizuku: true)));
+    } finally {
+      _finishing = false;
+    }
+  }
+
+  Widget _dndPage() {
+    final l10n = context.l10n;
+    final (mode, connected) = ref.watch(
+      phoneProvider.select((phone) {
+        final bg = phone.status.background;
+        return (bg.effectiveMode, bg.effectiveReady);
+      }),
+    );
+    final available = ref.watch(accessDndAvailableProvider);
+    final ready = available && mode != PhonePrivilegedMode.off && connected;
+    return OnboardingScaffold(
+      key: const ValueKey('access-step-dnd'),
+      children: [
+        const Spacer(),
+        AccessHeader(
+          icon: AppIcons.dndMode,
+          title: l10n.phoneDndTitle,
+          message: ready ? l10n.phoneDndChannelReady(mode.label(l10n)) : l10n.accessDndWhy,
+          done: ready,
+        ),
+        const Spacer(flex: 2),
+        const SizedBox(height: 24),
+        AccessActions(
+          primary: ready ? l10n.accessNextItem : l10n.accessDndSetUp,
+          onPrimary: ready
+              ? _completeDnd
+              : available
+              ? _configureDnd
+              : null,
+          secondary: ready ? const [] : [(l10n.accessSkipItem, _completeDnd)],
+        ),
+      ],
+    );
   }
 
   Future<void> _skipReview() async {
@@ -159,6 +224,18 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
   @override
   Widget build(BuildContext context) {
     final setup = ref.watch(accessSetupProvider);
+    if (_showDnd ?? setup.pendingDnd) {
+      return AppStepTransition(
+        step: 3,
+        child: _withBack(_dndPage(), () {
+          if (_finishing) return;
+          setState(() {
+            _showDnd = false;
+            _summary = true;
+          });
+        }),
+      );
+    }
     final readings = ref.watch(accessReadingsProvider).value;
     final os = ref.watch(operatingSystemProvider);
     final features = setup.features ?? (_summary ? accessFeaturesFor(os).toSet() : null);

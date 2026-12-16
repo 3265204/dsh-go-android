@@ -26,8 +26,8 @@ import '../theme/theme.dart';
 import '../web/mode_home.dart';
 import './brand_mark.dart';
 
-/// A saved step is the destination *after* a successful install. This also
-/// resumes older installs which allowed setup to run alongside the unpack.
+/// A first-run checkpoint records installation consent. The wizard can resume
+/// independently of the native unpack, but home and account actions need it.
 OnboardingStep? initialOnboardingStep({
   required RuntimeStatus status,
   required bool hasApiKey,
@@ -40,21 +40,24 @@ OnboardingStep? initialOnboardingStep({
     return OnboardingStep.officialChannels;
   }
   if (fresh) return OnboardingStep.runtime;
-  if (setupRuntimeOf(status) != SetupRuntime.ready) {
-    if (prefs.localDeclined && status.phase != RuntimePhase.installing) return null;
-    return OnboardingStep.installing;
-  }
+  final connected = hasApiKey || hasCustomProvider || prefs.keySkipped;
   if (!prefs.localDeclined) {
     switch (prefs.setupStep) {
       case SetupStep.appearance:
         return OnboardingStep.appearance;
       case SetupStep.access:
         return OnboardingStep.access;
+      case SetupStep.connect when !connected:
+        return OnboardingStep.apiKey;
       case SetupStep.connect || SetupStep.finishing || null:
         break;
     }
   }
-  return hasApiKey || hasCustomProvider || prefs.keySkipped ? null : OnboardingStep.apiKey;
+  if (setupRuntimeOf(status) != SetupRuntime.ready) {
+    if (prefs.localDeclined && status.phase != RuntimePhase.installing) return null;
+    return OnboardingStep.installing;
+  }
+  return connected ? null : OnboardingStep.apiKey;
 }
 
 bool runtimeStepAsks(RuntimeStatus status) =>
@@ -91,10 +94,24 @@ class _RootGateState extends ConsumerState<RootGate> {
   ProviderContainer get _container => ProviderScope.containerOf(context, listen: false);
   OnboardingPrefsController get _prefs => ref.read(onboardingPrefsProvider.notifier);
 
+  void _prepareRuntime() {
+    switch (ref.read(setupRuntimeProvider)) {
+      case SetupRuntime.absent || SetupRuntime.unpacking:
+        // The controller joins an in-flight request or native unpack.
+        unawaited(ref.read(runtimeInstallProvider.notifier).install());
+      case SetupRuntime.ready:
+        if (_step == OnboardingStep.apiKey) _startEngine();
+      case SetupRuntime.failed:
+        // Only the retry button should restart a failed install.
+        break;
+    }
+  }
+
   void _startEngine() {
-    if (_autoStartDone) return;
+    if (_autoStartDone || !EngineControl.shouldAutoStart(ref.read(localRuntimeProvider).status)) return;
     _autoStartDone = true;
-    unawaited(EngineControl.ensureStarted(_container));
+    // Sign-in can still retry explicitly if the warm start was rejected.
+    unawaited(EngineControl.ensureStarted(_container).catchError((_) {}));
   }
 
   OnboardingStep? _resume() {
@@ -122,12 +139,7 @@ class _RootGateState extends ConsumerState<RootGate> {
         if (next == null) ref.read(launchNoticeShownProvider.notifier).set(true);
         return next;
       case OnboardingStep.runtime:
-        // Persist the destination before Android starts work. Revisiting this
-        // page never requests a second install or overwrites a later checkpoint.
-        if (ref.read(onboardingPrefsProvider).setupStep == null) {
-          await _prefs.setSetupStep(SetupStep.appearance);
-        }
-        return mounted ? _resume() : null;
+        return OnboardingStep.appearance;
       case OnboardingStep.installing:
         if (ref.read(setupRuntimeProvider) != SetupRuntime.ready) return step;
         _startEngine();
@@ -136,8 +148,10 @@ class _RootGateState extends ConsumerState<RootGate> {
         return OnboardingStep.access;
       case OnboardingStep.access:
         final connected = ref.read(settingsProvider).hasModelAccess || ref.read(onboardingPrefsProvider).keySkipped;
-        return connected ? null : OnboardingStep.apiKey;
+        if (!connected) return OnboardingStep.apiKey;
+        return ref.read(setupRuntimeProvider) == SetupRuntime.ready ? null : OnboardingStep.installing;
       case OnboardingStep.apiKey:
+        if (ref.read(setupRuntimeProvider) != SetupRuntime.ready) return OnboardingStep.installing;
         _startEngine();
         return null;
     }
@@ -146,9 +160,9 @@ class _RootGateState extends ConsumerState<RootGate> {
   OnboardingStep _previous(OnboardingStep step) => switch (step) {
     OnboardingStep.welcome || OnboardingStep.officialChannels => OnboardingStep.welcome,
     OnboardingStep.runtime => OnboardingStep.officialChannels,
-    OnboardingStep.installing || OnboardingStep.appearance => OnboardingStep.runtime,
+    OnboardingStep.appearance => OnboardingStep.runtime,
     OnboardingStep.access => OnboardingStep.appearance,
-    OnboardingStep.apiKey => OnboardingStep.access,
+    OnboardingStep.installing || OnboardingStep.apiKey => OnboardingStep.access,
   };
 
   /// Only one step can commit at a time, including Android Back and late
@@ -162,16 +176,22 @@ class _RootGateState extends ConsumerState<RootGate> {
       if (_firstRun) {
         if (back && (from == OnboardingStep.runtime || from == OnboardingStep.officialChannels)) _reviewIntro = true;
         if (!back && from == OnboardingStep.access) _skippedAccess = skipped;
-        _returnToSummary = back && from == OnboardingStep.apiKey && !_skippedAccess;
+        _returnToSummary = back && next == OnboardingStep.access && !_skippedAccess;
         final checkpoint = switch (next) {
           OnboardingStep.appearance => SetupStep.appearance,
           OnboardingStep.access => SetupStep.access,
-          OnboardingStep.apiKey => SetupStep.connect,
+          OnboardingStep.installing || OnboardingStep.apiKey => SetupStep.connect,
           _ => null,
         };
         if (checkpoint != null || next == null) await _prefs.setSetupStep(checkpoint);
         if (!mounted) return;
-        if (checkpoint != null) _startEngine();
+        // Do not kick off native work until the consent checkpoint is durable.
+        if (from == OnboardingStep.runtime && !back) _prepareRuntime();
+        // Native start snapshots phoneStorage before it reports STARTING.
+        // Warm up only after the permission step has finished writing grants.
+        if (from == OnboardingStep.access && !back && ref.read(setupRuntimeProvider) == SetupRuntime.ready) {
+          _startEngine();
+        }
         if (next == null) _firstRun = false;
       }
       setState(() => _step = next);
@@ -208,6 +228,10 @@ class _RootGateState extends ConsumerState<RootGate> {
     // "重置运行环境" sends the user back through setup; 「卸载运行环境」
     // (localDeclined) stays home.
     ref.listen(localRuntimeProvider.select((s) => s.status.phase), (prev, next) {
+      if (_firstRun && (_step == OnboardingStep.apiKey || _step == OnboardingStep.installing)) {
+        if (next == RuntimePhase.installing) _autoStartDone = false;
+        if (next == RuntimePhase.installed) _startEngine();
+      }
       if (_decided &&
           _step == null &&
           next == RuntimePhase.notInstalled &&
@@ -254,8 +278,8 @@ class _RootGateState extends ConsumerState<RootGate> {
             if (!mounted) return;
             if (_step == null) {
               unawaited(_prefs.setSetupStep(null));
-            } else if (_firstRun && ref.read(setupRuntimeProvider) == SetupRuntime.ready) {
-              _startEngine();
+            } else if (_firstRun && _step != OnboardingStep.installing) {
+              _prepareRuntime();
             }
           });
         }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/phone/access_state.dart';
+import '../onboarding/onboarding_button.dart';
 import '../onboarding/onboarding_scaffold.dart';
 import '../settings/settings_widgets.dart';
 import '../theme/app_icons.dart';
@@ -73,7 +74,7 @@ class AccessSummaryPage extends ConsumerWidget {
         ),
         const Spacer(flex: 2),
         const SizedBox(height: 24),
-        FilledButton(key: const ValueKey('access-summary-done'), onPressed: onDone, child: Text(l10n.commonContinue)),
+        onboardingButton(key: const ValueKey('access-summary-done'), label: l10n.commonContinue, onPressed: onDone),
       ],
     );
   }
