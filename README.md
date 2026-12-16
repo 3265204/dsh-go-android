@@ -1,8 +1,11 @@
-# DSH Go
+# DSH Go Android
 
 DSH Go 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的 Android 移动客户端，由 Flutter 界面、Kotlin Android 宿主、Dart 客户端协议和内置 DSH 运行时组成。模型请求由你配置的提供方处理；核心只拥有本地引擎状态，远程连接与执行主机由插件层提供。
 
 本仓库名为 `dsh-go-android`，是社区维护、仅面向 Android 的分支，非官方项目。
+
+# 由于原生代码量太大了，现在整理不完，请各位大佬先别在 pr 里面交新功能，拜托拜托了
+QAQ
 
 ## 能力
 
