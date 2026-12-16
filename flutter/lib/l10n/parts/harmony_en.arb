@@ -79,8 +79,6 @@
   "harmonyPluginRemoveRefused": "This engine can't remove plugins",
   "harmonyPluginRefusedHint": "You can turn bundled plugins on or off, or connect a computer to manage plugins",
   "harmonySetupStay": "Stay on this page while it installs",
-  "harmonyLaunchEmbedded": "Inside the app",
-  "harmonyLaunchNodeExited": "The engine exited",
   "harmonyBackgroundSubtitleLong": "A running conversation tries to keep going after the app leaves the screen",
   "harmonyBackgroundLocalLong": "Can request a background task so chats keep running (shown in the notification bar).\n\nIf denied or reclaimed by the system, the chat pauses and tries to resume when you return",
   "harmonyEngineBackgroundHintLong": "A running conversation tries to keep going after you leave the screen",

@@ -6,10 +6,8 @@ import 'package:dsh_app/diagnostics/app_error_log.dart';
 import 'package:dsh_app/diagnostics/diagnostics_bundle.dart';
 import 'package:dsh_app/diagnostics/diagnostics_export.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
-import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/content/artifacts.dart';
 import 'package:dsh_app/state/settings/settings_state.dart';
-import 'package:dsh_app/ui/settings/diagnostics_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _url = 'http://127.0.0.1:3080/?token=raw-login-token';
@@ -43,6 +41,10 @@ void main() {
         at: time,
         status: RuntimeStatus(
           phase: RuntimePhase.running,
+          abi: 'arm64-v8a',
+          dshVersion: '1.2.3',
+          nodeVersion: '22.0.0',
+          launchFailureReason: _url,
           baseUrl: _url,
           token: 'raw-login-token',
           error: _payload,
@@ -88,28 +90,12 @@ void main() {
     expect(content, containsPair('failure.log', contains('DSH exited with code 1')));
     expect(content['app-errors.json'], contains('package:dsh_app/ui/example.dart:12:10'));
     expect(jsonDecode(content['crash.json']!)['latest']['kind'], 'startupFailed');
-    expect(content.keys, isNot(contains('system-ime.json')));
-  });
-
-  test('copied summary says whether local runtime is ready, not its address or error text', () {
-    const status = RuntimeStatus(
-      phase: RuntimePhase.running,
-      baseUrl: _url,
-      token: 'raw-login-token',
-      error: _payload,
-      launchFailureReason: _url,
-    );
-    final summary = DiagnosticsPage.report(
-      runtime: const LocalRuntimeState(status: status),
-      settings: _settings,
-      logLines: 3,
-    );
+    final summary = jsonDecode(content['summary.json']!) as Map<String, dynamic>;
     expect(summary['connection'], 'local_ready');
-    final json = jsonEncode(summary);
-    expect(json, isNot(contains('baseUrl')));
-    expect(json, isNot(contains('127.0.0.1')));
-    expect(json, isNot(contains('raw-login-token')));
-    expect(json, isNot(contains(_payload)));
-    expect(json, isNot(contains('private-api-key')));
+    expect(summary['runtime'], containsPair('abi', 'arm64-v8a'));
+    expect(summary['runtime'], containsPair('dshVersion', '1.2.3'));
+    expect(summary['runtime'], containsPair('nodeVersion', '22.0.0'));
+    expect(summary['runtime'], isNot(contains('baseUrl')));
+    expect(content.keys, isNot(contains('system-ime.json')));
   });
 }

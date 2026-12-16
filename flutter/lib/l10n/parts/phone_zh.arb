@@ -25,7 +25,7 @@
   "phoneEngineKeepAlive": "后台运行",
   "phoneEngineKeepAliveHint": "防止引擎被系统结束",
   "phoneEngineDiagnostics": "诊断",
-  "phoneEngineDiagnosticsHint": "运行信息与问题反馈",
+  "phoneEngineDiagnosticsHint": "保存或分享日志 ZIP",
   "phoneEngineRuntime": "运行环境",
   "phoneEngineArchitecture": "架构",
   "phoneEngineStopTitle": "停止引擎？",
@@ -684,30 +684,7 @@
   "phoneTawcHint": "默认开启，下次启动生效，与「直接启动」二选一。启动提速约 3 倍，装包和 apt 也更快；失败会自动回退兼容启动。\n\n关闭后的首次启动需把硬链接整理回普通文件，耗时略长。",
   "phoneTawcFailedHint": "tawcroot 启动失败，已切回兼容启动。停掉引擎后可重新开启再试。",
   "phoneTawcUnavailable": "当前安装包不含 tawcroot，或系统低于 Android 10",
-  "phoneLaunchTawcroot": "tawcroot",
-  "phoneTawcLaunchFailed": "tawcroot 未启动成功",
-  "phoneTawcUnsupported": "这次的启动参数 tawcroot 还不支持，暂用兼容启动",
-  "phoneActualLaunchMode": "当前运行方式",
-  "phoneLaunchNotObserved": "未运行",
-  "phoneLastLaunchSelection": "上次启动方式",
-  "phoneDirectRejectedReason": "兼容启动原因",
-  "phoneLaunchFailureReason": "上次启动失败",
   "phoneReturnCompatible": "切回兼容启动",
-  "phoneLaunchDirect": "直接启动",
-  "phoneLaunchCompatible": "兼容启动",
-  "phoneDirectIncompatibleFiles": "插件文件待整理，暂用兼容启动",
-  "phoneDirectNotEnoughSpace": "空间不足，暂用兼容启动",
-  "phoneDirectMigrationFailed": "文件整理未完成，暂用兼容启动",
-  "phoneDirectLaunchFailed": "直接启动未成功",
-  "phoneLaunchStartFailed": "未能完成启动",
-  "phoneLaunchExited": "退出码 {code}",
-  "@phoneLaunchExited": {
-    "placeholders": {
-      "code": {
-        "type": "String"
-      }
-    }
-  },
   "phoneDndManualConnect": "按端口连接",
   "phoneDndConnectPortLabel": "连接端口",
   "phoneDndConnectPortHint": "填「无线调试」首页「IP 地址和端口」冒号后的数字（别填配对码弹窗里的端口）。",

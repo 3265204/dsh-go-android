@@ -22,6 +22,7 @@ import '../safe_mode/safe_mode_card.dart';
 import '../safe_mode/safe_mode_settings.dart';
 import '../settings/background_guide_page.dart';
 import '../settings/diagnostics_page.dart';
+import '../settings/direct_engine_settings.dart';
 import '../settings/settings_widgets.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -220,6 +221,7 @@ class EngineScreen extends ConsumerWidget {
                 ...engineCapabilityRows(l10n, ref.watch(runtimeCapabilitiesProvider).value),
               ],
             ),
+            if (guest) const DirectEngineSettings(),
             // Host-side SAF directory sharing & rootfs maintenance mode (works even if rootfs won't boot).
             const FileSharingSettings(),
             // A way around a broken index, next to the other ways out of trouble.

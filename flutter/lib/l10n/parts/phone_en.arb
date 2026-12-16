@@ -25,7 +25,7 @@
   "phoneEngineKeepAlive": "Background running",
   "phoneEngineKeepAliveHint": "Prevent Android from stopping the engine",
   "phoneEngineDiagnostics": "Diagnostics",
-  "phoneEngineDiagnosticsHint": "Runtime info and bug reports",
+  "phoneEngineDiagnosticsHint": "Save or share a log ZIP",
   "phoneEngineRuntime": "Runtime",
   "phoneEngineArchitecture": "Architecture",
   "phoneEngineStopTitle": "Stop the engine?",
@@ -462,30 +462,7 @@
   "phoneTawcHint": "On by default; applies on next start (mutually exclusive with Direct launch). Starts ~3× faster and speeds up package installs and apt, falling back to compatible launch if it fails.\n\nThe first start after turning it off converts its hard links back to regular files, so it may take a bit longer.",
   "phoneTawcFailedHint": "tawcroot failed to start, so compatible launch is in use. Stop the engine and re-enable to try again.",
   "phoneTawcUnavailable": "tawcroot isn’t included in this build, or Android is below 10",
-  "phoneLaunchTawcroot": "tawcroot",
-  "phoneTawcLaunchFailed": "tawcroot failed to start",
-  "phoneTawcUnsupported": "This start’s settings aren’t supported by tawcroot yet, compatible launch for now",
-  "phoneActualLaunchMode": "Current launch",
-  "phoneLaunchNotObserved": "Not running",
-  "phoneLastLaunchSelection": "Last launch",
-  "phoneDirectRejectedReason": "Fallback reason",
-  "phoneLaunchFailureReason": "Last failure",
   "phoneReturnCompatible": "Use compatible launch",
-  "phoneLaunchDirect": "Direct launch",
-  "phoneLaunchCompatible": "Compatible launch",
-  "phoneDirectIncompatibleFiles": "Plugin files not tidied yet, compatible launch for now",
-  "phoneDirectNotEnoughSpace": "Not enough storage, compatible launch for now",
-  "phoneDirectMigrationFailed": "File tidy-up unfinished, compatible launch for now",
-  "phoneDirectLaunchFailed": "Direct launch failed",
-  "phoneLaunchStartFailed": "Didn't finish starting",
-  "phoneLaunchExited": "Exit code {code}",
-  "@phoneLaunchExited": {
-    "placeholders": {
-      "code": {
-        "type": "String"
-      }
-    }
-  },
   "phoneDndManualConnect": "Connect by port",
   "phoneDndConnectPortLabel": "Connection port",
   "phoneDndConnectPortHint": "Enter the port after the colon under “IP address & port” on the Wireless debugging home screen—not the pairing dialog’s port.",

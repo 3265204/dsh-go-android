@@ -704,6 +704,13 @@ abstract final class Spots {
   );
 
   // 手机操控.
+  static final phoneLocalOcr = SettingSpot(
+    'phone-local-ocr',
+    page: SettingsPageId.phone,
+    title: (l) => l.phoneLocalOcrTitle,
+    keywords: (l) => l.searchKwPhoneLocalOcr,
+    condition: SpotCondition.phoneControlOn,
+  );
   static final phoneA11yRestore = SettingSpot(
     'phone-a11y-restore',
     page: SettingsPageId.phone,
@@ -1150,6 +1157,7 @@ final _rows = <SettingSpot>[
   Spots.phoneFiles,
   Spots.permissionPhoneConfirm,
   Spots.visualReplies,
+  Spots.phoneLocalOcr,
   Spots.phoneA11yRestore,
   Spots.phoneConfirm,
   Spots.phoneAutoCollapse,

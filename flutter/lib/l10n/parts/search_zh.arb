@@ -11,6 +11,7 @@
   "searchKwNotifications": "提醒,推送,横幅,消息,铃声",
   "searchKwReplyPrefs": "偏好,关于我,自我介绍,回答风格,称呼,AGENTS.md",
   "searchKwSharedLinks": "分享链接,链接,公开链接,分享",
+  "searchKwPhoneLocalOcr": "OCR,文字识别,截图识字",
   "searchKwPhone": "无障碍,操作手机,自动点击,代操作,点按",
   "searchKwAppRules": "名单,黑名单,白名单,禁止,应用",
   "searchKwDnd": "免打扰,Shizuku,Sui,root,ADB,后台操作",

@@ -11,6 +11,7 @@
   "searchKwNotifications": "alerts,push,banner,sound",
   "searchKwReplyPrefs": "about me,style,tone,instructions,AGENTS.md",
   "searchKwSharedLinks": "links,share,shared,public link",
+  "searchKwPhoneLocalOcr": "OCR,text recognition,screen text",
   "searchKwPhone": "accessibility,automation,tap,control phone",
   "searchKwAppRules": "apps,blocklist,allowlist,deny,app list",
   "searchKwDnd": "dnd,shizuku,sui,root,adb,background",

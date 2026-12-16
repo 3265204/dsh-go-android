@@ -5008,84 +5008,6 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get systemImeTitle => '系统输入法诊断';
-
-  @override
-  String get systemImeOhosTitle => '本应用键盘几何';
-
-  @override
-  String get systemImeOhosCollect => '导出最近的键盘几何';
-
-  @override
-  String get systemImeOhosPrivacy => '复现问题后再点。只取近 120 秒主窗口键盘弹出、高度和避让记录（最多 64 条），不含打字内容或系统输入法日志。';
-
-  @override
-  String get systemImeOhosUnavailable => '主窗口暂不可用，切回聊天页再试';
-
-  @override
-  String get systemImeCollect => '采集本次日志';
-
-  @override
-  String get systemImePrivacy => '复现后再采集，每次均需系统确认。仅读近 120 秒固定事件（最多 64 条），不含打字内容或原始日志，也不自动要权限。';
-
-  @override
-  String get systemImeEvidenceLimits => '注：请求开关键盘不等于真的弹出了；结果为空或采集失败也不代表系统没问题。';
-
-  @override
-  String get systemImeNotCollected => '尚未采集';
-
-  @override
-  String get systemImeCollecting => '等待确认或采集完成…';
-
-  @override
-  String get systemImeRetained => '已保留本次证据';
-
-  @override
-  String get systemImeNoEvents => '未找到匹配事件';
-
-  @override
-  String get systemImeUnavailable => '还没选可用的特权通道';
-
-  @override
-  String get systemImeUnsupported => '当前版本或通道不支持采集';
-
-  @override
-  String get systemImeDenied => '本次采集未获同意';
-
-  @override
-  String get systemImeCancelled => '本次采集已取消';
-
-  @override
-  String get systemImeBusy => '通道忙，请稍后重试';
-
-  @override
-  String get systemImeTimeout => '采集超时，请重试';
-
-  @override
-  String get systemImeLimitExceeded => '超出采集上限，未保留事件';
-
-  @override
-  String get systemImeFailed => '采集失败或响应无效';
-
-  @override
-  String get systemImeEventCount => '保留事件数';
-
-  @override
-  String get systemImeCapturedAt => '采集时间';
-
-  @override
-  String get systemImePermissions => '手机操控权限设置（可选）';
-
-  @override
-  String get systemImePermissionsHint => '按需配置特权通道即可，不用专门为诊断开；原有授权也不代表同意本次采集。';
-
-  @override
-  String get systemImeClear => '清除证据并取消采集';
-
-  @override
-  String get systemImeMemory => '记录仅留在本页的应用内存，重启或手动清除后不再保留，不会加入日志 ZIP。';
-
-  @override
   String get engineNewChatDefaultsLast => '新对话默认（上次选择）';
 
   @override
@@ -7920,12 +7842,6 @@ class L10nZh extends L10n {
   String get harmonySetupStay => '安装时请留在这个页面';
 
   @override
-  String get harmonyLaunchEmbedded => '应用内启动';
-
-  @override
-  String get harmonyLaunchNodeExited => '引擎已退出';
-
-  @override
   String get harmonyBackgroundSubtitleLong => '应用离开屏幕后，正在跑的对话会尽量继续';
 
   @override
@@ -10253,7 +10169,7 @@ class L10nZh extends L10n {
   String get phoneEngineDiagnostics => '诊断';
 
   @override
-  String get phoneEngineDiagnosticsHint => '运行信息与问题反馈';
+  String get phoneEngineDiagnosticsHint => '保存或分享日志 ZIP';
 
   @override
   String get phoneEngineRuntime => '运行环境';
@@ -11619,57 +11535,7 @@ class L10nZh extends L10n {
   String get phoneTawcUnavailable => '当前安装包不含 tawcroot，或系统低于 Android 10';
 
   @override
-  String get phoneLaunchTawcroot => 'tawcroot';
-
-  @override
-  String get phoneTawcLaunchFailed => 'tawcroot 未启动成功';
-
-  @override
-  String get phoneTawcUnsupported => '这次的启动参数 tawcroot 还不支持，暂用兼容启动';
-
-  @override
-  String get phoneActualLaunchMode => '当前运行方式';
-
-  @override
-  String get phoneLaunchNotObserved => '未运行';
-
-  @override
-  String get phoneLastLaunchSelection => '上次启动方式';
-
-  @override
-  String get phoneDirectRejectedReason => '兼容启动原因';
-
-  @override
-  String get phoneLaunchFailureReason => '上次启动失败';
-
-  @override
   String get phoneReturnCompatible => '切回兼容启动';
-
-  @override
-  String get phoneLaunchDirect => '直接启动';
-
-  @override
-  String get phoneLaunchCompatible => '兼容启动';
-
-  @override
-  String get phoneDirectIncompatibleFiles => '插件文件待整理，暂用兼容启动';
-
-  @override
-  String get phoneDirectNotEnoughSpace => '空间不足，暂用兼容启动';
-
-  @override
-  String get phoneDirectMigrationFailed => '文件整理未完成，暂用兼容启动';
-
-  @override
-  String get phoneDirectLaunchFailed => '直接启动未成功';
-
-  @override
-  String get phoneLaunchStartFailed => '未能完成启动';
-
-  @override
-  String phoneLaunchExited(String code) {
-    return '退出码 $code';
-  }
 
   @override
   String get phoneDndManualConnect => '按端口连接';
@@ -13869,40 +13735,10 @@ class L10nZh extends L10n {
   String get pluginsDiagnosticsDescription => '反馈问题时附上，不含 Key 和令牌';
 
   @override
-  String get pluginsRuntime => '运行环境';
-
-  @override
-  String get pluginsArchitecture => '架构';
-
-  @override
-  String get pluginsBundledVersion => '内置版本';
-
-  @override
-  String get pluginsInstalledVersion => '已安装版本';
-
-  @override
-  String get pluginsErrorLabel => '错误';
-
-  @override
-  String get pluginsConnection => '连接';
-
-  @override
   String get pluginsAddress => '地址';
 
   @override
-  String get pluginsClient => '客户端';
-
-  @override
-  String get pluginsConfigured => '已设置';
-
-  @override
   String get pluginsExport => '导出';
-
-  @override
-  String get pluginsCopyDiagnostics => '复制诊断信息';
-
-  @override
-  String get pluginsDiagnosticsContents => '只含版本和连接状态';
 
   @override
   String get pluginsNotifications => '通知';
@@ -15412,6 +15248,9 @@ class L10nZh extends L10n {
 
   @override
   String get searchKwSharedLinks => '分享链接,链接,公开链接,分享';
+
+  @override
+  String get searchKwPhoneLocalOcr => 'OCR,文字识别,截图识字';
 
   @override
   String get searchKwPhone => '无障碍,操作手机,自动点击,代操作,点按';

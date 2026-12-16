@@ -5321,89 +5321,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get systemImeTitle => 'System input-method diagnostics';
-
-  @override
-  String get systemImeOhosTitle => 'This app\'s keyboard geometry';
-
-  @override
-  String get systemImeOhosCollect => 'Export recent keyboard geometry';
-
-  @override
-  String get systemImeOhosPrivacy =>
-      'Reproduce the issue first. Captures only the last 120s of keyboard visibility, height, and insets (up to 64 entries)—no typed text or system IME logs.';
-
-  @override
-  String get systemImeOhosUnavailable => 'Main window unavailable—switch back to a chat and retry';
-
-  @override
-  String get systemImeCollect => 'Capture recent events';
-
-  @override
-  String get systemImePrivacy =>
-      'Reproduce first; each capture requires native confirmation. Reads only fixed events from the last 120s (up to 64)—no typed text, raw logs, or auto-requested permissions.';
-
-  @override
-  String get systemImeEvidenceLimits =>
-      'Note: show/hide requests don’t guarantee keyboard visibility, and empty or failed captures don’t prove things are fine.';
-
-  @override
-  String get systemImeNotCollected => 'Not collected';
-
-  @override
-  String get systemImeCollecting => 'Waiting for confirmation or capture…';
-
-  @override
-  String get systemImeRetained => 'Evidence retained';
-
-  @override
-  String get systemImeNoEvents => 'No matching events found';
-
-  @override
-  String get systemImeUnavailable => 'No active privileged channel selected';
-
-  @override
-  String get systemImeUnsupported => 'This version or channel does not support capture';
-
-  @override
-  String get systemImeDenied => 'This attempt was not approved';
-
-  @override
-  String get systemImeCancelled => 'This attempt was cancelled';
-
-  @override
-  String get systemImeBusy => 'Channel busy; try again later';
-
-  @override
-  String get systemImeTimeout => 'Capture timed out; try again';
-
-  @override
-  String get systemImeLimitExceeded => 'Capture limit exceeded; no events retained';
-
-  @override
-  String get systemImeFailed => 'Capture failed or response was invalid';
-
-  @override
-  String get systemImeEventCount => 'Retained events';
-
-  @override
-  String get systemImeCapturedAt => 'Captured at';
-
-  @override
-  String get systemImePermissions => 'Phone-control permissions (optional)';
-
-  @override
-  String get systemImePermissionsHint =>
-      'Optional—no need to enable a privileged channel just for diagnostics, and prior permissions don’t auto-approve this capture.';
-
-  @override
-  String get systemImeClear => 'Clear evidence and cancel capture';
-
-  @override
-  String get systemImeMemory =>
-      'Kept only in app memory for this section and cleared on restart or when you clear it. Not included in the log ZIP.';
-
-  @override
   String get engineNewChatDefaultsLast => 'New chat defaults (last choice)';
 
   @override
@@ -8371,12 +8288,6 @@ class L10nEn extends L10n {
   String get harmonySetupStay => 'Stay on this page while it installs';
 
   @override
-  String get harmonyLaunchEmbedded => 'Inside the app';
-
-  @override
-  String get harmonyLaunchNodeExited => 'The engine exited';
-
-  @override
   String get harmonyBackgroundSubtitleLong =>
       'A running conversation tries to keep going after the app leaves the screen';
 
@@ -10807,7 +10718,7 @@ class L10nEn extends L10n {
   String get phoneEngineDiagnostics => 'Diagnostics';
 
   @override
-  String get phoneEngineDiagnosticsHint => 'Runtime info and bug reports';
+  String get phoneEngineDiagnosticsHint => 'Save or share a log ZIP';
 
   @override
   String get phoneEngineRuntime => 'Runtime';
@@ -12250,58 +12161,7 @@ class L10nEn extends L10n {
   String get phoneTawcUnavailable => 'tawcroot isn’t included in this build, or Android is below 10';
 
   @override
-  String get phoneLaunchTawcroot => 'tawcroot';
-
-  @override
-  String get phoneTawcLaunchFailed => 'tawcroot failed to start';
-
-  @override
-  String get phoneTawcUnsupported =>
-      'This start’s settings aren’t supported by tawcroot yet, compatible launch for now';
-
-  @override
-  String get phoneActualLaunchMode => 'Current launch';
-
-  @override
-  String get phoneLaunchNotObserved => 'Not running';
-
-  @override
-  String get phoneLastLaunchSelection => 'Last launch';
-
-  @override
-  String get phoneDirectRejectedReason => 'Fallback reason';
-
-  @override
-  String get phoneLaunchFailureReason => 'Last failure';
-
-  @override
   String get phoneReturnCompatible => 'Use compatible launch';
-
-  @override
-  String get phoneLaunchDirect => 'Direct launch';
-
-  @override
-  String get phoneLaunchCompatible => 'Compatible launch';
-
-  @override
-  String get phoneDirectIncompatibleFiles => 'Plugin files not tidied yet, compatible launch for now';
-
-  @override
-  String get phoneDirectNotEnoughSpace => 'Not enough storage, compatible launch for now';
-
-  @override
-  String get phoneDirectMigrationFailed => 'File tidy-up unfinished, compatible launch for now';
-
-  @override
-  String get phoneDirectLaunchFailed => 'Direct launch failed';
-
-  @override
-  String get phoneLaunchStartFailed => 'Didn\'t finish starting';
-
-  @override
-  String phoneLaunchExited(String code) {
-    return 'Exit code $code';
-  }
 
   @override
   String get phoneDndManualConnect => 'Connect by port';
@@ -14581,40 +14441,10 @@ class L10nEn extends L10n {
   String get pluginsDiagnosticsDescription => 'Include with bug reports. No API keys or tokens.';
 
   @override
-  String get pluginsRuntime => 'Runtime';
-
-  @override
-  String get pluginsArchitecture => 'Architecture';
-
-  @override
-  String get pluginsBundledVersion => 'Bundled version';
-
-  @override
-  String get pluginsInstalledVersion => 'Installed version';
-
-  @override
-  String get pluginsErrorLabel => 'Error';
-
-  @override
-  String get pluginsConnection => 'Connection';
-
-  @override
   String get pluginsAddress => 'Address';
 
   @override
-  String get pluginsClient => 'Client';
-
-  @override
-  String get pluginsConfigured => 'Set';
-
-  @override
   String get pluginsExport => 'Export';
-
-  @override
-  String get pluginsCopyDiagnostics => 'Copy diagnostics';
-
-  @override
-  String get pluginsDiagnosticsContents => 'Versions and connection status only';
 
   @override
   String get pluginsNotifications => 'Notifications';
@@ -16247,6 +16077,9 @@ class L10nEn extends L10n {
 
   @override
   String get searchKwSharedLinks => 'links,share,shared,public link';
+
+  @override
+  String get searchKwPhoneLocalOcr => 'OCR,text recognition,screen text';
 
   @override
   String get searchKwPhone => 'accessibility,automation,tap,control phone';

@@ -8,6 +8,7 @@ import '../../diagnostics/diagnostics_export.dart';
 import '../../state/core/android_features.dart';
 import '../../state/content/artifacts.dart' show saveWindowDismissed;
 import '../common/app_sheet.dart';
+import '../settings/settings_widgets.dart';
 import '../common/list_page_row.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -34,20 +35,17 @@ String diagnosticsStepText(DiagnosticsStep step, {required bool harmony}) => swi
 /// The two ways out for a diagnostics bundle — 「分享诊断包」 and
 /// 「存到「下载」」 — as one card of list rows. While one runs, its subtitle
 /// says the step and a small ring replaces the chevron; the other waits.
-/// [extra] rows join the card below them.
 class DiagnosticsExportCard extends ConsumerStatefulWidget {
   const DiagnosticsExportCard({
     super.key,
-    this.title,
+    this.flat = false,
     this.margin = const EdgeInsets.fromLTRB(16, 0, 16, 0),
-    this.extra = const [],
     this.onSaved,
     this.onShared,
   });
 
-  final String? title;
+  final bool flat;
   final EdgeInsetsGeometry margin;
-  final List<Widget> extra;
 
   /// Replaces the 「已存到 …」 toast (the sheet closes first, then toasts).
   final void Function(String where)? onSaved;
@@ -126,40 +124,40 @@ class _DiagnosticsExportCardState extends ConsumerState<DiagnosticsExportCard> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final idle = _busy == null;
-    return ListPageCard(
-      title: widget.title,
-      margin: widget.margin,
-      children: [
-        ListPageRow(
-          icon: AppIcons.download,
-          title: _harmony
-              ? l10n.harmonySaveToFile
+    Widget row({required IconData icon, required String title, required String subtitle, required _Action action}) {
+      final trailing = _ring(action);
+      final onTap = idle ? () => unawaited(_run(action)) : null;
+      return widget.flat
+          ? SettingsTile(icon: icon, title: title, subtitle: subtitle, trailing: trailing, onTap: onTap, tinted: false)
+          : ListPageRow(icon: icon, title: title, subtitle: subtitle, trailing: trailing, onTap: onTap);
+    }
+
+    final rows = [
+      row(
+        icon: AppIcons.download,
+        title: _harmony
+            ? l10n.harmonySaveToFile
+            : wordsForIos
+            ? l10n.iosSaveToFiles
+            : l10n.phoneDiagnosticsSave,
+        subtitle: _subtitle(
+          _Action.save,
+          _harmony
+              ? l10n.harmonySaveChooseLocation
               : wordsForIos
-              ? l10n.iosSaveToFiles
-              : l10n.phoneDiagnosticsSave,
-          subtitle: _subtitle(
-            _Action.save,
-            _harmony
-                ? l10n.harmonySaveChooseLocation
-                : wordsForIos
-                ? l10n.iosFilesFolderHint
-                : l10n.phoneDiagnosticsSaveHint,
-          ),
-          trailing: _ring(_Action.save),
-          chevron: _busy != _Action.save,
-          onTap: idle ? () => unawaited(_run(_Action.save)) : null,
+              ? l10n.iosFilesFolderHint
+              : l10n.phoneDiagnosticsSaveHint,
         ),
-        ListPageRow(
-          icon: AppIcons.share,
-          title: l10n.phoneDiagnosticsShare,
-          subtitle: _subtitle(_Action.share, l10n.phoneDiagnosticsShareHint),
-          trailing: _ring(_Action.share),
-          chevron: _busy != _Action.share,
-          onTap: idle ? () => unawaited(_run(_Action.share)) : null,
-        ),
-        ...widget.extra,
-      ],
-    );
+        action: _Action.save,
+      ),
+      row(
+        icon: AppIcons.share,
+        title: l10n.phoneDiagnosticsShare,
+        subtitle: _subtitle(_Action.share, l10n.phoneDiagnosticsShareHint),
+        action: _Action.share,
+      ),
+    ];
+    return widget.flat ? SettingsSection(children: rows) : ListPageCard(margin: widget.margin, children: rows);
   }
 }
 

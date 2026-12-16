@@ -102,7 +102,7 @@ abstract final class DiagnosticsBundle {
   static String? _identifier(String? value) => value != null && _symbol.hasMatch(value) ? value : null;
 
   /// Status codes only. Runtime endpoints, launch credentials and exception
-  /// bodies are not part of either the Settings summary or the ZIP.
+  /// bodies are not part of the ZIP.
   static Map<String, Object?> runtimeFacts(RuntimeStatus status) => {
     'phase': status.phase.name,
     for (final entry in status.launchDiagnostics.entries)

@@ -9221,162 +9221,6 @@ abstract class L10n {
   /// **'{month}月{day}日'**
   String commonMonthDay(String month, int day);
 
-  /// No description provided for @systemImeTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'系统输入法诊断'**
-  String get systemImeTitle;
-
-  /// No description provided for @systemImeOhosTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'本应用键盘几何'**
-  String get systemImeOhosTitle;
-
-  /// No description provided for @systemImeOhosCollect.
-  ///
-  /// In zh, this message translates to:
-  /// **'导出最近的键盘几何'**
-  String get systemImeOhosCollect;
-
-  /// No description provided for @systemImeOhosPrivacy.
-  ///
-  /// In zh, this message translates to:
-  /// **'复现问题后再点。只取近 120 秒主窗口键盘弹出、高度和避让记录（最多 64 条），不含打字内容或系统输入法日志。'**
-  String get systemImeOhosPrivacy;
-
-  /// No description provided for @systemImeOhosUnavailable.
-  ///
-  /// In zh, this message translates to:
-  /// **'主窗口暂不可用，切回聊天页再试'**
-  String get systemImeOhosUnavailable;
-
-  /// No description provided for @systemImeCollect.
-  ///
-  /// In zh, this message translates to:
-  /// **'采集本次日志'**
-  String get systemImeCollect;
-
-  /// No description provided for @systemImePrivacy.
-  ///
-  /// In zh, this message translates to:
-  /// **'复现后再采集，每次均需系统确认。仅读近 120 秒固定事件（最多 64 条），不含打字内容或原始日志，也不自动要权限。'**
-  String get systemImePrivacy;
-
-  /// No description provided for @systemImeEvidenceLimits.
-  ///
-  /// In zh, this message translates to:
-  /// **'注：请求开关键盘不等于真的弹出了；结果为空或采集失败也不代表系统没问题。'**
-  String get systemImeEvidenceLimits;
-
-  /// No description provided for @systemImeNotCollected.
-  ///
-  /// In zh, this message translates to:
-  /// **'尚未采集'**
-  String get systemImeNotCollected;
-
-  /// No description provided for @systemImeCollecting.
-  ///
-  /// In zh, this message translates to:
-  /// **'等待确认或采集完成…'**
-  String get systemImeCollecting;
-
-  /// No description provided for @systemImeRetained.
-  ///
-  /// In zh, this message translates to:
-  /// **'已保留本次证据'**
-  String get systemImeRetained;
-
-  /// No description provided for @systemImeNoEvents.
-  ///
-  /// In zh, this message translates to:
-  /// **'未找到匹配事件'**
-  String get systemImeNoEvents;
-
-  /// No description provided for @systemImeUnavailable.
-  ///
-  /// In zh, this message translates to:
-  /// **'还没选可用的特权通道'**
-  String get systemImeUnavailable;
-
-  /// No description provided for @systemImeUnsupported.
-  ///
-  /// In zh, this message translates to:
-  /// **'当前版本或通道不支持采集'**
-  String get systemImeUnsupported;
-
-  /// No description provided for @systemImeDenied.
-  ///
-  /// In zh, this message translates to:
-  /// **'本次采集未获同意'**
-  String get systemImeDenied;
-
-  /// No description provided for @systemImeCancelled.
-  ///
-  /// In zh, this message translates to:
-  /// **'本次采集已取消'**
-  String get systemImeCancelled;
-
-  /// No description provided for @systemImeBusy.
-  ///
-  /// In zh, this message translates to:
-  /// **'通道忙，请稍后重试'**
-  String get systemImeBusy;
-
-  /// No description provided for @systemImeTimeout.
-  ///
-  /// In zh, this message translates to:
-  /// **'采集超时，请重试'**
-  String get systemImeTimeout;
-
-  /// No description provided for @systemImeLimitExceeded.
-  ///
-  /// In zh, this message translates to:
-  /// **'超出采集上限，未保留事件'**
-  String get systemImeLimitExceeded;
-
-  /// No description provided for @systemImeFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'采集失败或响应无效'**
-  String get systemImeFailed;
-
-  /// No description provided for @systemImeEventCount.
-  ///
-  /// In zh, this message translates to:
-  /// **'保留事件数'**
-  String get systemImeEventCount;
-
-  /// No description provided for @systemImeCapturedAt.
-  ///
-  /// In zh, this message translates to:
-  /// **'采集时间'**
-  String get systemImeCapturedAt;
-
-  /// No description provided for @systemImePermissions.
-  ///
-  /// In zh, this message translates to:
-  /// **'手机操控权限设置（可选）'**
-  String get systemImePermissions;
-
-  /// No description provided for @systemImePermissionsHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'按需配置特权通道即可，不用专门为诊断开；原有授权也不代表同意本次采集。'**
-  String get systemImePermissionsHint;
-
-  /// No description provided for @systemImeClear.
-  ///
-  /// In zh, this message translates to:
-  /// **'清除证据并取消采集'**
-  String get systemImeClear;
-
-  /// No description provided for @systemImeMemory.
-  ///
-  /// In zh, this message translates to:
-  /// **'记录仅留在本页的应用内存，重启或手动清除后不再保留，不会加入日志 ZIP。'**
-  String get systemImeMemory;
-
   /// No description provided for @engineNewChatDefaultsLast.
   ///
   /// In zh, this message translates to:
@@ -14585,18 +14429,6 @@ abstract class L10n {
   /// **'安装时请留在这个页面'**
   String get harmonySetupStay;
 
-  /// No description provided for @harmonyLaunchEmbedded.
-  ///
-  /// In zh, this message translates to:
-  /// **'应用内启动'**
-  String get harmonyLaunchEmbedded;
-
-  /// No description provided for @harmonyLaunchNodeExited.
-  ///
-  /// In zh, this message translates to:
-  /// **'引擎已退出'**
-  String get harmonyLaunchNodeExited;
-
   /// No description provided for @harmonyBackgroundSubtitleLong.
   ///
   /// In zh, this message translates to:
@@ -18986,7 +18818,7 @@ abstract class L10n {
   /// No description provided for @phoneEngineDiagnosticsHint.
   ///
   /// In zh, this message translates to:
-  /// **'运行信息与问题反馈'**
+  /// **'保存或分享日志 ZIP'**
   String get phoneEngineDiagnosticsHint;
 
   /// No description provided for @phoneEngineRuntime.
@@ -21563,107 +21395,11 @@ abstract class L10n {
   /// **'当前安装包不含 tawcroot，或系统低于 Android 10'**
   String get phoneTawcUnavailable;
 
-  /// No description provided for @phoneLaunchTawcroot.
-  ///
-  /// In zh, this message translates to:
-  /// **'tawcroot'**
-  String get phoneLaunchTawcroot;
-
-  /// No description provided for @phoneTawcLaunchFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'tawcroot 未启动成功'**
-  String get phoneTawcLaunchFailed;
-
-  /// No description provided for @phoneTawcUnsupported.
-  ///
-  /// In zh, this message translates to:
-  /// **'这次的启动参数 tawcroot 还不支持，暂用兼容启动'**
-  String get phoneTawcUnsupported;
-
-  /// No description provided for @phoneActualLaunchMode.
-  ///
-  /// In zh, this message translates to:
-  /// **'当前运行方式'**
-  String get phoneActualLaunchMode;
-
-  /// No description provided for @phoneLaunchNotObserved.
-  ///
-  /// In zh, this message translates to:
-  /// **'未运行'**
-  String get phoneLaunchNotObserved;
-
-  /// No description provided for @phoneLastLaunchSelection.
-  ///
-  /// In zh, this message translates to:
-  /// **'上次启动方式'**
-  String get phoneLastLaunchSelection;
-
-  /// No description provided for @phoneDirectRejectedReason.
-  ///
-  /// In zh, this message translates to:
-  /// **'兼容启动原因'**
-  String get phoneDirectRejectedReason;
-
-  /// No description provided for @phoneLaunchFailureReason.
-  ///
-  /// In zh, this message translates to:
-  /// **'上次启动失败'**
-  String get phoneLaunchFailureReason;
-
   /// No description provided for @phoneReturnCompatible.
   ///
   /// In zh, this message translates to:
   /// **'切回兼容启动'**
   String get phoneReturnCompatible;
-
-  /// No description provided for @phoneLaunchDirect.
-  ///
-  /// In zh, this message translates to:
-  /// **'直接启动'**
-  String get phoneLaunchDirect;
-
-  /// No description provided for @phoneLaunchCompatible.
-  ///
-  /// In zh, this message translates to:
-  /// **'兼容启动'**
-  String get phoneLaunchCompatible;
-
-  /// No description provided for @phoneDirectIncompatibleFiles.
-  ///
-  /// In zh, this message translates to:
-  /// **'插件文件待整理，暂用兼容启动'**
-  String get phoneDirectIncompatibleFiles;
-
-  /// No description provided for @phoneDirectNotEnoughSpace.
-  ///
-  /// In zh, this message translates to:
-  /// **'空间不足，暂用兼容启动'**
-  String get phoneDirectNotEnoughSpace;
-
-  /// No description provided for @phoneDirectMigrationFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'文件整理未完成，暂用兼容启动'**
-  String get phoneDirectMigrationFailed;
-
-  /// No description provided for @phoneDirectLaunchFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'直接启动未成功'**
-  String get phoneDirectLaunchFailed;
-
-  /// No description provided for @phoneLaunchStartFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'未能完成启动'**
-  String get phoneLaunchStartFailed;
-
-  /// No description provided for @phoneLaunchExited.
-  ///
-  /// In zh, this message translates to:
-  /// **'退出码 {code}'**
-  String phoneLaunchExited(String code);
 
   /// No description provided for @phoneDndManualConnect.
   ///
@@ -25439,77 +25175,17 @@ abstract class L10n {
   /// **'反馈问题时附上，不含 Key 和令牌'**
   String get pluginsDiagnosticsDescription;
 
-  /// No description provided for @pluginsRuntime.
-  ///
-  /// In zh, this message translates to:
-  /// **'运行环境'**
-  String get pluginsRuntime;
-
-  /// No description provided for @pluginsArchitecture.
-  ///
-  /// In zh, this message translates to:
-  /// **'架构'**
-  String get pluginsArchitecture;
-
-  /// No description provided for @pluginsBundledVersion.
-  ///
-  /// In zh, this message translates to:
-  /// **'内置版本'**
-  String get pluginsBundledVersion;
-
-  /// No description provided for @pluginsInstalledVersion.
-  ///
-  /// In zh, this message translates to:
-  /// **'已安装版本'**
-  String get pluginsInstalledVersion;
-
-  /// No description provided for @pluginsErrorLabel.
-  ///
-  /// In zh, this message translates to:
-  /// **'错误'**
-  String get pluginsErrorLabel;
-
-  /// No description provided for @pluginsConnection.
-  ///
-  /// In zh, this message translates to:
-  /// **'连接'**
-  String get pluginsConnection;
-
   /// No description provided for @pluginsAddress.
   ///
   /// In zh, this message translates to:
   /// **'地址'**
   String get pluginsAddress;
 
-  /// No description provided for @pluginsClient.
-  ///
-  /// In zh, this message translates to:
-  /// **'客户端'**
-  String get pluginsClient;
-
-  /// No description provided for @pluginsConfigured.
-  ///
-  /// In zh, this message translates to:
-  /// **'已设置'**
-  String get pluginsConfigured;
-
   /// No description provided for @pluginsExport.
   ///
   /// In zh, this message translates to:
   /// **'导出'**
   String get pluginsExport;
-
-  /// No description provided for @pluginsCopyDiagnostics.
-  ///
-  /// In zh, this message translates to:
-  /// **'复制诊断信息'**
-  String get pluginsCopyDiagnostics;
-
-  /// No description provided for @pluginsDiagnosticsContents.
-  ///
-  /// In zh, this message translates to:
-  /// **'只含版本和连接状态'**
-  String get pluginsDiagnosticsContents;
 
   /// No description provided for @pluginsNotifications.
   ///
@@ -28186,6 +27862,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'分享链接,链接,公开链接,分享'**
   String get searchKwSharedLinks;
+
+  /// No description provided for @searchKwPhoneLocalOcr.
+  ///
+  /// In zh, this message translates to:
+  /// **'OCR,文字识别,截图识字'**
+  String get searchKwPhoneLocalOcr;
 
   /// No description provided for @searchKwPhone.
   ///

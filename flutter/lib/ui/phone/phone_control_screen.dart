@@ -777,7 +777,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     return ListPageCard(
       children: [
         ListPageRow(
-          title: l10n.phoneLocalOcrTitle,
+          spot: Spots.phoneLocalOcr,
           titleMaxLines: 2,
           trailing: enabled == null
               ? null

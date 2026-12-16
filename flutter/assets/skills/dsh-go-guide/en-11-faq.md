@@ -21,9 +21,7 @@ The log ZIP can include an available crash classification and recent runtime eve
 
 ### Input-method or keyboard problems
 
-- After reproducing the issue, tap **Capture recent events** under **System input-method diagnostics** and confirm the native prompt. It only reuses an already connected Shizuku, Sui, wireless-debugging or Root channel (configure one via **Phone-control permissions (optional)** if needed) and never requests permissions automatically or touches text inputs.
-- Runs a one-time bounded read of the last 2 minutes (up to 64 show/hide or input-connection-closed events from this app), excluding typed text, candidates and raw logs (some systems return 0 matches; 0 doesn't prove the keyboard is healthy). Backgrounding, leaving Diagnostics or clearing cancels it.
-- Input-method evidence stays in app memory, clears on restart and is not included in the ordinary log ZIP.
+Note the page, action, and time after reproducing. Attach the regular log ZIP when reporting, without including typed text.
 
 ## The engine stops in the background, or notifications don't arrive
 

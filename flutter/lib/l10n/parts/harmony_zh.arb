@@ -79,8 +79,6 @@
   "harmonyPluginRemoveRefused": "这个引擎不能卸载插件",
   "harmonyPluginRefusedHint": "可以开关随包插件，或连接电脑管理插件",
   "harmonySetupStay": "安装时请留在这个页面",
-  "harmonyLaunchEmbedded": "应用内启动",
-  "harmonyLaunchNodeExited": "引擎已退出",
   "harmonyBackgroundSubtitleLong": "应用离开屏幕后，正在跑的对话会尽量继续",
   "harmonyBackgroundLocalLong": "支持申请系统长时任务，让对话在后台继续跑（通知栏会有提示）。\n\n若被系统拒绝或收回，对话会暂停，切回 App 后尽量续跑",
   "harmonyEngineBackgroundHintLong": "离开屏幕后，正在跑的对话会尽量继续",

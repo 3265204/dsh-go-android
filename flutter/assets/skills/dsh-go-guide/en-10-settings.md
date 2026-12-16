@@ -59,7 +59,7 @@ At the top of Settings, open [Account](dshgo://open/account) to manage your Deep
 
 - **Help**: drafts a question about the app in a new chat. Nothing is sent until you choose to send it. This shortcut is hidden in Web mode.
 
-- **Diagnostics** ([Open](dshgo://open/diagnostics)): inspect the local runtime status and export recent logs as a ZIP. It is created on the device and not sent automatically. See [Troubleshooting](11-faq.md).
+- **Diagnostics** ([Open](dshgo://open/diagnostics)): save or share a ZIP of recent logs; runtime details are included in the ZIP. It is created on the device and not sent automatically. See [Troubleshooting](11-faq.md).
 - **About DSH Go** ([Open](dshgo://open/about)):
 
   - **Version**: check your version name and build number.

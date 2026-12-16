@@ -5,14 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/account/credential_recovery.dart';
-import '../phone/phone_control_screen.dart';
 import '../share_code/profile_share_sheet.dart';
 import '../share_hosted/hosted_links_tile.dart';
 import '../shell/page_frame.dart';
 import './credential_recovery_dialog.dart';
 import './settings_widgets.dart';
 
-// Links and configuration sharing, and the Android text recognition disclosure.
+// Links and configuration sharing.
 
 class PrivacyPage extends ConsumerWidget {
   const PrivacyPage({super.key});
@@ -42,18 +41,6 @@ class PrivacyPage extends ConsumerWidget {
               ),
             ],
           ),
-        SettingsSection(
-          title: l10n.phoneLocalOcrTitle,
-          footer: Text('${l10n.phoneLocalOcrDisclosure}\n\n${l10n.phoneLocalOcrDetails}'),
-          children: [
-            ListTile(
-              title: Text(l10n.phoneLocalOcrTitle),
-              onTap: () => unawaited(
-                Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => const PhoneControlScreen())),
-              ),
-            ),
-          ],
-        ),
       ],
     );
   }

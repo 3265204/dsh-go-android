@@ -8,6 +8,10 @@ import 'package:dsh_app/state/settings/settings_state.dart';
 import 'package:dsh_app/ui/features/permission_page.dart';
 import 'package:dsh_app/ui/plugins/plugins_screen.dart';
 import 'package:dsh_app/ui/settings/index/settings_pages.dart';
+import 'package:dsh_app/ui/settings/diagnostics_page.dart';
+import 'package:dsh_app/ui/settings/privacy_page.dart';
+import 'package:dsh_app/ui/engine/diagnostics_export_card.dart';
+import 'package:dsh_app/ui/shell/page_frame.dart';
 import 'package:dsh_app/ui/settings/media_settings_page.dart';
 import 'package:dsh_app/ui/settings/search/settings_search.dart';
 import 'package:dsh_app/ui/settings/settings_screen.dart';
@@ -67,6 +71,28 @@ void main() {
     expect(find.text(appL10n.hubSettingsHelpHint), findsOneWidget);
   });
 
+  testWidgets('Diagnostics only shows the two ZIP actions', (tester) async {
+    await _show(tester, const DiagnosticsPage(), size: const Size(320, 640), scale: 1.8);
+    expect(find.text(appL10n.phoneDiagnosticsSave), findsOneWidget);
+    expect(find.text(appL10n.phoneDiagnosticsShare), findsOneWidget);
+    expect(find.text('DSH'), findsNothing);
+    expect(find.text('Node.js'), findsNothing);
+    expect(find.text('API Key'), findsNothing);
+    expect(find.text(appL10n.phoneDeveloperOptions), findsNothing);
+    final page = tester.widget<AppPage>(find.byType(AppPage));
+    final list = page.slivers.single as SliverList;
+    expect(list.delegate.estimatedChildCount, 1);
+    final actions = find.descendant(of: find.byType(DiagnosticsExportCard), matching: find.byType(SettingsTile));
+    expect(actions, findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Privacy and sharing does not repeat the local OCR control or disclosure', (tester) async {
+    await _show(tester, const PrivacyPage());
+    expect(find.text(appL10n.phoneLocalOcrTitle), findsNothing);
+    expect(find.textContaining(appL10n.phoneLocalOcrDisclosure), findsNothing);
+  });
+
   test('Aliases and ambiguous searches lead to the right settings, not a similarly named page', () {
     final index = SettingsSearchIndex(
       spots: SettingsIndex.spots,
@@ -75,6 +101,8 @@ void main() {
       en: lookupL10n(AppLocale.en),
     );
     SettingSpot first(String query) => index.search(query).first.spot!;
+    expect(first('OCR'), Spots.phoneLocalOcr);
+    expect(first('OCR').page, SettingsPageId.phone);
     expect(first('API Key').opens, SettingsPageId.account);
     expect(first('联网搜索 API Key'), Spots.webSearchKey);
     expect(first('Web search API key'), Spots.webSearchKey);

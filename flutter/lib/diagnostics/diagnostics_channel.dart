@@ -3,9 +3,6 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../state/core/android_features.dart';
-import './system_ime_evidence.dart';
-
 // The Android side of the diagnostics bundle
 // (`diagnostics/DiagnosticsPlugin.kt`).
 
@@ -116,7 +113,6 @@ class NativeDiagnostics {
   /// Summary of `assets/runtime/manifest.json`: versions, sizes, file count.
   final Map<String, Object?> manifest;
 
-
   /// Bounded persisted failure metadata, with explicit per-source availability.
   final Map<String, Object?> evidence;
 }
@@ -124,13 +120,9 @@ class NativeDiagnostics {
 /// MethodChannel `dsh/diagnostics`. Without the native side (tests, other
 /// platforms) it answers empty.
 class DiagnosticsChannel {
-  const DiagnosticsChannel([this.channel = const MethodChannel('dsh/diagnostics')]) : _imeSource = 'privilegedIme';
-  const DiagnosticsChannel.ohos([this.channel = const MethodChannel('dsh/diagnostics')])
-    : _imeSource = 'ohosWindowGeometry';
+  const DiagnosticsChannel([this.channel = const MethodChannel('dsh/diagnostics')]);
 
   final MethodChannel channel;
-  final String _imeSource;
-
 
   Future<void> recordAppError({required String source, required String errorType, required String stack}) =>
       _record('recordAppError', {'source': source, 'errorType': errorType, 'stack': stack});
@@ -142,31 +134,6 @@ class DiagnosticsChannel {
       // Older apps have no persistent evidence API.
     } on PlatformException {
       // Native availability reports a failed write; the original error chain stays intact.
-    }
-  }
-
-  /// Explicit user export. Android prompts for privileged capture; OH reads
-  /// only its own bounded window geometry, with no system log permission.
-  Future<SystemImeEvidence> collectSystemIme() async {
-    try {
-      final raw = await channel.invokeMethod<Object?>('collectSystemIme');
-      final at = DateTime.now();
-      final evidence = SystemImeEvidence.fromNative(raw, now: at);
-      return evidence.source == _imeSource ? evidence : SystemImeEvidence.failure('failed', at, source: _imeSource);
-    } on MissingPluginException {
-      return SystemImeEvidence.failure('unsupported', DateTime.now(), source: _imeSource);
-    } on PlatformException {
-      return SystemImeEvidence.failure('failed', DateTime.now(), source: _imeSource);
-    }
-  }
-
-  Future<void> cancelSystemIme() async {
-    try {
-      await channel.invokeMethod<void>('cancelSystemIme');
-    } on MissingPluginException {
-      // Older apps have no pending system capture.
-    } on PlatformException {
-      // The Dart generation is revoked even when native cancellation fails.
     }
   }
 
@@ -190,6 +157,4 @@ class DiagnosticsChannel {
   }
 }
 
-final diagnosticsChannelProvider = Provider<DiagnosticsChannel>(
-  (ref) => ref.watch(operatingSystemProvider) == 'ohos' ? const DiagnosticsChannel.ohos() : const DiagnosticsChannel(),
-);
+final diagnosticsChannelProvider = Provider<DiagnosticsChannel>((ref) => const DiagnosticsChannel());
