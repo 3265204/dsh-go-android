@@ -5,15 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/engine/engine_settings_state.dart';
-import '../../state/engine/connection_state.dart';
 import '../../state/content/media_generation.dart';
-import '../../state/engine/hosts_state.dart';
-import '../../state/plugins/plugins_state.dart';
 import '../common/app_sheet.dart';
 import '../common/empty_view.dart';
-import '../plugins/plugin_actions.dart' show installMarketEntry;
-import '../plugins/plugin_detail_sheet.dart' show showMarketPluginSheet;
-import '../plugins/plugin_widgets.dart' show PluginInstallProgress;
 import '../plugins/plugins_screen.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -52,97 +46,23 @@ class MediaSettingsPage extends ConsumerWidget {
 /// place. Where that can't happen from here (a relay host, safe mode, an app
 /// too old for it) the plugin's market page says why; without a market entry,
 /// or with the plugin installed but off, the plugin pages take over.
-class MediaInstallPrompt extends ConsumerWidget {
-  const MediaInstallPrompt({super.key, this.compact = false, this.onInstalled});
+class MediaInstallPrompt extends StatelessWidget {
+  const MediaInstallPrompt({super.key, this.compact = false});
 
   final bool compact;
 
-  /// The plugin is on this host now (the sheet closes).
-  final VoidCallback? onInstalled;
-
-  Future<void> _install(BuildContext context, WidgetRef ref, MarketEntry? entry) async {
-    final listed =
-        ref
-            .read(installedPluginsProvider)
-            .value
-            ?.any((b) => isMediaPluginName(b.name) && (b.installed || b.availability == 'profile')) ??
-        false;
-    if (entry == null || listed) {
-      await openMediaPluginMarket(context, tab: listed ? PluginsTab.installed : PluginsTab.market);
-      return;
-    }
-    final host = ref.read(pluginHostProvider);
-    if (host == null || !host.canInstall || marketNeedsApp(entry, ref.read(appVersionProvider)) != null) {
-      await showMarketPluginSheet(context, entry);
-      return;
-    }
-    // This consumer closes its sheet; the shared install result may still be
-    // returned after its Host or route has lost ownership.
-    final container = ProviderScope.containerOf(context, listen: false);
-    final originHost = container.read(activeHostProvider);
-    final route = ModalRoute.of(context);
-    var retired = false;
-    final hostChanges = container.listen(activeHostProvider, (_, next) {
-      if (next != originHost) retired = true;
-    });
-    // A display PluginHost can disappear/rebuild while this same client
-    // recovers a lost install response. Only a replacement client retires it.
-    final connectionChanges = container.listen(activeConnectionProvider, (_, next) {
-      final client = next.value?.client;
-      if (client != null && !identical(client, host.client)) retired = true;
-    });
-    try {
-      final job = await installMarketEntry(context, entry);
-      if (job?.phase == PluginInstallPhase.succeeded &&
-          context.mounted &&
-          !retired &&
-          container.read(activeHostProvider) == originHost &&
-          identical(container.read(activeConnectionProvider).value?.client, host.client) &&
-          route?.isCurrent == true) {
-        onInstalled?.call();
-      }
-    } finally {
-      hostChanges.close();
-      connectionChanges.close();
-    }
-  }
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final entry = ref.watch(mediaMarketEntryProvider);
-    final job = entry == null ? null : ref.watch(pluginInstallsProvider.select((jobs) => jobs[entry.name]));
-    // Installed and off still has the plugin pages to go to; otherwise this engine has no way to get it.
-    final refused =
-        (ref.watch(pluginHostProvider)?.installRefused ?? false) &&
-        !(ref
-                .watch(installedPluginsProvider)
-                .value
-                ?.any((b) => isMediaPluginName(b.name) && (b.installed || b.availability == 'profile')) ??
-            false);
     return EmptyView(
       icon: AppIcons.generateMedia,
       compact: compact,
       title: l10n.mediaInstallTitle,
-      message: refused ? l10n.marketInstallRefused : l10n.mediaInstallBody,
-      action: refused
-          ? null
-          : job != null && job.isActive
-          ? ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 320),
-              child: PluginInstallProgress(
-                job: job,
-                onCancel: () => unawaited(ref.read(pluginInstallsProvider.notifier).cancel(job.request.name)),
-              ),
-            )
-          : OutlinedButton(
-              onPressed: () => unawaited(_install(context, ref, entry)),
-              style: OutlinedButton.styleFrom(
-                minimumSize: Size(0, compact ? 38 : 44),
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-              ),
-              child: Text(l10n.mediaInstallAction),
-            ),
+      message: l10n.mediaInstallBody,
+      action: OutlinedButton(
+        onPressed: () => unawaited(openMediaPluginMarket(context)),
+        child: Text(l10n.pluginsMarketTitle),
+      ),
     );
   }
 }
@@ -182,9 +102,6 @@ Future<void> showMediaInstallSheet(BuildContext context) => showAppSheet<void>(
   context,
   builder: (sheet) => SafeArea(
     top: false,
-    child: Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: MediaInstallPrompt(compact: true, onInstalled: () => Navigator.of(sheet).pop()),
-    ),
+    child: Padding(padding: const EdgeInsets.only(bottom: 16), child: MediaInstallPrompt(compact: true)),
   ),
 );

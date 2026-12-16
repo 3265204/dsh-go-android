@@ -22,7 +22,7 @@
 ## 其他分组
 
 - 自动化：定时与周期任务，见 [自动化任务](18-schedules.md)（[打开](dshgo://open/schedules)）。
-- 插件：插件管理与市场（[打开](dshgo://open/plugins)）、Cordis（[打开](dshgo://open/cordis)）、**智能体团队**（见 [子代理与智能体团队](15-agents.md)）、**思考过程翻译**；带原生界面的插件会在组末尾追加自己的面板。
+- 插件：插件管理与市场（[打开](dshgo://open/plugins)）、Cordis（[打开](dshgo://open/cordis)）、**智能体团队**（见 [子代理与智能体团队](15-agents.md)）、**思考过程翻译**。
 
 - 工具：搜索对话、工作区（[打开](dshgo://open/workspaces)）、网页版。
 - 设置：直达模型、权限和手机操控，或打开[全部设置](dshgo://open/settings)。

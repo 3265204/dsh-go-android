@@ -13683,6 +13683,15 @@ class L10nZh extends L10n {
   String get pluginsRefresh => '刷新';
 
   @override
+  String get pluginsOpenHomepage => '打开插件主页';
+
+  @override
+  String get pluginsDshDiscover => 'DSH 插件发现';
+
+  @override
+  String get pluginsDshDiscoverHint => '在 DSH 中启用「自定义插件索引」，再添加你信任的目录。App 不预设目录，也不代为安装。';
+
+  @override
   String get pluginsMarketTitle => '插件市场';
 
   @override

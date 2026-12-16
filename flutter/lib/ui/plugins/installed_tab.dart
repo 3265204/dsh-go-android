@@ -80,13 +80,7 @@ class _InstalledPluginsSliverState extends ConsumerState<InstalledPluginsSliver>
 
     bool matchesBundle(PluginBundle bundle) =>
         terms.isEmpty ||
-        matches([
-          bundle.name,
-          ?bundle.description,
-          ...?bundle.meta?.title?.all,
-          ...?bundle.meta?.description?.all,
-          if (cached == null) ref.watch(nativePluginTitleProvider(bundle.name)),
-        ]);
+        matches([bundle.name, ?bundle.description, ...?bundle.meta?.title?.all, ...?bundle.meta?.description?.all]);
 
     final installed = [
       for (final b in bundles)
@@ -198,24 +192,13 @@ class BundleTile extends ConsumerWidget {
     final summary = bundle.summary(ref.watch(nativeLocaleProvider));
     final switchable = bundle.readOnlyReason == null && (bundle.installed || bundle.optional);
     final running = job?.isActive ?? false;
-    // The official market's entry: a newer pinned version, or this one withdrawn.
-    final listed = ref.watch(officialMarketProvider.select((c) => c.value?.byName[bundle.name]));
-    final update =
-        listed != null && marketInstallStatus(listed.plugin, [bundle]) == MarketInstallStatus.updateAvailable;
-    final blocked = listed != null && marketBlockedInstall(listed, bundle);
-    final error = blocked ? l10n.marketBlockedRow : bundleErrorText(bundle);
+    final error = bundleErrorText(bundle);
     final subtitle = running
         ? job!.phaseLabel
         : error.isNotEmpty
         ? error
         : [?bundle.version, ?summary].join('，');
-    final badges = [
-      if (bundle.official) PluginBadge(l10n.pluginsOfficial, tone: PluginBadgeTone.official),
-      if (blocked)
-        PluginBadge(l10n.marketBlockedBadge, tone: PluginBadgeTone.danger)
-      else if (update)
-        PluginBadge(l10n.marketUpdateAvailable, tone: PluginBadgeTone.official),
-    ];
+    final badges = [if (bundle.official) PluginBadge(l10n.pluginsOfficial, tone: PluginBadgeTone.official)];
 
     Widget? trailing;
     if (running) {
@@ -243,10 +226,7 @@ class BundleTile extends ConsumerWidget {
       );
     }
 
-    // The plugin's own name for people (its native title), else the bundle's.
-    final title = displaySnapshot
-        ? bundle.title(Localizations.localeOf(context).languageCode)
-        : ref.watch(nativePluginTitleProvider(bundle.name));
+    final title = bundle.title(ref.watch(nativeLocaleProvider));
     return Semantics(
       button: !readOnly,
       child: ListPageRow(

@@ -7,10 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import './app.dart';
 import './links/page_links.dart';
-import './ui/app_navigation.dart';
+import './ui/app_navigation.dart' show pageForId;
+import './ui/plugins/plugin_app_policy.dart';
 import './ui/chat/render/markdown_rich_fences.dart';
-import './ui/plugins/native/native_navigation.dart';
-import './ui/plugins/seats/seat_composition.dart';
 import './ui/share/share_navigation.dart';
 import './ui/share/share_panel.dart' show showSharePanel;
 
@@ -45,9 +44,8 @@ Future<void> _startApp() async {
   runApp(
     ProviderScope(
       overrides: [
-        ...appSeatOverrides,
+        ...appPluginOverrides,
         appPageResolverProvider.overrideWithValue(pageForId),
-        nativeNavigationProvider.overrideWithValue(appNativeNavigation),
         sharePanelOpenerProvider.overrideWithValue(showSharePanel),
       ],
       child: const MarkdownRichFences(child: DshApp()),

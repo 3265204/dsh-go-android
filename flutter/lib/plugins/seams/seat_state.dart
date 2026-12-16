@@ -175,7 +175,10 @@ class SeatPlan {
 /// The plan of one seat on the active host.
 final seatPlanProvider = Provider.autoDispose.family<SeatPlan, SeatRequest>((ref, request) {
   final host = ref.watch(activeHostProvider);
-  final inventory = ref.watch(seatInventoryProvider);
+  final registry = ref.watch(slotAdapterRegistryProvider);
+  final inventory = registry.adapters.isEmpty && ref.watch(seatRenderersProvider).webLink == null
+      ? null
+      : ref.watch(seatInventoryProvider);
   final seat = SeatContext(
     host: host,
     sessionId: request.sessionId,
@@ -193,15 +196,13 @@ final seatPlanProvider = Provider.autoDispose.family<SeatPlan, SeatRequest>((ref
       .occupantsFor(request.slot, package: request.package, cell: request.cell)
       .where((o) => !isolatedPage || (inventory.packages.containsKey(o.package) && inventory.infoOf(o.package).enabled))
       .toList();
-  final items = ref
-      .watch(slotAdapterRegistryProvider)
-      .plan(
-        request.slot,
-        occupants,
-        seat,
-        budget: ref.watch(islandBudgetProvider),
-        overrides: ref.watch(seatOverridesProvider),
-        inventory: inventory,
-      );
+  final items = registry.plan(
+    request.slot,
+    occupants,
+    seat,
+    budget: ref.watch(islandBudgetProvider),
+    overrides: ref.watch(seatOverridesProvider),
+    inventory: inventory,
+  );
   return SeatPlan(seat, items);
 });
