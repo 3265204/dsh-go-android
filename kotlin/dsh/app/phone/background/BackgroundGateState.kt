@@ -19,3 +19,12 @@ internal class BackgroundGateState {
         if (snapshot === observed && snapshot.connectionError != null) snapshot = Snapshot()
     }
 }
+
+/** One retry budget for the entire explicit settings action, including the final probe. */
+internal fun checkSelectedChannel(shared: Boolean, mayRetry: () -> Boolean, attempt: () -> String?): String? {
+    val failure = attempt() ?: return null
+    val transient = if (shared) failure in setOf("binderDied", "noBinder", "protocolMismatch")
+        else failure == "noResponse"
+    if (!transient || Thread.currentThread().isInterrupted || !mayRetry()) return failure
+    return attempt()
+}

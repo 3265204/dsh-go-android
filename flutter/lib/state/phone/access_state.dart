@@ -239,11 +239,15 @@ class SystemAccessDriver implements AccessDriver {
     final notify = _readNotifications();
     final battery = _safe(bridge.batteryExempt);
     final calendar = _safe(bridge.calendarGranted);
+    final accessibility = _safe(ref.read(phoneChannelProvider).readAccessibilityStatus);
     final phoneRead = _safe(() async {
       await phone.refreshStatus();
       return true;
     });
-    await phoneRead;
+    final access = await accessibility;
+    // After the first device snapshot, a slow Shizuku status call must not
+    // hold up a fresh Android accessibility reading when returning from Settings.
+    if (access == null || !ref.read(phoneProvider).loaded) await phoneRead;
     final status = ref.read(phoneProvider).status;
     final settings = await info;
     // Keep the pages that show the same facts in step.
@@ -256,7 +260,7 @@ class SystemAccessDriver implements AccessDriver {
       notifications: await notify,
       battery: await battery,
       calendar: await calendar,
-      accessibility: status.ready ? status.a11y.enabled : null,
+      accessibility: access?.enabled ?? (status.ready ? status.a11y.enabled : null),
       restricted: status.device.restricted,
       sdk: status.device.sdkInt,
       manufacturer: status.device.manufacturer,
@@ -400,7 +404,7 @@ class AccessSetup {
   bool permits(AccessItem item) => !reviewAll || reviewed.contains(item);
 }
 
-final accessDndAvailableProvider = Provider.autoDispose<bool>((ref) {
+final accessDndDeviceReadyProvider = Provider.autoDispose<bool>((ref) {
   final phone = ref.watch(phoneProvider);
   final status = phone.status;
   return ref.watch(operatingSystemProvider) == 'android' &&
@@ -408,7 +412,6 @@ final accessDndAvailableProvider = Provider.autoDispose<bool>((ref) {
       phone.disclosureAccepted &&
       status.ready &&
       status.enabled &&
-      status.a11y.enabled &&
       status.background.androidOk &&
       status.background.supportedModes.contains(PhonePrivilegedMode.shizuku) &&
       ref.watch(phoneBlockerProvider) == null;
@@ -546,7 +549,7 @@ class AccessSetupController extends Notifier<AccessSetup> {
     if (state.features?.contains(AccessFeature.phone) == true &&
         state.permits(AccessItem.accessibility) &&
         readings.accessibility == true &&
-        ref.read(accessDndAvailableProvider) &&
+        ref.read(accessDndDeviceReadyProvider) &&
         ref.read(phoneProvider).status.background.effectiveMode == PhonePrivilegedMode.off) {
       _record(pendingDnd: true);
       await _save();

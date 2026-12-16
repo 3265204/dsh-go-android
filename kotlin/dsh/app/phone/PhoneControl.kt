@@ -1157,7 +1157,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         val value = linkedMapOf<String, Any?>(
             "enabled" to isEnabled(),
             "bridgeListening" to bridge.listening,
-            "a11y" to linkedMapOf("enabled" to a11yEnabledInSettings(), "serviceConnected" to (PhoneRegistry.mainDriver != null)),
+            "a11y" to PhoneA11yService.status(app),
             "overlay" to (PhoneRegistry.overlayGate != null),
             "notifications" to nm.areNotificationsEnabled(),
             "confirmationNotifications" to notificationGate.available(),

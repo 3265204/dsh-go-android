@@ -11190,6 +11190,9 @@ class L10nEn extends L10n {
   String get phoneDndShizukuAllSet => 'Shizuku is running and authorized. Connect the background screen next.';
 
   @override
+  String get phoneDndShizukuDisconnected => 'Shizuku is authorized, but the background screen isn\'t connected.';
+
+  @override
   String get phoneDndShizukuCompatibility =>
       'This Android version has compatibility issues with the official Shizuku release.';
 
@@ -11557,6 +11560,13 @@ class L10nEn extends L10n {
       'Can’t open accessibility settings. Search for “Accessibility” in Settings.';
 
   @override
+  String get phoneA11yRepairEnable => 'Accessibility is off. Turn DSH Go phone control back on in system settings.';
+
+  @override
+  String get phoneA11yRepairReconnect =>
+      'Accessibility is enabled, but the service is disconnected. Turn it off and on again in system settings.';
+
+  @override
   String get phoneRestrictedFootnote =>
       'Only allow this setting if you trust the app source. Labels and locations vary by system version.';
 
@@ -11919,6 +11929,14 @@ class L10nEn extends L10n {
   }
 
   @override
+  String phoneDndSelected(String channel) {
+    return 'Selected: $channel';
+  }
+
+  @override
+  String get phoneDndReconnect => 'Retry connection';
+
+  @override
   String phoneDndEnableWith(String mode) {
     String _temp0 = intl.Intl.selectLogic(mode, {
       'shizuku': 'Turn on with Shizuku',
@@ -12168,6 +12186,13 @@ class L10nEn extends L10n {
 
   @override
   String get phonePreviewDescription => 'Captures frames only while visible, stays on-device, and is view-only.';
+
+  @override
+  String get phonePreviewConnectFirst => 'Connect the background screen before opening its preview.';
+
+  @override
+  String get phonePreviewNoTask =>
+      'No task is using the background screen. You can open the preview here once a task starts.';
 
   @override
   String get phonePreviewOpen => 'View background screen';

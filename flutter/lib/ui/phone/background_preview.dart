@@ -100,13 +100,16 @@ class _PhoneBackgroundPreviewDialogState extends State<PhoneBackgroundPreviewDia
             (frame) {
               if (mounted && _visible && _epoch == epoch) _receive(frame);
             },
-            onError: (Object _) {
-              if (!mounted || !_visible || _epoch != epoch) return;
-              _clearImage();
-              setState(() => _state = 'unavailable');
-            },
+            onError: (Object _) => _connectionLost(epoch),
+            onDone: () => _connectionLost(epoch),
           );
     });
+  }
+
+  void _connectionLost(int epoch) {
+    if (!mounted || !_visible || _epoch != epoch) return;
+    _clearImage();
+    setState(() => _state = 'unavailable');
   }
 
   void _receive(PhonePreviewFrame? frame) {
@@ -203,7 +206,7 @@ class _PhoneBackgroundPreviewDialogState extends State<PhoneBackgroundPreviewDia
                 child: RawImage(image: _image, fit: BoxFit.contain, filterQuality: FilterQuality.low),
               )
             : Center(
-                child: Text(switch (_state) {
+                child: Text(switch (widget.enabled ? _state : 'off') {
                   'off' => l10n.phonePreviewOff,
                   'inUse' => l10n.phonePreviewInUse,
                   'unavailable' || 'protected' => l10n.phonePreviewUnavailable,

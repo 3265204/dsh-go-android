@@ -180,12 +180,20 @@ class PhoneA11yService : AccessibilityService() {
         fun component(context: Context) = ComponentName(context.packageName, PhoneA11yService::class.java.name)
 
         /** Whether the person switched the service on in system settings (it may not be bound yet). */
-        fun isEnabled(context: Context): Boolean {
-            val list = try {
-                Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-            } catch (_: Exception) { null } ?: return false
+        fun isEnabled(context: Context): Boolean = enabledInSettings(context) == true
+
+        /** Settings failures are unknown, not evidence that the user's switch was turned off. */
+        private fun enabledInSettings(context: Context): Boolean? = try {
+            val list = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
             val me = component(context)
-            return list.split(':').any { entry -> ComponentName.unflattenFromString(entry.trim()) == me }
+            list?.split(':')?.any { entry -> ComponentName.unflattenFromString(entry.trim()) == me } == true
+        } catch (_: Exception) {
+            null
         }
+
+        internal fun status(context: Context): Map<String, Boolean?> = mapOf(
+            "enabled" to enabledInSettings(context),
+            "serviceConnected" to (PhoneRegistry.mainDriver != null),
+        )
     }
 }

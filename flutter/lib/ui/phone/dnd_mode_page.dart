@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/phone/phone_state.dart';
+import '../access/system_access_route.dart';
 import '../common/app_dialog.dart';
 import '../common/brief_notice.dart';
 import '../common/expand_reveal.dart';
@@ -97,11 +98,20 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
 
   PhoneController get _phone => ref.read(phoneProvider.notifier);
   bool get _ready => ref.read(phoneProvider).status.ready;
+  bool get _canConfigure =>
+      _ready &&
+      (!widget.expandShizuku ||
+          (ref.read(phoneAccessibilityReadingProvider).value ?? ref.read(phoneProvider).status.a11y).ok);
 
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_phone.refreshStatus()));
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        ref.invalidate(phoneAccessibilityReadingProvider);
+        unawaited(_phone.refreshStatus());
+      },
+    );
   }
 
   @override
@@ -121,7 +131,13 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
       _busy = true;
       _error = null;
     });
-    final result = await action();
+    PhoneResult result;
+    try {
+      result = await action();
+    } catch (_) {
+      // A failed platform call must not leave the explicit retry disabled.
+      result = const PhoneResult(false);
+    }
     if (!mounted) return false;
     setState(() {
       _busy = false;
@@ -133,11 +149,13 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
 
   /// The explicit choice. Root still requires its risk notice and the manager prompt.
   Future<void> _use(PhonePrivilegedMode mode) async {
-    if (!_ready) return;
+    if (!_canConfigure) return;
     if (mode == PhonePrivilegedMode.root && !await confirmRisk(context, RiskNotices.rootChannel)) return;
     if (!mounted) return;
-    // Folded back once it works: the row says 使用中.
-    if (await _run(() => _phone.setPrivilegedMode(mode), done: context.l10n.phoneDndEnabled) && mounted) {
+    if (await _run(() => _phone.setPrivilegedMode(mode)) && mounted) {
+      final bg = ref.read(phoneProvider).status.background;
+      if (bg.effectiveMode != mode || !bg.effectiveReady) return;
+      showBriefNotice(context, context.l10n.phoneDndEnabled);
       setState(() => _open = null);
     }
   }
@@ -167,7 +185,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
 
   /// Shizuku's or Sui's own permission dialog.
   Future<void> _authorize(PhonePrivilegedMode mode) async {
-    if (!_ready || _busy) return;
+    if (!_canConfigure || _busy) return;
     final l10n = context.l10n;
     setState(() {
       _busy = true;
@@ -217,18 +235,26 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
   Iterable<PhoneTaskStatus> _previewTasks(PhoneStatus status) {
     final modern = _hasSlotMetadata(status);
     return (modern ? status.tasks : [status.task]).where(
-      (task) => task.active && task.id != null && task.id! > 0 && (!modern || task.backgroundSlot == true),
+      (task) =>
+          task.active &&
+          !task.stopped &&
+          !task.retiring &&
+          task.id != null &&
+          task.id! > 0 &&
+          (!modern || task.backgroundSlot == true),
     );
   }
 
+  bool _canPreview(PhoneStatus status, int taskId) =>
+      status.ready &&
+      status.enabled &&
+      status.background.effectiveReady &&
+      status.background.previewVersion == 1 &&
+      status.background.previewEnabled &&
+      _previewTasks(status).any((task) => task.id == taskId);
+
   Future<void> _showPreview(int taskId) async {
-    final status = ref.read(phoneProvider).status;
-    if (_previewOpen ||
-        !status.ready ||
-        !status.background.previewEnabled ||
-        !_previewTasks(status).any((task) => task.id == taskId)) {
-      return;
-    }
+    if (_previewOpen || !_canPreview(ref.read(phoneProvider).status, taskId)) return;
     _previewOpen = true;
     try {
       await showAppDialog<void>(
@@ -237,7 +263,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
           builder: (_, ref, _) => PhoneBackgroundPreviewDialog(
             channel: ref.read(phoneChannelProvider),
             taskId: taskId,
-            enabled: ref.watch(phoneProvider.select((s) => s.status.ready)),
+            enabled: ref.watch(phoneProvider.select((s) => _canPreview(s.status, taskId))),
           ),
         ),
       );
@@ -251,10 +277,11 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
     ref.watch(phoneSettingsObservingProvider);
     final l10n = context.l10n;
     final status = ref.watch(phoneProvider.select((s) => s.status));
+    final a11y = ref.watch(phoneAccessibilityReadingProvider).value ?? status.a11y;
     final pauseBackgroundOnScreenOff = ref.watch(phoneProvider.select((s) => s.policies?.pauseBackgroundOnScreenOff));
     final bg = status.background;
     final hasSlotMetadata = _hasSlotMetadata(status);
-    final previewTasks = _previewTasks(status);
+    final previewTasks = _previewTasks(status).toList(growable: false);
     final using = bg.effectiveMode;
     final waiting = using == PhonePrivilegedMode.root && bg.root.starting;
     final open =
@@ -291,14 +318,28 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
 
     // What is in use and what is wrong: first, and never folded away.
     final head = <Widget>[
+      if (status.enabled && !a11y.ok)
+        ListPageCard(
+          children: [
+            ListPageRow(
+              icon: AppIcons.systemAccess,
+              title: l10n.accessA11yTitle,
+              subtitle: phoneAccessibilityRepairHint(l10n, a11y),
+              onTap: () => unawaited(openPhoneAccessibilityRepair(context, ref, a11y)),
+              trailing: const Icon(AppIcons.disclosure),
+            ),
+          ],
+        ),
       if (!bg.androidOk) PhoneNote(tone: NoteTone.warn, text: l10n.phoneDndUnsupported, margin: _noteMargin),
       if (using != PhonePrivilegedMode.off) ...[
         ListPageCard(
           children: [
             ListPageRow(
               icon: AppIcons.dndMode,
-              iconColor: Theme.of(context).colorScheme.primary,
-              title: l10n.phoneDndUsing(using.label(l10n)),
+              iconColor: bg.effectiveReady ? Theme.of(context).colorScheme.primary : DshColors.of(context).warning,
+              title: bg.effectiveReady
+                  ? l10n.phoneDndUsing(using.label(l10n))
+                  : l10n.phoneDndSelected(using.label(l10n)),
               titleMaxLines: 2,
               subtitle: bg.effectiveReady ? l10n.phoneReady : (waiting ? bg.effectiveReason : null),
               trailing: TextButton(onPressed: _ready ? _close : null, child: Text(l10n.commonClose)),
@@ -321,12 +362,16 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
               ListPageRow(
                 leading: const SizedBox(),
                 title: l10n.phonePreviewTitle,
-                subtitle: l10n.phonePreviewDescription,
+                subtitle: !bg.effectiveReady
+                    ? l10n.phonePreviewConnectFirst
+                    : bg.previewEnabled && previewTasks.isEmpty
+                    ? l10n.phonePreviewNoTask
+                    : l10n.phonePreviewDescription,
                 subtitleMaxLines: 4,
                 trailing: Switch(
                   value: bg.previewEnabled,
                   onChanged: feelToggle(
-                    !_ready || _busy
+                    !_ready || _busy || !bg.previewEnabled && (!status.enabled || !bg.effectiveReady)
                         ? null
                         : (enabled) =>
                               unawaited(_run(() async => PhoneResult(await _phone.setBackgroundPreview(enabled)))),
@@ -340,7 +385,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
                     leading: const SizedBox(),
                     title: !hasSlotMetadata ? l10n.phonePreviewOpen : l10n.phonePreviewTask(candidate.id!.toString()),
                     subtitle: candidate.app,
-                    onTap: _ready ? () => unawaited(_showPreview(candidate.id!)) : null,
+                    onTap: _canPreview(status, candidate.id!) ? () => unawaited(_showPreview(candidate.id!)) : null,
                   ),
             ],
           ],
@@ -605,10 +650,10 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
   Widget _useButton(PhonePrivilegedMode mode, PhoneBackgroundStatus bg) {
     final l10n = context.l10n;
     return FilledButton(
-      onPressed: _ready && bg.androidOk && !_busy ? () => _use(mode) : null,
+      onPressed: _canConfigure && bg.androidOk && !_busy ? () => _use(mode) : null,
       child: Text(
         bg.effectiveMode == mode
-            ? l10n.phoneGateRetest
+            ? (bg.effectiveReady ? l10n.phoneGateRetest : l10n.phoneDndReconnect)
             : bg.effectiveMode == PhonePrivilegedMode.off
             ? l10n.phoneDndEnableWith(mode.name)
             : l10n.phoneDndSwitchTo(mode.name),
@@ -617,7 +662,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
   }
 
   Widget _grantButton(PhonePrivilegedMode mode) => FilledButton(
-    onPressed: !_ready || _busy ? null : () => _authorize(mode),
+    onPressed: !_canConfigure || _busy ? null : () => _authorize(mode),
     child: Text(context.l10n.phoneDndGrantShizuku),
   );
 
@@ -627,6 +672,8 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
     // Sui answers the Shizuku interface first; two names can't switch binders.
     if (s.provider == 'sui') return [_Next(text: l10n.phoneDndShizukuViaSui)];
     final installed = _shizukuInstalled(s);
+    final selected = bg.effectiveMode == PhonePrivilegedMode.shizuku;
+    final ready = selected && bg.effectiveReady;
     final sdk = ref.watch(phoneProvider.select((p) => p.status.device.sdkInt));
     return [
       if (!installed)
@@ -644,10 +691,12 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
         _Next(text: l10n.phoneDndGrantShizukuHint, button: _grantButton(PhonePrivilegedMode.shizuku))
       else
         _Next(
-          text: l10n.phoneDndShizukuAllSet,
-          button: bg.effectiveMode == PhonePrivilegedMode.shizuku && bg.effectiveReady
-              ? null
-              : _useButton(PhonePrivilegedMode.shizuku, bg),
+          text: ready
+              ? l10n.phoneDndChannelReady(PhonePrivilegedMode.shizuku.label(l10n))
+              : selected
+              ? l10n.phoneDndShizukuDisconnected
+              : l10n.phoneDndShizukuAllSet,
+          button: ready ? null : _useButton(PhonePrivilegedMode.shizuku, bg),
         ),
       if ((sdk ?? 0) >= 37) _Fine(l10n.phoneDndShizukuCompatibility),
     ];

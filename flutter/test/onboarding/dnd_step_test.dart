@@ -50,6 +50,12 @@ class _Phone extends PhoneController {
   }
 
   @override
+  Future<bool> openAccessibilitySettings() async {
+    calls.add('open:accessibility');
+    return true;
+  }
+
+  @override
   Future<PhoneToggleResult> setEnabled(bool enabled) async {
     calls.add('enable:$enabled');
     state = state.copyWith(status: _status(allowPhone && enabled));
@@ -77,10 +83,18 @@ class _Phone extends PhoneController {
   }
 }
 
+class _AccessibilityChannel extends PhoneChannel {
+  PhoneA11yStatus? reading;
+
+  @override
+  Future<PhoneA11yStatus?> readAccessibilityStatus() async => reading;
+}
+
 void main() {
   const running = PhoneBackgroundStatus(androidOk: true, shizuku: ShizukuStatus(installed: true, running: true));
   late bool finished;
   late _Phone phone;
+  late _AccessibilityChannel accessibility;
   Finder key(String name) => find.byKey(ValueKey(name));
   Future<void> tap(WidgetTester tester, Finder target) async {
     await tester.ensureVisible(target);
@@ -101,6 +115,7 @@ void main() {
     bool granted = true,
   }) async {
     finished = false;
+    accessibility = _AccessibilityChannel();
     phone = _Phone(bg)
       ..allowPhone = allowPhone
       ..enabled = resume;
@@ -121,6 +136,7 @@ void main() {
         overrides: [
           operatingSystemProvider.overrideWithValue('android'),
           phoneProvider.overrideWith(() => phone),
+          phoneChannelProvider.overrideWithValue(accessibility),
           phoneBlockerProvider.overrideWithValue(null),
           localRuntimeProvider.overrideWithBuild((_, _) => const LocalRuntimeState(loaded: true)),
           accessDriverProvider.overrideWithValue(_Driver(granted)),
@@ -190,6 +206,38 @@ void main() {
     expect(phone.calls, isEmpty);
     expect((await SharedPreferences.getInstance()).containsKey(AccessSetupController.prefsKey), isFalse);
   });
+
+  testWidgets(
+    'a failed Shizuku grant and then a disconnected accessibility service can be repaired without regranting',
+    (tester) async {
+      await render(tester);
+      await approve(tester);
+      await tap(tester, key('access-primary'));
+      await tap(tester, find.text(appL10n.phoneDndGrantShizuku));
+      expect(phone.calls, ['ask', 'enable:true', 'grant:shizuku']);
+
+      // The combined status is still stale while the accessibility-only
+      // reading distinguishes an enabled switch from a disconnected service.
+      accessibility.reading = const PhoneA11yStatus(enabled: true);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text(appL10n.phoneA11yRepairReconnect), findsOneWidget);
+
+      await back(tester);
+      expect(find.text(appL10n.phoneA11yRepairReconnect), findsOneWidget);
+      await tap(tester, find.text(appL10n.phoneRestrictedOpenAccessibility));
+      expect(phone.calls, ['ask', 'enable:true', 'grant:shizuku', 'open:accessibility']);
+
+      accessibility.reading = const PhoneA11yStatus(enabled: true, serviceConnected: true);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text(appL10n.accessDndSetUp), findsOneWidget);
+      expect(find.byType(PhoneDndPage), findsNothing);
+      expect(phone.calls, ['ask', 'enable:true', 'grant:shizuku', 'open:accessibility']);
+    },
+  );
 
   testWidgets('missing Shizuku has instructions; skip never asks, selects or changes phone control', (tester) async {
     await render(tester, bg: const PhoneBackgroundStatus(androidOk: true));

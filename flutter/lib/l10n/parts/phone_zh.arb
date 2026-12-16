@@ -169,6 +169,7 @@
   "phoneDndGrantShizukuHint": "Shizuku 已在运行，还要给 DSH Go 授权。",
   "phoneDndGrantShizuku": "授权给 DSH Go",
   "phoneDndShizukuAllSet": "Shizuku 已启动并授权，接下来连接后台屏。",
+  "phoneDndShizukuDisconnected": "Shizuku 已授权，但还没连上后台屏。",
   "phoneDndShizukuCompatibility": "这版 Android 与官方版 Shizuku 存在兼容问题。",
   "phoneDndPaired": "已配对",
   "phoneDndConnected": "已连接",
@@ -284,6 +285,8 @@
   "phoneRestrictedDiagram": "图示",
   "phoneRestrictedOpenInfo": "打开应用信息",
   "phoneRestrictedOpenAccessibilityFailed": "无法打开无障碍设置。请在系统设置中搜索「无障碍」。",
+  "phoneA11yRepairEnable": "无障碍已关闭。请在系统设置中重新开启 DSH 手机操控。",
+  "phoneA11yRepairReconnect": "无障碍开关已开启，但服务没连上。请在系统设置中关闭后再开启。",
   "phoneRestrictedFootnote": "仅在信任应用来源时允许此设置。选项名称和位置可能因系统版本而异。",
   "phoneRestrictedAppInfo": "应用信息",
   "phoneRestrictedPermissionsManager": "权限管理",
@@ -478,6 +481,15 @@
       }
     }
   },
+  "phoneDndSelected": "已选择：{channel}",
+  "@phoneDndSelected": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneDndReconnect": "重试连接",
   "phoneDndEnableWith": "{mode, select, shizuku{用 Shizuku 开启} sui{用 Sui 开启} root{用 Root 开启} adb{用自连 ADB 开启} other{启用不打扰模式}}",
   "@phoneDndEnableWith": {
     "placeholders": {
@@ -666,6 +678,8 @@
   "phoneDndConnectPortHint": "填写「无线调试」首页上冒号后的端口号，不是配对弹窗里的数字。",
   "phonePreviewTitle": "实时查看后台屏",
   "phonePreviewDescription": "打开预览时才读取画面。画面只留在手机上，不能从这里点按。",
+  "phonePreviewConnectFirst": "后台屏还没连上。连接后才能查看画面。",
+  "phonePreviewNoTask": "暂无正在使用后台屏的任务。任务开始后，可在这里打开预览。",
   "phonePreviewOpen": "查看后台屏",
   "phonePreviewTask": "预览任务 {taskId}",
   "@phonePreviewTask": {

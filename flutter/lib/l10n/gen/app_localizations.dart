@@ -19715,6 +19715,12 @@ abstract class L10n {
   /// **'Shizuku 已启动并授权，接下来连接后台屏。'**
   String get phoneDndShizukuAllSet;
 
+  /// No description provided for @phoneDndShizukuDisconnected.
+  ///
+  /// In zh, this message translates to:
+  /// **'Shizuku 已授权，但还没连上后台屏。'**
+  String get phoneDndShizukuDisconnected;
+
   /// No description provided for @phoneDndShizukuCompatibility.
   ///
   /// In zh, this message translates to:
@@ -20405,6 +20411,18 @@ abstract class L10n {
   /// **'无法打开无障碍设置。请在系统设置中搜索「无障碍」。'**
   String get phoneRestrictedOpenAccessibilityFailed;
 
+  /// No description provided for @phoneA11yRepairEnable.
+  ///
+  /// In zh, this message translates to:
+  /// **'无障碍已关闭。请在系统设置中重新开启 DSH 手机操控。'**
+  String get phoneA11yRepairEnable;
+
+  /// No description provided for @phoneA11yRepairReconnect.
+  ///
+  /// In zh, this message translates to:
+  /// **'无障碍开关已开启，但服务没连上。请在系统设置中关闭后再开启。'**
+  String get phoneA11yRepairReconnect;
+
   /// No description provided for @phoneRestrictedFootnote.
   ///
   /// In zh, this message translates to:
@@ -21029,6 +21047,18 @@ abstract class L10n {
   /// **'正在使用：{channel}'**
   String phoneDndUsing(String channel);
 
+  /// No description provided for @phoneDndSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选择：{channel}'**
+  String phoneDndSelected(String channel);
+
+  /// No description provided for @phoneDndReconnect.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试连接'**
+  String get phoneDndReconnect;
+
   /// No description provided for @phoneDndEnableWith.
   ///
   /// In zh, this message translates to:
@@ -21406,6 +21436,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'打开预览时才读取画面。画面只留在手机上，不能从这里点按。'**
   String get phonePreviewDescription;
+
+  /// No description provided for @phonePreviewConnectFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'后台屏还没连上。连接后才能查看画面。'**
+  String get phonePreviewConnectFirst;
+
+  /// No description provided for @phonePreviewNoTask.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无正在使用后台屏的任务。任务开始后，可在这里打开预览。'**
+  String get phonePreviewNoTask;
 
   /// No description provided for @phonePreviewOpen.
   ///

@@ -1446,6 +1446,21 @@ class PhoneChannel {
     }
   }
 
+  /// Reads the Android accessibility switch and bound service without probing Shizuku.
+  Future<PhoneA11yStatus?> readAccessibilityStatus() async {
+    try {
+      final status = await _methods.invokeMethod<Object?>('accessibilityStatus');
+      if (status case {'enabled': final bool enabled, 'serviceConnected': final bool connected}) {
+        return PhoneA11yStatus(enabled: enabled, serviceConnected: connected);
+      }
+    } on MissingPluginException {
+      // Older hosts only support the full phone status.
+    } on PlatformException {
+      // An unreadable switch is not a denial.
+    }
+    return null;
+  }
+
   Future<bool> setEnabled(bool enabled) => _bool('setEnabled', {'enabled': enabled});
 
   /// Explicit preference only; native snapshots it when a new background driver is created.

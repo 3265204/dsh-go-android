@@ -15,6 +15,7 @@ import android.net.NetworkRequest
 import android.provider.Settings
 import dsh.app.phone.PhoneControl
 import dsh.app.phone.PhoneAppIdentity
+import dsh.app.phone.PhoneDiagnosticsLog
 import dsh.app.phone.a11y.MlKitLocalOcr
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -261,21 +262,24 @@ class BackgroundControl private constructor(context: Context) {
     /** The `background` sub-map of the `dsh/phone` `status` method. */
     fun status(): Map<String, Any?> = statusSnapshot().map
 
-    internal fun statusSnapshot(): StatusSnapshot = buildBackgroundStatusSnapshot(
+    internal fun statusSnapshot(): StatusSnapshot = statusSnapshot(channel?.alive() == true)
+
+    private fun statusSnapshot(connected: Boolean): StatusSnapshot = buildBackgroundStatusSnapshot(
         mode = mode,
         androidOk = androidOk(),
         selectingResource = selectingResource,
         rootSelected = rootSelected,
         secureSettingsGranted = secureSettingsGranted(),
         viewportPreset = viewport.preset,
-        keepMap = keep.map(channel?.alive() == true),
+        keepMap = keep.map(connected),
+        connected = connected,
         readShizuku = shizuku::status,
         readAdb = adb::status,
         readRoot = root::status,
         shizukuReason = shizuku::reason,
         adbReason = adb::reason,
         rootReason = ::rootReason,
-        connectionReason = ::connectionReason,
+        connectionReason = { connectionReason(connected) },
         providerMismatch = { expected, actual -> AppStrings.get(app, R.string.background_provider_mismatch, expected, actual) },
         notReady = { AppStrings.get(app, R.string.background_not_ready) },
         unreadyText = { unready ->
@@ -294,8 +298,8 @@ class BackgroundControl private constructor(context: Context) {
     )
 
     /** A kept channel that is down, or the last connection failure while no channel is live. */
-    private fun connectionReason(): String? {
-        if (channel?.alive() == true) return null
+    private fun connectionReason(connected: Boolean = channel?.alive() == true): String? {
+        if (connected) return null
         if (keep.connectionUnavailable(false)) return AppStrings.get(app, R.string.background_not_ready)
         return gate.snapshot.connectionError?.let { AppStrings.get(app, it) }
     }
@@ -305,8 +309,12 @@ class BackgroundControl private constructor(context: Context) {
         "bindTimeout" -> R.string.background_setup_bind_timeout
         "unbindTimeout", "bindingBusy" -> R.string.background_setup_unbind_wait
         "unbindFailed", "unbindDispatchFailed" -> R.string.background_setup_unbind_failed
-        "bindFailed", "bindDispatchFailed", "noBinder", "probeFailed", "mainThread", "probeRejected", "muxFailed" ->
-            R.string.background_setup_bind_failed
+        "bindFailed", "bindDispatchFailed", "mainThread" -> R.string.background_setup_bind_failed
+        "noBinder", "binderDied" -> R.string.background_setup_disconnected
+        "probeFailed", "probeRejected" -> R.string.background_setup_probe_failed
+        "serviceRejected" -> R.string.background_setup_rejected
+        "muxFailed" -> R.string.background_setup_protocol_failed
+        "noResponse" -> R.string.background_no_response
         "protocolMismatch" -> R.string.background_setup_old_service
         "serviceUnavailable" -> R.string.background_shizuku_stopped
         "permissionDenied" -> R.string.background_shizuku_permission
@@ -849,8 +857,10 @@ class BackgroundControl private constructor(context: Context) {
             val connected = when (selected) {
                 // A refused older service (still running from before an App update) was unbound with
                 // removal by that refusal; the one retry binds the current APK's service.
-                "shizuku", "sui" -> shizuku.connect(mayStart = allowed)
-                    ?: if (shizuku.connectReasonCode == "protocolMismatch") shizuku.connect(mayStart = allowed) else null
+                "shizuku", "sui" -> shizuku.connect(
+                    settingsActive = if (explicit) ::settingsActive else null,
+                    mayStart = allowed,
+                ) ?: if (!explicit && shizuku.connectReasonCode == "protocolMismatch") shizuku.connect(mayStart = allowed) else null
                 "root" -> root.connect()
                 "adb" -> adb.connect(mayStart = allowed)
                 else -> null
@@ -871,6 +881,10 @@ class BackgroundControl private constructor(context: Context) {
             if (ownsSelection) notifyChanged()
         }
     }
+
+    private fun settingsActive(): Boolean = runCatching {
+        PhoneControl.peek()?.run { isEnabled() && !isLocked() } == true
+    }.getOrDefault(false)
 
     private fun disconnectAll(closes: (String) -> Boolean = { true }) {
         val changed = synchronized(this) { synchronized(keepGuard) { replaceChannel(null) } }
@@ -897,18 +911,20 @@ class BackgroundControl private constructor(context: Context) {
             "adb" -> adb.reason()
             else -> AppStrings.get(app, R.string.background_off)
         }?.let { return it }
-        var peer = connectSelected(selection, mayStart)
-        var silent = false
-        if (peer != null && !answers(peer)) {
-            discardPeer(peer)
-            peer = if (mayStart()) connectSelected(selection, mayStart) else null
-            if (peer != null && !answers(peer)) { discardPeer(peer); peer = null }
-            silent = peer == null
+        val shared = selection.mode == "shizuku" || selection.mode == "sui"
+        val failure = checkSelectedChannel(shared, mayRetry = {
+            mayStart() && (!shared || settingsActive())
+        }) {
+            val peer = connectSelected(selection, mayStart)
+            val code = if (peer == null) {
+                if (shared) shizuku.connectReasonCode ?: "unavailable" else "unavailable"
+            } else probeFailure(peer, shared)?.also { discardPeer(peer) }
+            if (shared && code != null) PhoneDiagnosticsLog.event("background.shizuku.connect_failed", mapOf("reasonCode" to code))
+            code
         }
         if (!mayStart()) return AppStrings.get(app, R.string.background_selection_cancelled)
-        if (peer == null) {
-            val reason = if (silent) R.string.background_no_response else setupFailureResource(
-                if (selection.mode == "shizuku" || selection.mode == "sui") shizuku.connectReasonCode else null)
+        if (failure != null) {
+            val reason = setupFailureResource(failure)
             gate.connectionFailed(reason, mayStart)
             notifyChanged()
             return AppStrings.get(app, reason)
@@ -930,10 +946,15 @@ class BackgroundControl private constructor(context: Context) {
     }
 
     /** One real round trip on [peer]: the service is there and answers. */
-    private fun answers(peer: PrivilegedChannel): Boolean = try {
-        peer.execute(Bundle().apply { putString(Proto.OP, Proto.OP_PROBE) }).getBoolean(Proto.OK)
-    } catch (_: InterruptedException) { Thread.currentThread().interrupt(); false }
-    catch (_: Exception) { false }
+    private fun probeFailure(peer: PrivilegedChannel, shared: Boolean): String? = try {
+        if (peer.execute(Bundle().apply { putString(Proto.OP, Proto.OP_PROBE) }).getBoolean(Proto.OK)) null
+        else if (shared) "probeRejected" else "noResponse"
+    } catch (_: InterruptedException) {
+        Thread.currentThread().interrupt()
+        "interrupted"
+    } catch (e: Exception) {
+        if (shared) shizukuFailure("probeFailed", e) else "noResponse"
+    }
 
     // ---- explicit channel keep consent and event-driven recovery ------------
 
@@ -1199,6 +1220,7 @@ internal fun buildBackgroundStatusSnapshot(
     secureSettingsGranted: Boolean,
     viewportPreset: String,
     keepMap: Map<String, Any?>,
+    connected: Boolean,
     readShizuku: () -> ShizukuStatus,
     readAdb: () -> AdbStatus,
     readRoot: () -> RootStatus,
@@ -1230,6 +1252,9 @@ internal fun buildBackgroundStatusSnapshot(
         BackgroundPolicy.Unready.CHANNEL -> channelReason
         else -> unreadyText(unready)
     }
+    // The legacy field also routes tasks that can lazily reconnect. The settings
+    // page must not mistake that preference or a permission callback for a live link.
+    val ready = reason == null && (connected || mode != "shizuku" && mode != "sui")
     val map = mapOf(
         "mode" to PrivilegedPathPolicy.legacyMode(mode),
         "ready" to PrivilegedPathPolicy.legacyReady(mode, reason == null),
@@ -1242,11 +1267,11 @@ internal fun buildBackgroundStatusSnapshot(
         "privileged" to mapOf(
             "v" to 1,
             "mode" to mode,
-            "ready" to (reason == null),
+            "ready" to ready,
             "reason" to reason,
             "supportedModes" to PrivilegedPathPolicy.modes,
             "recommendedMode" to PrivilegedPathPolicy.recommended(
-                mode, reason == null, androidOk, shizukuStatus.provider,
+                mode, ready, androidOk, shizukuStatus.provider,
                 shizukuStatus.running, shizukuStatus.granted, rootSelected,
                 rootStatus.connected, adbStatus.paired, adbStatus.wirelessDebugging,
             ),

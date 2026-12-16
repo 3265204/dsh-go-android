@@ -12,6 +12,7 @@ import '../access/access_summary_page.dart';
 import '../access/access_walk.dart';
 import '../access/access_widgets.dart';
 import '../access/phone_mode_sheet.dart';
+import '../access/system_access_route.dart';
 import '../common/risk_notice.dart';
 import '../common/step_transition.dart';
 import '../phone/dnd_mode_page.dart';
@@ -38,6 +39,7 @@ class AccessStepPage extends ConsumerStatefulWidget {
 }
 
 class _AccessStepPageState extends ConsumerState<AccessStepPage> {
+  late final AppLifecycleListener _lifecycle;
   late bool _summary = widget.startAtSummary;
   bool _intro = false;
   AccessItem? _initialItem;
@@ -45,6 +47,24 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
   bool _finishing = false;
   // Null follows the saved checkpoint until Back or Continue takes over.
   bool? _showDnd;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (_showDnd ?? ref.read(accessSetupProvider).pendingDnd) {
+          ref.invalidate(phoneAccessibilityReadingProvider);
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   void _walked() {
     if (_walkedOnce) return;
@@ -109,13 +129,15 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
   }
 
   Future<void> _configureDnd() async {
-    if (_finishing || !ref.read(accessDndAvailableProvider)) return;
+    final a11y = ref.read(phoneAccessibilityReadingProvider).value ?? ref.read(phoneProvider).status.a11y;
+    if (_finishing || !a11y.ok || !ref.read(accessDndDeviceReadyProvider)) return;
     _finishing = true;
     try {
       await Navigator.of(context)
           .push<void>(MaterialPageRoute(builder: (_) => const PhoneDndPage(expandShizuku: true)));
     } finally {
       _finishing = false;
+      if (mounted) ref.invalidate(phoneAccessibilityReadingProvider);
     }
   }
 
@@ -127,7 +149,10 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
         return (bg.effectiveMode, bg.effectiveReady);
       }),
     );
-    final available = ref.watch(accessDndAvailableProvider);
+    final fallback = ref.watch(phoneProvider.select((phone) => phone.status.a11y));
+    final a11y = ref.watch(phoneAccessibilityReadingProvider).value ?? fallback;
+    final repair = !a11y.ok;
+    final available = ref.watch(accessDndDeviceReadyProvider) && !repair;
     final ready = available && mode != PhonePrivilegedMode.off && connected;
     return OnboardingScaffold(
       key: const ValueKey('access-step-dnd'),
@@ -136,18 +161,35 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
         AccessHeader(
           icon: AppIcons.dndMode,
           title: l10n.phoneDndTitle,
-          message: ready ? l10n.phoneDndChannelReady(mode.label(l10n)) : l10n.accessDndWhy,
+          message: repair
+              ? phoneAccessibilityRepairHint(l10n, a11y)
+              : ready
+              ? l10n.phoneDndChannelReady(mode.label(l10n))
+              : available
+              ? l10n.accessDndWhy
+              : l10n.phoneNotReadyYet,
           done: ready,
         ),
         const Spacer(flex: 2),
         const SizedBox(height: 24),
         AccessActions(
-          primary: ready ? l10n.accessNextItem : l10n.accessDndSetUp,
-          onPrimary: ready
+          primary: repair
+              ? l10n.phoneRestrictedOpenAccessibility
+              : ready
+              ? l10n.accessNextItem
+              : available
+              ? l10n.accessDndSetUp
+              : l10n.commonRetry,
+          onPrimary: repair
+              ? () => unawaited(openPhoneAccessibilityRepair(context, ref, a11y))
+              : ready
               ? _completeDnd
               : available
               ? _configureDnd
-              : null,
+              : () {
+                  ref.invalidate(phoneAccessibilityReadingProvider);
+                  unawaited(ref.read(phoneProvider.notifier).refreshStatus());
+                },
           secondary: ready ? const [] : [(l10n.accessSkipItem, _completeDnd)],
         ),
       ],

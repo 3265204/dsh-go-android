@@ -6,4 +6,8 @@
     <string name="background_setup_unbind_wait">The old connection is still closing. Reconnect shortly.</string>
     <string name="background_setup_unbind_failed">The old connection could not be released. Restart the DSH Go service in Shizuku.</string>
     <string name="background_setup_bind_failed">Could not connect to the Shizuku background service. Reconnect.</string>
+    <string name="background_setup_disconnected">The background service disconnected. Reconnect to try again.</string>
+    <string name="background_setup_probe_failed">The background service failed its connection check. Restart Shizuku and try again.</string>
+    <string name="background_setup_rejected">The background service refused the connection. Check DSH Go’s permission in Shizuku.</string>
+    <string name="background_setup_protocol_failed">The service handshake failed. Restart Shizuku and try again.</string>
 </resources>

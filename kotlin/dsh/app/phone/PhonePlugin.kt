@@ -18,6 +18,7 @@ import dsh.app.phone.trace.PhoneTraceSelfCheck
 import dsh.app.runtime.RuntimeController
 import dsh.app.runtime.PhoneSkillBundleReader
 import dsh.app.phone.a11y.OverlayPrefs
+import dsh.app.phone.a11y.PhoneA11yService
 import dsh.app.notify.LiveActivity
 import dsh.app.phone.background.PrivilegedActionGate
 import dsh.app.phone.trace.PhoneTraceChannel
@@ -72,6 +73,7 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
     private val main = Handler(Looper.getMainLooper())
     private val io by lazy { Executors.newSingleThreadExecutor { r -> Thread(r, "dsh-phone-plugin").apply { isDaemon = true } } }
     private val controlIo by lazy { Executors.newSingleThreadExecutor { r -> Thread(r, "dsh-phone-control").apply { isDaemon = true } } }
+    private val accessIo by lazy { Executors.newSingleThreadExecutor { r -> Thread(r, "dsh-access-status").apply { isDaemon = true } } }
     @Volatile private var promptOwner = Any()
     @Volatile private var attached = false
     @Volatile private var skillClient: PhoneSkillDrafts.Client? = null
@@ -387,6 +389,11 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "accessibilityStatus" -> {
+                // Independent of the phone controller and Shizuku IPC on the other lanes.
+                val context = appContext
+                accessIo.execute { complete(result, runCatching { PhoneA11yService.status(context) }) }
+            }
             "status" -> {
                 val existing = boundControl ?: PhoneControl.peek()
                 if (existing != null) {

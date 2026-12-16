@@ -10617,6 +10617,9 @@ class L10nZh extends L10n {
   String get phoneDndShizukuAllSet => 'Shizuku 已启动并授权，接下来连接后台屏。';
 
   @override
+  String get phoneDndShizukuDisconnected => 'Shizuku 已授权，但还没连上后台屏。';
+
+  @override
   String get phoneDndShizukuCompatibility => '这版 Android 与官方版 Shizuku 存在兼容问题。';
 
   @override
@@ -10962,6 +10965,12 @@ class L10nZh extends L10n {
   String get phoneRestrictedOpenAccessibilityFailed => '无法打开无障碍设置。请在系统设置中搜索「无障碍」。';
 
   @override
+  String get phoneA11yRepairEnable => '无障碍已关闭。请在系统设置中重新开启 DSH 手机操控。';
+
+  @override
+  String get phoneA11yRepairReconnect => '无障碍开关已开启，但服务没连上。请在系统设置中关闭后再开启。';
+
+  @override
   String get phoneRestrictedFootnote => '仅在信任应用来源时允许此设置。选项名称和位置可能因系统版本而异。';
 
   @override
@@ -11298,6 +11307,14 @@ class L10nZh extends L10n {
   }
 
   @override
+  String phoneDndSelected(String channel) {
+    return '已选择：$channel';
+  }
+
+  @override
+  String get phoneDndReconnect => '重试连接';
+
+  @override
   String phoneDndEnableWith(String mode) {
     String _temp0 = intl.Intl.selectLogic(mode, {
       'shizuku': '用 Shizuku 开启',
@@ -11533,6 +11550,12 @@ class L10nZh extends L10n {
 
   @override
   String get phonePreviewDescription => '打开预览时才读取画面。画面只留在手机上，不能从这里点按。';
+
+  @override
+  String get phonePreviewConnectFirst => '后台屏还没连上。连接后才能查看画面。';
+
+  @override
+  String get phonePreviewNoTask => '暂无正在使用后台屏的任务。任务开始后，可在这里打开预览。';
 
   @override
   String get phonePreviewOpen => '查看后台屏';
