@@ -14254,6 +14254,16 @@ class L10nEn extends L10n {
   String get pluginsRefresh => 'Refresh';
 
   @override
+  String get pluginsOpenHomepage => 'Open plugin home';
+
+  @override
+  String get pluginsDshDiscover => 'Discover plugins in DSH';
+
+  @override
+  String get pluginsDshDiscoverHint =>
+      'Enable Custom plugin indexes in DSH and add a source you trust. The app does not preconfigure sources or install plugins for you.';
+
+  @override
   String get pluginsMarketTitle => 'Plugin market';
 
   @override

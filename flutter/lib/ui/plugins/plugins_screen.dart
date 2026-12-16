@@ -7,12 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
-import '../../plugins/native/native_state.dart';
 import '../../runtime/runtime_state.dart';
 import '../../share_code/guest_fs.dart';
 import '../../state/core/android_features.dart';
 import '../../state/engine/hosts_state.dart';
-import '../../state/plugins/market_stats.dart';
 import '../../state/plugins/local_plugin_archive.dart';
 import '../../state/plugins/plugins_state.dart';
 import '../common/app_dialog.dart';
@@ -22,23 +20,24 @@ import '../common/segmented_pill.dart';
 import '../features/feature_kit.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
+import '../web/dsh_web_launcher.dart';
+import '../web/web_target.dart';
 import './installed_tab.dart';
-import './market_disclaimer.dart';
-import './market_tab.dart';
 import './plugin_actions.dart';
 
 enum PluginsTab { installed, market }
 
 /// 插件: what is installed on the active host (switch, remove) and the
-/// market (DSH Go's official market and community format-1 indexes) to install from.
+/// link to the host's standard DSH Discover page.
 ///
 /// Installs go to the host picked in the host switcher, into the `web`
 /// profile its `dsh web` runs with. Over the relay only switching works;
 /// installs show the command to run on that computer.
 class PluginsScreen extends ConsumerStatefulWidget {
-  const PluginsScreen({super.key, this.initialTab = PluginsTab.installed});
+  const PluginsScreen({super.key, this.initialTab = PluginsTab.installed, this.discoverPackage});
 
   final PluginsTab initialTab;
+  final String? discoverPackage;
 
   @override
   ConsumerState<PluginsScreen> createState() => _PluginsScreenState();
@@ -52,58 +51,25 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.initialTab == PluginsTab.market) {
-      if (ref.read(marketDisclaimerProvider).value == true) {
-        _tab = PluginsTab.market;
-      } else {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) unawaited(_selectTab(PluginsTab.market));
-        });
-      }
-    }
+    _tab = widget.initialTab;
     // A list read earlier (the chat page keeps it) may miss what was added
     // since, in the terminal or by the agent: read it again, quietly.
     if (ref.read(installedPluginsProvider).hasValue) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        rereadNativeContributions(ref);
         unawaited(ref.read(installedPluginsProvider.notifier).refresh().catchError((Object _) {}));
       });
     }
   }
 
-  Future<void> _selectTab(PluginsTab tab) async {
-    if (tab == PluginsTab.market && ref.read(marketDisclaimerProvider).value != true) {
-      if (!await ref.read(marketDisclaimerProvider.notifier).confirm(context)) return;
-    }
-    if (mounted && _tab != tab) setState(() => _tab = tab);
-  }
+  void _selectTab(PluginsTab tab) => setState(() => _tab = tab);
 
   Future<void> _refresh() async {
     if (_refreshing) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     setState(() => _refreshing = true);
     try {
-      if (_tab == PluginsTab.installed) {
-        // Installed entries use the official catalog for update and withdrawal notices.
-        ref.invalidate(officialMarketProvider);
-        rereadNativeContributions(ref);
-        await ref.read(installedPluginsProvider.notifier).refresh();
-      } else {
-        final view = ref.read(marketBrowseProvider).view;
-        ref.invalidate(officialMarketProvider);
-        ref.invalidate(marketStatsProvider);
-        if (view == MarketView.official) {
-          // Only refresh the active official view; don't fetch or block on
-          // multi-megabyte community mirrors while browsing DSH Go Market.
-          await ref.read(officialMarketProvider.future);
-        } else {
-          // Refresh the active community source and let official overlays
-          // refresh asynchronously via marketAllProvider without blocking here.
-          ref.invalidate(marketCatalogProvider);
-          await ref.read(marketCatalogProvider.future);
-        }
-      }
+      await ref.read(installedPluginsProvider.notifier).refresh();
     } on Object catch (error) {
       final text = error is MarketFetchException ? error.message : describePluginError(error).message;
       messenger?.showSnackBar(SnackBar(content: Text(appL10n.pluginsRefreshFailure(text))));
@@ -199,8 +165,6 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final host = ref.watch(pluginHostProvider);
-    // Engine plugins changed (contributions say so): the list follows.
-    ref.listen(nativePluginsSyncProvider, (_, _) {});
     final scroll = ScrollConfiguration.of(context);
     // Pull down to read again, however short the list.
     return ScrollConfiguration(
@@ -226,11 +190,12 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
       subtitle: Text(_subtitle(host)),
       actions: [
         const AskAiButton(AskAiTopic.plugins),
-        DshIconButton(
-          icon: AppIcons.refresh,
-          tooltip: l10n.pluginsRefresh,
-          onPressed: _refreshing ? null : () => unawaited(_refresh()),
-        ),
+        if (_tab == PluginsTab.installed)
+          DshIconButton(
+            icon: AppIcons.refresh,
+            tooltip: l10n.pluginsRefresh,
+            onPressed: _refreshing ? null : () => unawaited(_refresh()),
+          ),
       ],
       slivers: [
         SliverToBoxAdapter(
@@ -242,7 +207,7 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
                 PillSegment(PluginsTab.market, l10n.pluginsMarketTitle),
               ],
               selected: _tab,
-              onChanged: (t) => unawaited(_selectTab(t)),
+              onChanged: _selectTab,
             ),
           ),
         ),
@@ -263,8 +228,19 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
         switch (_tab) {
           PluginsTab.installed when host == null && ref.watch(pluginListViewProvider).value == null =>
             const SliverToBoxAdapter(child: _NotConnected()),
-          PluginsTab.installed => InstalledPluginsSliver(onBrowse: () => unawaited(_selectTab(PluginsTab.market))),
-          PluginsTab.market => const MarketSliver(),
+          PluginsTab.installed => InstalledPluginsSliver(onBrowse: () => _selectTab(PluginsTab.market)),
+          PluginsTab.market => SliverToBoxAdapter(
+            child: EmptyView(
+              icon: AppIcons.webApp,
+              title: l10n.pluginsDshDiscover,
+              message: [
+                l10n.pluginsDshDiscoverHint,
+                if (widget.discoverPackage case final name?) '${l10n.hubPluginPackageName}: $name',
+              ].join('\n\n'),
+              actionLabel: l10n.commonOpenInWeb,
+              onAction: () => openDshWeb(context, ref, target: dshDiscoverTarget),
+            ),
+          ),
         },
       ],
     );

@@ -24851,6 +24851,24 @@ abstract class L10n {
   /// **'刷新'**
   String get pluginsRefresh;
 
+  /// No description provided for @pluginsOpenHomepage.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开插件主页'**
+  String get pluginsOpenHomepage;
+
+  /// No description provided for @pluginsDshDiscover.
+  ///
+  /// In zh, this message translates to:
+  /// **'DSH 插件发现'**
+  String get pluginsDshDiscover;
+
+  /// No description provided for @pluginsDshDiscoverHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在 DSH 中启用「自定义插件索引」，再添加你信任的目录。App 不预设目录，也不代为安装。'**
+  String get pluginsDshDiscoverHint;
+
   /// No description provided for @pluginsMarketTitle.
   ///
   /// In zh, this message translates to:

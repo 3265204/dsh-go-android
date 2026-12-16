@@ -75,6 +75,7 @@
     pluginsBack: ['返回插件', 'Back to plugins'],
     pluginsTab: {
       installed: ['已安装', 'Installed'],
+      discover: ['发现', 'Discover'],
       connectors: ['连接器', 'Connectors'],
     },
     files: ['工作区文件', 'Workspace files'],
@@ -305,6 +306,12 @@
     var rendered = await waitFor(function () {
       var root = main();
       if (!root) return null;
+      var installedTabList = pluginsTabList();
+      var installedTab = installedTabList && pluginsTabIn(installedTabList, 'installed');
+      if (installedTab && !selected(installedTab)) {
+        if (Date.now() - pressedAt > 600 && press(r, installedTab)) pressedAt = Date.now();
+        return null;
+      }
       var cards = root.querySelector(CARD_OPEN);
       if (cards) return cards;
       if (backs < 3 && Date.now() - pressedAt > 600) {
@@ -353,7 +360,7 @@
     for (var j = 0; j < tabs.length; j++) {
       if (tabs[j].id === prefix + id) return tabs[j];
     }
-    return null;
+    return byName(list, '[role="tab"]', LABELS.pluginsTab[id] || []);
   }
 
   function selected(tab) {

@@ -5,6 +5,8 @@ import 'package:dsh_client/dsh_client.dart' show PluginBundle;
 
 import '../../l10n/l10n.dart';
 
+const dshDiscoverTarget = DshWebTarget(panel: DshWebPanel.plugins, pluginsTab: 'discover');
+
 /// A page of the official DSH Web client the app can land on.
 ///
 /// DSH Web has no URLs for its pages (no router, no hash, no query): the

@@ -1,13 +1,12 @@
 import 'dart:async';
 
-import 'package:dsh_client/dsh_client.dart' show MarketIndexException;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../l10n/l10n.dart';
 import '../share_hosted/hosted_link.dart' show hostedOrigins;
 import '../state/plugins/plugins_state.dart';
-import '../ui/plugins/plugin_detail_sheet.dart' show showMarketPluginSheet;
+import '../ui/plugins/plugin_detail_sheet.dart' show showBundleSheet;
+import '../ui/plugins/plugins_screen.dart';
 import './link_router.dart';
 
 export './market_plugin_uri.dart' show marketPluginLink;
@@ -34,39 +33,23 @@ String? marketPluginLinkName(Uri uri) {
   return _packageName.hasMatch(name) && name.length <= 214 ? name : null;
 }
 
-/// [name]'s market entry: the official market's, else the active community
-/// source's. Null when neither lists it.
-Future<MarketEntry?> findMarketEntry(ProviderContainer container, String name) async {
-  try {
-    if ((await container.read(officialMarketProvider.future)).byName[name] case final entry?) return entry;
-  } on MarketFetchException {
-    // The community directory may still list it.
-  } on MarketIndexException {
-    // Same.
-  }
-  return (await container.read(marketCatalogProvider.future)).byName[name];
-}
-
-/// Opens [uri]'s plugin in its detail sheet over the home route; a plugin
-/// neither market lists, or a market that can't be read, gets a toast.
-/// False when [uri] isn't a plugin link.
+/// Old share links still work without the Go catalogue. An installed bundle
+/// opens normally; otherwise give the person the package name for DSH Discover.
 Future<bool> openMarketPluginLink(BuildContext context, Uri uri) async {
   final name = marketPluginLinkName(uri);
   if (name == null) return false;
-  final l10n = context.l10n;
-  final container = ProviderScope.containerOf(context, listen: false);
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  try {
-    final entry = await findMarketEntry(container, name);
-    if (!context.mounted) return true;
-    if (entry == null) {
-      messenger?.showSnackBar(SnackBar(content: Text(l10n.marketLinkNotFound(name))));
-      return true;
-    }
-    unawaited(showMarketPluginSheet(context, entry));
-  } on Object catch (error) {
-    messenger?.showSnackBar(
-      SnackBar(content: Text(error is MarketFetchException ? error.message : l10n.pluginsMarketInvalid)),
+  if (!context.mounted) return true;
+  final installed = ProviderScope.containerOf(context, listen: false).read(installedPluginsProvider).value;
+  final bundle = installed?.where((b) => b.name == name && (b.installed || b.optional)).firstOrNull;
+  if (bundle != null) {
+    unawaited(showBundleSheet(context, bundle));
+  } else {
+    unawaited(
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => PluginsScreen(initialTab: PluginsTab.market, discoverPackage: name),
+        ),
+      ),
     );
   }
   return true;
