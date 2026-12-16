@@ -25,7 +25,8 @@ class PassiveMotionHandle {
 
 /// Tells the platform when the app wants the screen's fastest refresh rate.
 ///
-/// [RefreshRateMode.auto]: while Flutter is producing frames at animation cadence
+/// [RefreshRateMode.auto]: Android requests high refresh on input, before a
+/// scroll's first frame. While Flutter produces frames at animation cadence
 /// (scrolling, springs, streaming output) the window asks for the fastest mode at its
 /// resolution; after [idleAfter] without motion frames it drops the preference and the
 /// system decides again. Blinking cursors (500 ms) and slow idle sprites (20 fps / 50 ms)
@@ -66,16 +67,14 @@ class RefreshRateService {
   /// so a UI thread that stops answering can't leave 120 running.
   static const renewEvery = Duration(seconds: 1);
 
-  RefreshRateMode _mode = RefreshRateMode.auto;
+  RefreshRateMode _mode = defaultRefreshRateMode(operatingSystem);
   bool _active = false;
   bool _started = false;
   Timer? _idle;
 
-  /// One timer per idle stretch, not one per frame: a held frame's time stamp, the
-  /// clock's time for it, and the latest frame held since. On firing the timer
-  /// waits out whatever is left after that latest frame.
-  Duration _anchor = Duration.zero;
-  DateTime _anchorAt = DateTime(0);
+  // Pointer events and frame callbacks share one monotonic idle clock.
+  // Merely holding the vote never creates an additional timer per frame.
+  Stopwatch? _idleClock;
   Duration _heldAt = Duration.zero;
   Duration _lastFrame = Duration.zero;
   Duration _renewedAt = Duration.zero;
@@ -110,6 +109,13 @@ class RefreshRateService {
         event is PointerScrollEvent ||
         event is PointerPanZoomUpdateEvent) {
       _pointerMoved = true;
+      if (operatingSystem == 'android' && _mode == RefreshRateMode.auto && event is! PointerUpEvent) {
+        _hold();
+        if (!_active) {
+          _active = true;
+          _sendActive(true);
+        }
+      }
     }
   }
 
@@ -137,10 +143,11 @@ class RefreshRateService {
     _mode = mode;
     _idle?.cancel();
     _idle = null;
-    if (mode != RefreshRateMode.auto) {
-      _active = false;
-      _motionRun = 0;
-    }
+    _idleClock = null;
+    _active = false;
+    _motionRun = 0;
+    _lastFrame = Duration.zero;
+    _pointerMoved = false;
     _sendMode();
   }
 
@@ -159,33 +166,28 @@ class RefreshRateService {
     _motionRun = timeStamp - _lastFrame <= motionGap ? _motionRun + 1 : 0;
     _lastFrame = timeStamp;
     if (_motionRun < motionFrames) return;
-    _hold(timeStamp);
+    _hold();
     if (_active && (!_renews || timeStamp - _renewedAt < renewEvery)) return;
     _active = true;
     _renewedAt = timeStamp;
     _sendActive(true);
   }
 
-  /// Releases [idleAfter] after the frame at [timeStamp], unless a later one is held.
-  void _hold(Duration timeStamp) {
-    _heldAt = timeStamp;
-    if (_idle != null) return;
-    _anchor = timeStamp;
-    _anchorAt = clock.now();
-    _idle = Timer(idleAfter, _idleCheck);
+  /// Releases [idleAfter] after the last interaction or motion frame.
+  void _hold() {
+    final timerClock = _idleClock ??= (clock.stopwatch()..start());
+    _heldAt = timerClock.elapsed;
+    _idle ??= Timer(idleAfter, _idleCheck);
   }
 
-  /// Measured from now, so a timer that ran late doesn't add its delay.
   void _idleCheck() {
-    final lastAt = _anchorAt.add(_heldAt - _anchor);
-    final left = idleAfter - clock.now().difference(lastAt);
+    final left = idleAfter - (_idleClock!.elapsed - _heldAt);
     if (left > Duration.zero) {
-      _anchor = _heldAt;
-      _anchorAt = lastAt;
       _idle = Timer(left, _idleCheck);
       return;
     }
     _idle = null;
+    _idleClock = null;
     _release();
   }
 
@@ -202,6 +204,9 @@ class RefreshRateService {
   void _send(String method, Map<String, Object?> arguments) {
     unawaited(channel.invokeMethod<void>(method, arguments).catchError((Object _) {}));
   }
+
+  @visibleForTesting
+  void pointerForTest(PointerEvent event) => _onPointerEvent(event);
 
   /// Test seam: a frame, since tests don't register the listener.
   @visibleForTesting
@@ -220,7 +225,8 @@ class RefreshRateService {
   void resetForTest() {
     _idle?.cancel();
     _idle = null;
-    _mode = RefreshRateMode.auto;
+    _idleClock = null;
+    _mode = defaultRefreshRateMode(operatingSystem);
     _active = false;
     _started = false;
     _lastFrame = Duration.zero;

@@ -18632,7 +18632,7 @@ abstract class L10n {
   /// No description provided for @performanceRefreshHint.
   ///
   /// In zh, this message translates to:
-  /// **'自动：动时用最高刷新率，停下交回系统；系统：完全由系统决定。'**
+  /// **'最高（默认）：前台持续请求最高刷新率，更耗电。自动：触摸或动画升频，停下交回系统。系统：App 不额外要求。'**
   String get performanceRefreshHint;
 
   /// No description provided for @performanceRefreshHintOhos.

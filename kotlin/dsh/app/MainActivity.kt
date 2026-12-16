@@ -128,7 +128,7 @@ class MainActivity : FlutterActivity() {
      * systems show their per-app switch as an in-app setting – hence the setting in 设置 › 性能.
      *
      * auto: fastest mode while Flutter is producing frames, released after the last one.
-     * max: pinned. system: never declared.
+     * max: requested while foreground (Android default). system: never declared.
      */
     private fun applyRefreshRate() {
         val want = if (inForeground && (refreshMode == "max" || (refreshMode != "system" && framesActive))) {
@@ -214,8 +214,11 @@ class MainActivity : FlutterActivity() {
                 // to this activity closes the tab and shows the app again.
                 // 设置 → 性能 → 刷新率: auto | max | system, and whether Flutter is drawing.
                 "setRefreshRateMode" -> {
-                    when (call.argument<String>("mode")) {
-                        "auto", "max", "system" -> refreshMode = call.argument<String>("mode")!!
+                    when (val mode = call.argument<String>("mode")) {
+                        "auto", "max", "system" -> {
+                            if (refreshMode != mode) framesActive = false
+                            refreshMode = mode
+                        }
                     }
                     applyRefreshRate()
                     result.success(null)
@@ -257,7 +260,7 @@ class MainActivity : FlutterActivity() {
         private const val ENGINE_ID = "dsh-main"
 
         /** 设置 › 性能 › 刷新率; the Flutter side owns the stored choice. */
-        private var refreshMode = "auto"
+        private var refreshMode = "max"
 
         /** Number of started [MainActivity] instances (between onStart and onStop). */
         @Volatile var startedCount = 0

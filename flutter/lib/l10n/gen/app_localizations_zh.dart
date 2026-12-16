@@ -10076,7 +10076,7 @@ class L10nZh extends L10n {
   String get performanceRefreshSystem => '系统';
 
   @override
-  String get performanceRefreshHint => '自动：动时用最高刷新率，停下交回系统；系统：完全由系统决定。';
+  String get performanceRefreshHint => '最高（默认）：前台持续请求最高刷新率，更耗电。自动：触摸或动画升频，停下交回系统。系统：App 不额外要求。';
 
   @override
   String get performanceRefreshHintOhos => '自动：动画和滚动时用最高刷新率，停下交回系统；最高：一直最高，更耗电也更热；系统：不额外要求。';

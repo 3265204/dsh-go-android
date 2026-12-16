@@ -10623,7 +10623,7 @@ class L10nEn extends L10n {
 
   @override
   String get performanceRefreshHint =>
-      'Auto: fastest while drawing, handed back when still; System: the system decides.';
+      'Max (default): requests the highest rate in the foreground, at higher battery cost. Auto: boosts on touch or motion, then hands back to the system. System: no app preference.';
 
   @override
   String get performanceRefreshHintOhos =>
