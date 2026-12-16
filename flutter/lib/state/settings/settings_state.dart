@@ -17,12 +17,10 @@ class AppSettings {
     this.autoStartLocal = true,
     this.autoStartLocalExplicit = true,
     this.autoApproveCommands = false,
-    this.automaticDiagnostics = false,
     this.phoneStorage = false,
     this.webPhoneLayout = true,
     this.chatSuggestions = true,
     this.hardwareEnterSends = false,
-    this.chatTextScale = 1.0,
     this.foldCompletedTurns = true,
     this.visualReplies = true,
     this.customProviderIds = const {},
@@ -42,9 +40,6 @@ class AppSettings {
   /// Off by default: there is no sandbox on Android, so each command escalation asks first.
   final bool autoApproveCommands;
 
-  /// Explicit opt-in to sending content-free local failure facts to the model.
-  final bool automaticDiagnostics;
-
   /// Mount the phone's shared storage at /sdcard in the Linux environment.
   final bool phoneStorage;
 
@@ -57,9 +52,6 @@ class AppSettings {
 
   /// Hardware Enter sends; Shift+Enter and the software keyboard still insert newlines.
   final bool hardwareEnterSends;
-
-  /// Applied after system scaling to chat content only, not the header or composer.
-  final double chatTextScale;
 
   /// A normally finished turn folds its thinking, tool calls and interim
   /// messages into one summary line above the answer (DSH Web's default).
@@ -87,12 +79,10 @@ class AppSettings {
     bool? autoStartLocal,
     bool? autoStartLocalExplicit,
     bool? autoApproveCommands,
-    bool? automaticDiagnostics,
     bool? phoneStorage,
     bool? webPhoneLayout,
     bool? chatSuggestions,
     bool? hardwareEnterSends,
-    double? chatTextScale,
     bool? foldCompletedTurns,
     bool? visualReplies,
     Set<String>? customProviderIds,
@@ -103,12 +93,10 @@ class AppSettings {
     autoStartLocal: autoStartLocal ?? this.autoStartLocal,
     autoStartLocalExplicit: autoStartLocalExplicit ?? this.autoStartLocalExplicit,
     autoApproveCommands: autoApproveCommands ?? this.autoApproveCommands,
-    automaticDiagnostics: automaticDiagnostics ?? this.automaticDiagnostics,
     phoneStorage: phoneStorage ?? this.phoneStorage,
     webPhoneLayout: webPhoneLayout ?? this.webPhoneLayout,
     chatSuggestions: chatSuggestions ?? this.chatSuggestions,
     hardwareEnterSends: hardwareEnterSends ?? this.hardwareEnterSends,
-    chatTextScale: chatTextScale ?? this.chatTextScale,
     foldCompletedTurns: foldCompletedTurns ?? this.foldCompletedTurns,
     visualReplies: visualReplies ?? this.visualReplies,
     customProviderIds: customProviderIds ?? this.customProviderIds,
@@ -116,26 +104,15 @@ class AppSettings {
   );
 }
 
-/// Settings show the logical bodyLarge size; preferences keep the original ratio.
-abstract final class ChatTextSize {
-  static const base = 16.0;
-  static const min = 8;
-  static const max = 32;
-
-  static bool isValidScale(double scale) => scale.isFinite && scale >= min / base && scale <= max / base;
-}
-
 class SettingsController extends Notifier<AppSettings> {
   static const _apiKeyKey = 'deepseek_api_key';
   static const _themeKey = 'theme_mode';
   static const _autoStartKey = 'auto_start_local';
   static const _autoApproveKey = 'auto_approve_commands';
-  static const _automaticDiagnosticsKey = 'automatic_diagnostics';
   static const _phoneStorageKey = 'phone_storage';
   static const _webPhoneLayoutKey = 'web_phone_layout';
   static const _chatSuggestionsKey = 'chat_suggestions';
   static const _hardwareEnterKey = 'hardware_enter_sends';
-  static const _chatTextScaleKey = 'chat_text_scale';
   static const _foldTurnsKey = 'fold_completed_turns';
   static const _visualRepliesKey = 'visual_replies';
   static const _secure = AppSecureStorage();
@@ -191,7 +168,12 @@ class SettingsController extends Notifier<AppSettings> {
     final creds = results[0]! as ({String apiKey, Set<String> providerIds});
     final prefs = results[1] as SharedPreferences?;
     final explicitAutoStart = prefs?.containsKey(_autoStartKey) ?? false;
-    final scale = prefs?.get(_chatTextScaleKey);
+    // Drop only the removed multiplier. Font size now comes from system settings.
+    const retiredChatTextScale = 'chat_text_scale';
+    if (prefs != null && prefs.containsKey(retiredChatTextScale)) {
+      await prefs.remove(retiredChatTextScale).catchError((Object _) => false);
+      if (!ref.mounted) return;
+    }
     state = AppSettings(
       apiKey: creds.apiKey,
       themeMode: ThemeMode.values.firstWhere(
@@ -201,12 +183,10 @@ class SettingsController extends Notifier<AppSettings> {
       autoStartLocal: prefs?.getBool(_autoStartKey) ?? ref.read(performanceDefaultsProvider).autoStartLocal,
       autoStartLocalExplicit: explicitAutoStart,
       autoApproveCommands: prefs?.getBool(_autoApproveKey) ?? false,
-      automaticDiagnostics: prefs?.getBool(_automaticDiagnosticsKey) ?? false,
       phoneStorage: prefs?.getBool(_phoneStorageKey) ?? false,
       webPhoneLayout: prefs?.getBool(_webPhoneLayoutKey) ?? true,
       chatSuggestions: prefs?.getBool(_chatSuggestionsKey) ?? true,
       hardwareEnterSends: prefs?.getBool(_hardwareEnterKey) ?? false,
-      chatTextScale: scale is double && ChatTextSize.isValidScale(scale) ? scale : 1.0,
       foldCompletedTurns: prefs?.getBool(_foldTurnsKey) ?? true,
       visualReplies: prefs?.getBool(_visualRepliesKey) ?? true,
       customProviderIds: creds.providerIds,
@@ -262,36 +242,10 @@ class SettingsController extends Notifier<AppSettings> {
     state = state.copyWith(autoApproveCommands: value);
   }
 
-  Future<void> setAutomaticDiagnostics(bool value) async {
-    await _loaded;
-    if (!ref.mounted) return;
-    // Revocation is immediate; enabling must not start a paid request before
-    // its opt-in is durably saved. Storage exceptions fail closed too.
-    if (!value) state = state.copyWith(automaticDiagnostics: false);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      if (!await prefs.setBool(_automaticDiagnosticsKey, value)) {
-        throw StateError('automatic_diagnostics_store_failed');
-      }
-      if (ref.mounted && value) state = state.copyWith(automaticDiagnostics: true);
-    } catch (_) {
-      if (ref.mounted) state = state.copyWith(automaticDiagnostics: false);
-      rethrow;
-    }
-  }
-
   Future<void> setPhoneStorage(bool value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_phoneStorageKey, value);
     state = state.copyWith(phoneStorage: value);
-  }
-
-  Future<void> setChatTextScale(double value) async {
-    if (!ChatTextSize.isValidScale(value)) return;
-    if (!state.loaded) await _loaded;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble(_chatTextScaleKey, value);
-    if (ref.mounted) state = state.copyWith(chatTextScale: value);
   }
 
   Future<void> setFoldCompletedTurns(bool value) async {

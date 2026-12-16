@@ -61,7 +61,6 @@ class SettingsSearchPage extends ConsumerStatefulWidget {
     l10n.searchSuggestDark,
     l10n.searchSuggestBackground,
     l10n.searchSuggestPermission,
-    l10n.searchSuggestTextSize,
   ];
 
   @override
@@ -102,11 +101,20 @@ class _SettingsSearchPageState extends ConsumerState<SettingsSearchPage> {
       unawaited(openSpot(context, spot, sessionId: session));
       return;
     }
-    // Not there right now: the page it would be on, which says why.
-    final page = spot.isEntry ? SettingsIndex.page(spot.opens!).parent ?? SettingsPageId.hub : spot.page;
-    unawaited(
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => settingsPage(page, sessionId: session))),
-    );
+    // For a hidden control, point to the prerequisite without changing it.
+    final prerequisite = switch (spot.condition) {
+      SpotCondition.nativeUi => Spots.uiMode,
+      SpotCondition.animationsOn => Spots.animations,
+      _ => null,
+    };
+    if (prerequisite != null) {
+      unawaited(openSpot(context, prerequisite, sessionId: session));
+    } else {
+      unawaited(
+        Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => settingsPage(spot.page, sessionId: session))),
+      );
+    }
   }
 
   void _openFeature(FeatureItem item) {
@@ -163,7 +171,7 @@ class _SettingsSearchPageState extends ConsumerState<SettingsSearchPage> {
                     children: [
                       for (final hit in group)
                         if (hit.spot case final spot?)
-                          _SpotResult(hit: hit, spot: spot, onOpen: _openSpot)
+                          _SpotResult(spot: spot, onOpen: _openSpot)
                         else
                           SettingsTile(
                             title: hit.feature!.title,
@@ -263,9 +271,8 @@ final _pluginSpotsProvider = Provider.autoDispose<List<SettingSpot>>((ref) {
 });
 
 class _SpotResult extends ConsumerWidget {
-  const _SpotResult({required this.hit, required this.spot, required this.onOpen});
+  const _SpotResult({required this.spot, required this.onOpen});
 
-  final SearchHit hit;
   final SettingSpot spot;
   final void Function(SettingSpot spot, {required bool available}) onOpen;
 
@@ -278,8 +285,7 @@ class _SpotResult extends ConsumerWidget {
         (spot.isEntry ? null : unavailableReason(ref, SettingsIndex.page(spot.page).condition, l10n));
     final title = spot.titleOn(harmony: ref.watch(operatingSystemProvider) == 'ohos')(l10n);
     return SettingsTile(
-      title: [title, ?hit.synonym].join(l10n.viewListSeparator),
-      titleMaxLines: 2,
+      title: title,
       subtitle: reason ?? SettingsIndex.path(spot, l10n).join(' › '),
       onTap: () => onOpen(spot, available: reason == null),
     );

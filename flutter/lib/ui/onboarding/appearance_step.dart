@@ -79,7 +79,10 @@ class AppearanceStepPage extends ConsumerWidget {
         ],
         const Spacer(flex: 2),
         const SizedBox(height: 24),
-        FilledButton(onPressed: onDone, child: Text(l10n.commonContinue)),
+        FilledButton(
+          onPressed: onDone,
+          child: Text(l10n.commonContinue, textAlign: TextAlign.center),
+        ),
       ],
     );
   }

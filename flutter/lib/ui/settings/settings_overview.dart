@@ -100,7 +100,7 @@ class _SettingsOverviewState extends ConsumerState<SettingsOverview> {
                 ? AccountAvatar(profile: account.profile, size: SettingsMetrics.icon)
                 : const SettingsIcon(AppIcons.apiKey),
             title: title,
-            titleMaxLines: 1,
+            titleMaxLines: account.signedIn ? 1 : null,
             subtitle: subtitle,
             subtitleStyle: mono
                 ? AppType.monoLabel(color: Theme.of(context).colorScheme.onSurfaceVariant).copyWith(fontSize: 13)
@@ -112,7 +112,7 @@ class _SettingsOverviewState extends ConsumerState<SettingsOverview> {
         ),
         SettingsTile(
           leading: AnimatedStatusDot(tone: engine.tone),
-          title: l10n.hubSettingsEngine,
+          spot: SettingsIndex.entry(SettingsPageId.engine),
           subtitle: [engine.label, if (dsh != null) 'DSH $dsh'].join(l10n.viewListSeparator),
           onTap: () => _push(const EngineScreen()),
         ),

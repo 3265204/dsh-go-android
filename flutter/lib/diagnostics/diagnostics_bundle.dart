@@ -8,14 +8,12 @@ import '../runtime/runtime_bridge.dart';
 import '../performance/performance_state.dart';
 import '../runtime/runtime_state.dart';
 import '../state/account/app_info.dart';
-import '../state/engine/connection_state.dart';
 import '../state/settings/settings_state.dart';
 import '../state/phone/phone_state.dart' show phoneChannelProvider;
 import './diagnostics_channel.dart';
+import './diagnostic_runtime_log.dart';
 import './app_error_log.dart';
 import './redact.dart';
-import './system_ime_diagnostics.dart';
-import './system_ime_evidence.dart';
 import './zip_writer.dart';
 
 // The diagnostics bundle, one ZIP a user can attach to a
@@ -26,14 +24,13 @@ import './zip_writer.dart';
 //   ├── summary.json       app and DSH versions, device, Android, runtime
 //   │                      manifest, engine state, connection kind
 //   ├── settings.json      app settings, secrets reduced to "set or not"
-//   ├── system-ime.json    input-method evidence, only when the person agreed
 //   ├── crash.json         the last crash classification (when there is one)
 //   ├── app-evidence.json  bounded failure evidence the native side kept
-//   ├── engine.log         recent engine output
-//   ├── failure.log        output around the last failure (when there is one)
+//   ├── engine.log         recent runtime lifecycle events
+//   ├── failure.log        runtime events around the last failure, when available
 //   └── app-errors.json    the app's own error log (when there are errors)
 //
-// Every string goes through `redactDiagnostics` on the way in.
+// Export structured events and metadata only; raw engine payloads stay on the device.
 
 /// Most engine log lines a bundle carries (the native in-memory log's size).
 const diagnosticsLogLines = 2000;
@@ -46,12 +43,10 @@ class DiagnosticsSnapshot {
     required this.settings,
     this.native = const NativeDiagnostics(),
     this.phone = const PhoneStatus.notReady(),
-    this.connection = const {},
     this.performance = const {},
     this.engineLog = const [],
     this.failureLog = const [],
     this.appErrors = const [],
-    this.systemIme,
   });
 
   final DateTime at;
@@ -62,16 +57,10 @@ class DiagnosticsSnapshot {
   /// A current local status sample; notReady means no observation, not disabled.
   final PhoneStatus phone;
 
-  /// Last observed connection state and remote link stage; may be stale.
-  /// `not_observed` means no active observation is currently retained.
-  final Map<String, Object?> connection;
   final Map<String, Object?> performance;
   final List<String> engineLog;
   final List<String> failureLog;
   final List<AppErrorRecord> appErrors;
-
-  /// Only a deliberate manual publication/export includes retained opt-in evidence.
-  final SystemImeEvidence? systemIme;
 }
 
 abstract final class DiagnosticsBundle {
@@ -92,22 +81,7 @@ abstract final class DiagnosticsBundle {
       'timeZoneOffsetMinutes': s.at.timeZoneOffset.inMinutes,
       'app': {'version': AppInfo.version, ...s.native.app},
       'device': s.native.device,
-      'runtime': {
-        'phase': status.phase.name,
-        ...status.launchDiagnostics,
-        'mode': status.mode.name,
-        'safeState': status.safeState.name,
-        'safeReason': status.safeReason,
-        'strikes': status.strikes,
-        'autoSafe': status.autoSafe,
-        'abi': status.abi,
-        'bundledVersion': status.bundledVersion,
-        'installedVersion': status.installedVersion,
-        'dshVersion': status.dshVersion,
-        'nodeVersion': status.nodeVersion,
-        'baseUrl': status.baseUrl,
-        'error': status.error,
-      },
+      'runtime': runtimeFacts(status),
       'manifest': s.native.manifest,
       'phone': {
         'available': s.phone.ready,
@@ -117,18 +91,40 @@ abstract final class DiagnosticsBundle {
           'a11y': {'enabled': s.phone.a11y.enabled, 'serviceConnected': s.phone.a11y.serviceConnected},
         },
       },
-      'connection': s.connection,
+      'connection': status.isRunning ? 'local_ready' : 'not_ready',
       'performance': s.performance,
       'evidence': diagnosticEvidenceFacts(s.native.evidence),
     };
   }
+
+  static final _symbol = RegExp(r'^[A-Za-z0-9_.+:-]{1,128}$');
+
+  static String? _identifier(String? value) => value != null && _symbol.hasMatch(value) ? value : null;
+
+  /// Status codes only. Runtime endpoints, launch credentials and exception
+  /// bodies are not part of either the Settings summary or the ZIP.
+  static Map<String, Object?> runtimeFacts(RuntimeStatus status) => {
+    'phase': status.phase.name,
+    for (final entry in status.launchDiagnostics.entries)
+      entry.key: entry.value is String ? _identifier(entry.value as String) : entry.value,
+    'mode': status.mode.name,
+    'safeState': status.safeState.name,
+    'safeReason': _identifier(status.safeReason),
+    'strikes': status.strikes,
+    'autoSafe': status.autoSafe,
+    'abi': _identifier(status.abi),
+    'bundledVersion': _identifier(status.bundledVersion),
+    'installedVersion': _identifier(status.installedVersion),
+    'dshVersion': _identifier(status.dshVersion),
+    'nodeVersion': _identifier(status.nodeVersion),
+    'hasError': status.error != null,
+  };
 
   /// The app's settings; the API key only as whether one is set.
   static Map<String, Object?> settingsSummary(AppSettings s) => {
     'hasApiKey': s.hasApiKey,
     'customProviders': s.customProviderIds.length,
     'themeMode': s.themeMode.name,
-    'chatTextScale': s.chatTextScale,
     'autoStartLocal': s.autoStartLocal,
     'autoStartLocalExplicit': s.autoStartLocalExplicit,
     'autoApproveCommands': s.autoApproveCommands,
@@ -158,11 +154,6 @@ abstract final class DiagnosticsBundle {
     'exitCode': f.exitCode,
     'safeMode': f.safeMode,
     'upSeconds': f.upSeconds,
-    'summary': f.summary,
-    'requiredRows': f.requiredRows,
-    'suspects': f.suspects,
-    'recent': f.recent,
-    'diagnostics': f.diagnostics,
   };
 
   /// The archive's files, every string redacted.
@@ -172,19 +163,19 @@ abstract final class DiagnosticsBundle {
     ZipEntry jsonFile(String name, Object? value) => text(name, '${json.convert(redactJson(value))}\n');
     String log(List<String> lines) {
       final tail = lines.length > diagnosticsLogLines ? lines.sublist(lines.length - diagnosticsLogLines) : lines;
-      return '${redactLines(tail).join('\n')}\n';
+      return diagnosticRuntimeLog(tail);
     }
 
     final crash = DiagnosticsBundle.crash(s.status);
     return [
       jsonFile('summary.json', summary(s)),
       jsonFile('settings.json', settingsSummary(s.settings)),
-      if (s.systemIme case final evidence?) jsonFile('system-ime.json', evidence.toJson()),
       if (crash != null) jsonFile('crash.json', crash),
       if (s.native.evidence.isNotEmpty) jsonFile('app-evidence.json', diagnosticEvidenceFacts(s.native.evidence)),
       if (s.engineLog.isNotEmpty) text('engine.log', log(s.engineLog)),
       if (s.failureLog.isNotEmpty) text('failure.log', log(s.failureLog)),
-      if (s.appErrors.isNotEmpty) jsonFile('app-errors.json', s.appErrors.map((error) => error.toJson()).toList()),
+      if (s.appErrors.isNotEmpty)
+        jsonFile('app-errors.json', s.appErrors.map((error) => error.toDiagnosticJson()).toList()),
     ];
   }
 
@@ -193,13 +184,12 @@ abstract final class DiagnosticsBundle {
 
 /// Reads a [DiagnosticsSnapshot] from the app's state and Android. Every
 /// source is optional: a part that can't be read is left out.
-Future<DiagnosticsSnapshot> collectDiagnostics(Ref ref, DateTime at, {bool includeSystemIme = false}) async {
+Future<DiagnosticsSnapshot> collectDiagnostics(Ref ref, DateTime at) async {
   final runtime = ref.read(localRuntimeProvider);
   final logs = ref.read(localRuntimeLogsProvider);
   final settings = ref.read(settingsProvider);
   final bridge = ref.read(runtimeBridgeProvider);
   final channel = ref.read(diagnosticsChannelProvider);
-  final systemIme = includeSystemIme ? ref.read(systemImeDiagnosticsProvider) : null;
   const wait = Duration(seconds: 5);
 
   Future<T> attempt<T>(Future<T> Function() read, T fallback) async {
@@ -230,11 +220,9 @@ Future<DiagnosticsSnapshot> collectDiagnostics(Ref ref, DateTime at, {bool inclu
     settings: settings,
     native: native,
     phone: phone,
-    connection: ref.read(connectionDiagnosticsProvider).snapshot,
     performance: performanceDiagnostics(ref),
     engineLog: engineLog,
     failureLog: failureLog,
     appErrors: appErrorLog.snapshot(),
-    systemIme: systemIme?.evidence,
   );
 }

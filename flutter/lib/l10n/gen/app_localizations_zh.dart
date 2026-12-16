@@ -3383,18 +3383,6 @@ class L10nZh extends L10n {
   String get catalogAllSettings => '全部设置';
 
   @override
-  String get diagnosticsForAi => '让 AI 看诊断';
-
-  @override
-  String get diagnosticsForAiHint => '把环境快照写进引擎，AI 自己读';
-
-  @override
-  String get diagnosticsForAiDone => '已写入诊断，问 AI「看下诊断」就行';
-
-  @override
-  String get diagnosticsForAiFailed => '写不进去：本机运行时还没装好';
-
-  @override
   String get chatBackgroundTaskNotice => '后台任务通知';
 
   @override
@@ -5020,67 +5008,6 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get automaticDiagnosticsRecover => '恢复本地记录';
-
-  @override
-  String get automaticDiagnosticsRecoverHint => '仅恢复本机已有的分析记录，跳过旧故障，不会重新发起请求。';
-
-  @override
-  String get automaticDiagnosticsTitle => '自动故障分析';
-
-  @override
-  String get automaticDiagnosticsHint => '默认关闭。仅本机前台且引擎就绪时发送，同类故障 24 小时内合并。关闭只停新请求，已发出的无法撤回。';
-
-  @override
-  String get automaticDiagnosticsConsentTitle => '开启自动故障分析？';
-
-  @override
-  String get automaticDiagnosticsConsent =>
-      '出错时，App 会把脱敏的版本、设备、运行状态、错误类别和退出原因发给当前模型分析（可能产生费用），不含聊天、录音、凭据和原始日志。\n\n报告存为独立只读对话，不打断当前聊天，也不自动修复或外发 GitHub。关闭或切主机即停新分析，已发出的无法撤回。';
-
-  @override
-  String get automaticDiagnosticsEnable => '同意并开启';
-
-  @override
-  String get automaticDiagnosticsOff => '已关闭';
-
-  @override
-  String get automaticDiagnosticsWaiting => '等待本机引擎就绪（需在前台）';
-
-  @override
-  String get automaticDiagnosticsReady => '已开启，等待新故障';
-
-  @override
-  String get automaticDiagnosticsCollecting => '正在整理故障信息';
-
-  @override
-  String get automaticDiagnosticsAnalyzing => '正在独立对话中分析（最多 2 分钟）';
-
-  @override
-  String get automaticDiagnosticsComplete => '分析完成';
-
-  @override
-  String get automaticDiagnosticsCancelled => '分析已中断，不会自动重试';
-
-  @override
-  String get automaticDiagnosticsFailed => '分析失败，本次不会自动重试';
-
-  @override
-  String get automaticDiagnosticsStoreFailed => '诊断设置保存失败，自动分析已暂停';
-
-  @override
-  String get automaticDiagnosticsCancelFailed => '没停住，请点进报告对话手动停止';
-
-  @override
-  String get automaticDiagnosticsViewReport => '查看最新分析对话';
-
-  @override
-  String get automaticDiagnosticsReportHint => '点此查看，不打断当前聊天（报告可能还在生成）。';
-
-  @override
-  String get automaticDiagnosticsReportTitle => '自动故障分析报告';
-
-  @override
   String get systemImeTitle => '系统输入法诊断';
 
   @override
@@ -5156,7 +5083,7 @@ class L10nZh extends L10n {
   String get systemImeClear => '清除证据并取消采集';
 
   @override
-  String get systemImeMemory => '证据只放内存、重启即清，新采集会覆盖旧的。仅在手动「让 AI 看诊断」或导出 ZIP 时附带；清除不影响已导出的文件。';
+  String get systemImeMemory => '记录仅留在本页的应用内存，重启或手动清除后不再保留，不会加入日志 ZIP。';
 
   @override
   String get engineNewChatDefaultsLast => '新对话默认（上次选择）';
@@ -5426,9 +5353,6 @@ class L10nZh extends L10n {
   String get engineGeneralWebOnlyHint => '仅影响当前主机网页版，不影响原生聊天';
 
   @override
-  String get engineGeneralData => '数据';
-
-  @override
   String get engineSubagentModelsTitle => '子代理模型';
 
   @override
@@ -5529,9 +5453,6 @@ class L10nZh extends L10n {
 
   @override
   String get engineSearchSendOriginalQuestion => '搜索时附带用户原问题';
-
-  @override
-  String get engineChatLogUpload => '向 DeepSeek 上传对话日志';
 
   @override
   String get engineTranslationProvider => '翻译服务';
@@ -6638,7 +6559,7 @@ class L10nZh extends L10n {
   String get featuresPermissions => '权限';
 
   @override
-  String get featuresPermissionsSubtitle => '执行命令、修改文件前，要不要先问你';
+  String get featuresPermissionsSubtitle => '设置 AI 执行命令或修改文件前是否需要确认';
 
   @override
   String get featuresPermissionsReadFailed => '没能读取权限设置';
@@ -7996,9 +7917,6 @@ class L10nZh extends L10n {
   String get harmonyPluginRefusedHint => '可以开关随包插件，或连接电脑管理插件';
 
   @override
-  String get harmonyUsageNotSent => '鸿蒙版暂不发送使用统计';
-
-  @override
   String get harmonySetupStay => '安装时请留在这个页面';
 
   @override
@@ -8223,7 +8141,7 @@ class L10nZh extends L10n {
   String get hubSettingsRestartNow => '立即重启';
 
   @override
-  String get hubSettingsInterface => '界面';
+  String get hubSettingsInterface => '首页与交互';
 
   @override
   String get hubSettingsChat => '对话';
@@ -8244,16 +8162,13 @@ class L10nZh extends L10n {
   String get hubSettingsPreferences => '个人偏好';
 
   @override
-  String get hubSettingsAppearance => '外观';
+  String get hubSettingsAppearance => '外观与语言';
 
   @override
-  String get hubSettingsChatTextSize => '对话字号';
+  String get hubSettingsCollapseSteps => '回复完成后折叠步骤';
 
   @override
-  String get hubSettingsCollapseSteps => '完成后收起过程';
-
-  @override
-  String get hubSettingsWebPhoneLayoutHint => '为手机屏幕重排网页版';
+  String get hubSettingsWebPhoneLayoutHint => '按手机屏幕宽度排列网页内容';
 
   @override
   String get hubSettingsEngine => '本机引擎';
@@ -8482,22 +8397,34 @@ class L10nZh extends L10n {
   String get hubPluginComponentSeparator => '、';
 
   @override
-  String get hubGroupAi => 'AI';
+  String get hubSettingsAccountAndKey => '账号与 API Key';
 
   @override
-  String get hubGroupCapabilities => '能力';
+  String get hubSettingsAiPermissions => 'AI 操作权限';
 
   @override
-  String get hubGroupGeneral => '通用';
+  String get hubSettingsSystemAccessHint => '查看或开启文件访问、无障碍和通知权限';
 
   @override
-  String get hubGroupHosts => '主机';
+  String get hubSettingsHelpHint => '在新对话中向 AI 提问，由你确认发送';
+
+  @override
+  String get hubGroupAi => 'AI 与对话';
+
+  @override
+  String get hubGroupCapabilities => '工具与插件';
+
+  @override
+  String get hubGroupGeneral => '系统与隐私';
+
+  @override
+  String get hubGroupHosts => '引擎与性能';
 
   @override
   String get hubGroupHelp => '帮助与关于';
 
   @override
-  String get hubPersonalization => '个性化';
+  String get hubPersonalization => '回复偏好与预设';
 
   @override
   String get hubPersonalizationAboutYou => '关于你';
@@ -8515,16 +8442,16 @@ class L10nZh extends L10n {
   String get hubPrivacySharing => '分享';
 
   @override
-  String get hubInterfaceHome => '首页';
+  String get hubInterfaceHome => '默认首页';
 
   @override
-  String get hubInterfaceWebHint => 'DSH 官方网页版';
+  String get hubInterfaceWebHint => '启动时打开 DSH 网页版';
 
   @override
   String get hubInterfaceOpenWeb => '打开网页版';
 
   @override
-  String get hubInterfacePhoneLayout => '手机布局';
+  String get hubInterfacePhoneLayout => '网页版手机布局';
 
   @override
   String get hubTableTint => '表格底色';
@@ -8533,37 +8460,22 @@ class L10nZh extends L10n {
   String get hubTableTintFollow => '跟随主题';
 
   @override
-  String get hubTableTintFill => '淡底整表';
+  String get hubTableTintFill => '隔行着色';
 
   @override
   String get hubTableTintNone => '无底色';
 
   @override
-  String get hubTableTintFillHint => '隔行淡一档，长表格更好扫读';
+  String get hubTableTintFillHint => '每隔一行显示浅色背景，方便阅读长表格';
 
   @override
   String get hubTableTintFollowHint => '表头浅底，表身跟随正文';
 
   @override
-  String get hubTableTintNoneHint => '只剩网格线，最轻';
+  String get hubTableTintNoneHint => '只显示网格线';
 
   @override
   String get hubAbout => '关于 DSH Go';
-
-  @override
-  String get hubAboutAuthor => 'DSH Go 原作者';
-
-  @override
-  String get hubAboutWebsite => '个人网站';
-
-  @override
-  String get hubAboutBilibili => 'B站主页';
-
-  @override
-  String get hubAboutX => 'X 主页';
-
-  @override
-  String get hubAboutGithub => 'GitHub 主页';
 
   @override
   String get hubValueOff => '未开启';
@@ -8584,7 +8496,7 @@ class L10nZh extends L10n {
   String get hubHardwareEnterSends => '外接键盘按 Enter 发送';
 
   @override
-  String get hubHardwareEnterSendsHint => '开启后，Shift+Enter 换行。屏幕键盘仍换行；Ctrl/⌘+Enter 始终可发送。';
+  String get hubHardwareEnterSendsHint => '开启后用 Shift+Enter 换行。屏幕键盘仍可换行，Ctrl/⌘+Enter 始终发送。';
 
   @override
   String get hubQuickPanel => '左滑快捷入口';
@@ -8596,10 +8508,10 @@ class L10nZh extends L10n {
   String get hubQuickPanelSwipeHint => '在对话里从右向左滑。代码块、表格这些能横向滚动的内容不受影响。';
 
   @override
-  String get hubQuickPanelItems => '显示的入口';
+  String get hubQuickPanelItems => '快捷入口列表';
 
   @override
-  String get hubQuickPanelItemsNone => '没有选择，左滑不会打开';
+  String get hubQuickPanelItemsNone => '还没有快捷入口，左滑不会打开面板';
 
   @override
   String get iosSaveToFiles => '存到「文件」';
@@ -10275,22 +10187,22 @@ class L10nZh extends L10n {
   String get phoneDiagnosticsSaving => '正在存到「下载」…';
 
   @override
-  String get phoneDiagnosticsShare => '分享诊断包';
+  String get phoneDiagnosticsShare => '分享日志 ZIP';
 
   @override
-  String get phoneDiagnosticsShareHint => '附在问题反馈里';
+  String get phoneDiagnosticsShareHint => '请先检查，再选择分享位置';
 
   @override
-  String get phoneDiagnosticsSave => '存到「下载」';
+  String get phoneDiagnosticsSave => '保存日志 ZIP';
 
   @override
-  String get phoneDiagnosticsSaveHint => '存进 下载/DSH-Go';
+  String get phoneDiagnosticsSaveHint => '仅在本机存进 下载/DSH-Go';
 
   @override
-  String get phoneDiagnosticsNote => '含版本、设备、日志和最近一次崩溃，不含 Key 和令牌';
+  String get phoneDiagnosticsNote => '包含版本、设备、近期日志和崩溃记录。仅在本机打包，不会自动发送；分享前请检查。';
 
   @override
-  String get phoneDiagnosticsExport => '导出诊断包';
+  String get phoneDiagnosticsExport => '导出日志（ZIP）';
 
   @override
   String get phoneSafeMode => '安全模式';
@@ -12110,7 +12022,7 @@ class L10nZh extends L10n {
 
   @override
   String get phoneLocalOcrDetails =>
-      '默认开启。关闭后不会加载或初始化文字识别 SDK，也不再发起新识别（进行中的可能继续收尾）；Remote 扫码配对仅按需独立初始化共用 SDK，不会开启文字识别。\n\n截图和识别文字可能发给你配置的模型。关闭不会卸载 SDK，也不承诺清除或停发此前已积累的 SDK 统计。';
+      '默认开启。关闭后不会加载或初始化文字识别 SDK，也不再发起新识别（进行中的可能继续收尾）。\n\n截图和识别文字可能发给你配置的模型。关闭不会卸载 SDK，也不承诺清除或停发此前已积累的 SDK 统计。';
 
   @override
   String get phoneBackgroundParallelTitle => '后台任务上限';
@@ -13292,9 +13204,6 @@ class L10nZh extends L10n {
 
   @override
   String get pluginsNamespacePermissions => '权限';
-
-  @override
-  String get pluginsNamespaceChatLog => '对话日志';
 
   @override
   String get pluginsNamespaceThinkingTranslation => '思考翻译';
@@ -15469,7 +15378,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get searchApiKey => 'API Key';
+  String get searchApiKey => '联网搜索 API Key';
 
   @override
   String get searchNeedsLocal => '连接本机时可用';
@@ -15520,7 +15429,7 @@ class L10nZh extends L10n {
   String get searchKwBackground => '后台保活,保活,后台,电池优化,自启动,被杀,杀后台,省电';
 
   @override
-  String get searchKwSystemAccess => '权限一览,授权,悬浮窗,无障碍,后台弹出界面,文件访问,通知权限,受限制的设置,补开权限';
+  String get searchKwSystemAccess => '权限一览,授权,悬浮窗,无障碍,后台弹出界面,文件访问,通知权限,受限制的设置,补开权限,系统授权,应用权限';
 
   @override
   String get searchKwDiagnostics => '日志,排障,诊断包,问题反馈,报错';
@@ -15541,7 +15450,7 @@ class L10nZh extends L10n {
   String get searchKwShell => '命令,超时,输出,终端,Shell';
 
   @override
-  String get searchKwWebSearch => '搜索,上网,联网,API Key';
+  String get searchKwWebSearch => '搜索,上网,联网';
 
   @override
   String get searchKwGeneral => '通用,网页版设置';
@@ -15550,7 +15459,7 @@ class L10nZh extends L10n {
   String get searchKwPluginInventory => '插件清单,已装插件';
 
   @override
-  String get searchKwPlugins => '扩展,市场,安装插件,插件市场';
+  String get searchKwPlugins => '扩展,管理插件,已安装插件';
 
   @override
   String get searchKwAllFeatures => '功能,目录,所有功能';
@@ -15559,7 +15468,7 @@ class L10nZh extends L10n {
   String get searchKwAccount => '账号,余额,充值,登录,退出登录,API Key,用量,DeepSeek';
 
   @override
-  String get searchKwPermission => '权限,别问我,确认,审批,自动允许,只读,完全权限,自动执行命令';
+  String get searchKwPermission => '权限,别问我,确认,审批,自动允许,只读,完全权限,自动执行命令,命令权限,文件权限';
 
   @override
   String get searchKwAgentPresets => '预设,模式,工作方式';
@@ -15577,13 +15486,10 @@ class L10nZh extends L10n {
   String get searchKwVisualReplies => '图表,卡片,可视化,选项';
 
   @override
-  String get searchKwTextSize => '字号,字体,文字大小,大字,字体大小';
-
-  @override
   String get searchKwTableTint => '表格,底色,表头,斑马纹,条纹,背景';
 
   @override
-  String get searchKwFoldTurns => '收起,折叠,过程,步骤';
+  String get searchKwFoldTurns => '收起,折叠,过程,步骤,完成后收起过程';
 
   @override
   String get searchKwWebPhoneLayout => '网页版手机布局,布局';
@@ -15709,10 +15615,7 @@ class L10nZh extends L10n {
   String get searchKwCommandTimeout => '超时,命令超时,时间限制';
 
   @override
-  String get searchKwWebSearchKey => '搜索 Key,联网 Key';
-
-  @override
-  String get searchKwChatLogUpload => '隐私,日志,上传日志,对话日志';
+  String get searchKwWebSearchKey => '搜索 Key,联网 Key,搜索密钥';
 
   @override
   String get searchKwPermissionCurrent => '本对话都允许,这个对话,当前权限';
@@ -15731,9 +15634,6 @@ class L10nZh extends L10n {
 
   @override
   String get searchSuggestPermission => '权限';
-
-  @override
-  String get searchSuggestTextSize => '字号';
 
   @override
   String get searchCommon => '常用';
@@ -15756,10 +15656,10 @@ class L10nZh extends L10n {
   String get searchKwPersonalization => '个性化,偏好,风格,习惯';
 
   @override
-  String get searchKwInterface => '原生,网页,网页模式,网页版,通用设置';
+  String get searchKwInterface => '界面,原生,网页,网页模式,网页版,通用设置,快捷入口,触感,音效';
 
   @override
-  String get searchKwPrivacy => '隐私,数据,日志,分享,统计';
+  String get searchKwPrivacy => '隐私,数据,分享';
 
   @override
   String get searchKwAbout => '关于,版本,更新,许可,dsh-go';
@@ -15777,10 +15677,7 @@ class L10nZh extends L10n {
   String get searchKwWebBusySend => '发送,排队,插话,AI 工作时';
 
   @override
-  String get searchKwPluginsMarket => '插件市场,安装插件,市场,获取插件';
-
-  @override
-  String get searchKwUsageStats => '统计,使用统计,匿名,隐私,数据,改进,遥测,分析';
+  String get searchKwPluginsMarket => '市场,安装插件,获取插件';
 
   @override
   String get searchKwQuickPanel => '左滑,快捷入口,手势,滑动,目录,自定义目录,快捷,常用入口';
@@ -16134,11 +16031,6 @@ class L10nZh extends L10n {
   String get shellOfficialGithubRepo => 'GitHub 仓库';
 
   @override
-  String shellOfficialAuthorSection(String author) {
-    return '作者本人主页，$author';
-  }
-
-  @override
   String get shellOfficialChannelsContinue => '我已了解，继续';
 
   @override
@@ -16160,13 +16052,11 @@ class L10nZh extends L10n {
   String get shellUsagePrivacyTitle => '隐私说明';
 
   @override
-  String get shellUsagePrivacyBody => '引擎在本机运行不代表模型离线。云模型和第三方插件可能由对应服务处理数据；开启读屏等功能后，相关内容也可能发给当前模型。';
+  String get shellUsagePrivacyBody =>
+      '引擎在本机运行不代表模型离线。云模型和第三方插件可能由对应服务处理数据；开启读屏等功能后，相关内容也可能发给当前模型。本版不发送 DSH Go 使用统计；内置引擎也不向 DeepSeek 模型请求附加会话日志。';
 
   @override
-  String get shellUsagePrivacyStats => '使用统计默认关闭。开启后向上游发送使用量和设备摘要，不含对话、文件和账号，可在「设置 › 隐私与分享」关闭。';
-
-  @override
-  String get shellUsagePrivacyAndroid => '关闭后不再上报基础日活。文字识别与扫码配对使用 Google ML Kit，该 SDK 可能独立向 Google 上报统计。';
+  String get shellUsagePrivacyAndroid => '手机操控的文字识别使用 Google ML Kit，该 SDK 可能独立向 Google 上报统计。';
 
   @override
   String get shellSearchChats => '搜索对话';
@@ -18655,37 +18545,6 @@ class L10nZh extends L10n {
   String updateDownloadingPercent(int percent) {
     return '正在下载 $percent%';
   }
-
-  @override
-  String get usageStatsTitle => '发送使用统计';
-
-  @override
-  String get usageStatsSection => '改进 DSH Go';
-
-  @override
-  String get usageStatsFooter => '仅统计功能次数、token 用量和设备/版本信息，不含对话、角色卡、文件和账号。不影响 Google ML Kit SDK 的统计。';
-
-  @override
-  String get usageNoticeBody => '默认关闭，不含对话，可随时关闭。';
-
-  @override
-  String get usageUpgradeNotice => '新增匿名使用统计，帮我们把 DSH Go 做得更好。\n不含对话和个人信息。';
-
-  @override
-  String get usageV4Welcome => '默认关闭。开启后向上游发送用量和设备摘要，不含对话。';
-
-  @override
-  String get usageV4Notice => '按日汇总功能使用、模型用量和崩溃情况，不含对话。';
-
-  @override
-  String get usageUpgradeLearn => '了解';
-
-  @override
-  String get usageUpgradeOff => '关闭';
-
-  @override
-  String get usageStatsAndroidFooter =>
-      '开启后，按日向上游发送功能次数、模型用量、崩溃情况、设备信息和轮换安装标识，不含对话、文件和账号。关闭后停止收集和发送，包括基础日活，并清除待发送记录。此开关不控制 Google ML Kit 自身的统计。';
 
   @override
   String viewArtifactSaved(String value) {

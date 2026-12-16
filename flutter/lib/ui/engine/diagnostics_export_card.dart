@@ -93,7 +93,7 @@ class _DiagnosticsExportCardState extends ConsumerState<DiagnosticsExportCard> {
       }
     } catch (error) {
       if (!saveWindowDismissed(error)) {
-        debugPrint('Diagnostics export failed: $error');
+        debugPrint('Diagnostics export failed: ${error.runtimeType}');
         if (mounted) _toast(diagnosticsErrorText(error));
       }
     } finally {
@@ -131,14 +131,6 @@ class _DiagnosticsExportCardState extends ConsumerState<DiagnosticsExportCard> {
       margin: widget.margin,
       children: [
         ListPageRow(
-          icon: AppIcons.share,
-          title: l10n.phoneDiagnosticsShare,
-          subtitle: _subtitle(_Action.share, l10n.phoneDiagnosticsShareHint),
-          trailing: _ring(_Action.share),
-          chevron: _busy != _Action.share,
-          onTap: idle ? () => unawaited(_run(_Action.share)) : null,
-        ),
-        ListPageRow(
           icon: AppIcons.download,
           title: _harmony
               ? l10n.harmonySaveToFile
@@ -156,6 +148,14 @@ class _DiagnosticsExportCardState extends ConsumerState<DiagnosticsExportCard> {
           trailing: _ring(_Action.save),
           chevron: _busy != _Action.save,
           onTap: idle ? () => unawaited(_run(_Action.save)) : null,
+        ),
+        ListPageRow(
+          icon: AppIcons.share,
+          title: l10n.phoneDiagnosticsShare,
+          subtitle: _subtitle(_Action.share, l10n.phoneDiagnosticsShareHint),
+          trailing: _ring(_Action.share),
+          chevron: _busy != _Action.share,
+          onTap: idle ? () => unawaited(_run(_Action.share)) : null,
         ),
         ...widget.extra,
       ],

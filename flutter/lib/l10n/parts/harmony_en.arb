@@ -78,7 +78,6 @@
   "harmonyTerminalSupportedHosts": "Available on SSH hosts",
   "harmonyPluginRemoveRefused": "This engine can't remove plugins",
   "harmonyPluginRefusedHint": "You can turn bundled plugins on or off, or connect a computer to manage plugins",
-  "harmonyUsageNotSent": "Usage statistics aren't sent on HarmonyOS for now",
   "harmonySetupStay": "Stay on this page while it installs",
   "harmonyLaunchEmbedded": "Inside the app",
   "harmonyLaunchNodeExited": "The engine exited",

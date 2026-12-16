@@ -92,7 +92,11 @@ class _LocalInstallPageState extends ConsumerState<LocalInstallPage> {
     final ask = !_confirmed && phase == RuntimePhase.notInstalled;
     return OnboardingSwitcher(
       child: ask
-          ? LocalInstallConfirmation(key: const ValueKey('confirm'), leading: back, onInstall: () => setState(() => _confirmed = true))
+          ? LocalInstallConfirmation(
+              key: const ValueKey('confirm'),
+              leading: back,
+              onInstall: () => setState(() => _confirmed = true),
+            )
           : KeyedSubtree(
               key: const ValueKey('install'),
               child: RuntimeSetupPage(onDone: () => unawaited(_done()), leading: back),
@@ -139,12 +143,12 @@ class LocalInstallConfirmation extends ConsumerWidget {
         FilledButton(
           key: const ValueKey('install-local-runtime'),
           onPressed: onInstall,
-          child: Text(firstRun ? l10n.setupLocalInstall : l10n.commonInstall),
+          child: Text(firstRun ? l10n.setupLocalInstall : l10n.commonInstall, textAlign: TextAlign.center),
         ),
         if (firstRun)
           TextButton(
             onPressed: () => showUsagePrivacyNotice(context, platform: ref.read(operatingSystemProvider)),
-            child: Text(l10n.shellUsagePrivacyNotice),
+            child: Text(l10n.shellUsagePrivacyNotice, textAlign: TextAlign.center),
           ),
       ],
     );

@@ -103,7 +103,6 @@ Map<String, Map<String, FieldCopy>> get namespaceCopy => <String, Map<String, Fi
     ),
     'sendOriginalQuestion': FieldCopy(label: appL10n.engineSearchSendOriginalQuestion),
   },
-  'session-log-deepseek': {'enabled': FieldCopy(label: appL10n.engineChatLogUpload)},
   'cot-translation': {
     'provider': FieldCopy(
       label: appL10n.engineTranslationProvider,

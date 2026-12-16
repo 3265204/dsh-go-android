@@ -14,7 +14,6 @@ import '../../share_code/conversation_share.dart';
 import '../../state/chat/attachments.dart' show sessionImageProvider;
 import '../../state/chat/compose_inbox.dart';
 import '../../state/chat/goal_dock_state.dart' show DockGoal;
-import '../../state/settings/settings_state.dart';
 import '../../state/settings/ui_mode_state.dart';
 import '../../state/content/web_target.dart';
 import '../chat/dock/dock_pill.dart' show DockSlot;
@@ -198,7 +197,7 @@ class _ReplayPageState extends ConsumerState<ReplayPage> with SingleTickerProvid
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final assets = widget.assets;
-    final header = ReplayHeader.heightOf(context);
+    final header = ReplayHeader.heightOf(context, _duration);
     final frame = _frame;
     final todos = TodoDockSummary.of(frame.todos, running: frame.running);
     final goal = frame.goal;
@@ -227,14 +226,12 @@ class _ReplayPageState extends ConsumerState<ReplayPage> with SingleTickerProvid
                   children: [
                     LayoutId(
                       id: _Slot.body,
-                      child: _ChatTextScale(
-                        child: ReplayList(
-                          frame: frame,
-                          live: _live,
-                          topInset: header,
-                          bottomInset: _ReplayLayout.overlap,
-                          scrolledUnder: _scrolledUnder,
-                        ),
+                      child: ReplayList(
+                        frame: frame,
+                        live: _live,
+                        topInset: header,
+                        bottomInset: _ReplayLayout.overlap,
+                        scrolledUnder: _scrolledUnder,
                       ),
                     ),
                     LayoutId(
@@ -410,14 +407,58 @@ class ReplayHeader extends StatelessWidget {
   static const _top = 6.0;
   static const _gap = 8.0;
   static const _bottom = 8.0;
+  static const _side = 12.0;
+  static const _speedPadding = 10.0;
+  static const _clockGap = 4.0;
 
   static double titleHeightOf(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
-    return math.max(keySize, scaler.scale(15) * 1.3 + scaler.scale(11) * 1.25 + 8);
+    return math.max(keySize, (scaler.scale(15) * 1.3).ceil() + (scaler.scale(11) * 1.25).ceil() + 8.0);
   }
 
-  static double heightOf(BuildContext context) =>
-      MediaQuery.paddingOf(context).top + _top + titleHeightOf(context) + _gap + keySize + _bottom;
+  static TextStyle _clockStyle(BuildContext context) =>
+      AppType.tabular(Theme.of(context).textTheme.labelSmall!.copyWith(color: DshColors.of(context).textTertiary));
+
+  static TextStyle _speedStyle(BuildContext context) =>
+      AppType.tabular(Theme.of(context).textTheme.labelLarge!.copyWith(fontWeight: FontWeight.w600));
+
+  static ({double row, double extra}) _transportSize(BuildContext context, double duration) {
+    final scaler = MediaQuery.textScalerOf(context);
+    TextPainter measure(String text, TextStyle style) => TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: scaler,
+    )..layout();
+
+    final width = math.max(
+      0.0,
+      math.min(AppSpace.floatingWidth, MediaQuery.sizeOf(context).width - 2 * (sideInsetOf(context) + _side)) -
+          2 * inset,
+    );
+    final end = formatReplayClock(duration);
+    final clock = measure('$end / $end', _clockStyle(context));
+    final speed = measure('${ReplayPage.speeds.last}×', _speedStyle(context));
+    final row = math.max(innerKey, math.max(speed.height, clock.height).ceilToDouble());
+    final speedWidth = math.max(innerKey + 8, speed.width + 2 * _speedPadding);
+    // Leave a useful seek track; the clock goes underneath when it would crowd it out.
+    final separateClock = width < innerKey + 16 + 64 + clock.width + speedWidth;
+    final extra = separateClock ? (clock..layout(maxWidth: width)).height.ceilToDouble() + _clockGap : 0.0;
+    clock.dispose();
+    speed.dispose();
+    return (row: row, extra: extra);
+  }
+
+  static double heightOf(BuildContext context, double duration) {
+    final transport = _transportSize(context, duration);
+    return MediaQuery.paddingOf(context).top +
+        _top +
+        titleHeightOf(context) +
+        _gap +
+        2 * inset +
+        transport.row +
+        transport.extra +
+        _bottom;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -426,7 +467,18 @@ class ReplayHeader extends StatelessWidget {
     final scheme = theme.colorScheme;
     final dsh = DshColors.of(context);
     final top = MediaQuery.paddingOf(context).top;
-    final height = heightOf(context);
+    final height = heightOf(context, duration);
+    final transport = _transportSize(context, duration);
+    final separateClock = transport.extra > 0;
+    final clock = ValueListenableBuilder<double>(
+      valueListenable: position,
+      builder: (context, at, _) => Text(
+        '${formatReplayClock(at)} / ${formatReplayClock(duration)}',
+        key: const ValueKey('replay-time'),
+        textAlign: TextAlign.center,
+        style: _clockStyle(context),
+      ),
+    );
     final ended = position.value >= duration && !playing;
     return Stack(
       clipBehavior: Clip.none,
@@ -444,7 +496,7 @@ class ReplayHeader extends StatelessWidget {
                 ),
         ),
         Padding(
-          padding: EdgeInsets.fromLTRB(12, top + _top, 12, _bottom),
+          padding: EdgeInsets.fromLTRB(_side, top + _top, _side, _bottom),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: AppSpace.floatingWidth),
@@ -517,67 +569,61 @@ class ReplayHeader extends StatelessWidget {
                     DshSurface(
                       key: const ValueKey('replay-transport'),
                       tier: SurfaceTier.chrome,
-                      stadium: true,
-                      child: SizedBox(
-                        height: keySize,
-                        child: Padding(
-                          padding: const EdgeInsets.all(inset),
-                          child: Row(
-                            children: [
-                              _InnerKey(
-                                key: const ValueKey('replay-play'),
-                                label: playing
-                                    ? l10n.viewReplayPause
-                                    : ended
-                                    ? l10n.viewReplayRestart
-                                    : l10n.viewReplayPlay,
-                                onTap: onToggle,
-                                child: Icon(
-                                  playing
-                                      ? AppIcons.mediaPause
-                                      : ended
-                                      ? AppIcons.replay
-                                      : AppIcons.mediaPlay,
-                                  size: 22,
-                                  color: scheme.onSurface,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: ValueListenableBuilder<double>(
-                                  valueListenable: position,
-                                  builder: (context, at, _) => _Progress(
-                                    value: duration <= 0 ? 1 : (at / duration).clamp(0.0, 1.0),
-                                    onStart: onSeekStart,
-                                    onChanged: (f) => onSeek(f * duration),
-                                    onEnd: onSeekEnd,
+                      stadium: !separateClock,
+                      child: Padding(
+                        padding: const EdgeInsets.all(inset),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(
+                              height: transport.row,
+                              child: Row(
+                                children: [
+                                  _InnerKey(
+                                    key: const ValueKey('replay-play'),
+                                    label: playing
+                                        ? l10n.viewReplayPause
+                                        : ended
+                                        ? l10n.viewReplayRestart
+                                        : l10n.viewReplayPlay,
+                                    onTap: onToggle,
+                                    child: Icon(
+                                      playing
+                                          ? AppIcons.mediaPause
+                                          : ended
+                                          ? AppIcons.replay
+                                          : AppIcons.mediaPlay,
+                                      size: 22,
+                                      color: scheme.onSurface,
+                                    ),
                                   ),
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              ValueListenableBuilder<double>(
-                                valueListenable: position,
-                                builder: (context, at, _) => Text(
-                                  '${formatReplayClock(at)} / ${formatReplayClock(duration)}',
-                                  key: const ValueKey('replay-time'),
-                                  style: AppType.tabular(theme.textTheme.labelSmall!.copyWith(color: dsh.textTertiary)),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              _InnerKey(
-                                key: const ValueKey('replay-speed'),
-                                label: l10n.viewReplaySpeed(speed),
-                                minWidth: innerKey + 8,
-                                onTap: onSpeed,
-                                child: Text(
-                                  '$speed×',
-                                  style: AppType.tabular(
-                                    theme.textTheme.labelLarge!.copyWith(fontWeight: FontWeight.w600),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: ValueListenableBuilder<double>(
+                                      valueListenable: position,
+                                      builder: (context, at, _) => _Progress(
+                                        value: duration <= 0 ? 1 : (at / duration).clamp(0.0, 1.0),
+                                        onStart: onSeekStart,
+                                        onChanged: (f) => onSeek(f * duration),
+                                        onEnd: onSeekEnd,
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                  if (!separateClock) ...[const SizedBox(width: 4), clock],
+                                  const SizedBox(width: 8),
+                                  _InnerKey(
+                                    key: const ValueKey('replay-speed'),
+                                    label: l10n.viewReplaySpeed(speed),
+                                    minWidth: innerKey + 8,
+                                    onTap: onSpeed,
+                                    child: Text('$speed×', style: _speedStyle(context)),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
+                            ),
+                            if (separateClock) ...[const SizedBox(height: _clockGap), clock],
+                          ],
                         ),
                       ),
                     ),
@@ -592,7 +638,7 @@ class ReplayHeader extends StatelessWidget {
   }
 }
 
-/// A 36 tall key inside the capsule: a soft round (or stadium) fill.
+/// Play and speed take the transport row’s height so enlarged labels still fit.
 class _InnerKey extends StatelessWidget {
   const _InnerKey({super.key, required this.label, required this.onTap, required this.child, this.minWidth});
 
@@ -614,9 +660,9 @@ class _InnerKey extends StatelessWidget {
         onTap: onTap,
         haptic: false,
         child: Container(
-          height: ReplayHeader.innerKey,
+          height: double.infinity,
           constraints: BoxConstraints(minWidth: minWidth ?? ReplayHeader.innerKey),
-          padding: EdgeInsets.symmetric(horizontal: minWidth == null ? 0 : 10),
+          padding: EdgeInsets.symmetric(horizontal: minWidth == null ? 0 : ReplayHeader._speedPadding),
           alignment: Alignment.center,
           decoration: ShapeDecoration(
             color: scheme.onSurface.withValues(alpha: dark ? 0.10 : 0.06),
@@ -662,42 +708,6 @@ class _Progress extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The 对话字号 setting on the conversation only (as the chat does).
-class _ChatTextScale extends ConsumerWidget {
-  const _ChatTextScale({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final factor = ref.watch(settingsProvider.select((s) => s.chatTextScale));
-    if (factor == 1.0) return child;
-    final media = MediaQuery.of(context);
-    return MediaQuery(
-      data: media.copyWith(textScaler: _Scaler(media.textScaler, factor)),
-      child: child,
-    );
-  }
-}
-
-class _Scaler extends TextScaler {
-  const _Scaler(this.base, this.factor);
-  final TextScaler base;
-  final double factor;
-
-  @override
-  double scale(double fontSize) => base.scale(fontSize) * factor;
-
-  @override
-  double get textScaleFactor => scale(1);
-
-  @override
-  bool operator ==(Object other) => other is _Scaler && other.base == base && other.factor == factor;
-
-  @override
-  int get hashCode => Object.hash(base, factor);
 }
 
 enum _Slot { body, veil, header, bottom }

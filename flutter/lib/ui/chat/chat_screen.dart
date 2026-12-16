@@ -54,7 +54,6 @@ import '../../state/settings/settings_state.dart';
 import '../../state/account/usage_state.dart';
 
 import '../../state/content/workspaces_state.dart' show selectedWorkspaceProvider, workspaceTitle;
-import '../../usage/usage_stats.dart';
 import '../common/app_sheet.dart';
 import '../common/brief_notice.dart';
 import '../common/expandable_toolbar.dart';
@@ -125,7 +124,6 @@ part './chat_screen_toolbar.dart';
 part 'chat_screen/slots.dart';
 part 'chat_screen/aside.dart';
 part 'chat_screen/chat_layout.dart';
-part 'chat_screen/text_scale.dart';
 
 // SPDX-FileCopyrightText: 2026 CikeSeven
 // SPDX-License-Identifier: MIT
@@ -899,8 +897,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       ok = await chat.answer(request, [QuestionAnswer(request.questions.single.id, custom: text)]);
     } else {
       ok = await _sendVersionPrompt(chat, sessionId, text, client, attachments: drafts, mode: mode);
-      // A generation request, counted on top of its turn.
-      if (ok && generate != null && mounted) ref.read(usageStatsProvider.notifier).count(UsageCount.gen);
     }
     // The send sound once it has really gone: not for a slash command, an @ pick, or a failed send.
     if (ok) Feel.cue(Cue.send);
@@ -2132,44 +2128,42 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                             ),
                           ),
                         )
-                      : _ChatTextScale(
-                          child: MediaCardActions(
-                            regenerate: readOnly ? null : (meta) => unawaited(_regenerateMedia(sessionId, meta)),
-                            revise: readOnly || !mediaReady ? null : _reviseMedia,
-                            edit: readOnly || !mediaEdit
-                                ? null
-                                : (meta, item) => unawaited(_reuseMedia(sessionId, meta, item, video: false)),
-                            makeVideo: readOnly || !mediaVideo
-                                ? null
-                                : (meta, item) => unawaited(_reuseMedia(sessionId, meta, item, video: true)),
-                            // Keyed by conversation: opening another one fades it in.
-                            child: FluidFadeIn(
-                              key: ValueKey(sessionId),
-                              child: NotificationListener<ScrollMetricsNotification>(
+                      : MediaCardActions(
+                          regenerate: readOnly ? null : (meta) => unawaited(_regenerateMedia(sessionId, meta)),
+                          revise: readOnly || !mediaReady ? null : _reviseMedia,
+                          edit: readOnly || !mediaEdit
+                              ? null
+                              : (meta, item) => unawaited(_reuseMedia(sessionId, meta, item, video: false)),
+                          makeVideo: readOnly || !mediaVideo
+                              ? null
+                              : (meta, item) => unawaited(_reuseMedia(sessionId, meta, item, video: true)),
+                          // Keyed by conversation: opening another one fades it in.
+                          child: FluidFadeIn(
+                            key: ValueKey(sessionId),
+                            child: NotificationListener<ScrollMetricsNotification>(
+                              onNotification: (n) {
+                                if (n.depth == 0) _reportBottomOverflow(n.metrics);
+                                return false;
+                              },
+                              child: NotificationListener<ScrollNotification>(
                                 onNotification: (n) {
                                   if (n.depth == 0) _reportBottomOverflow(n.metrics);
                                   return false;
                                 },
-                                child: NotificationListener<ScrollNotification>(
-                                  onNotification: (n) {
-                                    if (n.depth == 0) _reportBottomOverflow(n.metrics);
-                                    return false;
-                                  },
-                                  child: ChatList(
-                                    key: ValueKey(sessionId),
-                                    sessionId: sessionId,
-                                    toTop: _toTop,
-                                    topInset: headerHeight,
-                                    bottomInset: _ChatLayout.overlap,
-                                    scrolledUnder: _scrolledUnder,
-                                    onWithdraw: _withdraw,
-                                    onSendNow: _sendNow,
-                                    onEditPrompt: _compose,
-                                    onResend: _resend,
-                                    onQuote: readOnly ? null : (passage) => _quote(sessionId, passage),
-                                    onToast: _composerToast,
-                                    onSwitchModel: readOnly ? null : _switchModel,
-                                  ),
+                                child: ChatList(
+                                  key: ValueKey(sessionId),
+                                  sessionId: sessionId,
+                                  toTop: _toTop,
+                                  topInset: headerHeight,
+                                  bottomInset: _ChatLayout.overlap,
+                                  scrolledUnder: _scrolledUnder,
+                                  onWithdraw: _withdraw,
+                                  onSendNow: _sendNow,
+                                  onEditPrompt: _compose,
+                                  onResend: _resend,
+                                  onQuote: readOnly ? null : (passage) => _quote(sessionId, passage),
+                                  onToast: _composerToast,
+                                  onSwitchModel: readOnly ? null : _switchModel,
                                 ),
                               ),
                             ),

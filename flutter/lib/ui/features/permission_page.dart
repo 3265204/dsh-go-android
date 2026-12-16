@@ -29,7 +29,7 @@ import '../theme/theme.dart';
 import './feature_format.dart';
 import './feature_widgets.dart';
 
-// 设置 › 权限: the native mirror of the official permission surfaces
+// 设置 › AI 操作权限: the native mirror of the official permission surfaces
 // (`dsh-client-ui-permission-presets`) — the current session's preset (the
 // `/permission` popup) and the default for new sessions, where 完全权限 on
 // this phone is the app's own switch (it was 「自动执行命令」) — and what AI may
@@ -221,7 +221,7 @@ class _PermissionPageState extends ConsumerState<PermissionPage> {
     );
 
     return AppPage.list(
-      title: l10n.featuresPermissions,
+      title: l10n.hubSettingsAiPermissions,
       subtitle: Text(l10n.featuresPermissionsSubtitle),
       actions: const [AskAiButton(AskAiTopic.fullAccess)],
       children: [

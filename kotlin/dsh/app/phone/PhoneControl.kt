@@ -271,12 +271,9 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     internal val operatorBridge = PhoneOperatorBridge(SystemClock::elapsedRealtime, trace.processId)
     private val flutterPrefs = app.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
     private val server = McpServer(PhoneToolCatalog.listJson(), { name, args, _ -> sessions.run(sessions.admit(null), name, args) }, SERVER_VERSION,
-        diagnostics = { args, caller -> trace.call(null, caller, DiagnosticsTool.NAME, SystemClock.elapsedRealtime()) {
-            RuntimeController.get(app).diagnosticsTool.call(args, caller)
-        } }, unavailableTool = ::unavailableTool)
+        unavailableTool = ::unavailableTool)
     private val bridge = PhoneBridge(server, { line -> logger(line) }, { call ->
-        if (call.name == DiagnosticsTool.NAME) PhoneCallWork({ call.run() })
-        else if (call.name == PhoneToolCatalog.TASK) operatorBridge.admit(call, sessions)
+        if (call.name == PhoneToolCatalog.TASK) operatorBridge.admit(call, sessions)
         else if (call.name == PhoneCore.REPLAY) replayWork(call) else sessions.nativeToolWork(call)
     }, { end ->
         try {
@@ -639,8 +636,8 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     // ── Engine lifecycle (RuntimeController's worker thread) ───────────────────────
 
     /**
-     * Before a normal DSH launch, mounts the bridge even with control off: diagnostics is independent.
-     * Other tools still require the control switch. Safe mode mounts no phone tools.
+     * Before a normal DSH launch, prepares the bridge. Phone tools still require
+     * the control switch. Safe mode mounts no phone tools.
      */
     fun prepareLaunch(rootfs: File, safe: Boolean, log: (String) -> Unit): Boolean {
         logger = log

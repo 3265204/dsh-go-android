@@ -5,19 +5,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import '../../diagnostics/diagnostics_publish.dart';
-import '../../diagnostics/automatic_diagnostics.dart';
+import '../../diagnostics/diagnostics_bundle.dart';
 import '../../diagnostics/redact.dart';
 import '../../diagnostics/system_ime_diagnostics.dart';
 import '../../runtime/runtime_state.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../state/core/android_features.dart';
 import '../../state/account/app_info.dart';
-import '../../state/engine/connection_state.dart';
 import '../../state/settings/settings_state.dart';
-import '../../state/engine/hosts_state.dart';
-import '../../state/session/sessions_state.dart';
-import '../common/risk_notice.dart';
 import '../common/list_page_row.dart';
 import '../engine/diagnostics_export_card.dart';
 import '../engine/engine_screen.dart' show shortRuntimeVersion;
@@ -33,34 +28,20 @@ import '../common/brief_notice.dart';
 // SPDX-License-Identifier: MIT
 // See THIRD_PARTY_NOTICES.md.
 
-/// Self-service diagnostics: what the app knows about the runtime and the
-/// connection, plus a copyable report with every secret redacted.
+/// Export bounded recent logs from this phone and inspect local runtime status.
 class DiagnosticsPage extends ConsumerWidget {
   const DiagnosticsPage({super.key});
 
   static Map<String, Object?> report({
     required LocalRuntimeState runtime,
     required AppSettings settings,
-    required String connection,
     required int logLines,
   }) {
     final s = runtime.status;
     return {
       'app': AppInfo.version,
-      'runtime': {
-        'phase': s.phase.name,
-        'abi': s.abi,
-        'bundledVersion': s.bundledVersion,
-        'installedVersion': s.installedVersion,
-        'dshVersion': s.dshVersion,
-        'nodeVersion': s.nodeVersion,
-        'baseUrl': s.baseUrl,
-        'token': s.token == null ? null : '<redacted>',
-        'error': s.error,
-        'logLines': logLines,
-        ...s.launchDiagnostics,
-      },
-      'connection': connection,
+      'runtime': {...DiagnosticsBundle.runtimeFacts(s), 'logLines': logLines},
+      'connection': s.isRunning ? 'local_ready' : 'not_ready',
       'settings': {
         'hasApiKey': settings.hasApiKey,
         'themeMode': settings.themeMode.name,
@@ -75,23 +56,10 @@ class DiagnosticsPage extends ConsumerWidget {
     final l10n = context.l10n;
     final runtime = ref.watch(localRuntimeProvider);
     final settings = ref.watch(settingsProvider);
-    final conn = ref.watch(localConnectionProvider);
     final status = runtime.status;
-    final connection = switch (conn) {
-      AsyncData(:final value) => value == null ? l10n.commonNotConnected : l10n.pluginsConnectedHost(value.label),
-      AsyncError(:final error) => l10n.pluginsConnectionError('$error'),
-      _ => l10n.pluginsConnecting,
-    };
     Future<void> copyReport() async {
       final json = const JsonEncoder.withIndent('  ').convert(
-        redactJson(
-          report(
-            runtime: runtime,
-            settings: settings,
-            connection: connection,
-            logLines: ref.read(localRuntimeLogsProvider).length,
-          ),
-        ),
+        redactJson(report(runtime: runtime, settings: settings, logLines: ref.read(localRuntimeLogsProvider).length)),
       );
       await Clipboard.setData(ClipboardData(text: json));
       if (context.mounted) {
@@ -99,16 +67,21 @@ class DiagnosticsPage extends ConsumerWidget {
       }
     }
 
-    Future<void> publishForAi() async {
-      final published = await ref.read(diagnosticsPublisherProvider).publish(includeSystemIme: true);
-      if (!context.mounted) return;
-      showBriefNotice(context, published == null ? l10n.diagnosticsForAiFailed : l10n.diagnosticsForAiDone);
-    }
-
     return AppPage.list(
       title: l10n.pluginsDiagnostics,
-      subtitle: Text(l10n.pluginsDiagnosticsDescription),
+      subtitle: Text(l10n.phoneDiagnosticsNote),
       children: [
+        DiagnosticsExportCard(
+          title: l10n.phoneDiagnosticsExport,
+          extra: [
+            ListPageRow(
+              icon: AppIcons.copy,
+              title: l10n.pluginsCopyDiagnostics,
+              subtitle: l10n.pluginsDiagnosticsContents,
+              onTap: copyReport,
+            ),
+          ],
+        ),
         SettingsSection(
           title: l10n.pluginsRuntime,
           children: [
@@ -123,189 +96,23 @@ class DiagnosticsPage extends ConsumerWidget {
             RuntimeLaunchFacts(status: status),
             InfoRow(label: 'DSH', value: status.dshVersion ?? '—', mono: true),
             InfoRow(label: 'Node.js', value: status.nodeVersion ?? '—', mono: true),
-            if (status.error case final error?) InfoRow(label: l10n.pluginsErrorLabel, value: error, mono: true),
+            if (humanizeRuntimeError(status.error) case final explanation?)
+              InfoRow(label: l10n.pluginsErrorLabel, value: explanation),
           ],
         ),
         SettingsSection(
           title: l10n.pluginsConnection,
           children: [
-            InfoRow(label: l10n.pluginsAddress, value: status.baseUrl ?? '—', mono: true),
-            InfoRow(label: l10n.pluginsClient, value: connection),
+            InfoRow(
+              label: l10n.pluginsClient,
+              value: status.isRunning ? l10n.pluginsConnectedHost(l10n.commonThisPhone) : l10n.commonNotConnected,
+            ),
             InfoRow(label: 'API Key', value: settings.hasApiKey ? l10n.pluginsConfigured : l10n.commonNotSet),
           ],
         ),
-        // Its failure evidence is recorded natively: Android's own, HarmonyOS's from HiAppEvent.
-        const AutomaticDiagnosticsSection(),
-        // Android reads the system log through a privileged channel; HarmonyOS, this app's own window.
         const SystemImeDiagnosticsSection(),
-        DiagnosticsExportCard(
-          title: l10n.pluginsExport,
-          extra: [
-            ListPageRow(
-              icon: AppIcons.copy,
-              title: l10n.pluginsCopyDiagnostics,
-              subtitle: l10n.pluginsDiagnosticsContents,
-              onTap: copyReport,
-            ),
-            ListPageRow(
-              icon: AppIcons.bot,
-              title: l10n.diagnosticsForAi,
-              subtitle: l10n.diagnosticsForAiHint,
-              onTap: publishForAi,
-            ),
-          ],
-        ),
-        // The note belongs to the export card; the next group starts 24 below
-        // it, as groups do.
-        const DiagnosticsBundleNote(),
         if (ref.watch(androidSystemFeaturesProvider)) ...[const SizedBox(height: 24), const DirectEngineSettings()],
       ],
-    );
-  }
-}
-
-/// One opt-in, one status, one ordinary report-session entry.
-class AutomaticDiagnosticsSection extends ConsumerStatefulWidget {
-  const AutomaticDiagnosticsSection({super.key});
-
-  @override
-  ConsumerState<AutomaticDiagnosticsSection> createState() => _AutomaticDiagnosticsSectionState();
-}
-
-class _AutomaticDiagnosticsSectionState extends ConsumerState<AutomaticDiagnosticsSection> with WidgetsBindingObserver {
-  bool _changing = false;
-  int _recoveryEpoch = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (ModalRoute.isCurrentOf(context) == false) _recoveryEpoch++;
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) _recoveryEpoch++;
-  }
-
-  @override
-  void dispose() {
-    _recoveryEpoch++;
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  Future<void> _recover() async {
-    final automatic = ref.read(automaticDiagnosticsProvider);
-    if (_changing || automatic.busy || !ref.read(activeHostProvider).isLocal) return;
-    final epoch = _recoveryEpoch;
-    setState(() => _changing = true);
-    try {
-      await automatic.recoverStorage(
-        isCurrent: () =>
-            mounted &&
-            epoch == _recoveryEpoch &&
-            ModalRoute.of(context)?.isCurrent != false &&
-            ref.read(activeHostProvider).isLocal,
-      );
-    } finally {
-      if (mounted) setState(() => _changing = false);
-    }
-  }
-
-  Future<void> _change(bool enabled) async {
-    if (_changing) return;
-    setState(() => _changing = true);
-    try {
-      final l10n = context.l10n;
-      if (enabled) {
-        final accepted = await confirmRisk(
-          context,
-          RiskNotice(
-            id: 'diagnostics.automatic',
-            level: RiskLevel.high,
-            title: l10n.automaticDiagnosticsConsentTitle,
-            body: l10n.automaticDiagnosticsConsent,
-            action: l10n.automaticDiagnosticsEnable,
-          ),
-        );
-        if (!mounted || !accepted || !ref.read(activeHostProvider).isLocal) return;
-      }
-      await ref.read(settingsProvider.notifier).setAutomaticDiagnostics(enabled);
-    } catch (_) {
-      if (mounted) showBriefNotice(context, context.l10n.automaticDiagnosticsStoreFailed);
-    } finally {
-      if (mounted) setState(() => _changing = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final settings = ref.watch(settingsProvider);
-    final local = ref.watch(activeHostProvider).isLocal;
-    final automatic = ref.watch(automaticDiagnosticsProvider);
-    ref.listen(activeHostProvider, (previous, next) {
-      if (previous != next) _recoveryEpoch++;
-    });
-    ref.listen(settingsProvider.select((s) => s.automaticDiagnostics), (previous, next) {
-      if (previous != next) _recoveryEpoch++;
-    });
-    return ListenableBuilder(
-      listenable: automatic,
-      builder: (context, _) {
-        final status = switch (automatic.phase) {
-          AutomaticDiagnosticsPhase.failed =>
-            automatic.failureCode == 'store_failed'
-                ? l10n.automaticDiagnosticsStoreFailed
-                : automatic.failureCode == 'cancel_failed'
-                ? l10n.automaticDiagnosticsCancelFailed
-                : l10n.automaticDiagnosticsFailed,
-          _ when !settings.automaticDiagnostics => l10n.automaticDiagnosticsOff,
-          _ when !automatic.eligible => l10n.automaticDiagnosticsWaiting,
-          AutomaticDiagnosticsPhase.collecting => l10n.automaticDiagnosticsCollecting,
-          AutomaticDiagnosticsPhase.analyzing => l10n.automaticDiagnosticsAnalyzing,
-          AutomaticDiagnosticsPhase.complete => l10n.automaticDiagnosticsComplete,
-          AutomaticDiagnosticsPhase.cancelled => l10n.automaticDiagnosticsCancelled,
-          _ => l10n.automaticDiagnosticsReady,
-        };
-        return SettingsSection(
-          title: l10n.automaticDiagnosticsTitle,
-          children: [
-            SettingsSwitchTile(
-              title: l10n.automaticDiagnosticsTitle,
-              subtitle: l10n.automaticDiagnosticsHint,
-              value: settings.automaticDiagnostics,
-              onChanged: _changing || !settings.loaded || (!local && !settings.automaticDiagnostics) ? null : _change,
-            ),
-            InfoRow(label: l10n.commonStatus, value: status),
-            if (automatic.failureCode == 'store_failed')
-              SettingsTile(
-                title: l10n.automaticDiagnosticsRecover,
-                subtitle: l10n.automaticDiagnosticsRecoverHint,
-                onTap: local && !_changing && !automatic.busy ? _recover : null,
-              ),
-            if (automatic.reportSessionId case final id?)
-              SettingsTile(
-                title: l10n.automaticDiagnosticsViewReport,
-                subtitle: l10n.automaticDiagnosticsReportHint,
-                onTap: !local
-                    ? null
-                    : () {
-                        // Only a deliberate tap selects this ordinary conversation.
-                        if (!ref.read(activeHostProvider).isLocal) return;
-                        ref.read(currentSessionProvider.notifier).select(id);
-                        Navigator.of(context).popUntil((route) => route.isFirst);
-                      },
-              ),
-          ],
-        );
-      },
     );
   }
 }
@@ -432,7 +239,7 @@ class RuntimeLaunchFacts extends StatelessWidget {
       'proot' => l10n.phoneLaunchCompatible,
       'tawcroot' => l10n.phoneLaunchTawcroot,
       'ohos-embedded' => l10n.harmonyLaunchEmbedded,
-      _ => mode,
+      _ => l10n.phoneLaunchNotObserved,
     };
     // One child of the card: keep SheetGroup's 2dp between its rows.
     return Column(
@@ -461,7 +268,7 @@ class RuntimeLaunchFacts extends StatelessWidget {
               'tawcrootUnsupported' => l10n.phoneTawcUnsupported,
               'tawcrootNotBundled' || 'tawcrootApiTooOld' => l10n.phoneTawcUnavailable,
               'safeRecovery' => l10n.phoneSafeMode,
-              _ => reason,
+              _ => l10n.phoneLaunchNotObserved,
             },
           ),
         if (status.launchFailureReason case final reason?)
@@ -473,7 +280,7 @@ class RuntimeLaunchFacts extends StatelessWidget {
                 ? l10n.harmonyLaunchNodeExited
                 : reason.startsWith('exit:') && int.tryParse(reason.substring(5)) != null
                 ? l10n.phoneLaunchExited(reason.substring(5))
-                : reason,
+                : l10n.phoneLaunchNotObserved,
           ),
       ],
     );

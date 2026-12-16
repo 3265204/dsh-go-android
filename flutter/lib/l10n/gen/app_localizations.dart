@@ -6299,30 +6299,6 @@ abstract class L10n {
   /// **'全部设置'**
   String get catalogAllSettings;
 
-  /// No description provided for @diagnosticsForAi.
-  ///
-  /// In zh, this message translates to:
-  /// **'让 AI 看诊断'**
-  String get diagnosticsForAi;
-
-  /// No description provided for @diagnosticsForAiHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'把环境快照写进引擎，AI 自己读'**
-  String get diagnosticsForAiHint;
-
-  /// No description provided for @diagnosticsForAiDone.
-  ///
-  /// In zh, this message translates to:
-  /// **'已写入诊断，问 AI「看下诊断」就行'**
-  String get diagnosticsForAiDone;
-
-  /// No description provided for @diagnosticsForAiFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'写不进去：本机运行时还没装好'**
-  String get diagnosticsForAiFailed;
-
   /// No description provided for @chatBackgroundTaskNotice.
   ///
   /// In zh, this message translates to:
@@ -9245,126 +9221,6 @@ abstract class L10n {
   /// **'{month}月{day}日'**
   String commonMonthDay(String month, int day);
 
-  /// No description provided for @automaticDiagnosticsRecover.
-  ///
-  /// In zh, this message translates to:
-  /// **'恢复本地记录'**
-  String get automaticDiagnosticsRecover;
-
-  /// No description provided for @automaticDiagnosticsRecoverHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'仅恢复本机已有的分析记录，跳过旧故障，不会重新发起请求。'**
-  String get automaticDiagnosticsRecoverHint;
-
-  /// No description provided for @automaticDiagnosticsTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'自动故障分析'**
-  String get automaticDiagnosticsTitle;
-
-  /// No description provided for @automaticDiagnosticsHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'默认关闭。仅本机前台且引擎就绪时发送，同类故障 24 小时内合并。关闭只停新请求，已发出的无法撤回。'**
-  String get automaticDiagnosticsHint;
-
-  /// No description provided for @automaticDiagnosticsConsentTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'开启自动故障分析？'**
-  String get automaticDiagnosticsConsentTitle;
-
-  /// No description provided for @automaticDiagnosticsConsent.
-  ///
-  /// In zh, this message translates to:
-  /// **'出错时，App 会把脱敏的版本、设备、运行状态、错误类别和退出原因发给当前模型分析（可能产生费用），不含聊天、录音、凭据和原始日志。\n\n报告存为独立只读对话，不打断当前聊天，也不自动修复或外发 GitHub。关闭或切主机即停新分析，已发出的无法撤回。'**
-  String get automaticDiagnosticsConsent;
-
-  /// No description provided for @automaticDiagnosticsEnable.
-  ///
-  /// In zh, this message translates to:
-  /// **'同意并开启'**
-  String get automaticDiagnosticsEnable;
-
-  /// No description provided for @automaticDiagnosticsOff.
-  ///
-  /// In zh, this message translates to:
-  /// **'已关闭'**
-  String get automaticDiagnosticsOff;
-
-  /// No description provided for @automaticDiagnosticsWaiting.
-  ///
-  /// In zh, this message translates to:
-  /// **'等待本机引擎就绪（需在前台）'**
-  String get automaticDiagnosticsWaiting;
-
-  /// No description provided for @automaticDiagnosticsReady.
-  ///
-  /// In zh, this message translates to:
-  /// **'已开启，等待新故障'**
-  String get automaticDiagnosticsReady;
-
-  /// No description provided for @automaticDiagnosticsCollecting.
-  ///
-  /// In zh, this message translates to:
-  /// **'正在整理故障信息'**
-  String get automaticDiagnosticsCollecting;
-
-  /// No description provided for @automaticDiagnosticsAnalyzing.
-  ///
-  /// In zh, this message translates to:
-  /// **'正在独立对话中分析（最多 2 分钟）'**
-  String get automaticDiagnosticsAnalyzing;
-
-  /// No description provided for @automaticDiagnosticsComplete.
-  ///
-  /// In zh, this message translates to:
-  /// **'分析完成'**
-  String get automaticDiagnosticsComplete;
-
-  /// No description provided for @automaticDiagnosticsCancelled.
-  ///
-  /// In zh, this message translates to:
-  /// **'分析已中断，不会自动重试'**
-  String get automaticDiagnosticsCancelled;
-
-  /// No description provided for @automaticDiagnosticsFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'分析失败，本次不会自动重试'**
-  String get automaticDiagnosticsFailed;
-
-  /// No description provided for @automaticDiagnosticsStoreFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'诊断设置保存失败，自动分析已暂停'**
-  String get automaticDiagnosticsStoreFailed;
-
-  /// No description provided for @automaticDiagnosticsCancelFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'没停住，请点进报告对话手动停止'**
-  String get automaticDiagnosticsCancelFailed;
-
-  /// No description provided for @automaticDiagnosticsViewReport.
-  ///
-  /// In zh, this message translates to:
-  /// **'查看最新分析对话'**
-  String get automaticDiagnosticsViewReport;
-
-  /// No description provided for @automaticDiagnosticsReportHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'点此查看，不打断当前聊天（报告可能还在生成）。'**
-  String get automaticDiagnosticsReportHint;
-
-  /// No description provided for @automaticDiagnosticsReportTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'自动故障分析报告'**
-  String get automaticDiagnosticsReportTitle;
-
   /// No description provided for @systemImeTitle.
   ///
   /// In zh, this message translates to:
@@ -9518,7 +9374,7 @@ abstract class L10n {
   /// No description provided for @systemImeMemory.
   ///
   /// In zh, this message translates to:
-  /// **'证据只放内存、重启即清，新采集会覆盖旧的。仅在手动「让 AI 看诊断」或导出 ZIP 时附带；清除不影响已导出的文件。'**
+  /// **'记录仅留在本页的应用内存，重启或手动清除后不再保留，不会加入日志 ZIP。'**
   String get systemImeMemory;
 
   /// No description provided for @engineNewChatDefaultsLast.
@@ -10055,12 +9911,6 @@ abstract class L10n {
   /// **'仅影响当前主机网页版，不影响原生聊天'**
   String get engineGeneralWebOnlyHint;
 
-  /// No description provided for @engineGeneralData.
-  ///
-  /// In zh, this message translates to:
-  /// **'数据'**
-  String get engineGeneralData;
-
   /// No description provided for @engineSubagentModelsTitle.
   ///
   /// In zh, this message translates to:
@@ -10264,12 +10114,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'搜索时附带用户原问题'**
   String get engineSearchSendOriginalQuestion;
-
-  /// No description provided for @engineChatLogUpload.
-  ///
-  /// In zh, this message translates to:
-  /// **'向 DeepSeek 上传对话日志'**
-  String get engineChatLogUpload;
 
   /// No description provided for @engineTranslationProvider.
   ///
@@ -12236,7 +12080,7 @@ abstract class L10n {
   /// No description provided for @featuresPermissionsSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'执行命令、修改文件前，要不要先问你'**
+  /// **'设置 AI 执行命令或修改文件前是否需要确认'**
   String get featuresPermissionsSubtitle;
 
   /// No description provided for @featuresPermissionsReadFailed.
@@ -14735,12 +14579,6 @@ abstract class L10n {
   /// **'可以开关随包插件，或连接电脑管理插件'**
   String get harmonyPluginRefusedHint;
 
-  /// No description provided for @harmonyUsageNotSent.
-  ///
-  /// In zh, this message translates to:
-  /// **'鸿蒙版暂不发送使用统计'**
-  String get harmonyUsageNotSent;
-
   /// No description provided for @harmonySetupStay.
   ///
   /// In zh, this message translates to:
@@ -15188,7 +15026,7 @@ abstract class L10n {
   /// No description provided for @hubSettingsInterface.
   ///
   /// In zh, this message translates to:
-  /// **'界面'**
+  /// **'首页与交互'**
   String get hubSettingsInterface;
 
   /// No description provided for @hubSettingsChat.
@@ -15230,25 +15068,19 @@ abstract class L10n {
   /// No description provided for @hubSettingsAppearance.
   ///
   /// In zh, this message translates to:
-  /// **'外观'**
+  /// **'外观与语言'**
   String get hubSettingsAppearance;
-
-  /// No description provided for @hubSettingsChatTextSize.
-  ///
-  /// In zh, this message translates to:
-  /// **'对话字号'**
-  String get hubSettingsChatTextSize;
 
   /// No description provided for @hubSettingsCollapseSteps.
   ///
   /// In zh, this message translates to:
-  /// **'完成后收起过程'**
+  /// **'回复完成后折叠步骤'**
   String get hubSettingsCollapseSteps;
 
   /// No description provided for @hubSettingsWebPhoneLayoutHint.
   ///
   /// In zh, this message translates to:
-  /// **'为手机屏幕重排网页版'**
+  /// **'按手机屏幕宽度排列网页内容'**
   String get hubSettingsWebPhoneLayoutHint;
 
   /// No description provided for @hubSettingsEngine.
@@ -15623,28 +15455,52 @@ abstract class L10n {
   /// **'、'**
   String get hubPluginComponentSeparator;
 
+  /// No description provided for @hubSettingsAccountAndKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'账号与 API Key'**
+  String get hubSettingsAccountAndKey;
+
+  /// No description provided for @hubSettingsAiPermissions.
+  ///
+  /// In zh, this message translates to:
+  /// **'AI 操作权限'**
+  String get hubSettingsAiPermissions;
+
+  /// No description provided for @hubSettingsSystemAccessHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看或开启文件访问、无障碍和通知权限'**
+  String get hubSettingsSystemAccessHint;
+
+  /// No description provided for @hubSettingsHelpHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在新对话中向 AI 提问，由你确认发送'**
+  String get hubSettingsHelpHint;
+
   /// No description provided for @hubGroupAi.
   ///
   /// In zh, this message translates to:
-  /// **'AI'**
+  /// **'AI 与对话'**
   String get hubGroupAi;
 
   /// No description provided for @hubGroupCapabilities.
   ///
   /// In zh, this message translates to:
-  /// **'能力'**
+  /// **'工具与插件'**
   String get hubGroupCapabilities;
 
   /// No description provided for @hubGroupGeneral.
   ///
   /// In zh, this message translates to:
-  /// **'通用'**
+  /// **'系统与隐私'**
   String get hubGroupGeneral;
 
   /// No description provided for @hubGroupHosts.
   ///
   /// In zh, this message translates to:
-  /// **'主机'**
+  /// **'引擎与性能'**
   String get hubGroupHosts;
 
   /// No description provided for @hubGroupHelp.
@@ -15656,7 +15512,7 @@ abstract class L10n {
   /// No description provided for @hubPersonalization.
   ///
   /// In zh, this message translates to:
-  /// **'个性化'**
+  /// **'回复偏好与预设'**
   String get hubPersonalization;
 
   /// No description provided for @hubPersonalizationAboutYou.
@@ -15692,13 +15548,13 @@ abstract class L10n {
   /// No description provided for @hubInterfaceHome.
   ///
   /// In zh, this message translates to:
-  /// **'首页'**
+  /// **'默认首页'**
   String get hubInterfaceHome;
 
   /// No description provided for @hubInterfaceWebHint.
   ///
   /// In zh, this message translates to:
-  /// **'DSH 官方网页版'**
+  /// **'启动时打开 DSH 网页版'**
   String get hubInterfaceWebHint;
 
   /// No description provided for @hubInterfaceOpenWeb.
@@ -15710,7 +15566,7 @@ abstract class L10n {
   /// No description provided for @hubInterfacePhoneLayout.
   ///
   /// In zh, this message translates to:
-  /// **'手机布局'**
+  /// **'网页版手机布局'**
   String get hubInterfacePhoneLayout;
 
   /// No description provided for @hubTableTint.
@@ -15728,7 +15584,7 @@ abstract class L10n {
   /// No description provided for @hubTableTintFill.
   ///
   /// In zh, this message translates to:
-  /// **'淡底整表'**
+  /// **'隔行着色'**
   String get hubTableTintFill;
 
   /// No description provided for @hubTableTintNone.
@@ -15740,7 +15596,7 @@ abstract class L10n {
   /// No description provided for @hubTableTintFillHint.
   ///
   /// In zh, this message translates to:
-  /// **'隔行淡一档，长表格更好扫读'**
+  /// **'每隔一行显示浅色背景，方便阅读长表格'**
   String get hubTableTintFillHint;
 
   /// No description provided for @hubTableTintFollowHint.
@@ -15752,7 +15608,7 @@ abstract class L10n {
   /// No description provided for @hubTableTintNoneHint.
   ///
   /// In zh, this message translates to:
-  /// **'只剩网格线，最轻'**
+  /// **'只显示网格线'**
   String get hubTableTintNoneHint;
 
   /// No description provided for @hubAbout.
@@ -15760,36 +15616,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'关于 DSH Go'**
   String get hubAbout;
-
-  /// No description provided for @hubAboutAuthor.
-  ///
-  /// In zh, this message translates to:
-  /// **'DSH Go 原作者'**
-  String get hubAboutAuthor;
-
-  /// No description provided for @hubAboutWebsite.
-  ///
-  /// In zh, this message translates to:
-  /// **'个人网站'**
-  String get hubAboutWebsite;
-
-  /// No description provided for @hubAboutBilibili.
-  ///
-  /// In zh, this message translates to:
-  /// **'B站主页'**
-  String get hubAboutBilibili;
-
-  /// No description provided for @hubAboutX.
-  ///
-  /// In zh, this message translates to:
-  /// **'X 主页'**
-  String get hubAboutX;
-
-  /// No description provided for @hubAboutGithub.
-  ///
-  /// In zh, this message translates to:
-  /// **'GitHub 主页'**
-  String get hubAboutGithub;
 
   /// No description provided for @hubValueOff.
   ///
@@ -15830,7 +15656,7 @@ abstract class L10n {
   /// No description provided for @hubHardwareEnterSendsHint.
   ///
   /// In zh, this message translates to:
-  /// **'开启后，Shift+Enter 换行。屏幕键盘仍换行；Ctrl/⌘+Enter 始终可发送。'**
+  /// **'开启后用 Shift+Enter 换行。屏幕键盘仍可换行，Ctrl/⌘+Enter 始终发送。'**
   String get hubHardwareEnterSendsHint;
 
   /// No description provided for @hubQuickPanel.
@@ -15854,13 +15680,13 @@ abstract class L10n {
   /// No description provided for @hubQuickPanelItems.
   ///
   /// In zh, this message translates to:
-  /// **'显示的入口'**
+  /// **'快捷入口列表'**
   String get hubQuickPanelItems;
 
   /// No description provided for @hubQuickPanelItemsNone.
   ///
   /// In zh, this message translates to:
-  /// **'没有选择，左滑不会打开'**
+  /// **'还没有快捷入口，左滑不会打开面板'**
   String get hubQuickPanelItemsNone;
 
   /// No description provided for @iosSaveToFiles.
@@ -19028,37 +18854,37 @@ abstract class L10n {
   /// No description provided for @phoneDiagnosticsShare.
   ///
   /// In zh, this message translates to:
-  /// **'分享诊断包'**
+  /// **'分享日志 ZIP'**
   String get phoneDiagnosticsShare;
 
   /// No description provided for @phoneDiagnosticsShareHint.
   ///
   /// In zh, this message translates to:
-  /// **'附在问题反馈里'**
+  /// **'请先检查，再选择分享位置'**
   String get phoneDiagnosticsShareHint;
 
   /// No description provided for @phoneDiagnosticsSave.
   ///
   /// In zh, this message translates to:
-  /// **'存到「下载」'**
+  /// **'保存日志 ZIP'**
   String get phoneDiagnosticsSave;
 
   /// No description provided for @phoneDiagnosticsSaveHint.
   ///
   /// In zh, this message translates to:
-  /// **'存进 下载/DSH-Go'**
+  /// **'仅在本机存进 下载/DSH-Go'**
   String get phoneDiagnosticsSaveHint;
 
   /// No description provided for @phoneDiagnosticsNote.
   ///
   /// In zh, this message translates to:
-  /// **'含版本、设备、日志和最近一次崩溃，不含 Key 和令牌'**
+  /// **'包含版本、设备、近期日志和崩溃记录。仅在本机打包，不会自动发送；分享前请检查。'**
   String get phoneDiagnosticsNote;
 
   /// No description provided for @phoneDiagnosticsExport.
   ///
   /// In zh, this message translates to:
-  /// **'导出诊断包'**
+  /// **'导出日志（ZIP）'**
   String get phoneDiagnosticsExport;
 
   /// No description provided for @phoneSafeMode.
@@ -22304,7 +22130,7 @@ abstract class L10n {
   /// No description provided for @phoneLocalOcrDetails.
   ///
   /// In zh, this message translates to:
-  /// **'默认开启。关闭后不会加载或初始化文字识别 SDK，也不再发起新识别（进行中的可能继续收尾）；Remote 扫码配对仅按需独立初始化共用 SDK，不会开启文字识别。\n\n截图和识别文字可能发给你配置的模型。关闭不会卸载 SDK，也不承诺清除或停发此前已积累的 SDK 统计。'**
+  /// **'默认开启。关闭后不会加载或初始化文字识别 SDK，也不再发起新识别（进行中的可能继续收尾）。\n\n截图和识别文字可能发给你配置的模型。关闭不会卸载 SDK，也不承诺清除或停发此前已积累的 SDK 统计。'**
   String get phoneLocalOcrDetails;
 
   /// No description provided for @phoneBackgroundParallelTitle.
@@ -24454,12 +24280,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'权限'**
   String get pluginsNamespacePermissions;
-
-  /// No description provided for @pluginsNamespaceChatLog.
-  ///
-  /// In zh, this message translates to:
-  /// **'对话日志'**
-  String get pluginsNamespaceChatLog;
 
   /// No description provided for @pluginsNamespaceThinkingTranslation.
   ///
@@ -28298,7 +28118,7 @@ abstract class L10n {
   /// No description provided for @searchApiKey.
   ///
   /// In zh, this message translates to:
-  /// **'API Key'**
+  /// **'联网搜索 API Key'**
   String get searchApiKey;
 
   /// No description provided for @searchNeedsLocal.
@@ -28400,7 +28220,7 @@ abstract class L10n {
   /// No description provided for @searchKwSystemAccess.
   ///
   /// In zh, this message translates to:
-  /// **'权限一览,授权,悬浮窗,无障碍,后台弹出界面,文件访问,通知权限,受限制的设置,补开权限'**
+  /// **'权限一览,授权,悬浮窗,无障碍,后台弹出界面,文件访问,通知权限,受限制的设置,补开权限,系统授权,应用权限'**
   String get searchKwSystemAccess;
 
   /// No description provided for @searchKwDiagnostics.
@@ -28442,7 +28262,7 @@ abstract class L10n {
   /// No description provided for @searchKwWebSearch.
   ///
   /// In zh, this message translates to:
-  /// **'搜索,上网,联网,API Key'**
+  /// **'搜索,上网,联网'**
   String get searchKwWebSearch;
 
   /// No description provided for @searchKwGeneral.
@@ -28460,7 +28280,7 @@ abstract class L10n {
   /// No description provided for @searchKwPlugins.
   ///
   /// In zh, this message translates to:
-  /// **'扩展,市场,安装插件,插件市场'**
+  /// **'扩展,管理插件,已安装插件'**
   String get searchKwPlugins;
 
   /// No description provided for @searchKwAllFeatures.
@@ -28478,7 +28298,7 @@ abstract class L10n {
   /// No description provided for @searchKwPermission.
   ///
   /// In zh, this message translates to:
-  /// **'权限,别问我,确认,审批,自动允许,只读,完全权限,自动执行命令'**
+  /// **'权限,别问我,确认,审批,自动允许,只读,完全权限,自动执行命令,命令权限,文件权限'**
   String get searchKwPermission;
 
   /// No description provided for @searchKwAgentPresets.
@@ -28511,12 +28331,6 @@ abstract class L10n {
   /// **'图表,卡片,可视化,选项'**
   String get searchKwVisualReplies;
 
-  /// No description provided for @searchKwTextSize.
-  ///
-  /// In zh, this message translates to:
-  /// **'字号,字体,文字大小,大字,字体大小'**
-  String get searchKwTextSize;
-
   /// No description provided for @searchKwTableTint.
   ///
   /// In zh, this message translates to:
@@ -28526,7 +28340,7 @@ abstract class L10n {
   /// No description provided for @searchKwFoldTurns.
   ///
   /// In zh, this message translates to:
-  /// **'收起,折叠,过程,步骤'**
+  /// **'收起,折叠,过程,步骤,完成后收起过程'**
   String get searchKwFoldTurns;
 
   /// No description provided for @searchKwWebPhoneLayout.
@@ -28778,14 +28592,8 @@ abstract class L10n {
   /// No description provided for @searchKwWebSearchKey.
   ///
   /// In zh, this message translates to:
-  /// **'搜索 Key,联网 Key'**
+  /// **'搜索 Key,联网 Key,搜索密钥'**
   String get searchKwWebSearchKey;
-
-  /// No description provided for @searchKwChatLogUpload.
-  ///
-  /// In zh, this message translates to:
-  /// **'隐私,日志,上传日志,对话日志'**
-  String get searchKwChatLogUpload;
 
   /// No description provided for @searchKwPermissionCurrent.
   ///
@@ -28822,12 +28630,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'权限'**
   String get searchSuggestPermission;
-
-  /// No description provided for @searchSuggestTextSize.
-  ///
-  /// In zh, this message translates to:
-  /// **'字号'**
-  String get searchSuggestTextSize;
 
   /// No description provided for @searchCommon.
   ///
@@ -28868,13 +28670,13 @@ abstract class L10n {
   /// No description provided for @searchKwInterface.
   ///
   /// In zh, this message translates to:
-  /// **'原生,网页,网页模式,网页版,通用设置'**
+  /// **'界面,原生,网页,网页模式,网页版,通用设置,快捷入口,触感,音效'**
   String get searchKwInterface;
 
   /// No description provided for @searchKwPrivacy.
   ///
   /// In zh, this message translates to:
-  /// **'隐私,数据,日志,分享,统计'**
+  /// **'隐私,数据,分享'**
   String get searchKwPrivacy;
 
   /// No description provided for @searchKwAbout.
@@ -28910,14 +28712,8 @@ abstract class L10n {
   /// No description provided for @searchKwPluginsMarket.
   ///
   /// In zh, this message translates to:
-  /// **'插件市场,安装插件,市场,获取插件'**
+  /// **'市场,安装插件,获取插件'**
   String get searchKwPluginsMarket;
-
-  /// No description provided for @searchKwUsageStats.
-  ///
-  /// In zh, this message translates to:
-  /// **'统计,使用统计,匿名,隐私,数据,改进,遥测,分析'**
-  String get searchKwUsageStats;
 
   /// No description provided for @searchKwQuickPanel.
   ///
@@ -29573,12 +29369,6 @@ abstract class L10n {
   /// **'GitHub 仓库'**
   String get shellOfficialGithubRepo;
 
-  /// No description provided for @shellOfficialAuthorSection.
-  ///
-  /// In zh, this message translates to:
-  /// **'作者本人主页，{author}'**
-  String shellOfficialAuthorSection(String author);
-
   /// No description provided for @shellOfficialChannelsContinue.
   ///
   /// In zh, this message translates to:
@@ -29624,19 +29414,13 @@ abstract class L10n {
   /// No description provided for @shellUsagePrivacyBody.
   ///
   /// In zh, this message translates to:
-  /// **'引擎在本机运行不代表模型离线。云模型和第三方插件可能由对应服务处理数据；开启读屏等功能后，相关内容也可能发给当前模型。'**
+  /// **'引擎在本机运行不代表模型离线。云模型和第三方插件可能由对应服务处理数据；开启读屏等功能后，相关内容也可能发给当前模型。本版不发送 DSH Go 使用统计；内置引擎也不向 DeepSeek 模型请求附加会话日志。'**
   String get shellUsagePrivacyBody;
-
-  /// No description provided for @shellUsagePrivacyStats.
-  ///
-  /// In zh, this message translates to:
-  /// **'使用统计默认关闭。开启后向上游发送使用量和设备摘要，不含对话、文件和账号，可在「设置 › 隐私与分享」关闭。'**
-  String get shellUsagePrivacyStats;
 
   /// No description provided for @shellUsagePrivacyAndroid.
   ///
   /// In zh, this message translates to:
-  /// **'关闭后不再上报基础日活。文字识别与扫码配对使用 Google ML Kit，该 SDK 可能独立向 Google 上报统计。'**
+  /// **'手机操控的文字识别使用 Google ML Kit，该 SDK 可能独立向 Google 上报统计。'**
   String get shellUsagePrivacyAndroid;
 
   /// No description provided for @shellSearchChats.
@@ -34192,66 +33976,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'正在下载 {percent}%'**
   String updateDownloadingPercent(int percent);
-
-  /// No description provided for @usageStatsTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'发送使用统计'**
-  String get usageStatsTitle;
-
-  /// No description provided for @usageStatsSection.
-  ///
-  /// In zh, this message translates to:
-  /// **'改进 DSH Go'**
-  String get usageStatsSection;
-
-  /// No description provided for @usageStatsFooter.
-  ///
-  /// In zh, this message translates to:
-  /// **'仅统计功能次数、token 用量和设备/版本信息，不含对话、角色卡、文件和账号。不影响 Google ML Kit SDK 的统计。'**
-  String get usageStatsFooter;
-
-  /// No description provided for @usageNoticeBody.
-  ///
-  /// In zh, this message translates to:
-  /// **'默认关闭，不含对话，可随时关闭。'**
-  String get usageNoticeBody;
-
-  /// No description provided for @usageUpgradeNotice.
-  ///
-  /// In zh, this message translates to:
-  /// **'新增匿名使用统计，帮我们把 DSH Go 做得更好。\n不含对话和个人信息。'**
-  String get usageUpgradeNotice;
-
-  /// No description provided for @usageV4Welcome.
-  ///
-  /// In zh, this message translates to:
-  /// **'默认关闭。开启后向上游发送用量和设备摘要，不含对话。'**
-  String get usageV4Welcome;
-
-  /// No description provided for @usageV4Notice.
-  ///
-  /// In zh, this message translates to:
-  /// **'按日汇总功能使用、模型用量和崩溃情况，不含对话。'**
-  String get usageV4Notice;
-
-  /// No description provided for @usageUpgradeLearn.
-  ///
-  /// In zh, this message translates to:
-  /// **'了解'**
-  String get usageUpgradeLearn;
-
-  /// No description provided for @usageUpgradeOff.
-  ///
-  /// In zh, this message translates to:
-  /// **'关闭'**
-  String get usageUpgradeOff;
-
-  /// No description provided for @usageStatsAndroidFooter.
-  ///
-  /// In zh, this message translates to:
-  /// **'开启后，按日向上游发送功能次数、模型用量、崩溃情况、设备信息和轮换安装标识，不含对话、文件和账号。关闭后停止收集和发送，包括基础日活，并清除待发送记录。此开关不控制 Google ML Kit 自身的统计。'**
-  String get usageStatsAndroidFooter;
 
   /// No description provided for @viewArtifactSaved.
   ///

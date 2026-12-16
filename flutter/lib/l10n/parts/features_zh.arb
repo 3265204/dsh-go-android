@@ -167,7 +167,7 @@
   "featuresPermissionAutoWarning": "每次操作由模型判断放不放行，可能误判。",
   "featuresSwitchFailed": "没能切换",
   "featuresPermissions": "权限",
-  "featuresPermissionsSubtitle": "执行命令、修改文件前，要不要先问你",
+  "featuresPermissionsSubtitle": "设置 AI 执行命令或修改文件前是否需要确认",
   "featuresPermissionsReadFailed": "没能读取权限设置",
   "featuresPermissionCustomHint": "当前用的是自定义权限，选预设会替换它",
   "featuresModuleInstructions": "工作区指令加载",

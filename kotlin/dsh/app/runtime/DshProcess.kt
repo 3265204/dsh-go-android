@@ -90,6 +90,7 @@ class DshProcess(
      */
     fun start(guestEnv: Map<String, String>, binds: List<String> = emptyList(), safe: Boolean = false, phone: Boolean = false, directEngine: Boolean = false, directFailed: Boolean = false, searchOverlay: Boolean = false, authOverlay: Boolean = false, tawcEngine: Boolean = false, tawcFailed: Boolean = false, onLaunchMethod: ((Boolean) -> Unit)? = null) {
         check(process == null) { "already started" }
+        RuntimePrivacyGuest.prepare(rootfs)
         // tawcroot wins over Direct when both are on; like Direct it needs PRoot's fake hard links gone.
         val tawcWanted = tawcEngine && !safe
         val tawcMissing = if (tawcWanted) TawcrootLaunch.unavailable(context.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT) else null
@@ -140,6 +141,7 @@ class DshProcess(
         check(manifest.launchArgv.isNotEmpty()) { "runtime manifest has no launch.argv" }
         var bindsPlaced = false
         var profileSelected = false
+        var privacyApplied = false
         // Only overlays successfully prepared for this launch; cleanup may leave an old file behind.
         // Also require the file in place (a missing --patch file stops DSH).
         var searchPending = !safe && searchOverlay && SessionSearchGuest.file(rootfs).isFile
@@ -163,10 +165,17 @@ class DshProcess(
                 if (withSearch != null) searchPending = false
                 val withAuth = if (authPending) AppAuthGuest.launchArg(withSearch ?: withPhone ?: selected ?: arg) else null
                 if (withAuth != null) authPending = false
-                argv += expand(withAuth ?: withSearch ?: withPhone ?: selected ?: arg)
+                val guest = withAuth ?: withSearch ?: withPhone ?: selected ?: arg
+                val privateGuest = RuntimePrivacyGuest.launchArg(guest)
+                if (privateGuest != null) {
+                    check(!privacyApplied) { "ambiguous runtime privacy patch target" }
+                    privacyApplied = true
+                }
+                argv += expand(privateGuest ?: guest)
             }
         }
         check(!safe || profileSelected) { "safe mode: this runtime's launch command has no `dsh web` to replace" }
+        check(privacyApplied) { "cannot enforce the runtime session-log privacy setting" }
 
         val builder = ProcessBuilder(argv).directory(context.filesDir)
         val env = builder.environment()

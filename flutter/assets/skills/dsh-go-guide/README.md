@@ -11,9 +11,9 @@
 - [网页模式](zh/05-web.md)：切换首页、网页里的 App 功能、手机布局
 - [分享与回放](zh/07-sharing.md)：一个面板分享链接、图片、文件或文字，回放与接着聊
 - [插件](zh/08-plugins.md)：安装、开关、更新与卸载、连接器与 MCP、原生设置与网页版编辑、原生界面
-- [外观](zh/09-appearance.md)：明暗、配色、图标、启动画面、壁纸、主题包与主题工作室、对话字号
+- [外观](zh/09-appearance.md)：明暗、配色、图标、启动画面、壁纸、主题包与主题工作室
 - [设置](zh/10-settings.md)：设置页每一项的作用、动效细节、检查更新
-- [常见问题](zh/11-faq.md)：连接与启动、后台运行、手机操控、插件、使用统计和数据范围
+- [常见问题](zh/11-faq.md)：连接与启动、后台运行、手机操控、插件与数据范围
 - [DS Bot](zh/12-bots.md)：手机端支持、引用片段、工作目录、复制 Bot
 - [全部功能](zh/14-all-features.md)：当前对话工具、自动化、插件面板、工作区与常用设置
 - [子代理与智能体团队](zh/15-agents.md)：子代理谱系、团队三栏、按对话开关团队、子代理设置
@@ -30,7 +30,7 @@
 - [Web mode](en/05-web.md): changing the home screen, app features in Web, phone layout
 - [Sharing and replay](en/07-sharing.md): one panel for a link, an image, a file or text; replay and continue
 - [Plugins](en/08-plugins.md): installing, turning on and off, updating and uninstalling, connectors and MCP, native settings and web editing, native UI
-- [Appearance](en/09-appearance.md): light and dark, colors, icons, launch screen, wallpaper, theme packs and Theme Studio, chat text size
+- [Appearance](en/09-appearance.md): light and dark, colors, icons, launch screen, wallpaper, theme packs and Theme Studio
 - [Settings](en/10-settings.md): what each setting does, motion details, checking for updates
 - [Troubleshooting](en/11-faq.md): connection, startup, background operation, phone control, plugins and usage data
 - [DS Bot](en/12-bots.md): mobile support, quoting passages, working directories, duplicating a Bot

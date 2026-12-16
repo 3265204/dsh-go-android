@@ -29,7 +29,6 @@ Future<void> showUsagePrivacyNotice(BuildContext context, {required String platf
                 Text(body, style: theme.textTheme.bodyMedium),
                 const SizedBox(height: 16),
               ],
-              if (platform != 'ohos') Text(l10n.shellUsagePrivacyStats, style: theme.textTheme.bodyMedium),
               if (platform == 'android') ...[
                 const SizedBox(height: 8),
                 Text(l10n.shellUsagePrivacyAndroid, style: theme.textTheme.bodyMedium),

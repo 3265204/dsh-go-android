@@ -150,7 +150,7 @@ class _ApiKeyPageState extends ConsumerState<ApiKeyPage> with FieldPaste<ApiKeyP
             child: FormBottomBar(
               child: FilledButton(
                 onPressed: ready ? _save : null,
-                child: Text(_saving ? l10n.shellSaving : l10n.commonSave),
+                child: Text(_saving ? l10n.shellSaving : l10n.commonSave, textAlign: TextAlign.center),
               ),
             ),
           ),
@@ -175,13 +175,13 @@ class _ApiKeyPageState extends ConsumerState<ApiKeyPage> with FieldPaste<ApiKeyP
                   dimension: 20,
                   child: CircularProgressIndicator(strokeWidth: 2.2, color: scheme.onPrimary),
                 )
-              : Text(l10n.shellSaveContinue),
+              : Text(l10n.shellSaveContinue, textAlign: TextAlign.center),
         ),
         const SizedBox(height: 6),
         TextButton(
           onPressed: _saving ? null : _skip,
           style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
-          child: Text(l10n.shellSetUpLater),
+          child: Text(l10n.shellSetUpLater, textAlign: TextAlign.center),
         ),
       ],
     );

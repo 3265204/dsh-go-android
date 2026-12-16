@@ -1,6 +1,6 @@
 package dsh.app.mlkit
 
-/** Shared by barcode scanning and OCR; construction does not initialize the SDK. */
+/** Keeps on-demand OCR initialization separate from construction. */
 internal class MlKitInitialization {
     private var attempted = false
     private var succeeded = false

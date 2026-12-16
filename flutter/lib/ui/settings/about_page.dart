@@ -1,22 +1,16 @@
-import 'dart:async';
-
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/account/app_info.dart';
 import '../../state/account/update_state.dart';
 import '../shell/brand_mark.dart';
 import '../shell/page_frame.dart';
-import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../update/update_tiles.dart';
 import './settings_widgets.dart';
 
-// About DSH Go: app information, the original author and personal profiles,
-// then the brand mark, slogan and unofficial-app disclaimer.
+// About DSH Go: app information, updates, licenses and the unofficial-app disclaimer.
 
 /// The installed version as the app shows it: `0.9.6 (10271234)`.
 String installedVersionLabel(WidgetRef ref) {
@@ -53,33 +47,6 @@ class AboutPage extends ConsumerWidget {
             ),
           ],
         ),
-        SettingsSection(
-          title: l10n.hubAboutAuthor,
-          children: [
-            _authorLink(
-              context,
-              'about-author-website',
-              l10n.hubAboutWebsite,
-              AppInfo.authorWebsiteHost,
-              AppInfo.authorWebsiteUrl,
-            ),
-            _authorLink(
-              context,
-              'about-author-bilibili',
-              l10n.hubAboutBilibili,
-              AppInfo.authorBilibiliName,
-              AppInfo.authorBilibiliUrl,
-            ),
-            _authorLink(context, 'about-author-x', l10n.hubAboutX, AppInfo.authorXHandle, AppInfo.authorXUrl),
-            _authorLink(
-              context,
-              'about-author-github',
-              l10n.hubAboutGithub,
-              '@${AppInfo.author}',
-              AppInfo.authorGithubUrl,
-            ),
-          ],
-        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(SettingsMetrics.inset, 8, SettingsMetrics.inset, 0),
           child: Column(
@@ -102,37 +69,5 @@ class AboutPage extends ConsumerWidget {
         ),
       ],
     );
-  }
-
-  Widget _authorLink(BuildContext context, String key, String title, String handle, String url) => Semantics(
-    link: true,
-    child: SettingsTile(
-      key: ValueKey(key),
-      title: title,
-      subtitle: handle,
-      trailing: Icon(AppIcons.openExternal, size: 18, color: DshColors.of(context).textTertiary),
-      onTap: () => unawaited(_openAuthorLink(context, Uri.parse(url))),
-    ),
-  );
-
-  Future<void> _openAuthorLink(BuildContext context, Uri url) async {
-    final l10n = context.l10n;
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    try {
-      if (await launchUrl(url, mode: LaunchMode.externalApplication)) return;
-    } catch (_) {
-      // As with the project's link, fall back to copying when no browser opens.
-    }
-    var copied = true;
-    try {
-      await Clipboard.setData(ClipboardData(text: url.toString()));
-    } catch (_) {
-      copied = false;
-    }
-    if (messenger?.mounted ?? false) {
-      messenger!.showSnackBar(
-        SnackBar(content: Text(copied ? l10n.shellBrowserUrlCopied : l10n.stateBrowserOpenFailed)),
-      );
-    }
   }
 }

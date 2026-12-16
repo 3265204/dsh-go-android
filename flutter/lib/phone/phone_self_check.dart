@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../diagnostics/diagnostics_markdown.dart' show diagnosticsMarkdownBytes;
 import '../state/content/artifacts.dart' show FilesChannel;
 
 const phoneSelfCheckStages = <String>[
@@ -429,7 +428,7 @@ String phoneSelfCheckMarkdown(PhoneSelfCheckSnapshot snapshot) {
     );
   }
   final text = out.toString();
-  if (utf8.encode(text).length > diagnosticsMarkdownBytes) throw StateError('selfCheckReportBudget');
+  if (utf8.encode(text).length > 16 * 1024) throw StateError('selfCheckReportBudget');
   return text;
 }
 

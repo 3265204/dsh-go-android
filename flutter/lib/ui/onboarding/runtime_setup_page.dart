@@ -33,12 +33,7 @@ enum _SetupView { waiting, installing, done, failed }
 /// With [waiting], it is first run's last stop: everything else is set and
 /// only the unpack is left.
 class RuntimeSetupPage extends ConsumerStatefulWidget {
-  const RuntimeSetupPage({
-    super.key,
-    required this.onDone,
-    this.waiting = false,
-    this.leading,
-  });
+  const RuntimeSetupPage({super.key, required this.onDone, this.waiting = false, this.leading});
 
   /// Called once, shortly after the runtime is installed.
   final VoidCallback onDone;
@@ -149,7 +144,8 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
     };
     final body = switch (view) {
       _SetupView.waiting || _SetupView.installing when widget.waiting => l10n.setupWaitingBody,
-      _SetupView.waiting || _SetupView.installing => _upgrade ? l10n.shellRuntimeFilesKept : l10n.shellRuntimeFirstSetup,
+      _SetupView.waiting ||
+      _SetupView.installing => _upgrade ? l10n.shellRuntimeFilesKept : l10n.shellRuntimeFirstSetup,
       _SetupView.done => l10n.shellRuntimeContinuing,
       _SetupView.failed when state.status.keepFailed => l10n.shellRuntimeRestoreFailed,
       _SetupView.failed => humanizeRuntimeError(state.status.error) ?? l10n.shellRuntimeExtractFailed,
@@ -235,12 +231,15 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
               Expanded(
                 child: OutlinedButton(
                   onPressed: () => showRuntimeLogSheet(context, title: l10n.shellInstallLogs),
-                  child: Text(l10n.commonViewLogs),
+                  child: Text(l10n.commonViewLogs, textAlign: TextAlign.center),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: FilledButton(onPressed: () => _install(), child: Text(l10n.commonRetry)),
+                child: FilledButton(
+                  onPressed: () => _install(),
+                  child: Text(l10n.commonRetry, textAlign: TextAlign.center),
+                ),
               ),
             ],
           ),
@@ -250,7 +249,7 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
             child: TextButton(
               onPressed: () => unawaited(showDiagnosticsExportSheet(context)),
               style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
-              child: Text(l10n.phoneDiagnosticsExport),
+              child: Text(l10n.phoneDiagnosticsExport, textAlign: TextAlign.center),
             ),
           ),
         ] else
@@ -279,7 +278,7 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
             child: TextButton(
               onPressed: () => showRuntimeLogSheet(context, title: l10n.shellInstallLogs),
               style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
-              child: Text(l10n.commonViewLogs),
+              child: Text(l10n.commonViewLogs, textAlign: TextAlign.center),
             ),
           )
         else if (state.status.keepFailed)
@@ -288,7 +287,7 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
             child: TextButton(
               onPressed: () => _install(dropKept: true),
               style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
-              child: Text(l10n.shellRuntimeContinueWithoutKept),
+              child: Text(l10n.shellRuntimeContinueWithoutKept, textAlign: TextAlign.center),
             ),
           ),
       ],

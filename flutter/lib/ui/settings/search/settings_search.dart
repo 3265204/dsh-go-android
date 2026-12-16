@@ -25,21 +25,20 @@ String normalizeQuery(String text) {
 /// How a query met an entry, best first.
 enum SearchMatch {
   titleExact(100),
+  // “无障碍” should find system access before “无障碍自动恢复”.
+  synonymExact(90),
   titlePrefix(80),
   title(60),
-  synonymExact(50),
   synonym(40),
   path(20);
 
   const SearchMatch(this.score);
   final int score;
-
-  bool get bySynonym => this == synonymExact || this == synonym;
 }
 
 /// One result: a settings page or row, or a 全部功能 card.
 class SearchHit {
-  const SearchHit._({this.spot, this.feature, this.section, required this.match, required this.score, this.synonym});
+  const SearchHit._({this.spot, this.feature, this.section, required this.match, required this.score});
 
   final SettingSpot? spot;
   final FeatureItem? feature;
@@ -49,9 +48,6 @@ class SearchHit {
   final SearchMatch match;
   final int score;
 
-  /// The synonym that matched, when the title didn't (shown after it).
-  final String? synonym;
-
   bool get isFeature => feature != null;
 }
 
@@ -59,18 +55,18 @@ class SearchHit {
 class _Words {
   _Words(String title, List<String> synonyms, String path)
     : title = normalizeQuery(title),
-      synonyms = [for (final s in synonyms) (text: s.trim(), normalized: normalizeQuery(s))],
+      synonyms = synonyms.map(normalizeQuery).toList(),
       path = normalizeQuery(path);
 
   final String title;
-  final List<({String text, String normalized})> synonyms;
+  final List<String> synonyms;
   final String path;
 }
 
-(SearchMatch, String?)? _best(String q, List<_Words> langs) {
-  (SearchMatch, String?)? best;
-  void take(SearchMatch m, [String? synonym]) {
-    if (best == null || m.score > best!.$1.score) best = (m, synonym);
+SearchMatch? _best(String q, List<_Words> langs) {
+  SearchMatch? best;
+  void take(SearchMatch m) {
+    if (best == null || m.score > best!.score) best = m;
   }
 
   for (final w in langs) {
@@ -82,13 +78,12 @@ class _Words {
     } else if (title.contains(q)) {
       take(SearchMatch.title);
     }
-    for (final s in w.synonyms) {
-      final n = s.normalized;
+    for (final n in w.synonyms) {
       if (n.isEmpty) continue;
       if (n == q) {
-        take(SearchMatch.synonymExact, s.text);
+        take(SearchMatch.synonymExact);
       } else if (n.contains(q)) {
-        take(SearchMatch.synonym, s.text);
+        take(SearchMatch.synonym);
       }
     }
     if (w.path.contains(q)) take(SearchMatch.path);
@@ -185,19 +180,12 @@ class SettingsSearchIndex {
     for (final entry in _spots) {
       final best = _best(q, entry.langs);
       if (best == null) continue;
-      hits.add(
-        SearchHit._(
-          spot: entry.spot,
-          match: best.$1,
-          score: best.$1.score + entry.spot.freq.bonus,
-          synonym: best.$1.bySynonym ? best.$2 : null,
-        ),
-      );
+      hits.add(SearchHit._(spot: entry.spot, match: best, score: best.score + entry.spot.freq.bonus));
     }
     for (final entry in _features) {
       final best = _best(q, entry.langs);
       if (best == null) continue;
-      hits.add(SearchHit._(feature: entry.item, section: entry.section, match: best.$1, score: best.$1.score));
+      hits.add(SearchHit._(feature: entry.item, section: entry.section, match: best, score: best.score));
     }
     // Stable: a tie keeps the index's order (pages before rows, the hub first).
     final order = {for (final (i, h) in hits.indexed) h: i};

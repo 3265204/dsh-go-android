@@ -192,7 +192,7 @@ class BubbleQuote extends StatelessWidget {
     final theme = Theme.of(context);
     final surfaces = DshSurfaces.of(context);
     final ink = color;
-    // One step under the message text, still on the chat text scale.
+    // One step under the message text; it still inherits system text scaling.
     final style = AppType.chatBody(
       context,
       scale: 14 / 16,

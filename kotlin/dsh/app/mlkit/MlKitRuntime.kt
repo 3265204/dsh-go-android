@@ -3,7 +3,7 @@ package dsh.app.mlkit
 import android.content.Context
 import com.google.mlkit.common.MlKit
 
-/** Called only when opening the pairing scanner or admitting an enabled OCR job. */
+/** Called only when admitting an enabled OCR job. */
 internal object MlKitRuntime {
     private val initialization = MlKitInitialization()
 

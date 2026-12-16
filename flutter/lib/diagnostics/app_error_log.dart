@@ -19,13 +19,17 @@ class AppErrorRecord {
   final String message;
   final String stack;
 
-  Map<String, Object?> toJson() => {
+  Map<String, Object?> toDiagnosticJson() => {
     'at': at.toUtc().toIso8601String(),
     'source': source.name,
-    'message': message,
-    'stack': stack,
+    'stack': _diagnosticLocations(stack),
   };
 }
+
+final _sourceLocation = RegExp(r'\((package:(?:dsh_app|flutter)/[A-Za-z0-9_/.-]{1,120}\.dart:[0-9]{1,7}:[0-9]{1,7})\)');
+
+List<String> _diagnosticLocations(String stack) =>
+    _sourceLocation.allMatches(stack).take(6).map((match) => match[1]!).toList();
 
 /// Records before delegating to the existing error handlers. Collection is
 /// synchronous and in memory; content-free persistence is queued separately.
@@ -90,8 +94,7 @@ class AppErrorLog {
   Future<void> _persist(AppErrorRecord record, Object error) async {
     try {
       final type = error.runtimeType.toString();
-      final locations = RegExp(r'\((package:(?:dsh_app|flutter)/[A-Za-z0-9_/.-]{1,120}\.dart:[0-9]{1,7}:[0-9]{1,7})\)');
-      final stack = locations.allMatches(record.stack).take(6).map((m) => m[1]!).join('\n');
+      final stack = _diagnosticLocations(record.stack).join('\n');
       await _diagnostics.recordAppError(
         source: record.source.name,
         errorType: diagnosticErrorTypes.contains(type) ? type : 'OtherError',

@@ -101,8 +101,7 @@ class _ConnectPageState extends ConsumerState<ConnectPage> {
     await ref.read(accountProvider.notifier).signIn(brightness: Theme.of(context).brightness);
   }
 
-  void _showUnpackFailure() =>
-      unawaited(showSetupStatusSheet(context));
+  void _showUnpackFailure() => unawaited(showSetupStatusSheet(context));
 
   void _onResume() {
     ref.read(accountProvider.notifier).noteAppResumed();
@@ -268,10 +267,16 @@ class _Choose extends StatelessWidget {
             ),
           )
         else ...[
-          FilledButton(onPressed: onSignIn, child: Text(l10n.shellSignInDeepSeek)),
+          FilledButton(
+            onPressed: onSignIn,
+            child: Text(l10n.shellSignInDeepSeek, textAlign: TextAlign.center),
+          ),
           const SizedBox(height: 10),
         ],
-        OutlinedButton(onPressed: onApiKey, child: Text(l10n.shellUseApiKey)),
+        OutlinedButton(
+          onPressed: onApiKey,
+          child: Text(l10n.shellUseApiKey, textAlign: TextAlign.center),
+        ),
         const SizedBox(height: 6),
         // Two equal halves: the quieter ways on.
         Row(
@@ -281,7 +286,7 @@ class _Choose extends StatelessWidget {
                 child: TextButton(
                   onPressed: onTap,
                   style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
-                  child: Text(label),
+                  child: Text(label, textAlign: TextAlign.center),
                 ),
               ),
           ],
@@ -367,7 +372,10 @@ class _AwaitRuntime extends ConsumerWidget {
         ),
         const Spacer(flex: 3),
         const SizedBox(height: 24),
-        OutlinedButton(onPressed: onCancel, child: Text(l10n.commonCancel)),
+        OutlinedButton(
+          onPressed: onCancel,
+          child: Text(l10n.commonCancel, textAlign: TextAlign.center),
+        ),
       ],
     );
   }

@@ -24,8 +24,7 @@ import '../web/dsh_web_launcher.dart';
 import './quick_panel_items_sheet.dart';
 import './settings_widgets.dart';
 
-// 界面: 精简模式 (which parts of the app show), which home the app opens to
-// (原生 / 网页), the native start page, then everything about the
+// 首页与交互: the default home, native chat controls, then everything about the
 // web app — opening it once, its phone layout, and the display and sending
 // preferences the official General settings keep on the host's engine (only
 // the web app reads them; they were 通用设置).
@@ -101,7 +100,7 @@ class InterfacePage extends ConsumerWidget {
           ],
         ),
         SettingsSection(
-          title: l10n.hubStartPage,
+          title: l10n.hubSettingsChat,
           children: [
             SettingsSwitchTile(
               spot: Spots.chatSuggestions,
@@ -109,30 +108,6 @@ class InterfacePage extends ConsumerWidget {
               value: settings.chatSuggestions,
               onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setChatSuggestions(v)),
             ),
-          ],
-        ),
-        SettingsSection(
-          title: l10n.commonWeb,
-          spot: Spots.webApp,
-          children: [
-            SettingsTile(
-              spot: Spots.openWeb,
-              // The active host's DSH Web; in 网页模式 it is the home underneath.
-              onTap: () => mode == UiMode.web
-                  ? Navigator.of(context, rootNavigator: true).popUntil((route) => route.isFirst)
-                  : openDshWeb(context, ref),
-            ),
-            SettingsSwitchTile(
-              spot: Spots.webPhoneLayout,
-              subtitle: l10n.hubSettingsWebPhoneLayoutHint,
-              value: settings.webPhoneLayout,
-              onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setWebPhoneLayout(v)),
-            ),
-          ],
-        ),
-        SettingsSection(
-          title: l10n.hubSettingsChat,
-          children: [
             SettingsSwitchTile(
               spot: Spots.hardwareEnterSends,
               subtitle: l10n.hubHardwareEnterSendsHint,
@@ -246,6 +221,25 @@ class InterfacePage extends ConsumerWidget {
                   onTap: () => unawaited(ref.read(tableTintProvider.notifier).set(tint)),
                 ),
               ),
+          ],
+        ),
+        SettingsSection(
+          title: l10n.commonWeb,
+          spot: Spots.webApp,
+          children: [
+            SettingsTile(
+              spot: Spots.openWeb,
+              // The active host's DSH Web; in 网页模式 it is the home underneath.
+              onTap: () => mode == UiMode.web
+                  ? Navigator.of(context, rootNavigator: true).popUntil((route) => route.isFirst)
+                  : openDshWeb(context, ref),
+            ),
+            SettingsSwitchTile(
+              spot: Spots.webPhoneLayout,
+              subtitle: l10n.hubSettingsWebPhoneLayoutHint,
+              value: settings.webPhoneLayout,
+              onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setWebPhoneLayout(v)),
+            ),
           ],
         ),
         // The host's own: only once it has said what it keeps.

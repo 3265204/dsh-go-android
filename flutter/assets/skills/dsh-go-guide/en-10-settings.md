@@ -5,7 +5,7 @@ Tap the gear at the bottom of the chat list to open Settings; touch and hold it 
 <!-- nav: commonSettings -->
 `Settings`  [Open](dshgo://open/settings)
 
-During setup, grant system permissions for the features you need. If you skipped or declined one, open [Settings › System permissions](dshgo://open/system-permissions) later. For command and file access in chats, see Permissions below.
+During setup, grant system permissions for the features you need. If you skipped or declined one, open [Settings › System permissions](dshgo://open/system-permissions) later. For command and file access in chats, see AI permissions below.
 
 ## Search
 
@@ -13,56 +13,53 @@ Tap **Search settings** at the top and type a name or everyday phrase in English
 
 ## Account and engine
 
-Open [Account](dshgo://open/account) to check your DeepSeek sign-in and balance, or [Local engine](dshgo://open/engine) to check engine status.
+At the top of Settings, open [Account](dshgo://open/account) to manage your DeepSeek sign-in and API key or check your balance. Open [Local engine](dshgo://open/engine) to check status, start or stop the engine. See [Local engine](03-engine-hosts.md).
 
-## AI
+## AI and chats
 
 - **Models** ([Open](dshgo://open/models)): manage providers and default models; see [Models and providers](02-models.md).
-- **Permissions** ([Open](dshgo://open/permission)): control how chats run commands and edit files; see Permissions below.
-- **Personalization** ([Open](dshgo://open/personalization)):
+- **AI permissions** ([Open](dshgo://open/permission)): control how chats run commands and edit files; see AI permissions below.
+- **Reply preferences and presets** ([Open](dshgo://open/personalization)):
   - **Personal preferences** (local engine only): standing instructions for new chats; clear and save to remove them.
   - **Visual replies** (local engine only): on by default, letting the AI reply with charts (line, bar, scatter, radar, gauge, heatmap, Gantt, funnel, waterfall, box plot, candlestick and more), function plots, comparison cards and tappable options, hand you a small calculator, quiz, timer (it alerts you even with the app in the background) or checklist you can drag and tap that works out results on the spot, or build a small web app you can use right in the chat. Cards fill in while they are written, charts and tables open full screen to zoom, and a long press on a card or chart saves or shares it as a picture or copies its data. Tap **Restart now** after changing it.
   - **Agent presets** ([Open](dshgo://open/agent-presets)): pick the default working preset for new chats, or create, copy and edit presets. Coding presets such as **Standard mode** and **PTC mode** include `bash`, `run_code` and other tools; pure persona presets may carry no tools at all.
 
-## Capabilities
+## Tools and plugins
 
 - **Phone control** ([Open](dshgo://open/phone)): see [Phone control](04-phone-control.md).
 - **Web search** ([Open](dshgo://open/web-search)): set the current host's search API key or switch to **New search API**.
-- **Plugins** ([Open](dshgo://open/plugins)): see [Plugins](08-plugins.md); some plugins add rows below.
 - **Images and video** ([Open](dshgo://open/media)): manage the current host's media providers, API keys and default models. Image and video services for the same provider and origin can share one key (consumers are listed in details). Enter the API root URL rather than a full generation endpoint; changing origin or reusing a key across origins asks for confirmation. **Check saved configuration** validates local settings only and does not check keys, balance or model permissions online. If the plugin is missing, tap **Install on this host**; see [Chat](01-chat.md) for usage.
+- **Plugins** ([Open](dshgo://open/plugins)): see [Plugins](08-plugins.md); some plugins add rows below.
 
-## Appearance
+## System and privacy
 
-- **Theme** ([Open](dshgo://open/appearance)), **Chat text size** and **Collapse steps when done**: see [Appearance](09-appearance.md).
-
-## General
-
-- **Interface** ([Open](dshgo://open/interface)):
-
-  - **Home**: choose **Native** or **Web**. See [Web mode](05-web.md).
-  - Chat and shortcuts: toggle new-chat **Chat suggestions**, **Send with hardware Enter**, **Table tint**, and configure **Swipe-left shortcuts** (see [Chat](01-chat.md)).
-  - **Sounds & haptics**: adjust touch feedback, haptics while replying, interface sounds and launch sound.
-- **Language**: **System**, **简体中文** or **English**.
-- **Notifications** ([Open](dshgo://open/notifications)): select the alerts you want and allow notifications in Android settings. Android controls sounds, banners and lock-screen visibility.
-- **Performance** ([Open](dshgo://open/performance)): adjust animation, blur and refresh rate.
-- **Background running** ([Open](dshgo://open/background)): see [Troubleshooting](11-faq.md).
 - **System permissions** ([Open](dshgo://open/system-permissions)): review the system permissions each feature uses.
+- **Notifications** ([Open](dshgo://open/notifications)): select the alerts you want and allow notifications in Android settings. Android controls sounds, banners and lock-screen visibility.
 - **Privacy and sharing** ([Open](dshgo://open/privacy)):
   - **My shared links** ([Open](dshgo://open/shared-links)): see [Sharing and replay](07-sharing.md).
   - **Share configuration**: choose settings, plugins, skills and preferences to share. Check for private information before sharing.
-  - **Send anonymous usage stats** ([Open](dshgo://open/usage-stats)): off by default. See [Troubleshooting](11-faq.md) for details.
-  - **Upload chat logs to DeepSeek**: shown when the current host provides it.
 
-## Hosts
+## Appearance and language
 
-- **Local engine** ([Open](dshgo://open/engine)): see [Local engine](03-engine-hosts.md) for start, stop and reset.
+- **Theme** ([Open](dshgo://open/appearance)) and **Collapse steps after each reply**: see [Appearance](09-appearance.md).
+- **Home and controls** ([Open](dshgo://open/interface)):
+
+  - **Default home screen**: choose **Native** or **Web**. See [Web mode](05-web.md).
+  - Chat and shortcuts: toggle new-chat **Chat suggestions**, **Send with hardware Enter**, **Table tint**, and configure **Swipe-left shortcuts** (see [Chat](01-chat.md)).
+  - **Sounds & haptics**: adjust touch feedback, haptics while replying, interface sounds and launch sound.
+- **Language**: **System**, **简体中文** or **English**.
+
+## Engine and performance
+
+- **Background running** ([Open](dshgo://open/background)): see [Troubleshooting](11-faq.md).
+- **Performance** ([Open](dshgo://open/performance)): choose a performance mode, animations and refresh rate.
 - **Engine parameters** ([Open](dshgo://open/engine-settings)): **Runtime** (**Subagent**, **Agent loop**, **Command execution**) and **Plugins** (**Plugin inventory** and plugin-specific settings).
 
 ## Help and about
 
-- **Help**: starts a new chat asking what the app can do so the AI answers from this guide (hidden in Web mode).
+- **Help**: drafts a question about the app in a new chat. Nothing is sent until you choose to send it. This shortcut is hidden in Web mode.
 
-- **Diagnostics** ([Open](dshgo://open/diagnostics)): inspect the environment, export a diagnostics bundle, **Let the AI read diagnostics**, or turn on **Automatic failure analysis** (off by default); see [Troubleshooting](11-faq.md).
+- **Diagnostics** ([Open](dshgo://open/diagnostics)): inspect the local runtime status and export recent logs as a ZIP. It is created on the device and not sent automatically. See [Troubleshooting](11-faq.md).
 - **About DSH Go** ([Open](dshgo://open/about)):
 
   - **Version**: check your version name and build number.
@@ -71,12 +68,12 @@ Open [Account](dshgo://open/account) to check your DeepSeek sign-in and balance,
     - Android may require separate permission to install apps. Grant it only if you trust the source.
 
   - **Check automatically**: on by default, checking on launch or resume at most once per 24 hours after a successful check; skipped versions aren't offered again and nothing installs automatically.
-  - **Star DSH Go on GitHub** and **Open-source licenses**.
+  - **Open-source licenses**: view notices for the app and its third-party components.
 
-## Permissions
+## AI permissions
 
-<!-- nav: commonSettings,featuresPermissions -->
-`Settings › Permissions`  [Open](dshgo://open/permission)
+<!-- nav: commonSettings,hubSettingsAiPermissions -->
+`Settings › AI permissions`  [Open](dshgo://open/permission)
 
 - **Current chat**: shown when a chat is open; changes that chat only.
 - **Default for new chats**: **Read only**, **Workspace write** or **Full access**. Selecting **Full access** asks **Turn on Full access?** first; on the local engine, native new chats and automations run commands and edit files without asking (Web mode, Safe mode and existing chats aren't affected). Switching back leaves already-created chats unchanged.

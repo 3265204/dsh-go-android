@@ -126,8 +126,7 @@ abstract final class AppType {
 
   /// 聊天正文(用户气泡与助手正文同源,流式 → 渲染完成不跳字号)。
   ///
-  /// [scale] / [height] 来自用户设置(建议 scale 0.85–1.3,height 1.5–1.9);
-  /// 主题本身不依赖任何状态。
+  /// [scale] 和 [height] 仅用于引用等不同的排版层级；文字直接沿用系统字号缩放。
   static TextStyle chatBody(BuildContext context, {double scale = 1, double? height, Color? color}) {
     final base = Theme.of(context).textTheme.bodyLarge ?? textTheme.bodyLarge!;
     return base.copyWith(fontSize: (base.fontSize ?? 16) * scale, height: height ?? base.height, color: color);

@@ -100,7 +100,7 @@ Tap the round button at the bottom of the chat list to open [All features](14-al
 ## Swipe-left shortcuts and chat side panel
 
 <!-- nav: commonSettings,hubSettingsInterface,hubQuickPanel -->
-`Settings › Interface › Swipe-left shortcuts`
+`Settings › Home and controls › Swipe-left shortcuts`
 
 Swipe right to left over a chat to slide in **Shortcuts** (horizontally scrollable code blocks and tables still scroll first; disabled when the drawer is pinned on wide screens). You can turn off **Open with a left swipe** and pick or reorder bottom entries under **What it lists** (**Plugins**, **Local engine** and **Settings** by default).
 
@@ -119,7 +119,7 @@ Focus the chat composer before using shortcuts:
 - By default, Enter adds a line break and Ctrl+Enter or ⌘+Enter (including keypad Enter) sends. Enable the switch below to send with Enter and use Shift+Enter for a line break:
 
 <!-- nav: commonSettings,hubSettingsInterface,hubHardwareEnterSends -->
-`Settings › Interface › Send with hardware Enter`
+`Settings › Home and controls › Send with hardware Enter`
 
 - Sending requires a connected host and text or attachments, and pauses during IME composition.
 - While the AI is replying, press Esc twice within half a second to stop the turn (holding Esc doesn't count; one press stays in the composer).

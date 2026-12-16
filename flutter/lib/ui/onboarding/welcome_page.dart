@@ -7,12 +7,9 @@ import '../launch/launch_overlay.dart';
 import '../shell/brand_mark.dart';
 import '../theme/theme.dart';
 import './onboarding_scaffold.dart';
-import './usage_notice_row.dart';
 
 /// First screen on a fresh install: mostly empty space, the brand mark easing
-/// in, one sentence and one button. Over the button, the one thing everyone
-/// is told on first run: anonymous usage statistics, with their switch. The
-/// slogan sits quietly at the bottom.
+/// in, one sentence, one button, and the tagline at the bottom.
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key, required this.onStart});
 
@@ -58,12 +55,13 @@ class WelcomePage extends StatelessWidget {
           ),
         ),
         const Spacer(flex: 6),
-        FadeSlideIn(enabled: revealed, delay: const Duration(milliseconds: 180), child: const UsageNoticeRow()),
-        const SizedBox(height: 20),
         FadeSlideIn(
           enabled: revealed,
           delay: const Duration(milliseconds: 230),
-          child: FilledButton(onPressed: onStart, child: Text(l10n.shellGetStarted)),
+          child: FilledButton(
+            onPressed: onStart,
+            child: Text(l10n.shellGetStarted, textAlign: TextAlign.center),
+          ),
         ),
         const SizedBox(height: 16),
         Text(

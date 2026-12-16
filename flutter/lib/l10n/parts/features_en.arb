@@ -73,7 +73,7 @@
   "featuresPermissionAutoWarning": "The model decides whether to allow each action. It may get it wrong.",
   "featuresSwitchFailed": "Couldn’t switch",
   "featuresPermissions": "Permissions",
-  "featuresPermissionsSubtitle": "Choose when to ask before running commands or editing files",
+  "featuresPermissionsSubtitle": "Choose when AI must ask before running commands or editing files",
   "featuresPermissionsReadFailed": "Couldn’t load permissions",
   "featuresPermissionCustomHint": "Choosing a preset replaces your custom permissions",
   "featuresModuleInstructions": "Workspace instructions",

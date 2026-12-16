@@ -13,20 +13,17 @@ Reset and uninstall both erase on-device data; you rarely need them for troubles
 <!-- nav: commonSettings,phoneEngineDiagnostics -->
 `Settings › Diagnostics`  [Open](dshgo://open/diagnostics)
 
-Export a diagnostics bundle when reporting bugs (version, device, bounded engine logs and captured errors; not full system logs or complete crash stacks. The app strips keys and tokens, but inspect the file before sharing). Or tap **Let the AI read diagnostics** so the bundled `dsh-go-support` skill inspects a bounded snapshot and drafts an issue.
+Under **Settings → Diagnostics → Export logs (ZIP)**, save recent runtime events, app/device versions and available crash information. The file is not sent automatically. Review it before sharing; this is not a full system log or crash dump.
 
-### Crashes and automatic failure analysis
+### Crashes
 
-- Local records: keeps only bounded error categories, limited app source locations (plus process-exit reasons on Android 11+), never exception bodies, recordings or chat text.
-- Ask the AI: in any local chat, ask it to check the recent crash; supported versions expose a diagnostics tool to read sections on demand without manual exports or Phone control. Safe mode or older runtimes fall back to the published snapshot.
-- **Automatic failure analysis** (off by default): when enabled, and only while foregrounded and connected to the local engine, sends allowlisted version, device/OS, error category, source location, and exit reason to your local model provider (model charges may apply; chat bodies, recordings, credentials, raw logs and input-method evidence are excluded).
-- Boundaries: runs in a separate tool-free chat without changing your current chat, applying fixes or posting publicly; matching failures are grouped and failed attempts aren't retried automatically. Disabling it or backgrounding the app stops new requests (sent data cannot be retracted). If local records can't be read or saved, analysis pauses and offers local-only recovery that skips old failures without resending.
+The log ZIP can include an available crash classification and recent runtime events. It does not contain a complete system crash dump.
 
 ### Input-method or keyboard problems
 
 - After reproducing the issue, tap **Capture recent events** under **System input-method diagnostics** and confirm the native prompt. It only reuses an already connected Shizuku, Sui, wireless-debugging or Root channel (configure one via **Phone-control permissions (optional)** if needed) and never requests permissions automatically or touches text inputs.
 - Runs a one-time bounded read of the last 2 minutes (up to 64 show/hide or input-connection-closed events from this app), excluding typed text, candidates and raw logs (some systems return 0 matches; 0 doesn't prove the keyboard is healthy). Backgrounding, leaving Diagnostics or clearing cancels it.
-- Results stay in memory and are included only when you tap **Let the AI read diagnostics** or export manually (never in automatic snapshots); clear anytime or restart to drop them (exported files cannot be retracted).
+- Input-method evidence stays in app memory, clears on restart and is not included in the ordinary log ZIP.
 
 ## The engine stops in the background, or notifications don't arrive
 
@@ -70,17 +67,17 @@ Check that the plugin is enabled, restart the local engine if prompted, and chec
 
 ## What the app sends
 
-<!-- nav: commonSettings,hubPrivacy,usageStatsTitle -->
-`Settings › Privacy and sharing › Send anonymous usage stats`  [Open](dshgo://open/usage-stats)
+<!-- nav: commonSettings,hubPrivacy -->
+[Open Privacy and sharing](dshgo://open/privacy)
 
-Usage statistics are off by default. If enabled, the app reports daily feature counts, model usage, crashes, device information and a rotating installation ID, not conversations, files or accounts. Turning this off stops collection and reporting, including daily activity, and clears unsent records. This setting does not control the separate Google ML Kit statistics below.
+This build does not collect or report DSH Go usage statistics or plugin install counts. The bundled engine no longer attaches incremental session logs to DeepSeek model requests. Messages you send to a model and content you choose to share still go to the service you select. Third-party plugins and SDKs follow their own data practices.
 
 ## Local text recognition and Google ML Kit
 
 <!-- nav: commonSettings,hubSettingsPhoneControl -->
 `Settings › Phone control`
 
-- Android Phone control uses bundled Google ML Kit Chinese text recognition (`com.google.mlkit:text-recognition-chinese:16.0.1`) by default; turn it off under **More settings** -> **Text recognition**. Recognition runs on device and never sends screenshots or text to Google (they may be sent to your configured model), while Google's SDK collects device model, app version and timing telemetry independently of the anonymous stats switch above.
+- Android Phone control uses bundled Google ML Kit Chinese text recognition (`com.google.mlkit:text-recognition-chinese:16.0.1`) by default; turn it off under **More settings** -> **Text recognition**. Recognition runs on device and never sends screenshots or text to Google (they may be sent to your configured model), while Google's SDK collects device model, app version and timing telemetry.
 - Turning it off prevents new recognition or SDK initialization (in-flight work may finish), without uninstalling the SDK or clearing prior SDK stats.
 - See [Google ML Kit terms](https://developers.google.com/ml-kit/terms) and [Android SDK data disclosure](https://developers.google.com/ml-kit/android-data-disclosure).
 

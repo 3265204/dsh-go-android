@@ -186,14 +186,6 @@ final hostLinkStatusProvider = Provider.autoDispose.family<AsyncValue<dynamic>, 
 
 final hostLinkProvider = Provider.autoDispose.family<dynamic, HostRef>((ref, host) => null);
 
-class _ConnectionDiagnostics {
-  String get snapshot => '';
-  String get summary => '';
-  Object? get link => null;
-}
-
-final connectionDiagnosticsProvider = Provider<dynamic>((ref) => _ConnectionDiagnostics());
-
 enum HostLinkPhase { idle, connecting, connected, reconnecting, failed }
 
 class HostLinkError {

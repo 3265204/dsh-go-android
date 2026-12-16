@@ -46,7 +46,6 @@ object DshFlutterEngine {
             engine.plugins.add(dsh.app.launch.LaunchPlugin())
             engine.plugins.add(dsh.app.launch.LaunchClipPlugin())
             engine.plugins.add(dsh.app.icons.PictureShortcutPlugin())
-            engine.plugins.add(dsh.app.usage.UsagePlugin())
             engine.dartExecutor.executeDartEntrypoint(DartExecutor.DartEntrypoint.createDefault())
             cache.put(ENGINE_ID, engine)
         }

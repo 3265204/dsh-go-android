@@ -5,10 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/core/android_features.dart';
+import '../../state/plugins/ask_ai.dart' show askAiAvailableProvider;
 import '../../state/session/sessions_state.dart';
 import '../../state/settings/settings_state.dart';
+import '../common/ask_ai.dart';
 import '../common/search_capsule.dart';
-import '../engine/engine_screen.dart';
 import '../engine_settings/engine_settings_hub.dart';
 import '../engine_settings/web_search_page.dart';
 import '../features/permission_page.dart';
@@ -25,10 +26,10 @@ import '../theme/theme.dart';
 import './about_page.dart';
 import './appearance/appearance_page.dart';
 import './background_guide_page.dart';
-import './chat_text_size_tile.dart';
 import './diagnostics_page.dart';
 import './interface_page.dart';
 import './language_tile.dart';
+import './media_settings_page.dart';
 import './notification_settings.dart';
 import './performance_page.dart';
 import './personalization_page.dart';
@@ -88,6 +89,7 @@ class SettingsScreen extends ConsumerWidget {
               icon: AppIcons.permissions,
               tint: SettingsHues.ai,
               spot: SettingsIndex.entry(SettingsPageId.permission),
+              subtitle: l10n.featuresPermissionsSubtitle,
               onTap: () => _push(context, PermissionPage(sessionId: ref.read(currentSessionProvider))),
             ),
             SettingsTile(
@@ -122,6 +124,12 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () => _push(context, const WebSearchSettingsPage()),
             ),
             SettingsTile(
+              icon: AppIcons.generateMedia,
+              tint: SettingsHues.abilities,
+              spot: SettingsIndex.entry(SettingsPageId.media),
+              onTap: () => _push(context, const MediaSettingsPage()),
+            ),
+            SettingsTile(
               icon: AppIcons.plugin,
               tint: SettingsHues.abilities,
               spot: SettingsIndex.entry(SettingsPageId.plugins),
@@ -132,43 +140,16 @@ class SettingsScreen extends ConsumerWidget {
           ],
         ),
         SettingsSection(
-          title: l10n.hubSettingsAppearance,
-          children: [
-            const AppearanceEntryTile(tint: SettingsHues.appearance),
-            const ChatTextSizeTile(tint: SettingsHues.appearance),
-            SettingsSwitchTile(
-              icon: AppIcons.foldTurns,
-              tint: SettingsHues.appearance,
-              spot: Spots.foldTurns,
-              value: settings.foldCompletedTurns,
-              onChanged: (v) => unawaited(notifier.setFoldCompletedTurns(v)),
-            ),
-          ],
-        ),
-        SettingsSection(
           title: l10n.hubGroupGeneral,
           children: [
-            SettingsTile(
-              icon: AppIcons.swap,
-              tint: SettingsHues.general,
-              spot: SettingsIndex.entry(SettingsPageId.interface),
-              onTap: () => _push(context, const InterfacePage()),
-            ),
-            const LanguageSettingsTile(tint: SettingsHues.general),
-            const NotificationSettingsTile(tint: SettingsHues.general),
-            const PerformanceSettingsTile(tint: SettingsHues.general),
-            SettingsTile(
-              icon: AppIcons.keepAlive,
-              tint: SettingsHues.general,
-              spot: SettingsIndex.entry(SettingsPageId.background),
-              onTap: () => _push(context, const BackgroundGuidePage()),
-            ),
             SettingsTile(
               icon: AppIcons.systemAccess,
               tint: SettingsHues.general,
               spot: SettingsIndex.entry(SettingsPageId.systemAccess),
+              subtitle: android ? l10n.hubSettingsSystemAccessHint : null,
               onTap: () => _push(context, const SystemAccessPage()),
             ),
+            const NotificationSettingsTile(tint: SettingsHues.general),
             SettingsTile(
               icon: AppIcons.privacy,
               tint: SettingsHues.general,
@@ -178,16 +159,37 @@ class SettingsScreen extends ConsumerWidget {
           ],
         ),
         SettingsSection(
+          title: l10n.hubSettingsAppearance,
+          children: [
+            const AppearanceEntryTile(tint: SettingsHues.appearance),
+            SettingsSwitchTile(
+              icon: AppIcons.foldTurns,
+              tint: SettingsHues.appearance,
+              spot: Spots.foldTurns,
+              value: settings.foldCompletedTurns,
+              onChanged: (v) => unawaited(notifier.setFoldCompletedTurns(v)),
+            ),
+            SettingsTile(
+              icon: AppIcons.swap,
+              tint: SettingsHues.appearance,
+              spot: SettingsIndex.entry(SettingsPageId.interface),
+              onTap: () => _push(context, const InterfacePage()),
+            ),
+            const LanguageSettingsTile(tint: SettingsHues.appearance),
+          ],
+        ),
+        SettingsSection(
           title: l10n.hubGroupHosts,
           children: [
             SettingsTile(
-              icon: AppIcons.engine,
+              icon: AppIcons.keepAlive,
               tint: SettingsHues.hosts,
-              spot: SettingsIndex.entry(SettingsPageId.engine),
-              onTap: () => _push(context, const EngineScreen()),
+              spot: SettingsIndex.entry(SettingsPageId.background),
+              onTap: () => _push(context, const BackgroundGuidePage()),
             ),
+            const PerformanceSettingsTile(tint: SettingsHues.hosts),
             SettingsTile(
-              icon: AppIcons.configure,
+              icon: AppIcons.engine,
               tint: SettingsHues.hosts,
               spot: SettingsIndex.entry(SettingsPageId.engineParams),
               onTap: () => _push(context, const EngineSettingsHubPage()),
@@ -197,6 +199,14 @@ class SettingsScreen extends ConsumerWidget {
         SettingsSection(
           title: l10n.hubGroupHelp,
           children: [
+            if (ref.watch(askAiAvailableProvider))
+              SettingsTile(
+                icon: AppIcons.askAi,
+                tint: SettingsHues.help,
+                spot: Spots.askAi,
+                subtitle: l10n.hubSettingsHelpHint,
+                onTap: () => unawaited(askAi(context, AskAiTopic.overview)),
+              ),
             SettingsTile(
               icon: AppIcons.diagnostics,
               tint: SettingsHues.help,

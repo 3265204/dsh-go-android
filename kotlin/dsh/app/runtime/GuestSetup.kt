@@ -116,24 +116,16 @@ object GuestSetup {
         |
         |## 本机诊断
         |
-        |- 用户报障（卡顿、发热、连不上、更新失败、闪退、插件不生效、手机操控失败）时，读取可用诊断：用户刚主动发布时优先读同目录的 `diagnostics-manual.md`，否则先读自动快照 `{PATH}`。核对报告时间、版本和设备，再分析引擎状态、连接方式、性能与有限日志；有一份可用就不要因另一份缺失反复要求刷新，读取前不用另问。
-        |- 用户点过「让 AI 看诊断」后，同目录的 `diagnostics-manual.md` 保留最近一次手动报告（可能含本次同意采集的输入法证据）；存在时也读它并核对采集时间。后续自动快照不会覆盖它；下一次手动发布才替换，清除 App 内存证据不会撤回已发布文件。
-        |- 新版本提供 `mcp__phone__diagnostics` 时，报障后先自行刷新并按 summary/evidence/appErrors/engine/failure 段读取，无需先读屏、开启手机操控或授予高权限。核对采集时间、refreshed 和错误码；不支持时读已有快照。工具不采系统输入法证据，不替用户外发报告。
-        |- 需要更多细节时，再让用户在 设置 → 诊断 里导出诊断包（zip）；它仍受日志数量和大小限制。数据不足就直说，不要凭猜测下结论。
-        |- 报告会尝试脱敏，但不能保证没有遗漏。外发前人工检查凭据、路径和设备信息，不把完整报告或秘密原样贴到聊天或 issue 里。
-        |- 完整的排查流程（症状清单、issue 模板、隐私红线）在 `dsh-go-support` 技能里；用户报障时加载它再动手。
+        |- 用户可从「设置 → 诊断 → 导出日志」把近期运行日志打成 ZIP。App 不会自动把它写进引擎或发送。仅在用户主动提供后检查其时间、版本和设备；不要自行搜索旧的诊断文件或需要高权限的数据。
+        |- 数据不足就说明限制。外发前由用户检查并决定，不要原样粘贴秘密、完整日志或用户内容。
         |""".trimMargin()
 
     private val DIAGNOSTICS_SECTION_EN = """
         |
         |## Local diagnostics
         |
-        |- When the user reports a problem (slowdowns, overheating, connection failures, failed updates, crashes, plugins not working, or phone-control failures), read the available diagnostics: if the user has just chosen to publish a report, prefer `diagnostics-manual.md` in the same directory; otherwise, read the automatic snapshot at `{PATH}` first. Check the report time, version, and device, then analyze engine status, connection mode, performance, and the limited logs. If one report is available, do not repeatedly request a refresh just because the other is missing; there is no need to ask separately before reading.
-        |- After the user taps "Let the AI read diagnostics", `diagnostics-manual.md` in the same directory keeps the most recent manual report (which may include input-method evidence the user consented to collect this time). If it exists, also read it and check its collection time. Later automatic snapshots do not overwrite it; only the next manual publication replaces it. Clearing the App's in-memory evidence does not retract files that have already been published.
-        |- When a newer version provides `mcp__phone__diagnostics`, refresh the diagnostics yourself after a problem is reported, then read the summary/evidence/appErrors/engine/failure sections, without first reading the screen, enabling phone control, or obtaining elevated permissions. Check the collection time, refreshed, and error codes; if the tool is not supported, read the existing snapshots. The tool does not collect system input-method evidence or send reports externally on the user's behalf.
-        |- If more detail is needed, ask the user to export a diagnostic bundle (zip) from Settings → Diagnostics; it is still subject to limits on log count and size. Say explicitly when the data is insufficient; do not draw conclusions from guesses.
-        |- Reports attempt to redact sensitive data, but omissions are still possible. Before sharing externally, have a person check credentials, paths, and device information; do not paste complete reports or secrets verbatim into chat or issues.
-        |- The complete troubleshooting workflow (symptom checklist, issue template, and privacy boundaries) is in the `dsh-go-support` skill; load it before starting when the user reports a problem.
+        |- In Settings → Diagnostics → Export logs the person can create a ZIP of recent runtime logs. The App does not publish it to the engine or send it automatically. Check its time, version and device only when the person provides it. Do not search for old reports or data that requires elevated privileges.
+        |- State what evidence is missing. The person reviews and chooses whether to share; do not paste secrets, complete logs or private content.
         |""".trimMargin()
 
     // l10n:keep guest path
@@ -142,26 +134,6 @@ object GuestSetup {
     private const val DIRECT_ENVIRONMENT_FROM_EN = "Ubuntu 24.04 environment (proot, no root required)"
     private const val DIRECT_ENVIRONMENT_TO_EN = "Ubuntu 24.04 runtime environment (the engine starts directly; bash/git/python/apt tools still run through proot)"
     private const val DIRECT_PATH_NOTE_EN = "\n- File tools, session directories, @ references, AGENTS, and skills use the same full absolute path; that path is also visible under the same name in the shell. Legacy `/root` paths remain available to file tools. Shell output is not rewritten; do not remove path prefixes.\n"
-
-    /** Where the engine's agent finds that snapshot, inside the guest. */
-    private const val DIAGNOSTICS_FILE = "root/.dsh/dsh-app/diagnostics.md"
-
-    /** Atomically replaces one fixed report and returns its actual host file. */
-    fun writeDiagnostics(rootfs: File, markdown: String, safe: Boolean = false, manual: Boolean = false): File {
-        val path = if (safe) "${SafeMode.HOME.removePrefix("/")}/dsh-app/diagnostics.md" else DIAGNOSTICS_FILE
-        val main = File(rootfs, path)
-        val dir = main.parentFile ?: throw IOException("no diagnostics directory")
-        if (!dir.isDirectory && !dir.mkdirs()) throw IOException("cannot create ${dir.path}")
-        val file = if (manual) File(dir, "diagnostics-manual.md") else main
-        val temp = File(dir, ".${file.name}.dsh-tmp")
-        try {
-            temp.writeText(markdown)
-            if (!temp.renameTo(file)) throw IOException("cannot replace ${file.path}")
-        } finally {
-            temp.delete()
-        }
-        return file
-    }
 
     /** Global DSH instructions ($DSH_HOME/AGENTS.md); left alone once the user removes the marker. */
     fun writeAgentsMd(
@@ -212,11 +184,7 @@ object GuestSetup {
                 if (english) DSH_UI_SECTION_EN else DSH_UI_SECTION
             } else "") + (if (phoneControl) {
                 if (english) PhoneGuest.AGENTS_SECTION_EN else PhoneGuest.AGENTS_SECTION
-            } else "") + (if (english) DIAGNOSTICS_SECTION_EN else DIAGNOSTICS_SECTION).replace(
-                "{PATH}",
-                if (directEngine) "${rootfs.canonicalPath}/root/.dsh/dsh-app/diagnostics.md"
-                else "\$DSH_HOME/dsh-app/diagnostics.md",
-            )
+            } else "") + (if (english) DIAGNOSTICS_SECTION_EN else DIAGNOSTICS_SECTION)
             file.parentFile?.mkdirs()
             // Read shared contents, but publish changes at their guest name.
             if (existing != text) SafeMode.writeAtomic(agentsWriteTarget(rootfs, file), text)

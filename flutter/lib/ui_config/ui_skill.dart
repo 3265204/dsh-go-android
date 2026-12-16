@@ -42,9 +42,7 @@ const pluginSkillName = 'dsh-go-plugin';
 /// how to use the app. Read-only; installed and kept current the same way.
 const guideSkillName = 'dsh-go-guide';
 
-/// The fourth: troubleshooting and bug-report playbook. Reads the diagnostics
-/// snapshot the app writes into the engine (`$DSH_HOME/dsh-app/diagnostics.md`)
-/// and turns a symptom into a redacted environment summary / issue draft.
+/// The fourth: troubleshoot with a user-supplied log ZIP and draft a concise issue.
 const supportSkillName = 'dsh-go-support';
 
 /// The full manual for visual replies (```dsh-ui cards, ```dsh-app mini apps).

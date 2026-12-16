@@ -95,12 +95,16 @@ Widget? settingsPageForLink(String id, {String? sessionId}) {
 
 /// Where [spot] leads: the page it opens, or the page it is on with the row
 /// brought into view and lit.
-Widget spotPage(SettingSpot spot, {String? sessionId}) => spot.isEntry
-    ? settingsPage(spot.opens!, sessionId: sessionId)
-    : SpotFocus(
-        target: spot.id,
-        child: settingsPage(spot.page, sessionId: sessionId),
-      );
+Widget spotPage(SettingSpot spot, {String? sessionId}) {
+  if (spot.isEntry) return settingsPage(spot.opens!, sessionId: sessionId);
+  // The market owns its first-visit consent. Open its tab rather than
+  // searching for a nonexistent row in the list of installed plugins.
+  if (spot == Spots.pluginsMarket) return const PluginsScreen(initialTab: PluginsTab.market);
+  return SpotFocus(
+    target: spot.id,
+    child: settingsPage(spot.page, sessionId: sessionId),
+  );
+}
 
 /// Pushes [spotPage] straight over the current page, without the pages in
 /// between: back returns here.

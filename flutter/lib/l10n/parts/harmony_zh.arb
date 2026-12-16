@@ -78,7 +78,6 @@
   "harmonyTerminalSupportedHosts": "在 SSH 主机上可用",
   "harmonyPluginRemoveRefused": "这个引擎不能卸载插件",
   "harmonyPluginRefusedHint": "可以开关随包插件，或连接电脑管理插件",
-  "harmonyUsageNotSent": "鸿蒙版暂不发送使用统计",
   "harmonySetupStay": "安装时请留在这个页面",
   "harmonyLaunchEmbedded": "应用内启动",
   "harmonyLaunchNodeExited": "引擎已退出",

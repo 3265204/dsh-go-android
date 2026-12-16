@@ -21,7 +21,7 @@ import './subagent_settings_page.dart';
 // plugin that brings a form of its own (named and marked read-only as in
 // plugin_config_entries.dart). Each row shows the value that matters most.
 // (联网搜索 has its own row in 设置 › 能力; the web app's preferences moved to
-// 设置 › 界面 and the log upload to 隐私与分享.)
+// 设置 › 界面.)
 
 class EngineSettingsHubPage extends ConsumerWidget {
   const EngineSettingsHubPage({super.key});
@@ -39,16 +39,8 @@ class EngineSettingsHubPage extends ConsumerWidget {
     final plugins = pluginConfigEntries(config);
     final bundles = ref.watch(installedPluginsProvider.select((s) => s.value));
     final rows = <(IconData, SettingsPageId, Widget)>[
-      (
-        AppIcons.subagents,
-        SettingsPageId.subagent,
-        const SubagentSettingsPage(),
-      ),
-      (
-        AppIcons.agentLoop,
-        SettingsPageId.agentLoop,
-        const AgentLoopSettingsPage(),
-      ),
+      (AppIcons.subagents, SettingsPageId.subagent, const SubagentSettingsPage()),
+      (AppIcons.agentLoop, SettingsPageId.agentLoop, const AgentLoopSettingsPage()),
       (AppIcons.commandTimeout, SettingsPageId.shell, const ShellSettingsPage()),
     ];
     return AppPage.list(
@@ -75,7 +67,8 @@ class EngineSettingsHubPage extends ConsumerWidget {
                   icon: icon,
                   tinted: false,
                   spot: SettingsIndex.entry(id),
-                  onTap: () => _open(context, page)),
+                  onTap: () => _open(context, page),
+                ),
             ],
           ),
           sw.SettingsSection(
@@ -93,7 +86,8 @@ class EngineSettingsHubPage extends ConsumerWidget {
                   icon: AppIcons.error,
                   tinted: false,
                   title: l10n.pluginConfigListFailed,
-                  onTap: () => retryPluginList(ref)),
+                  onTap: () => retryPluginList(ref),
+                ),
               for (final ns in plugins)
                 sw.SettingsTile(
                   icon: AppIcons.plugin,

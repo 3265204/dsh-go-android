@@ -1,6 +1,6 @@
 # Appearance
 
-Adjust light and dark, colors, icons, the launch screen, wallpaper, theme packs and chat text size. The app icon updates when you return to the home screen; other changes apply right away.
+Adjust light and dark, colors, icons, the launch screen, wallpaper and theme packs. The app icon updates when you return to the home screen; other changes apply right away.
 
 ## Theme
 
@@ -22,7 +22,7 @@ At the bottom of Theme settings you can switch presets, import or export `.zip` 
 
 ## Reading chats
 
-In the Appearance group on the Settings page:
+In the Appearance and language group on the Settings page:
 
-- **Chat text size**: Enter a number from 8 to 32 (for example, 12.5), check the preview and tap **Save**. The former **Small** setting was 14.4. Tap **Restore default** and save to return to 16. Chat text still follows system font scaling. The header and message box are unchanged.
-- **Collapse steps when done**: on by default. When a reply finishes, thinking and tool calls fold into one line; tap to expand. While thinking, the block stays fixed-height showing the latest three lines; tap to expand or fold back.
+- **Font size**: Chat and the rest of the app follow your system font size. To change it, open your phone settings.
+- **Collapse steps after each reply**: on by default. When a reply finishes, thinking and tool calls fold into one line; tap to expand. While thinking, the block stays fixed-height showing the latest three lines; tap to expand or fold back.

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -9,8 +8,6 @@ import '../../l10n/l10n.dart';
 import '../../launch/launch_state.dart';
 import '../../launch/startup_trace.dart';
 import '../../runtime/local_footprint.dart';
-import '../../diagnostics/diagnostics_publish.dart';
-import '../../diagnostics/automatic_diagnostics.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
 import '../../share_code/guest_fs.dart';
@@ -22,14 +19,12 @@ import '../../state/core/onboarding_state.dart';
 import '../../state/settings/settings_state.dart';
 import '../../state/settings/ui_mode_state.dart';
 import '../../ui_config/ui_skill.dart';
-import '../../usage/usage_stats.dart';
 import '../onboarding/onboarding_flow.dart';
 import '../onboarding/setup_progress.dart';
 
 import '../theme/theme.dart';
 import '../web/mode_home.dart';
 import './brand_mark.dart';
-import './usage_upgrade_notice.dart';
 
 /// Where a launch should start, given what is installed and configured.
 ///
@@ -109,21 +104,12 @@ class RootGate extends ConsumerStatefulWidget {
 class _RootGateState extends ConsumerState<RootGate> {
   bool _decided = false;
 
-  /// Published this engine run's diagnostics snapshot (the agent reads it on demand).
-  bool _publishedDiagnostics = false;
   bool _launchReady = false;
   OnboardingStep? _step;
   bool _autoStartDone = false;
-  void Function(UsageOutcome, {UsageOperation? actual})? _setupUsage;
-
-  void _observeSetup(UsageOperation kind) {
-    _setupUsage?.call(UsageOutcome.unknown);
-    _setupUsage = ref.read(usageStatsProvider.notifier).beginOperation(kind);
-  }
 
   /// First run is the only path through the permission walkthrough.
   bool _chooseRuntime = false;
-
 
   /// First run on this phone, setting up while the runtime unpacks.
   bool _beside = false;
@@ -135,10 +121,6 @@ class _RootGateState extends ConsumerState<RootGate> {
 
   void _goTo(OnboardingStep? step) {
     if (!mounted) return;
-    if (step == null) {
-      _setupUsage?.call(UsageOutcome.ready);
-      _setupUsage = null;
-    }
     setState(() => _step = step);
   }
 
@@ -205,7 +187,6 @@ class _RootGateState extends ConsumerState<RootGate> {
   /// starting the unpack so a system dialog cannot strand a first-time user.
   void _chooseLocal() {
     if (_beside) return;
-    _observeSetup(UsageOperation.onboardingLocal);
     _beside = true;
     unawaited(_prefs.setSetupStep(SetupStep.appearance));
     _goTo(OnboardingStep.appearance);
@@ -250,16 +231,6 @@ class _RootGateState extends ConsumerState<RootGate> {
     unawaited(_prefs.setSetupStep(null));
   }
 
-  /// Writes the diagnostics snapshot once per engine run, after the frame that saw it.
-  /// Widget tests have no rootfs and must not leave diagnostics timeouts behind.
-  void _publishDiagnostics() {
-    if (_publishedDiagnostics || Platform.environment.containsKey('FLUTTER_TEST')) return;
-    _publishedDiagnostics = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(ref.read(diagnosticsPublisherProvider).publish());
-    });
-  }
-
   void _maybeAutoStart() {
     if (_autoStartDone) return;
     _autoStartDone = true;
@@ -279,10 +250,7 @@ class _RootGateState extends ConsumerState<RootGate> {
   void _resumeBeside(SetupStep? saved, RuntimeStatus status) {
     if (saved == null) return;
     _beside = switch (_step) {
-      OnboardingStep.appearance ||
-      OnboardingStep.access ||
-      OnboardingStep.apiKey ||
-      OnboardingStep.finishing => true,
+      OnboardingStep.appearance || OnboardingStep.access || OnboardingStep.apiKey || OnboardingStep.finishing => true,
       _ => false,
     };
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -301,7 +269,6 @@ class _RootGateState extends ConsumerState<RootGate> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(automaticDiagnosticsProvider);
     final settings = ref.watch(settingsProvider);
     final runtime = ref.watch(localRuntimeProvider.select((s) => (status: s.status, loaded: s.loaded)));
     final prefs = ref.watch(onboardingPrefsProvider);
@@ -338,17 +305,6 @@ class _RootGateState extends ConsumerState<RootGate> {
     ref.listen(localRuntimeProvider.select((s) => s.status.installedVersion), (prev, next) {
       if (prev != next) ref.invalidate(guestFsProvider);
     });
-    // The engine is up: write this run's diagnostics where its agent can read them
-    // (dsh-go-support does). A restart publishes the next snapshot.
-    ref.listen(localRuntimeProvider.select((s) => s.status.phase), (_, next) {
-      if (next == RuntimePhase.running) {
-        _publishDiagnostics();
-      } else {
-        _publishedDiagnostics = false;
-      }
-    });
-    if (runtime.status.phase == RuntimePhase.running) _publishDiagnostics();
-
     final Widget child;
     final pendingStep = _decided
         ? _step
@@ -399,9 +355,7 @@ class _RootGateState extends ConsumerState<RootGate> {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _maybeAutoStart();
         });
-        // The native shell or the web page, by 界面 (ui_mode_state.dart); an
-        // install from before usage statistics is told about them there, once.
-        child = UsageUpgradeNotice(child: widget.home ?? const ModeHome());
+        child = widget.home ?? const ModeHome();
       }
     }
     if (child is! _Splash && !_launchReady) {

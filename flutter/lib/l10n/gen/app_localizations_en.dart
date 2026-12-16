@@ -3560,18 +3560,6 @@ class L10nEn extends L10n {
   String get catalogAllSettings => 'All settings';
 
   @override
-  String get diagnosticsForAi => 'Let the AI read diagnostics';
-
-  @override
-  String get diagnosticsForAiHint => 'Write the snapshot where the engine can read it';
-
-  @override
-  String get diagnosticsForAiDone => 'Written — ask the AI to \"check the diagnostics\"';
-
-  @override
-  String get diagnosticsForAiFailed => 'Not written: the local runtime is not installed';
-
-  @override
   String get chatBackgroundTaskNotice => 'Background task notice';
 
   @override
@@ -5333,69 +5321,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get automaticDiagnosticsRecover => 'Recover local records';
-
-  @override
-  String get automaticDiagnosticsRecoverHint =>
-      'Restores local analysis records only—skips past failures and won’t resend old requests.';
-
-  @override
-  String get automaticDiagnosticsTitle => 'Automatic failure analysis';
-
-  @override
-  String get automaticDiagnosticsHint =>
-      'Off by default. Sends only locally in the foreground when ready; identical failures merge for 24h. Turning off stops new requests; sent data can’t be retracted.';
-
-  @override
-  String get automaticDiagnosticsConsentTitle => 'Enable automatic failure analysis?';
-
-  @override
-  String get automaticDiagnosticsConsent =>
-      'When something breaks, the app sends redacted version, device, runtime, error, and exit details to your local model provider (model charges may apply). Never includes chats, recordings, credentials, or raw logs.\n\nReports open in a separate read-only chat without interrupting you, auto-fixing, or posting to GitHub. Turning off or switching hosts stops new runs; sent data can’t be retracted.';
-
-  @override
-  String get automaticDiagnosticsEnable => 'Agree and enable';
-
-  @override
-  String get automaticDiagnosticsOff => 'Off';
-
-  @override
-  String get automaticDiagnosticsWaiting => 'Waiting for local engine in foreground';
-
-  @override
-  String get automaticDiagnosticsReady => 'Enabled; waiting for a new failure';
-
-  @override
-  String get automaticDiagnosticsCollecting => 'Gathering failure details';
-
-  @override
-  String get automaticDiagnosticsAnalyzing => 'Analyzing in a separate chat (up to 2 min)';
-
-  @override
-  String get automaticDiagnosticsComplete => 'Analysis complete';
-
-  @override
-  String get automaticDiagnosticsCancelled => 'Analysis stopped; won’t auto-retry';
-
-  @override
-  String get automaticDiagnosticsFailed => 'Analysis failed; won’t auto-retry';
-
-  @override
-  String get automaticDiagnosticsStoreFailed => 'Couldn’t save diagnostics state; auto-analysis paused';
-
-  @override
-  String get automaticDiagnosticsCancelFailed => 'Couldn’t stop it—open the report chat to stop manually';
-
-  @override
-  String get automaticDiagnosticsViewReport => 'View latest analysis conversation';
-
-  @override
-  String get automaticDiagnosticsReportHint => 'Tap to view without interrupting your chat (may still be running).';
-
-  @override
-  String get automaticDiagnosticsReportTitle => 'Automatic failure analysis report';
-
-  @override
   String get systemImeTitle => 'System input-method diagnostics';
 
   @override
@@ -5476,7 +5401,7 @@ class L10nEn extends L10n {
 
   @override
   String get systemImeMemory =>
-      'Stored in memory only (cleared on restart; new captures overwrite old ones). Included only when you manually ask AI to diagnose or export a ZIP; clearing doesn’t remove exported files.';
+      'Kept only in app memory for this section and cleared on restart or when you clear it. Not included in the log ZIP.';
 
   @override
   String get engineNewChatDefaultsLast => 'New chat defaults (last choice)';
@@ -5756,9 +5681,6 @@ class L10nEn extends L10n {
   String get engineGeneralWebOnlyHint => 'Affects this host’s web app only, not native chat';
 
   @override
-  String get engineGeneralData => 'Data';
-
-  @override
   String get engineSubagentModelsTitle => 'Subagent models';
 
   @override
@@ -5859,9 +5781,6 @@ class L10nEn extends L10n {
 
   @override
   String get engineSearchSendOriginalQuestion => 'Include your original question in searches';
-
-  @override
-  String get engineChatLogUpload => 'Upload chat logs to DeepSeek';
 
   @override
   String get engineTranslationProvider => 'Translation service';
@@ -7005,7 +6924,7 @@ class L10nEn extends L10n {
   String get featuresPermissions => 'Permissions';
 
   @override
-  String get featuresPermissionsSubtitle => 'Choose when to ask before running commands or editing files';
+  String get featuresPermissionsSubtitle => 'Choose when AI must ask before running commands or editing files';
 
   @override
   String get featuresPermissionsReadFailed => 'Couldn’t load permissions';
@@ -8449,9 +8368,6 @@ class L10nEn extends L10n {
       'You can turn bundled plugins on or off, or connect a computer to manage plugins';
 
   @override
-  String get harmonyUsageNotSent => 'Usage statistics aren\'t sent on HarmonyOS for now';
-
-  @override
   String get harmonySetupStay => 'Stay on this page while it installs';
 
   @override
@@ -8683,7 +8599,7 @@ class L10nEn extends L10n {
   String get hubSettingsRestartNow => 'Restart now';
 
   @override
-  String get hubSettingsInterface => 'Interface';
+  String get hubSettingsInterface => 'Home and controls';
 
   @override
   String get hubSettingsChat => 'Chat';
@@ -8704,16 +8620,13 @@ class L10nEn extends L10n {
   String get hubSettingsPreferences => 'Personal preferences';
 
   @override
-  String get hubSettingsAppearance => 'Appearance';
+  String get hubSettingsAppearance => 'Appearance and language';
 
   @override
-  String get hubSettingsChatTextSize => 'Chat text size';
+  String get hubSettingsCollapseSteps => 'Collapse steps after each reply';
 
   @override
-  String get hubSettingsCollapseSteps => 'Collapse steps when done';
-
-  @override
-  String get hubSettingsWebPhoneLayoutHint => 'Adapt DSH Web to phone screens';
+  String get hubSettingsWebPhoneLayoutHint => 'Fit web content to the phone screen';
 
   @override
   String get hubSettingsEngine => 'Local engine';
@@ -8974,22 +8887,34 @@ class L10nEn extends L10n {
   String get hubPluginComponentSeparator => ', ';
 
   @override
-  String get hubGroupAi => 'AI';
+  String get hubSettingsAccountAndKey => 'Account and API key';
 
   @override
-  String get hubGroupCapabilities => 'Capabilities';
+  String get hubSettingsAiPermissions => 'AI permissions';
 
   @override
-  String get hubGroupGeneral => 'General';
+  String get hubSettingsSystemAccessHint => 'Review file access, accessibility and notification permissions';
 
   @override
-  String get hubGroupHosts => 'Hosts';
+  String get hubSettingsHelpHint => 'Draft a question for AI in a new chat. You choose when to send it.';
+
+  @override
+  String get hubGroupAi => 'AI and chats';
+
+  @override
+  String get hubGroupCapabilities => 'Tools and plugins';
+
+  @override
+  String get hubGroupGeneral => 'System and privacy';
+
+  @override
+  String get hubGroupHosts => 'Engine and performance';
 
   @override
   String get hubGroupHelp => 'Help and about';
 
   @override
-  String get hubPersonalization => 'Personalization';
+  String get hubPersonalization => 'Reply preferences and presets';
 
   @override
   String get hubPersonalizationAboutYou => 'About you';
@@ -9007,16 +8932,16 @@ class L10nEn extends L10n {
   String get hubPrivacySharing => 'Sharing';
 
   @override
-  String get hubInterfaceHome => 'Home';
+  String get hubInterfaceHome => 'Default home screen';
 
   @override
-  String get hubInterfaceWebHint => 'DSH\'s own web app';
+  String get hubInterfaceWebHint => 'Open the DSH web app on startup';
 
   @override
   String get hubInterfaceOpenWeb => 'Open the web app';
 
   @override
-  String get hubInterfacePhoneLayout => 'Phone layout';
+  String get hubInterfacePhoneLayout => 'Mobile layout for the web app';
 
   @override
   String get hubTableTint => 'Table tint';
@@ -9025,37 +8950,22 @@ class L10nEn extends L10n {
   String get hubTableTintFollow => 'Theme';
 
   @override
-  String get hubTableTintFill => 'Tinted';
+  String get hubTableTintFill => 'Alternating rows';
 
   @override
   String get hubTableTintNone => 'Plain';
 
   @override
-  String get hubTableTintFillHint => 'Alternating rows, easier to scan long tables';
+  String get hubTableTintFillHint => 'Shade every other row to make long tables easier to read';
 
   @override
   String get hubTableTintFollowHint => 'Header tint only, body follows the reply';
 
   @override
-  String get hubTableTintNoneHint => 'Grid lines only, the lightest';
+  String get hubTableTintNoneHint => 'Show grid lines only';
 
   @override
   String get hubAbout => 'About DSH Go';
-
-  @override
-  String get hubAboutAuthor => 'Original author of DSH Go';
-
-  @override
-  String get hubAboutWebsite => 'Personal website';
-
-  @override
-  String get hubAboutBilibili => 'Bilibili profile';
-
-  @override
-  String get hubAboutX => 'X profile';
-
-  @override
-  String get hubAboutGithub => 'GitHub profile';
 
   @override
   String get hubValueOff => 'Off';
@@ -9077,7 +8987,7 @@ class L10nEn extends L10n {
 
   @override
   String get hubHardwareEnterSendsHint =>
-      'When on, Shift+Enter inserts a new line. The on-screen keyboard keeps newlines; Ctrl/⌘+Enter always sends.';
+      'When on, use Shift+Enter for a new line. The on-screen keyboard still inserts a new line. Ctrl/⌘+Enter always sends.';
 
   @override
   String get hubQuickPanel => 'Swipe-left shortcuts';
@@ -9090,10 +9000,10 @@ class L10nEn extends L10n {
       'Swipe right to left over the chat. Code blocks, tables and other content that scrolls sideways aren’t affected.';
 
   @override
-  String get hubQuickPanelItems => 'What it lists';
+  String get hubQuickPanelItems => 'Choose shortcuts';
 
   @override
-  String get hubQuickPanelItemsNone => 'Nothing chosen: a left swipe won\'t open it';
+  String get hubQuickPanelItemsNone => 'Choose a shortcut to enable the panel';
 
   @override
   String get iosSaveToFiles => 'Save to Files';
@@ -10830,23 +10740,23 @@ class L10nEn extends L10n {
   String get phoneDiagnosticsSaving => 'Saving to Downloads…';
 
   @override
-  String get phoneDiagnosticsShare => 'Share diagnostics bundle';
+  String get phoneDiagnosticsShare => 'Share log ZIP';
 
   @override
-  String get phoneDiagnosticsShareHint => 'Attach to a bug report';
+  String get phoneDiagnosticsShareHint => 'Review before choosing where to share';
 
   @override
-  String get phoneDiagnosticsSave => 'Save to Downloads';
+  String get phoneDiagnosticsSave => 'Save log ZIP';
 
   @override
-  String get phoneDiagnosticsSaveHint => 'Save in Downloads/DSH-Go';
+  String get phoneDiagnosticsSaveHint => 'Save locally to Downloads/DSH-Go';
 
   @override
   String get phoneDiagnosticsNote =>
-      'Includes versions, device info, logs and the latest crash. No API keys or tokens.';
+      'Contains versions, device info, recent logs and crash records. Packed on this device, never sent automatically. Review before sharing.';
 
   @override
-  String get phoneDiagnosticsExport => 'Export diagnostics bundle';
+  String get phoneDiagnosticsExport => 'Export logs (ZIP)';
 
   @override
   String get phoneSafeMode => 'Safe mode';
@@ -12756,7 +12666,7 @@ class L10nEn extends L10n {
 
   @override
   String get phoneLocalOcrDetails =>
-      'On by default. When off, OCR won’t load or initialize the SDK or start new runs (in-flight work may still finish). Remote QR pairing initializes the shared SDK independently without turning OCR on.\n\nScreenshots and recognized text may go to your configured model. Turning this off doesn’t uninstall the SDK or guarantee clearing or halting previously collected SDK stats.';
+      'On by default. When off, OCR won’t load or initialize the SDK or start new runs (in-flight work may still finish).\n\nScreenshots and recognized text may go to your configured model. Turning this off doesn’t uninstall the SDK or guarantee clearing or halting previously collected SDK stats.';
 
   @override
   String get phoneBackgroundParallelTitle => 'Background task limit';
@@ -13991,9 +13901,6 @@ class L10nEn extends L10n {
 
   @override
   String get pluginsNamespacePermissions => 'Permissions';
-
-  @override
-  String get pluginsNamespaceChatLog => 'Chat log';
 
   @override
   String get pluginsNamespaceThinkingTranslation => 'Thinking translation';
@@ -16306,7 +16213,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get searchApiKey => 'API Key';
+  String get searchApiKey => 'Web search API key';
 
   @override
   String get searchNeedsLocal => 'Available on this phone\'s engine';
@@ -16358,7 +16265,7 @@ class L10nEn extends L10n {
 
   @override
   String get searchKwSystemAccess =>
-      'permissions,grant,overlay,display over other apps,accessibility,background pop-ups,file access,notification permission,restricted settings';
+      'permissions,grant,overlay,display over other apps,accessibility,background pop-ups,file access,notification permission,restricted settings,app permissions';
 
   @override
   String get searchKwDiagnostics => 'logs,troubleshoot,report,bug,errors';
@@ -16379,7 +16286,7 @@ class L10nEn extends L10n {
   String get searchKwShell => 'commands,timeout,output,terminal,shell,bash';
 
   @override
-  String get searchKwWebSearch => 'search,internet,browse,api key';
+  String get searchKwWebSearch => 'search,internet,browse';
 
   @override
   String get searchKwGeneral => 'general,web settings';
@@ -16388,7 +16295,7 @@ class L10nEn extends L10n {
   String get searchKwPluginInventory => 'inventory,installed plugins,bundles';
 
   @override
-  String get searchKwPlugins => 'extensions,market,install,marketplace';
+  String get searchKwPlugins => 'extensions,manage plugins,installed plugins';
 
   @override
   String get searchKwAllFeatures => 'features,catalog,everything';
@@ -16397,7 +16304,8 @@ class L10nEn extends L10n {
   String get searchKwAccount => 'account,balance,top up,sign in,sign out,api key,usage,DeepSeek';
 
   @override
-  String get searchKwPermission => 'permissions,approval,don\'t ask,read only,full access,auto-run commands';
+  String get searchKwPermission =>
+      'permissions,approval,don\'t ask,read only,full access,auto-run commands,command permissions,file permissions';
 
   @override
   String get searchKwAgentPresets => 'presets,mode,agent mode';
@@ -16415,13 +16323,10 @@ class L10nEn extends L10n {
   String get searchKwVisualReplies => 'charts,cards,visual,options';
 
   @override
-  String get searchKwTextSize => 'font,font size,text size,larger text';
-
-  @override
   String get searchKwTableTint => 'table,tint,header,stripe,row,background';
 
   @override
-  String get searchKwFoldTurns => 'collapse,fold,steps';
+  String get searchKwFoldTurns => 'collapse,fold,steps,collapse steps when done';
 
   @override
   String get searchKwWebPhoneLayout => 'web phone layout,layout';
@@ -16548,10 +16453,7 @@ class L10nEn extends L10n {
   String get searchKwCommandTimeout => 'timeout,time limit';
 
   @override
-  String get searchKwWebSearchKey => 'search key,web search key';
-
-  @override
-  String get searchKwChatLogUpload => 'privacy,logs,upload logs,telemetry';
+  String get searchKwWebSearchKey => 'search key,web search key,search API key';
 
   @override
   String get searchKwPermissionCurrent => 'allow for this chat,this chat';
@@ -16571,9 +16473,6 @@ class L10nEn extends L10n {
 
   @override
   String get searchSuggestPermission => 'Permissions';
-
-  @override
-  String get searchSuggestTextSize => 'Text size';
 
   @override
   String get searchCommon => 'Common';
@@ -16596,10 +16495,10 @@ class L10nEn extends L10n {
   String get searchKwPersonalization => 'personalization,preferences,style';
 
   @override
-  String get searchKwInterface => 'native,web,web mode,web app,general';
+  String get searchKwInterface => 'interface,native,web,web mode,web app,general,shortcuts,haptics,sounds';
 
   @override
-  String get searchKwPrivacy => 'privacy,data,logs,sharing,statistics';
+  String get searchKwPrivacy => 'privacy,data,sharing';
 
   @override
   String get searchKwAbout => 'about,version,update,licenses';
@@ -16617,10 +16516,7 @@ class L10nEn extends L10n {
   String get searchKwWebBusySend => 'send,queue,while AI works';
 
   @override
-  String get searchKwPluginsMarket => 'plugin market,install plugins,marketplace';
-
-  @override
-  String get searchKwUsageStats => 'statistics,stats,usage data,analytics,telemetry,anonymous,privacy,data';
+  String get searchKwPluginsMarket => 'market,install,install plugins,marketplace';
 
   @override
   String get searchKwQuickPanel => 'swipe,left swipe,shortcuts,gesture,quick panel,quick access';
@@ -17017,11 +16913,6 @@ class L10nEn extends L10n {
   String get shellOfficialGithubRepo => 'GitHub repository';
 
   @override
-  String shellOfficialAuthorSection(String author) {
-    return 'Author profiles, $author';
-  }
-
-  @override
   String get shellOfficialChannelsContinue => 'I understand, continue';
 
   @override
@@ -17046,15 +16937,11 @@ class L10nEn extends L10n {
 
   @override
   String get shellUsagePrivacyBody =>
-      'A local engine does not mean an offline model. Cloud models and third-party plugins may process data on their own services. Screen content can reach the selected model when you enable screen reading.';
-
-  @override
-  String get shellUsagePrivacyStats =>
-      'Usage statistics are off by default. If enabled, usage and device summaries go to the upstream project, never chats, files or accounts. Turn off in Settings › Privacy & Sharing.';
+      'A local engine does not mean an offline model. Cloud models and third-party plugins may process data on their own services. Screen content can reach the selected model when you enable screen reading. This build does not send DSH Go usage statistics, and its bundled engine does not attach session logs to DeepSeek model requests.';
 
   @override
   String get shellUsagePrivacyAndroid =>
-      'Turning this off also stops daily activity reports. Text recognition and QR pairing use Google ML Kit, which may independently report metrics to Google.';
+      'Phone control\'s text recognition uses Google ML Kit, which may independently report metrics to Google.';
 
   @override
   String get shellSearchChats => 'Search chats';
@@ -19690,39 +19577,6 @@ class L10nEn extends L10n {
   String updateDownloadingPercent(int percent) {
     return 'Downloading $percent%';
   }
-
-  @override
-  String get usageStatsTitle => 'Send usage statistics';
-
-  @override
-  String get usageStatsSection => 'Improve DSH Go';
-
-  @override
-  String get usageStatsFooter =>
-      'Covers only dsh-go feature counts, token usage, and device/version info—no chats, cards, files, or accounts. Does not control Google ML Kit SDK.';
-
-  @override
-  String get usageNoticeBody => 'Off by default. No chats. Turn off anytime.';
-
-  @override
-  String get usageUpgradeNotice => 'New: anonymous usage stats to help improve DSH Go.\nNo chats or personal info.';
-
-  @override
-  String get usageV4Welcome =>
-      'Off by default. Share usage and device summaries with the upstream project, never chats.';
-
-  @override
-  String get usageV4Notice => 'Daily summaries of feature usage, token counts, and crashes. No chats.';
-
-  @override
-  String get usageUpgradeLearn => 'Learn more';
-
-  @override
-  String get usageUpgradeOff => 'Turn off';
-
-  @override
-  String get usageStatsAndroidFooter =>
-      'When enabled, daily reports to the upstream project include feature counts, model usage, crashes, device details and a rotating installation ID, never chats, files or accounts. Turning it off stops collection and reporting, including daily activity, and clears queued records. Separate Google ML Kit metrics are not controlled here.';
 
   @override
   String viewArtifactSaved(String value) {

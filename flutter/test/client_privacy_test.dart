@@ -1,20 +1,11 @@
-import 'package:dsh_app/state/core/android_features.dart';
+import 'package:dsh_app/share_code/settings_sanitizer.dart';
 import 'package:dsh_app/state/session/drawer_destination.dart';
 import 'package:dsh_app/state/session/quick_panel_state.dart';
-import 'package:dsh_app/usage/usage_net.dart';
-import 'package:dsh_app/usage/usage_stats.dart';
+import 'package:dsh_app/state/settings/retired_usage_stats.dart';
+import 'package:dsh_app/ui/settings/index/spots.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-class _Network implements UsageHttp {
-  int calls = 0;
-  @override
-  Future<int> post(Uri url, String json, {Duration timeout = const Duration(seconds: 10)}) async {
-    calls++;
-    return 204;
-  }
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -33,59 +24,43 @@ void main() {
     ]);
   });
 
-  test('no Android baseline upload, tracking, or queued identifiers without fresh opt-in', () async {
-    final before = UsageBuild.active;
-    UsageBuild.active = true;
-    addTearDown(() => UsageBuild.active = before);
-    SharedPreferences.setMockInitialValues({
+  test('upgrading discards only retired reporting preferences', () async {
+    const oldReports = <String, Object>{
       'usage_stats_enabled': true,
-      UsageStatsController.iidKey: 'legacy',
-      UsageStatsController.daysKey: '{}',
-      UsageStatsController.v4LedgerKey: '{}',
+      'usage_stats_opt_in': true,
+      'usage_stats_noticed': true,
+      'usage_stats_v4_noticed': true,
+      'usage_stats_days': '{"2026-12-15": {}}',
+      'usage_stats_v4_ledger': '{}',
+      'usage_stats_iid': 'former-install-id',
+      'usage_stats_iid_since': 1,
+      'usage_stats_failed_at': 2,
+      'usage_stats_closed_day': '2026-12-15',
+    };
+    SharedPreferences.setMockInitialValues({
+      ...oldReports,
+      'talk.days': '{}',
+      'update_auto_check': false,
+      'market.engagement.me.v1': '{"likes":["plugin:demo"]}',
+      QuickPanelController.itemsKey: ['settings'],
     });
-    final net = _Network();
-    var resumes = 0;
-    final scope = ProviderContainer(
-      overrides: [
-        operatingSystemProvider.overrideWithValue('android'),
-        usageHttpProvider.overrideWithValue(net),
-        usageResumesProvider.overrideWithValue((onResume) {
-          resumes++;
-          return () => resumes--;
-        }),
-      ],
-    );
-    addTearDown(scope.dispose);
-    final controller = scope.read(usageStatsProvider.notifier);
-    expect(scope.read(usageStatsProvider).enabled, isFalse);
-    await controller.markNoticed();
-    await controller.foreground();
-    final prefs = await SharedPreferences.getInstance();
-    void assertOff() {
-      expect(scope.read(usageStatsProvider).collecting, isFalse);
-      expect(controller.observesDaily, isFalse);
-      expect(controller.observesChatLogUsage, isFalse);
-      expect(resumes, 0);
-      expect(net.calls, 0);
-      for (final key in [
-        'usage_stats_enabled',
-        UsageStatsController.iidKey,
-        UsageStatsController.daysKey,
-        UsageStatsController.v4LedgerKey,
-      ]) {
-        expect(prefs.containsKey(key), isFalse, reason: key);
-      }
-    }
 
-    assertOff();
-    await controller.setEnabled(true);
-    await controller.foreground();
-    expect(controller.observesDaily, isTrue);
-    expect(resumes, 1);
-    controller.count(UsageCount.turns);
-    await controller.setEnabled(false);
-    await controller.foreground();
-    expect(prefs.getBool(UsageStatsController.enabledKey), isFalse);
-    assertOff();
+    await purgeRetiredUsageStats();
+    await purgeRetiredUsageStats(); // Upgrades and repeated starts are safe.
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getKeys(), {
+      'talk.days',
+      'update_auto_check',
+      'market.engagement.me.v1',
+      QuickPanelController.itemsKey,
+    });
+    expect(prefs.getString('talk.days'), '{}');
+    expect(prefs.getString('market.engagement.me.v1'), '{"likes":["plugin:demo"]}');
+  });
+
+  test('retired paths cannot be opened or switched back on from a profile share', () {
+    expect(SettingsIndex.spotForLink('usage-stats'), isNull);
+    expect(isShareableNamespace('session-log-deepseek'), isFalse);
+    expect(isShareableNamespace('ui-chat'), isTrue);
   });
 }

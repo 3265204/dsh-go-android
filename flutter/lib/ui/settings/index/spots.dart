@@ -328,21 +328,16 @@ abstract final class SettingsIndex {
     if (!spot.isEntry) spot.title(l10n),
   ];
 
-  /// What a search result shows under its title: the pages it sits in, with
-  /// the hub group after 设置 (设置 › AI › 权限). A page shows its own title
-  /// last; a row shows the page it is on.
+  /// The breadcrumb below the result title ends at its containing page.
+  /// A page entry already displays its own title on the first line.
   static List<String> path(SettingSpot spot, L10n l10n) {
-    final pages = chain(spot.isEntry ? spot.opens! : spot.page);
-    final out = <String>[];
-    for (final (i, p) in pages.indexed) {
-      out.add(page(p).title(l10n));
-      if (i == 0) {
-        // The hub group of the next step down, or of the row itself.
-        final group = pages.length > 1 ? page(pages[1]).group : spot.group;
-        if (group != null) out.add(group(l10n));
-      }
-    }
-    return out;
+    final pages = chain(spot.page);
+    final group = pages.length > 1 ? page(pages[1]).group : spot.group;
+    return [
+      page(pages.first).title(l10n),
+      if (group != null) group(l10n),
+      for (final p in pages.skip(1)) page(p).title(l10n),
+    ];
   }
 }
 
@@ -382,7 +377,7 @@ final _pages = <SettingsPageMeta>[
   ),
   SettingsPageMeta(
     SettingsPageId.permission,
-    title: (l) => l.featuresPermissions,
+    title: (l) => l.hubSettingsAiPermissions,
     group: _ai,
     keywords: (l) => l.searchKwPermission,
     freq: Freq.medium,
@@ -502,11 +497,10 @@ final _pages = <SettingsPageMeta>[
     freq: Freq.medium,
     links: const ['appearance'],
   ),
-  // 通用
   SettingsPageMeta(
     SettingsPageId.interface,
     title: (l) => l.hubSettingsInterface,
-    group: _general,
+    group: _look,
     keywords: (l) => l.searchKwInterface,
     links: const ['interface'],
   ),
@@ -521,14 +515,14 @@ final _pages = <SettingsPageMeta>[
   SettingsPageMeta(
     SettingsPageId.performance,
     title: (l) => l.performanceTitle,
-    group: _general,
+    group: _hosts,
     keywords: (l) => l.searchKwPerformance,
     links: const ['performance'],
   ),
   SettingsPageMeta(
     SettingsPageId.background,
     title: (l) => l.phoneEngineKeepAlive,
-    group: _general,
+    group: _hosts,
     keywords: (l) => l.searchKwBackground,
     ohosKeywords: (l) => l.harmonyKwBackground,
     freq: Freq.medium,
@@ -540,7 +534,7 @@ final _pages = <SettingsPageMeta>[
     group: _general,
     keywords: (l) => l.searchKwSystemAccess,
     ohosKeywords: (l) => l.harmonyKwSystemAccess,
-    freq: Freq.medium,
+    freq: Freq.high,
     links: const ['system-permissions'],
   ),
   SettingsPageMeta(
@@ -557,11 +551,10 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwSharedLinks,
     links: const ['shared-links'],
   ),
-  // 主机
+  // 本机引擎的状态行在顶部。
   SettingsPageMeta(
     SettingsPageId.engine,
     title: (l) => l.hubSettingsEngine,
-    group: _hosts,
     keywords: (l) => l.searchKwEngine,
     freq: Freq.medium,
     links: const ['engine'],
@@ -623,12 +616,12 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwAbout,
     links: const ['about'],
   ),
-  // The overview card.
+  // Account status in the overview.
   SettingsPageMeta(
     SettingsPageId.account,
-    title: (l) => l.engineAccountTitle,
+    title: (l) => l.hubSettingsAccountAndKey,
     keywords: (l) => l.searchKwAccount,
-    freq: Freq.medium,
+    freq: Freq.high,
     links: const ['account'],
   ),
 ];
@@ -638,15 +631,6 @@ final _pages = <SettingsPageMeta>[
 /// Rows by name, for the pages that draw them.
 abstract final class Spots {
   // 设置 (the hub).
-  static final chatTextSize = SettingSpot(
-    'chat-text-size',
-    page: SettingsPageId.hub,
-    group: _look,
-    title: (l) => l.hubSettingsChatTextSize,
-    keywords: (l) => l.searchKwTextSize,
-    freq: Freq.medium,
-    link: 'chat-text-size',
-  );
   static final foldTurns = SettingSpot(
     'fold-turns',
     page: SettingsPageId.hub,
@@ -657,7 +641,7 @@ abstract final class Spots {
   static final language = SettingSpot(
     'language',
     page: SettingsPageId.hub,
-    group: _general,
+    group: _look,
     title: (l) => l.localeTitle,
     keywords: (l) => l.searchKwLanguage,
   );
@@ -772,7 +756,7 @@ abstract final class Spots {
     condition: SpotCondition.phoneControlOn,
   );
 
-  // 插件 (its 插件市场 tab; the page opens on its first tab).
+  // The market is a tab, not a row on the default installed tab.
   static final pluginsMarket = SettingSpot(
     'plugins-market',
     page: SettingsPageId.plugins,
@@ -1039,22 +1023,6 @@ abstract final class Spots {
     title: (l) => l.hubSettingsShareConfig,
     keywords: (l) => l.searchKwShareConfig,
   );
-  static final usageStats = SettingSpot(
-    'usage-stats',
-    page: SettingsPageId.privacy,
-    title: (l) => l.usageStatsTitle,
-    keywords: (l) => l.searchKwUsageStats,
-    link: 'usage-stats',
-  );
-  static final chatLogUpload = SettingSpot(
-    'chat-log-upload',
-    page: SettingsPageId.privacy,
-    title: (l) => l.engineChatLogUpload,
-    keywords: (l) => l.searchKwChatLogUpload,
-    field: const SpotField(['session-log-deepseek'], 'enabled'),
-    condition: SpotCondition.engineField,
-  );
-
   // 本机引擎.
   static final autoStart = SettingSpot(
     'auto-start',
@@ -1173,7 +1141,6 @@ abstract final class Spots {
 }
 
 final _rows = <SettingSpot>[
-  Spots.chatTextSize,
   Spots.foldTurns,
   Spots.language,
   Spots.askAi,
@@ -1228,8 +1195,6 @@ final _rows = <SettingSpot>[
   Spots.notifyLive,
   Spots.notifySystem,
   Spots.shareConfig,
-  Spots.usageStats,
-  Spots.chatLogUpload,
   Spots.autoStart,
   Spots.autoSafe,
   Spots.safeMode,

@@ -12,7 +12,6 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../secrets/secure_storage.dart';
-import '../../usage/usage_stats.dart';
 
 abstract interface class MarketSecretStoreApi {
   Future<String?> read(String key);
@@ -22,13 +21,9 @@ abstract interface class MarketSecretStoreApi {
 
 // ── Shared engagement contract constants ─────────────────────────────────────
 
-/// Dedicated secure-storage slot for market & workshop voting/install signing.
+/// Dedicated secure-storage slot for market votes and reactions.
 /// Strictly separate from other identity slots.
 const marketVoterIdentityKey = 'market.voter.identity.v1';
-
-/// Header sent on client-tracked workshop downloads so the Worker skips
-/// passive server-side counting and avoids double-counting.
-const marketClientTelemetryHeader = 'X-Market-Client-Telemetry';
 
 /// Ordered read sources for the public engagement snapshot (`stats.json`).
 const marketStatsUrls = <String>[
@@ -556,7 +551,6 @@ class MarketApiException implements Exception {
 
 typedef MarketLikeResponse = ({String target, bool liked, int downloads, int likes});
 typedef MarketReactionsResponse = ({String target, List<String> tags, Map<String, int> reactions});
-typedef MarketInstallResponse = ({String target, int downloads, int likes, bool counted});
 typedef MarketMeResponse = ({Set<String> likes, Map<String, List<String>> reactions});
 
 /// HTTP client for `/api/market/v1/*` with Ed25519 request signing.
@@ -605,16 +599,6 @@ class MarketApiClient {
       target: json['target'] is String ? json['target']! as String : target,
       tags: returnedTags,
       reactions: _parseReactionCounts(json['reactions']),
-    );
-  }
-
-  Future<MarketInstallResponse> postInstall(MarketVoterIdentity identity, {required String target}) async {
-    final json = await _sendJson('POST', '/api/market/v1/install', identity: identity, body: {'target': target});
-    return (
-      target: json['target'] is String ? json['target']! as String : target,
-      downloads: _nonNegativeInt(json['downloads']),
-      likes: _nonNegativeInt(json['likes']),
-      counted: json['counted'] == true,
     );
   }
 
@@ -1098,45 +1082,6 @@ class MarketEngagementController extends Notifier<MarketEngagementState> {
       }
       if (error is MarketApiException) rethrow;
       throw const MarketApiException(MarketApiErrorKind.offline, code: 'set_reactions_failed');
-    }
-  }
-
-  /// Checks whether anonymous telemetry is currently enabled in user settings.
-  Future<bool> _isAnonymousStatsEnabled() async {
-    final usage = ref.read(usageStatsProvider);
-    if (usage.loaded) return usage.enabled;
-    if (!usage.enabled) return false;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      return prefs.getBool(UsageStatsController.enabledKey) ?? usage.enabled;
-    } catch (_) {
-      return usage.enabled;
-    }
-  }
-
-  /// Fire-and-forget install report (`POST /api/market/v1/install`).
-  /// Respects the anonymous usage statistics opt-out toggle and never throws.
-  Future<void> reportInstall(String target) async {
-    try {
-      if (!await _isAnonymousStatsEnabled()) return;
-      if (!ref.mounted) return;
-      final identity = await ref.read(marketVoterIdentityProvider.future);
-      if (!ref.mounted) return;
-      final response = await ref.read(marketApiClientProvider).postInstall(identity, target: target);
-      if (!ref.mounted) return;
-      final now = _now();
-      state = state.copyWith(
-        overrides: {
-          ...state.overrides,
-          target: (state.overrides[target] ?? ItemStatsOverride(recordedAt: now)).copyWith(
-            downloads: response.downloads,
-            likes: response.likes,
-            recordedAt: now,
-          ),
-        },
-      );
-    } on Object {
-      // Never propagate telemetry errors into install flows.
     }
   }
 
