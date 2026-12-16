@@ -252,6 +252,6 @@ internal class A11yProbe(private val service: PhoneA11yService, private val driv
 
     companion object {
         private const val TAG = "DshA11yProbe"
-        const val ACTION = "io.github.ccch1mneyyy.dsh_app.A11Y_PROBE"
+        const val ACTION = "dsh.go.android.A11Y_PROBE"
     }
 }

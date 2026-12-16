@@ -25,7 +25,7 @@ runtime/            Embedded runtime output
 ```
 
 - Kotlin sources live only in `kotlin/` and are wired into Gradle through `sourceSets`; `flutter/android` contains no Kotlin sources.
-- The application id remains `io.github.ccch1mneyyy.dsh_app`.
+- The application id remains `dsh.go.android`.
 - UI strings are maintained in `flutter/lib/l10n/parts/` and regenerated with `python3 flutter/tool/l10n_merge.py`.
 
 ## Validation

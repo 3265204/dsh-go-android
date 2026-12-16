@@ -62,7 +62,7 @@ interface IPrivilegedDisplay : IInterface {
     }
 
     companion object {
-        const val DESCRIPTOR = "io.github.ccch1mneyyy.dsh_app.phone.background.IPrivilegedDisplay"
+        const val DESCRIPTOR = "dsh.go.android.phone.background.IPrivilegedDisplay"
         const val TXN_EXECUTE = IBinder.FIRST_CALL_TRANSACTION
     }
 }

@@ -14,7 +14,7 @@ runtime/            内置运行时输出
 ```
 
 - **FL / KT 分离**：Kotlin 源码只放 `kotlin/`，通过 `flutter/android/app/build.gradle.kts` 的 `sourceSets` 接入；`flutter/android` 不再放 Kotlin 源码。
-- Kotlin 包统一 `dsh.app`，路径 `kotlin/dsh/app/...`；`applicationId` 保持 `io.github.ccch1mneyyy.dsh_app`，保证升级安装。
+- Kotlin 包统一 `dsh.app`，路径 `kotlin/dsh/app/...`；`applicationId` 保持 `dsh.go.android`，保证升级安装。
 - 远程连接、执行主机、远程状态归插件层；核心只保留本地引擎 seam。不要重新引入 `dsh_remote`、`dartssh2` 或远程协议实现。
 
 ## 产品与视觉偏好

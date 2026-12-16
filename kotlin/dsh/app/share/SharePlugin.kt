@@ -251,11 +251,11 @@ class SharePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
 
     companion object {
         const val CHANNEL = "dsh/share"
-        const val ACTION_SHARE = "io.github.ccch1mneyyy.dsh_app.action.SHARE"
+        const val ACTION_SHARE = "dsh.go.android.action.SHARE"
 
         /** The action the sender used (ACTION_SEND / ACTION_SEND_MULTIPLE). */
-        const val EXTRA_SENT_AS = "io.github.ccch1mneyyy.dsh_app.share.SENT_AS"
-        private const val EXTRA_TAKEN = "io.github.ccch1mneyyy.dsh_app.share.TAKEN"
+        const val EXTRA_SENT_AS = "dsh.go.android.share.SENT_AS"
+        private const val EXTRA_TAKEN = "dsh.go.android.share.TAKEN"
 
         /** The composer's limit (lib/state/attachments.dart `maxAttachments`). */
         const val MAX_ITEMS = 9

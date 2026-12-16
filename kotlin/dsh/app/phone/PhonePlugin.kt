@@ -822,7 +822,7 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
     }
 
     companion object {
-        private const val PHONE_PROMPT_ACTION = "io.github.ccch1mneyyy.dsh_app.phone.OPEN_PROMPT"
+        private const val PHONE_PROMPT_ACTION = "dsh.go.android.phone.OPEN_PROMPT"
         private const val SETTINGS_OBSERVING_CHANNEL = "dsh/phone/settings_observing"
         private const val TRACE_CHANNEL = "dsh/phone/trace"
         private val TRACE_SUMMARY = setOf("trace_id", "task_id", "start_ms", "end_ms", "completed", "call_count",

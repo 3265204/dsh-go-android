@@ -25,7 +25,7 @@ runtime/            内置运行时输出
 ```
 
 - Kotlin 源码只放在 `kotlin/`，通过 Gradle `sourceSets` 接入；`flutter/android` 不放 Kotlin 源码。
-- 应用 ID 保持 `io.github.ccch1mneyyy.dsh_app`。
+- 应用 ID 保持 `dsh.go.android`。
 - 界面文案由 `flutter/lib/l10n/parts/` 维护，再运行 `python3 flutter/tool/l10n_merge.py` 生成。
 
 ## 验证

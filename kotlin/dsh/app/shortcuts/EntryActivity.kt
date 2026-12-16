@@ -51,11 +51,11 @@ class EntryActivity : Activity() {
     }
 
     companion object {
-        const val ACTION_NEW_CHAT = "io.github.ccch1mneyyy.dsh_app.action.NEW_CHAT"
-        const val ACTION_VOICE = "io.github.ccch1mneyyy.dsh_app.action.VOICE_INPUT"
-        const val ACTION_OPEN_CHAT = "io.github.ccch1mneyyy.dsh_app.action.OPEN_CHAT"
-        const val ACTION_SCREENSHOT = "io.github.ccch1mneyyy.dsh_app.action.SCREENSHOT"
-        private const val ACTION_OPEN_APP = "io.github.ccch1mneyyy.dsh_app.action.OPEN_APP"
+        const val ACTION_NEW_CHAT = "dsh.go.android.action.NEW_CHAT"
+        const val ACTION_VOICE = "dsh.go.android.action.VOICE_INPUT"
+        const val ACTION_OPEN_CHAT = "dsh.go.android.action.OPEN_CHAT"
+        const val ACTION_SCREENSHOT = "dsh.go.android.action.SCREENSHOT"
+        private const val ACTION_OPEN_APP = "dsh.go.android.action.OPEN_APP"
         const val EXTRA_PET_GENERATION = "pet_generation"
         const val EXTRA_SESSION = "session_id"
         const val EXTRA_HOST = "host"

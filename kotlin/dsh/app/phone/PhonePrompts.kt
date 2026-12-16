@@ -258,7 +258,7 @@ class PhonePrompts(
     }
 
     companion object {
-        private const val ACTION_OPEN = "io.github.ccch1mneyyy.dsh_app.phone.OPEN_PROMPT"
+        private const val ACTION_OPEN = "dsh.go.android.phone.OPEN_PROMPT"
         private const val EXTRA_NONCE = "phone_prompt_nonce"
         fun unavailable(reason: String) = PromptResult(PromptOutcome.UNAVAILABLE, PromptSurface.NONE, reason).toMap()
         fun openIntent(app: Context, p: PromptPresentation): Intent = Intent(app, MainActivity::class.java)

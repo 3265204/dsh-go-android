@@ -18,7 +18,7 @@ import android.util.Log
  * Every command logs `DshMedia: probe {…}`.
  */
 internal object NativeMediaProbe {
-    const val ACTION = "io.github.ccch1mneyyy.dsh_app.MEDIA_PROBE"
+    const val ACTION = "dsh.go.android.MEDIA_PROBE"
 
     fun register(context: Context, onEdge: (SpeechGate.Edge) -> Unit, state: () -> String): BroadcastReceiver {
         val receiver = object : BroadcastReceiver() {

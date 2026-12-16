@@ -263,13 +263,13 @@ class DshService : Service() {
     }
 
     companion object {
-        const val ACTION_INSTALL = "io.github.ccch1mneyyy.dsh_app.INSTALL"
-        const val ACTION_INSTALL_DONE = "io.github.ccch1mneyyy.dsh_app.INSTALL_DONE"
-        const val ACTION_START = "io.github.ccch1mneyyy.dsh_app.START"
-        const val ACTION_STOP = "io.github.ccch1mneyyy.dsh_app.STOP"
-        const val ACTION_PHONE_STOP = "io.github.ccch1mneyyy.dsh_app.PHONE_STOP"
-        const val ACTION_PHONE_PAUSE = "io.github.ccch1mneyyy.dsh_app.PHONE_PAUSE"
-        const val ACTION_PHONE_BACK = "io.github.ccch1mneyyy.dsh_app.PHONE_BACK"
+        const val ACTION_INSTALL = "dsh.go.android.INSTALL"
+        const val ACTION_INSTALL_DONE = "dsh.go.android.INSTALL_DONE"
+        const val ACTION_START = "dsh.go.android.START"
+        const val ACTION_STOP = "dsh.go.android.STOP"
+        const val ACTION_PHONE_STOP = "dsh.go.android.PHONE_STOP"
+        const val ACTION_PHONE_PAUSE = "dsh.go.android.PHONE_PAUSE"
+        const val ACTION_PHONE_BACK = "dsh.go.android.PHONE_BACK"
         private const val PHONE_TASK_SCHEME = "dsh-phone-task"
         private const val EXTRA_PAUSE = "pause"
         private const val EXTRA_STOP_GENERATION = "stopGeneration"
