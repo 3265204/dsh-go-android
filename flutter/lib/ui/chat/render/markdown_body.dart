@@ -17,11 +17,10 @@ import '../../theme/app_icons.dart';
 import '../../plugins/native/native_taps.dart' show openConfirmedLink;
 import '../../theme/theme.dart';
 import '../artifact_preview.dart';
-import '../dsh_ui/dsh_ui.dart';
-import '../dsh_ui/dsh_ui_app_block.dart';
+import '../dsh_ui/dsh_ui_model.dart';
 import './code_block.dart';
-import './html_block.dart';
 import './markdown_blocks.dart';
+import './markdown_fence_renderer.dart';
 import './markdown_image.dart';
 import './markdown_math.dart';
 import './markdown_prepare.dart';
@@ -525,39 +524,26 @@ class MarkdownBody extends StatefulWidget {
   static Widget _buildCode(BuildContext context, String name, String code, bool closed) {
     final info = name.trim();
     final language = info.isEmpty ? null : info.split(_whitespaceRun).first;
-    // A visual reply (dsh-ui): drawn as native cards. The cursor sentinel inside an open fence means it is still
-    // streaming; open without it means the reply was cut short.
-    if (language == 'dsh-ui') {
-      return DshUiBlock(
-        source: code.replaceAll(_cursorSentinel, ''),
-        streaming: !closed && (code.contains(_cursorSentinel) || _RevealStreaming.of(context)),
-        closed: closed,
-      );
-    }
-    // A mini app (dsh-app): HTML run in a sandboxed WebView card.
-    if (language == 'dsh-app') {
-      return DshUiAppBlock(
-        source: code.replaceAll(_cursorSentinel, ''),
-        streaming: !closed && (code.contains(_cursorSentinel) || _RevealStreaming.of(context)),
-        closed: closed,
-      );
-    }
-    // A web page (html): the page once written, or its code ([HtmlFenceBlock]).
-    if ((language?.toLowerCase() == 'html' || language?.toLowerCase() == 'htm') && htmlPreviewSupported) {
-      return HtmlFenceBlock(code: code.replaceAll(_cursorSentinel, ''), closed: closed);
-    }
+    final source = code.replaceAll(_cursorSentinel, '');
+    final rich = MarkdownFenceRenderer.of(context)?.call(
+      language,
+      source,
+      closed: closed,
+      streaming: !closed && (code.contains(_cursorSentinel) || _RevealStreaming.of(context)),
+    );
+    if (rich != null) return rich;
     // A display formula still streaming in ([normalizeMath]): its source,
     // muted, until the closing `$$` arrives and it can be drawn whole.
     if (language == pendingMathLanguage) {
       final style = AppType.chatBody(context);
       return MathSource(
-        source: code.replaceAll(_cursorSentinel, ''),
+        source: source,
         style: style,
         trailing: code.contains(_cursorSentinel) ? _cursorSpan(style) : null,
       );
     }
     return CodeBlock(
-      code: code.replaceAll(_cursorSentinel, ''),
+      code: source,
       // 围栏信息串可能带属性(```json title="…"),只取第一个 token。
       language: language,
       replyActions: true,

@@ -21,13 +21,9 @@ import '../../../state/chat/composer_insert.dart';
 import '../../../state/engine/hosts_state.dart';
 import '../../../state/session/sessions_state.dart';
 import '../../../ui_config/ui_config_model.dart';
-import '../../features/all_features_page.dart' show dshWebOpenerProvider;
 import '../../common/app_dialog.dart';
-import '../../features/feature_catalog.dart';
-import '../../settings/index/settings_pages.dart' show SettingsIndex, settingsPageForLink;
-import '../../settings/settings_screen.dart';
-import './native_panel.dart';
 import './native_voice_consent.dart';
+import './native_navigation.dart';
 
 // A tap on a plugin's native control and what it may do next
 // (docs/design/native-plugins-protocol.md), plus ui.json's own actions, which run through the same hands.
@@ -724,13 +720,13 @@ Future<void> _runEffect(
     case CommandEffect(:final line):
       await runComposerCommand(context, ref, line, sessionId: sessionId);
     case OpenEffect(:final page?):
-      await openNativePage(context, ref, page, sessionId: sessionId);
+      await ref.read(nativeNavigationProvider).page(context, ref, page, sessionId: sessionId);
     case OpenEffect(:final panel?):
       final target = plugin.panels.where((p) => p.id == panel).firstOrNull;
       if (target == null) {
         issues.add(NativeIssue('/effects', l10n.plugslotsIssueUnknownPage('panel:$panel')));
       } else {
-        await openNativePanel(context, target, sessionId: sessionId);
+        await ref.read(nativeNavigationProvider).panel(context, target, sessionId: sessionId);
       }
     case LinkEffect(:final url):
       await openConfirmedLink(context, url, stillCurrent: stillCurrent);
@@ -761,7 +757,7 @@ Future<void> runUiAction(BuildContext context, WidgetRef ref, UiAction action) a
     case UiSendAction(:final text):
       insertIntoComposer(context, ref, text, sessionId: sessionId, composer: composer);
     case UiOpenAction(:final page):
-      await openNativePage(context, ref, page, sessionId: sessionId);
+      await ref.read(nativeNavigationProvider).page(context, ref, page, sessionId: sessionId);
     case UiCommandAction(:final line):
       await runComposerCommand(context, ref, line, sessionId: sessionId);
     case UiLinkAction(:final url):
@@ -793,49 +789,6 @@ Future<void> runComposerCommand(BuildContext context, WidgetRef ref, String line
     return;
   }
   await ref.read(chatProvider(sessionId).notifier).runCommand(line);
-}
-
-/// An app page by its ui.json / 全部功能 id, `new-chat` or `settings`.
-Future<void> openNativePage(BuildContext context, WidgetRef ref, String id, {String? sessionId}) async {
-  final os = ref.read(operatingSystemProvider);
-  // On HarmonyOS, Android's own pages lead to its form of them; with none, say so.
-  final page = os == 'ohos' ? SettingsIndex.ohosLink(id) : id;
-  if (!ref.read(androidSystemFeaturesProvider) && SettingsIndex.androidOnlyLink(page, ios: os == 'ios')) {
-    _toast(context, context.l10n.harmonyPageUnavailable);
-    return;
-  }
-  // A page only HarmonyOS has is no page at all elsewhere.
-  if (os != 'ohos' && SettingsIndex.ohosOnlyLink(page)) return;
-  final navigator = Navigator.of(context);
-  switch (page) {
-    case 'new-chat':
-      navigator.popUntil((route) => route.isFirst);
-      ref.read(currentSessionProvider.notifier).select(null);
-      return;
-    case 'settings':
-      await navigator.push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
-      return;
-  }
-  final item = [for (final section in featureSections) ...section.items].where((i) => i.id == page).firstOrNull;
-  if (item == null) {
-    // Settings left 全部功能 for 设置; their ids still open the same page.
-    if (settingsPageForLink(page, sessionId: sessionId) case final settings? when context.mounted) {
-      await navigator.push(MaterialPageRoute<void>(builder: (_) => settings));
-    }
-    return;
-  }
-  if (!context.mounted) return;
-  if (item.needsSession && sessionId == null) {
-    _toast(context, context.l10n.plugslotsNeedsChat);
-    return;
-  }
-  if (item.native case final builder?) {
-    await navigator.push(MaterialPageRoute<void>(builder: (_) => builder(sessionId)));
-  } else if (item.action case final action?) {
-    await Future.sync(() => action(context, ref, sessionId));
-  } else if (item.webFor(sessionId) case final target?) {
-    ref.read(dshWebOpenerProvider)(context, ref, target);
-  }
 }
 
 /// An https page in the browser, after a confirmation that names its host.

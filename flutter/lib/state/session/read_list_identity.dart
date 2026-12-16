@@ -1,8 +1,6 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
@@ -14,23 +12,10 @@ import '../account/account_state.dart';
 import '../engine/connection_state.dart';
 import '../engine/hosts_state.dart';
 import './read_list_epoch.dart';
+import './read_list_key.dart';
 import '../settings/settings_state.dart';
 
-/// The source of a *display* snapshot. No endpoint token, password, header or
-/// credential value is retained. The format version separates future DTOs.
-class ReadListIdentity {
-  const ReadListIdentity(this.digest);
-
-  factory ReadListIdentity.of(List<Object?> fields) =>
-      ReadListIdentity(sha256.convert(utf8.encode(jsonEncode([1, ...fields]))).toString());
-
-  final String digest;
-
-  @override
-  bool operator ==(Object other) => other is ReadListIdentity && digest == other.digest;
-  @override
-  int get hashCode => digest.hashCode;
-}
+export './read_list_key.dart' show ReadListIdentity;
 
 /// Resolve the real root asynchronously. An absent/unknown root is not an
 /// identity. Installation changes retry the resolution; start/stop does not.

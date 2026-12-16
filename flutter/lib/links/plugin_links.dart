@@ -5,11 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
-import '../share_hosted/hosted_config.dart' show shareHostOrigin;
 import '../share_hosted/hosted_link.dart' show hostedOrigins;
 import '../state/plugins/plugins_state.dart';
 import '../ui/plugins/plugin_detail_sheet.dart' show showMarketPluginSheet;
 import './link_router.dart';
+
+export './market_plugin_uri.dart' show marketPluginLink;
 
 // A plugin's page in the official market: `https://go.chimneys.ai/p/<name>`
 // (docs/design/plugin-seams.md). The page itself is the share host's;
@@ -18,10 +19,6 @@ import './link_router.dart';
 // detail sheet here.
 
 final _packageName = RegExp(r'^(?:@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$');
-
-/// The page of [name] in the official market, the package name encoded as
-/// one path segment (`/p/%40dsh-go%2Fmedia`).
-String marketPluginLink(String name) => '$shareHostOrigin/p/${Uri.encodeComponent(name)}';
 
 /// The package a plugin link names — https or `dshgo://`, on the share host,
 /// the name encoded or not (`/p/@dsh-go/media`); null for anything else.

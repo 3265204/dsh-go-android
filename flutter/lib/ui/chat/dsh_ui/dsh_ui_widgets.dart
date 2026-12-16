@@ -6,6 +6,9 @@ import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../render/markdown_body.dart';
 import './dsh_ui_blocks.dart';
+import './dsh_ui_block_primitives.dart' show DshUiNote;
+import './dsh_ui_card_context.dart';
+import './dsh_ui_choice_controls.dart';
 import './dsh_ui_plugin_controls.dart';
 import './dsh_ui_chart.dart';
 import './dsh_ui_live.dart';
@@ -122,6 +125,7 @@ class _DshUiCardState extends State<DshUiCard> {
     final answering = _answering(DshUiScope.maybeOf(context));
     Widget content(BuildContext context, DshUiView shown) => DshUiCardActions(
       view: shown,
+      renderNode: (node) => DshUiNodeView(node: node),
       child: Column(
         key: _content,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -140,37 +144,40 @@ class _DshUiCardState extends State<DshUiCard> {
     );
     final mode = answering.mode;
     final sendingForm = mode == _Mode.sending && answering.sending?.kind == DshUiReplyKind.form;
-    return _CardContext(
-      view: view,
+    return DshUiCardIdentity(
+      title: view.title,
       memoryKey: widget.memoryKey,
-      animate: widget.animate,
-      appear: widget.appear,
-      answering: answering,
-      child: DshSurface(
-        tier: SurfaceTier.card,
-        borderRadius: AppShape.radiusLg,
-        padding: const EdgeInsets.all(DshUiMetrics.cardPadding),
-        child: view.live == null
-            ? (widget.liveLook ? DshUiLiveMarker(child: content(context, view)) : content(context, view))
-            : DshUiLiveHost(
-                view: view,
-                memoryKey: widget.memoryKey,
-                onSubmit: _send,
-                // A form goes like an answer: only while the message waits for one.
-                submits: answering.enabled || sendingForm,
-                formsOpen: switch (mode) {
-                  _Mode.answered || _Mode.expired => false,
-                  _ => true,
-                },
-                submitNote: switch (mode) {
-                  _Mode.running => appL10n.viewUiSubmitAfterEnd,
-                  _Mode.answered when answering.answer != null && _isFormAnswer(view, answering.answer!) =>
-                    appL10n.viewUiSubmitted,
-                  _Mode.answered || _Mode.expired => appL10n.viewUiExpired,
-                  _ => null,
-                },
-                builder: content,
-              ),
+      child: _CardContext(
+        view: view,
+        animate: widget.animate,
+        appear: widget.appear,
+        answering: answering,
+        child: DshSurface(
+          tier: SurfaceTier.card,
+          borderRadius: AppShape.radiusLg,
+          padding: const EdgeInsets.all(DshUiMetrics.cardPadding),
+          child: view.live == null
+              ? (widget.liveLook ? DshUiLiveMarker(child: content(context, view)) : content(context, view))
+              : DshUiLiveHost(
+                  view: view,
+                  memoryKey: widget.memoryKey,
+                  onSubmit: _send,
+                  // A form goes like an answer: only while the message waits for one.
+                  submits: answering.enabled || sendingForm,
+                  formsOpen: switch (mode) {
+                    _Mode.answered || _Mode.expired => false,
+                    _ => true,
+                  },
+                  submitNote: switch (mode) {
+                    _Mode.running => appL10n.viewUiSubmitAfterEnd,
+                    _Mode.answered when answering.answer != null && _isFormAnswer(view, answering.answer!) =>
+                      appL10n.viewUiSubmitted,
+                    _Mode.answered || _Mode.expired => appL10n.viewUiExpired,
+                    _ => null,
+                  },
+                  builder: content,
+                ),
+        ),
       ),
     );
   }
@@ -206,12 +213,10 @@ class _CardContext extends InheritedWidget {
     required this.animate,
     required this.answering,
     required super.child,
-    this.memoryKey,
     this.appear = false,
   });
 
   final DshUiView view;
-  final String? memoryKey;
   final bool animate;
   final bool appear;
   final _Answering answering;
@@ -221,7 +226,6 @@ class _CardContext extends InheritedWidget {
   @override
   bool updateShouldNotify(_CardContext old) =>
       old.view != view ||
-      old.memoryKey != memoryKey ||
       old.animate != animate ||
       old.appear != appear ||
       old.answering.mode != answering.mode ||
@@ -229,11 +233,6 @@ class _CardContext extends InheritedWidget {
       old.answering.sending != answering.sending ||
       old.answering.onSend != answering.onSend;
 }
-
-/// Where state of [context]'s card that outlives the card widget is kept (a
-/// timer's clock, a checklist's ticks): one per message and card source.
-/// Null outside a chat message, or while the card is still being written.
-String? dshUiCardMemoryKey(BuildContext context) => _CardContext.of(context)?.memoryKey;
 
 /// 一个节点（含它的截断说明）。
 class DshUiNodeView extends StatelessWidget {
@@ -251,7 +250,11 @@ class DshUiNodeView extends StatelessWidget {
     // Charts, plots and tables have a long-press sheet; a model card's big
     // ones also a full-screen key above them. Plugin views keep the layout
     // their author drew.
-    Widget expandable(Widget child) => DshUiPieceActions(node: node, child: child);
+    Widget expandable(Widget child) => DshUiPieceActions(
+      node: node,
+      renderNode: (node) => DshUiNodeView(node: node),
+      child: child,
+    );
     final Widget base = switch (node) {
       DshUiLayout(row: false) => _StackView(node: node, depth: depth),
       DshUiLayout(row: true) => _RowView(node: node, depth: depth),
@@ -285,32 +288,25 @@ class DshUiNodeView extends StatelessWidget {
         node: node,
       ),
       DshUiInput() => DshUiInputView(key: ValueKey(node.path), node: node),
-      DshUiControlContainer() => DshUiControlContainerView(key: ValueKey(node.path), node: node, depth: depth),
+      DshUiControlContainer() => DshUiControlContainerView(
+        key: ValueKey(node.path),
+        node: node,
+        renderChild: (child, {key}) => DshUiNodeView(key: key, node: child, depth: depth + 1),
+      ),
       DshUiControlDisplay() => DshUiControlDisplayView(node: node),
     };
     final body = DshUiPluginStyles.viewOf(context) == null
         ? base
-        : DshUiStyledNode(node: node, depth: depth, fallback: base);
+        : DshUiStyledNode(
+            node: node,
+            fallback: base,
+            renderChild: (child) => DshUiNodeView(node: child, depth: depth + 1),
+          );
     final note = node.truncation;
     if (note == null) return body;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [body, const SizedBox(height: 8), DshUiNote(note)],
-    );
-  }
-}
-
-/// 一行小字说明（截断、失效）。
-class DshUiNote extends StatelessWidget {
-  const DshUiNote(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: Theme.of(context).textTheme.labelSmall?.copyWith(color: DshColors.of(context).textTertiary, fontSize: 12),
     );
   }
 }
@@ -1244,136 +1240,6 @@ class _FreeTextField extends StatelessWidget {
   }
 }
 
-class DshUiOptionRow extends StatelessWidget {
-  const DshUiOptionRow({
-    super.key,
-    required this.option,
-    required this.multi,
-    required this.selected,
-    required this.answered,
-    required this.settled,
-    required this.busy,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  final DshUiOption option;
-  final bool multi;
-
-  /// 打勾（多选里点过的、正在发出的、已答的）。
-  final bool selected;
-
-  /// 已答且被选中：强调色容器底。
-  final bool answered;
-
-  /// 视图已答：没被选的项淡下去。
-  final bool settled;
-
-  /// 正在发出这一项（单选）。
-  final bool busy;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final dsh = DshColors.of(context);
-    final faded = (settled && !answered) || (!enabled && !answered && !selected && !busy);
-    final fg = answered
-        ? colors.onPrimaryContainer
-        : faded
-        ? colors.onSurfaceVariant
-        : colors.onSurface;
-    final fill = answered ? colors.primaryContainer : context.dshUiWell;
-    final icon = selected
-        ? (multi ? AppIcons.checkboxOn : AppIcons.radioOn)
-        : (multi ? AppIcons.checkboxOff : AppIcons.radioOff);
-    final duration = AppMotion.of(context, AppMotion.quick);
-    final description = option.description;
-    final styled = DshUiPluginStyles.viewOf(context) != null;
-    return Semantics(
-      button: enabled,
-      selected: selected,
-      enabled: enabled,
-      child: Pressable(
-        enabled: enabled,
-        child: AnimatedOpacity(
-          opacity: faded && !styled ? 0.6 : 1,
-          duration: duration,
-          child: Material(
-            color: Colors.transparent,
-            child: Ink(
-              decoration: ShapeDecoration(color: fill, shape: roundedBorder(DshUiMetrics.wellRadius)),
-              child: dshUiPluginInkWell(
-                context,
-                customBorder: roundedBorder(DshUiMetrics.wellRadius),
-                onTap: enabled ? onTap : null,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: DshUiMetrics.control),
-                  child: Padding(
-                    padding: styled
-                        ? const EdgeInsets.all(12)
-                        : const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    child: Row(
-                      children: [
-                        SizedBox.square(
-                          dimension: 20,
-                          child: busy
-                              ? Padding(
-                                  padding: const EdgeInsets.all(2),
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: colors.primary),
-                                )
-                              : AnimatedSwitcher(
-                                  duration: duration,
-                                  child: Icon(
-                                    icon,
-                                    key: ValueKey(icon),
-                                    size: 20,
-                                    color: selected
-                                        ? colors.primary
-                                        : (faded ? dsh.textDisabled : colors.onSurfaceVariant),
-                                  ),
-                                ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                option.label,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: fg,
-                                  fontWeight: answered ? FontWeight.w600 : FontWeight.w400,
-                                ),
-                              ),
-                              if (description != null && description.isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 2),
-                                  child: Text(
-                                    description,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: answered ? colors.onPrimaryContainer : dsh.textTertiary,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// 多选的「发送」：视图里唯一的实心主色。
 class _SendButton extends StatelessWidget {
   const _SendButton({required this.busy, required this.onPressed});
@@ -1457,101 +1323,6 @@ class _ConfirmView extends StatelessWidget {
         ),
         if (answering.caption case final caption?) ...[const SizedBox(height: 8), DshUiNote(caption)],
       ],
-    );
-  }
-}
-
-class DshUiConfirmButton extends StatelessWidget {
-  const DshUiConfirmButton({
-    super.key,
-    required this.label,
-    required this.primary,
-    required this.chosen,
-    required this.settled,
-    required this.busy,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  final String label;
-
-  /// 确认键：实心主色（可点时）。
-  final bool primary;
-
-  /// 已答且选的是这个。
-  final bool chosen;
-
-  /// 已答或已失效：不再是按钮的样子。
-  final bool settled;
-  final bool busy;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final dsh = DshColors.of(context);
-    final solid = primary && !settled && !chosen;
-    final Color fill;
-    final Color fg;
-    if (chosen) {
-      fill = colors.primaryContainer;
-      fg = colors.onPrimaryContainer;
-    } else if (solid) {
-      fill = enabled || busy ? colors.primary : colors.primary.withValues(alpha: 0.4);
-      fg = colors.onPrimary;
-    } else {
-      fill = context.dshUiWell;
-      fg = settled || !enabled ? dsh.textTertiary : colors.onSurface;
-    }
-    final duration = AppMotion.of(context, AppMotion.quick);
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      selected: chosen,
-      child: Pressable(
-        enabled: enabled,
-        child: Material(
-          color: Colors.transparent,
-          child: Ink(
-            decoration: ShapeDecoration(color: fill, shape: const StadiumBorder()),
-            child: InkWell(
-              customBorder: const StadiumBorder(),
-              onTap: enabled ? onTap : null,
-              child: SizedBox(
-                height: 44,
-                child: Center(
-                  child: AnimatedSwitcher(
-                    duration: duration,
-                    child: busy
-                        ? SizedBox.square(
-                            key: const ValueKey('busy'),
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: fg),
-                          )
-                        : Row(
-                            key: ValueKey(chosen),
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (chosen) ...[Icon(AppIcons.selected, size: 18, color: fg), const SizedBox(width: 6)],
-                              Flexible(
-                                child: Text(
-                                  label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.labelLarge?.copyWith(color: fg),
-                                ),
-                              ),
-                            ],
-                          ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

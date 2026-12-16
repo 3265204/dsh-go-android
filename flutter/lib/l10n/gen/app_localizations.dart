@@ -27875,48 +27875,6 @@ abstract class L10n {
   /// **'网络详情'**
   String get remoteNetworkDetails;
 
-  /// No description provided for @remoteHostedLoadFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'读不到已保存的分享链接，请重试'**
-  String get remoteHostedLoadFailed;
-
-  /// No description provided for @remoteHostedSaveFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'分享链接改动未保存，请重试'**
-  String get remoteHostedSaveFailed;
-
-  /// No description provided for @remoteHostedDeleteSaveFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'删除未生效，链接依然有效，请重试'**
-  String get remoteHostedDeleteSaveFailed;
-
-  /// No description provided for @remoteHostedUndoUnsaved.
-  ///
-  /// In zh, this message translates to:
-  /// **'本次删除已取消，但撤销未保存，重启后可能继续删除。请到「我的分享链接」重试保存。'**
-  String get remoteHostedUndoUnsaved;
-
-  /// No description provided for @remoteHostedUndoFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'无法恢复分享，删除可能已启动，请查看「我的分享链接」。'**
-  String get remoteHostedUndoFailed;
-
-  /// No description provided for @remoteHostedCreatedUnsaved.
-  ///
-  /// In zh, this message translates to:
-  /// **'链接已生成可用，但未存入本机。请先保存好链接，并到「我的分享链接」重试保存。'**
-  String get remoteHostedCreatedUnsaved;
-
-  /// No description provided for @remoteHostedStopFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'没能停止分享，链接依然有效，请重试'**
-  String get remoteHostedStopFailed;
-
   /// No description provided for @dsImportTitle.
   ///
   /// In zh, this message translates to:

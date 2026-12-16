@@ -16,11 +16,14 @@ import '../chat/render/code_block.dart' show languageForPath;
 import '../replay/replay_scope.dart';
 import '../session/workspace_files.dart' show formatBytes;
 import './share_content.dart';
-import './share_panel.dart';
+import './share_navigation.dart';
 
 // The ways into 「分享」 (share_panel.dart): a reply (the key under it, the
 // long-press menu, a reply in a replay), a whole conversation (the drawer), a
 // delivered file; and the plugin card the plugin share sheet offers as 「图片」.
+
+Future<void> _openSharePanel(BuildContext context, ShareSubject subject, {ShareScope? scope}) =>
+    ProviderScope.containerOf(context, listen: false).read(sharePanelOpenerProvider)(context, subject, scope: scope);
 
 /// 「分享」 on a reply: the panel at 「这条回复」. A reply in a replayed
 /// conversation shares from the replay, not from the chat that happens to be
@@ -42,17 +45,17 @@ Future<void> shareReply(BuildContext context, AssistantChatItem reply) async {
       assets: replay.assets,
       container: ProviderScope.containerOf(context, listen: false),
     );
-    return showSharePanel(context, ConversationSubject(replay: source, reply: done));
+    return _openSharePanel(context, ConversationSubject(replay: source, reply: done));
   }
   final sessionId = ProviderScope.containerOf(context, listen: false).read(currentSessionProvider);
   if (sessionId == null) return;
-  return showSharePanel(context, ConversationSubject(sessionId: sessionId, reply: reply));
+  return _openSharePanel(context, ConversationSubject(sessionId: sessionId, reply: reply));
 }
 
 /// 「分享」 on a conversation (the drawer): the panel at 「整段对话」. Works for
 /// a conversation that is not open yet: the panel waits for it.
 Future<void> shareConversation(BuildContext context, String sessionId) =>
-    showSharePanel(context, ConversationSubject(sessionId: sessionId), scope: ShareScope.whole);
+    _openSharePanel(context, ConversationSubject(sessionId: sessionId), scope: ShareScope.whole);
 
 /// The title of [sessionId] from the session list, when it is loaded (no
 /// live subscription; never starts loading it).
@@ -81,7 +84,7 @@ Future<void> shareArtifact(BuildContext context, {required String sessionId, req
       ),
     ],
   );
-  return showSharePanel(
+  return _openSharePanel(
     context,
     ArtifactSubject(
       sessionId: sessionId,

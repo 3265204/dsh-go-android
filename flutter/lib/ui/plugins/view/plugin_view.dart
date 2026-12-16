@@ -6,7 +6,7 @@ import '../../chat/dsh_ui/dsh_ui_blocks.dart';
 import '../../chat/dsh_ui/dsh_ui_model.dart';
 import '../../chat/dsh_ui/dsh_ui_plugin.dart';
 import '../../chat/dsh_ui/dsh_ui_plugin_styles.dart';
-import '../../chat/dsh_ui/dsh_ui_plugin_controls.dart';
+import '../../chat/dsh_ui/dsh_ui_plugin_controls_scope.dart';
 import '../../chat/dsh_ui/dsh_ui_plugin_controls_state.dart';
 import '../../chat/dsh_ui/dsh_ui_style.dart';
 import '../../chat/dsh_ui/dsh_ui_widgets.dart' show DshUiNodeView;

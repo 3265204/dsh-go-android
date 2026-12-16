@@ -4,11 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../links/page_links.dart';
 import '../../state/engine/hosts_state.dart';
 import '../common/app_sheet.dart';
 import '../common/sheet_title_bar.dart';
 
-import '../settings/settings_screen.dart';
 import '../settings/settings_widgets.dart';
 import '../shell/brand_mark.dart';
 import '../theme/app_icons.dart';
@@ -110,7 +110,7 @@ class _HandleSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final host = ref.watch(activeHostProvider);
     final navigator = Navigator.of(context);
-    void push(Widget page) => unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => page)));
+
     return SafeArea(
       top: false,
       child: Column(
@@ -139,8 +139,9 @@ class _HandleSheet extends ConsumerWidget {
                 tinted: false,
                 title: context.l10n.webAppSettings,
                 onTap: () {
+                  final page = ref.read(appPageResolverProvider)('settings', null);
                   navigator.pop();
-                  push(const SettingsScreen());
+                  if (page != null) unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => page)));
                 },
               ),
               SettingsTile(
@@ -151,7 +152,8 @@ class _HandleSheet extends ConsumerWidget {
                 onTap: () {
                   navigator.pop();
                   navigator.pop();
-                }),
+                },
+              ),
             ],
           ),
         ],

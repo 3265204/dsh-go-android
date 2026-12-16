@@ -14,7 +14,6 @@
 library;
 
 export 'src/account/account_notifications_api.dart';
-export 'src/runtime/exec_hosts_api.dart';
 export 'src/session/agents_api.dart';
 export 'src/session/agent_team_api.dart';
 export 'src/core/carrier.dart';
@@ -26,7 +25,6 @@ export 'src/account/cot_translation_api.dart';
 export 'src/plugins/custom_mcp_api.dart';
 export 'src/session/deliverables.dart';
 export 'src/account/deepseek_import_api.dart';
-export 'src/account/device_hub_api.dart';
 export 'src/runtime/dsh_go_api.dart';
 export 'src/runtime/dsbot_api.dart';
 export 'src/runtime/engine_settings_api.dart';

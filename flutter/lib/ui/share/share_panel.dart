@@ -14,23 +14,25 @@ import '../../share_code/conversation_redact.dart' show markdownWithoutImages, r
 import '../../share_code/conversation_share.dart';
 import '../../share_code/share_codec.dart' show maxConversationBodyBytes;
 import '../../share_hosted/hosted_client.dart' show HostedShareException;
-import '../../share_hosted/hosted_links_state.dart' show HostedStorageException;
 import '../../state/account/app_info.dart';
-import '../../state/core/android_features.dart';
 import '../../state/content/artifact_files.dart';
 import '../../state/content/artifacts.dart';
 import '../../state/chat/chat_state.dart';
 import '../../state/chat/regenerate.dart' show sessionImageBytes;
 import '../../state/session/sessions_state.dart';
 import '../../usage/usage_stats.dart';
-import '../chat/dsh_ui/dsh_ui.dart' show dshUiPlainText;
+import '../chat/dsh_ui/dsh_ui_model.dart';
 import '../common/app_sheet.dart';
 import '../common/sheet_navigator.dart';
 import '../replay/continue_chat.dart' show conversationMarkdown;
 import '../replay/conversation_out.dart';
 import './share_content.dart';
 import './share_image_page.dart';
+import './share_navigation.dart';
 import './share_panel_pages.dart';
+
+export './share_navigation.dart'
+    show ArtifactSubject, ConversationSubject, ReplaySource, SharePrivacy, ShareScope, ShareSubject;
 
 // 「分享」: one panel for everything a conversation or a delivered file can
 // become — a link, a picture, a file, plain text. What to share (the scope and
@@ -40,97 +42,6 @@ import './share_panel_pages.dart';
 // The state lives in a [SharePanelModel] above the panel's own page stack, so
 // going into 「链接」 and back keeps the scope, the privacy choices and a link
 // just made.
-
-/// How much of a conversation goes out.
-enum ShareScope {
-  /// The reply the panel was opened from, and the question above it.
-  reply,
-
-  /// Messages picked one by one (or a stretch at once).
-  picked,
-
-  /// All of it.
-  whole;
-
-  String get label => switch (this) {
-    ShareScope.reply => appL10n.viewShareScopeReply,
-    ShareScope.picked => appL10n.viewShareScopePicked,
-    ShareScope.whole => appL10n.viewShareWhole,
-  };
-}
-
-/// What a shared conversation carries besides its messages. Set once, true
-/// for every way out. Redaction (keys, personal paths) is not a choice: it
-/// always applies.
-@immutable
-class SharePrivacy {
-  const SharePrivacy({this.thinking = true, this.tools = true, this.images = true});
-
-  /// The reasoning behind replies (files and links; a card never shows it).
-  final bool thinking;
-
-  /// Tool calls with their results, todos and goals; on a card, what the
-  /// agent did.
-  final bool tools;
-
-  /// Pictures attached to prompts; on a card, a reply's pictures too.
-  final bool images;
-
-  SharePrivacy copyWith({bool? thinking, bool? tools, bool? images}) =>
-      SharePrivacy(thinking: thinking ?? this.thinking, tools: tools ?? this.tools, images: images ?? this.images);
-
-  @override
-  bool operator ==(Object other) =>
-      other is SharePrivacy && other.thinking == thinking && other.tools == tools && other.images == images;
-
-  @override
-  int get hashCode => Object.hash(thinking, tools, images);
-}
-
-/// What the panel shares.
-@immutable
-sealed class ShareSubject {
-  const ShareSubject();
-}
-
-/// A conversation: one in the chat ([sessionId]) or a replayed one
-/// ([replay]). [reply] is the reply the panel was opened from (「这条回复」);
-/// without it the panel starts at the whole conversation.
-final class ConversationSubject extends ShareSubject {
-  const ConversationSubject({this.sessionId, this.replay, this.reply}) : assert(sessionId != null || replay != null);
-
-  final String? sessionId;
-  final ReplaySource? replay;
-  final AssistantChatItem? reply;
-}
-
-/// A replayed conversation as the replay page holds it.
-@immutable
-class ReplaySource {
-  const ReplaySource({required this.share, required this.state, this.assets = const {}, this.container});
-
-  final ConversationShare share;
-
-  /// The conversation at the end of its replay, as the chat's items.
-  final ChatState state;
-
-  /// The file's pictures by asset id (= the replay's attachment id).
-  final Map<String, ConversationAsset> assets;
-
-  /// The replay page's providers (its pictures come from the file).
-  final ProviderContainer? container;
-}
-
-/// A delivered file: its card ([card], [refine] once the picture or first
-/// lines are in) and the file itself.
-final class ArtifactSubject extends ShareSubject {
-  const ArtifactSubject({required this.sessionId, required this.artifact, required this.card, this.refine});
-
-  final String sessionId;
-  final Artifact artifact;
-  final ShareContent card;
-  final Future<ShareContent?>? refine;
-}
 
 /// Opens the share panel for [subject], at [scope] (default: the reply when
 /// there is one, otherwise the whole conversation).
@@ -343,7 +254,6 @@ class SharePanelModel extends ChangeNotifier {
   bool get isEmpty => conversation != null && !loading && shareable.isEmpty;
 
   /// The links this app can make (null: none).
-  bool get _harmony => _ref.read(operatingSystemProvider) == 'ohos';
 
   ConversationLinkMaker? get linkMaker => conversation == null ? null : _ref.read(conversationLinkMakerProvider);
 
@@ -677,16 +587,11 @@ class SharePanelModel extends ChangeNotifier {
       _shared();
       Feel.tap();
       _link = link;
-      if (_harmony) _error = link.locallySaved ? null : appL10n.remoteHostedCreatedUnsaved;
       _linkFor = key;
       _stopped = null;
       _stopTimer?.cancel();
     } catch (e) {
-      _error = _harmony && e is HostedStorageException
-          ? appL10n.remoteHostedLoadFailed
-          : e is HostedShareException
-          ? e.message
-          : appL10n.viewShareLinkFailed;
+      _error = e is HostedShareException ? e.message : appL10n.viewShareLinkFailed;
     }
   });
 
@@ -696,18 +601,7 @@ class SharePanelModel extends ChangeNotifier {
     final link = this.link;
     if (maker == null || link == null) return;
     final key = _linkFor!;
-    if (_harmony) {
-      try {
-        await maker.revoke(link);
-      } catch (_) {
-        _error = appL10n.remoteHostedStopFailed;
-        _notify();
-        return;
-      }
-      _error = null;
-    } else {
-      await maker.revoke(link);
-    }
+    await maker.revoke(link);
     _link = null;
     _linkFor = null;
     _stopped = (link: link, key: key);
@@ -724,22 +618,8 @@ class SharePanelModel extends ChangeNotifier {
     final maker = linkMaker;
     final stopped = _stopped;
     if (maker == null || stopped == null) return;
-    if (_harmony) {
-      try {
-        await maker.restore(stopped.link);
-        _error = null;
-      } on ConversationLinkRestoreUnsaved {
-        _error = appL10n.remoteHostedUndoUnsaved;
-      } catch (_) {
-        _error = appL10n.remoteHostedUndoFailed;
-        _notify();
-        return;
-      }
-      _stopTimer?.cancel();
-    } else {
-      _stopTimer?.cancel();
-      await maker.restore(stopped.link);
-    }
+    _stopTimer?.cancel();
+    await maker.restore(stopped.link);
     _stopped = null;
     _link = stopped.link;
     _linkFor = stopped.key;

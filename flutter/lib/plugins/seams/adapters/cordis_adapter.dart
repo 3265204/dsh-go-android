@@ -9,6 +9,7 @@ import '../../../ui/common/list_page_row.dart';
 import '../../../ui/cordis/cordis_page.dart' show CordisPluginRow;
 import '../../../ui/cordis/cordis_plugin_sheet.dart';
 import '../seat_models.dart';
+import '../seat_identity.dart';
 import '../seat_planner.dart';
 import '../slot_catalog.dart';
 
@@ -35,15 +36,6 @@ class CordisAdapter implements NativeSlotAdapter {
   @override
   Widget build(BuildContext context, SeatContext seat, SlotOccupant o) =>
       CordisSeat(occupant: o, placement: seat.placement);
-
-  /// [plugin] is the one behind [o] (its plugin or one of its packages).
-  /// Keep bare IDs while requiring the dynamic owner and package key to agree.
-  static bool matches(CordisPlugin plugin, SlotOccupant o) =>
-      plugin.pluginId == o.cell ||
-      plugin.pluginId == o.package ||
-      plugin.packages.any((p) => p.packageId == o.cell || p.packageId == o.package) ||
-      (o.package == 'dyn/${plugin.pluginId}' &&
-          plugin.packages.any((p) => o.cell == '${plugin.pluginId}.${p.packageId}'));
 }
 
 /// The Cordis rows of one occupant; nothing until the inventory names it.
@@ -58,7 +50,7 @@ class CordisSeat extends ConsumerWidget {
     final plugins = ref.watch(cordisInventoryProvider).value ?? const <CordisPlugin>[];
     final rows = [
       for (final plugin in plugins)
-        if (CordisAdapter.matches(plugin, occupant))
+        if (cordisSeatMatches(plugin, occupant))
           CordisPluginRow(plugin: plugin, onTap: () => unawaited(showCordisPluginSheet(context, plugin))),
     ];
     if (rows.isEmpty) return const SizedBox.shrink();

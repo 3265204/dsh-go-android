@@ -5,7 +5,7 @@ import './dsh_ui_bind.dart';
 import './dsh_ui_live_controls.dart';
 import './dsh_ui_model.dart';
 import './dsh_ui_plugin.dart';
-import './dsh_ui_plugin_controls.dart';
+import './dsh_ui_plugin_controls_scope.dart';
 import './dsh_ui_plugin_controls_state.dart';
 import './dsh_ui_reply.dart';
 

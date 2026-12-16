@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../plugins/seams/seams.dart';
+import '../../../plugins/seams/seat_identity.dart';
 import '../../theme/theme.dart';
 
 // Cordis › one plugin › its interactive region (`tool.view.cordis`,
@@ -41,7 +42,7 @@ class _CordisIslandSeatState extends ConsumerState<CordisIslandSeat> {
     // The native item is the list this sheet was opened from: only the
     // island of this plugin belongs here.
     final item = plan.visible
-        .where((i) => i.mode == SeatMode.island && CordisAdapter.matches(plugin, i.occupant))
+        .where((i) => i.mode == SeatMode.island && cordisSeatMatches(plugin, i.occupant))
         .firstOrNull;
     final spec = item?.island;
     if (item == null || spec == null || spec == _fallen) return const SizedBox.shrink();

@@ -345,3 +345,6 @@ final class DshUiAnswer {
   /// `confirm`：true 确认，false 取消；不是 confirm 时为 null。
   final bool? confirmed;
 }
+
+/// Short visible label for a reply envelope, without a card renderer.
+String? dshUiReplyChip(String text) => parseDshUiReply(text)?.chipLabel;

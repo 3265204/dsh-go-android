@@ -24,7 +24,7 @@ import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import './config/plugin_config_entries.dart';
-import './plugin_detail_sheet.dart' show PluginHero;
+import './plugin_summary_widgets.dart' show PluginHero;
 import './plugin_widgets.dart';
 
 // 插件清单 (list page, read-only): every Loader entry of the active host with its state, grouped by the bundle that brings it,

@@ -6,6 +6,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import './app.dart';
+import './links/page_links.dart';
+import './ui/app_navigation.dart';
+import './ui/chat/render/markdown_rich_fences.dart';
+import './ui/plugins/native/native_navigation.dart';
+import './ui/plugins/seats/seat_composition.dart';
+import './ui/share/share_navigation.dart';
+import './ui/share/share_panel.dart' show showSharePanel;
 
 import './diagnostics/app_error_log.dart';
 import './feel/feel.dart';
@@ -35,7 +42,17 @@ Future<void> _startApp() async {
   // through AnnotatedRegion(dshSystemOverlay(...)).
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(dshSystemOverlay(PlatformDispatcher.instance.platformBrightness));
-  runApp(const ProviderScope(child: DshApp()));
+  runApp(
+    ProviderScope(
+      overrides: [
+        ...appSeatOverrides,
+        appPageResolverProvider.overrideWithValue(pageForId),
+        nativeNavigationProvider.overrideWithValue(appNativeNavigation),
+        sharePanelOpenerProvider.overrideWithValue(showSharePanel),
+      ],
+      child: const MarkdownRichFences(child: DshApp()),
+    ),
+  );
   _scheduleDeferredWarmup();
 }
 

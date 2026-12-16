@@ -6,8 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/l10n.dart';
 import '../state/core/android_features.dart';
 
-import '../ui/features/feature_catalog.dart';
-import '../ui/settings/index/settings_pages.dart';
+import '../ui/settings/index/spots.dart';
 import './link_router.dart';
 
 // `dshgo://open/<page>` opens one of the app's pages and
@@ -27,7 +26,7 @@ import './link_router.dart';
 const pageLinkHost = 'open';
 
 /// 全部功能 pages a link may open that aren't settings, by their
-/// [FeatureItem.id]: each is a native page that needs no open conversation.
+/// catalog id: each is a native page that needs no open conversation.
 /// Settings pages and rows answer through the settings index
 /// ([SettingsIndex.linkIds]).
 const catalogPageLinks = <String>{'schedules', 'cordis', 'agent-team', 'ds-bot', 'workspaces'};
@@ -54,28 +53,21 @@ String? pageLinkId(Uri uri) {
   return pageLinkIds.contains(id) ? id : null;
 }
 
-/// The page for [id] ([pageLinkIds]); [sessionId] is the conversation open in
-/// the chat, as 全部功能 passes it.
-Widget? pageForId(String id, String? sessionId) {
-  if (settingsPageForLink(id, sessionId: sessionId) case final page?) return page;
-  if (_registeredPages[id] case final page?) return page();
-  if (!catalogPageLinks.contains(id)) return null;
-  for (final section in featureSections) {
-    for (final item in section.items) {
-      if (item.id != id || item.needsSession || item.action != null) continue;
-      return item.native?.call(sessionId);
-    }
-  }
-  return null;
-}
-
 typedef PageResolver = Widget? Function(String id, String? sessionId);
 
-/// [pageForId] (tests swap in light pages); on HarmonyOS, Android's own pages
+/// Registered pages are extensions to the catalog, not dependencies of the link parser.
+Widget? registeredPageForId(String id) => _registeredPages[id]?.call();
+
+final appPageResolverProvider = Provider<PageResolver>((ref) => registeredPageForIdIgnoringSession);
+
+Widget? registeredPageForIdIgnoringSession(String id, String? sessionId) => registeredPageForId(id);
+
+/// The configured page resolver (tests can substitute light pages); on HarmonyOS, Android's own pages
 /// lead to its form of them ([SettingsIndex.ohosLink]) or have none
 /// ([registerPageLinks] says so). Android and iOS have nothing of HarmonyOS's own;
 /// iOS has none of Android's own but what it has too ([SettingSpot.iosToo]).
 final pageLinkResolverProvider = Provider<PageResolver>((ref) {
+  final pageForId = ref.watch(appPageResolverProvider);
   final os = ref.watch(operatingSystemProvider);
   if (os == 'ohos') {
     return (id, sessionId) {
@@ -92,7 +84,7 @@ final pageLinkResolverProvider = Provider<PageResolver>((ref) {
 
 /// Routes `dshgo://open/…` to its page, pushed over the home route. [session]
 /// reads the conversation open in the chat. Returns the unregister function.
-VoidCallback registerPageLinks(LinkRouter router, {String? Function()? session, PageResolver page = pageForId}) =>
+VoidCallback registerPageLinks(LinkRouter router, {String? Function()? session, required PageResolver page}) =>
     router.registerLinkHandler(pageLinkHost, (uri) async {
       final id = pageLinkId(uri);
       final context = router.context;

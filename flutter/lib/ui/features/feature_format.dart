@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/engine/engine_error_text.dart';
-import '../chat/run_info.dart';
+import '../common/duration_format.dart';
 import './schedule_editor/schedule_draft.dart' show taskRuleText;
 
 // Chinese wording for the native mirrors of official DSH Web pages: schedule

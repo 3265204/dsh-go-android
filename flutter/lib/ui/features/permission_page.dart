@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../../links/page_links.dart' show appPageResolverProvider;
 import '../../runtime/runtime_state.dart';
 import '../../state/core/android_features.dart';
 import '../../state/engine/connection_state.dart';
@@ -20,8 +21,7 @@ import '../../state/phone/phone_state.dart';
 import '../common/ask_ai.dart';
 import '../common/list_page_row.dart';
 import '../common/risk_notice.dart';
-import '../phone/phone_control_screen.dart' show PhoneConfirmModeText;
-import '../settings/index/settings_pages.dart' show openSpot;
+import '../phone/phone_confirm_mode_text.dart';
 import '../settings/index/spots.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -208,7 +208,14 @@ class _PermissionPageState extends ConsumerState<PermissionPage> {
         ListPageRow(
           spot: Spots.permissionPhoneConfirm,
           value: confirm?.label,
-          onTap: () => unawaited(openSpot(context, Spots.phoneConfirm)),
+          onTap: () {
+            final link = Spots.phoneConfirm.link;
+            if (link == null) return;
+            final page = ref.read(appPageResolverProvider)(link, null);
+            if (page != null) {
+              unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page)));
+            }
+          },
         ),
       ],
     );

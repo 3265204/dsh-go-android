@@ -24,7 +24,7 @@ import '../../common/sheet_navigator.dart';
 import '../../common/sheet_title_bar.dart';
 import '../../features/feature_format.dart';
 import '../../features/permission_page.dart' show confirmPermission, writePermissionDefault;
-import '../../phone/phone_control_screen.dart' show PhoneConfirmModeText;
+import '../../phone/phone_confirm_mode_text.dart';
 import '../../phone/system_actions_page.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
@@ -86,12 +86,7 @@ abstract final class PlusPanelMetrics {
 /// The ＋ panel. [files] false (DSH Remote stages no files) leaves 文件 out;
 /// [generate] adds 生成; [sessionId] adds 本对话 (a new
 /// chat has no conversation to set yet).
-Future<PlusChoice?> showPlusPanel(
-  BuildContext context, {
-  bool files = true,
-  bool generate = false,
-  String? sessionId,
-}) {
+Future<PlusChoice?> showPlusPanel(BuildContext context, {bool files = true, bool generate = false, String? sessionId}) {
   return showAppSheet<PlusChoice>(
     context,
     isScrollControlled: true,

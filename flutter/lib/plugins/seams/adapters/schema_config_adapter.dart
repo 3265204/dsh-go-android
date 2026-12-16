@@ -23,7 +23,7 @@ import '../slot_catalog.dart';
 // the web client's `settings.section` / `plugins.bundle.config` /
 // `plugins.row.config` component.
 
-class SchemaConfigAdapter implements NativeSlotAdapter {
+class SchemaConfigAdapter implements SchemaFallbackSeatAdapter {
   const SchemaConfigAdapter();
 
   @override

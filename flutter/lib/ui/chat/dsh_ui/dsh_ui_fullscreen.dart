@@ -18,13 +18,13 @@ import './dsh_ui_model.dart';
 import './dsh_ui_plot.dart';
 import './dsh_ui_plugin_styles.dart';
 import './dsh_ui_style.dart';
-import './dsh_ui_widgets.dart' show DshUiNodeView;
+import './dsh_ui_card_context.dart' show DshUiNodeBuilder;
 
 // Full-screen viewing of a dsh-ui chart, function plot or table.
 //
 // Wiring (in `DshUiNodeView`): wrap the piece as drawn in the card.
 //
-//   DshUiExpandable(node: node, title: cardTitle, child: <the chart / plot / table widget>)
+//   DshUiExpandable(node: node, renderNode: renderNode, title: cardTitle, child: piece)
 //
 // It puts a small key just above [child]'s top-right corner (in a band of
 // [DshUiExpandable.band] it adds on top, so the key never sits on a chart's
@@ -60,9 +60,10 @@ bool dshUiExpands(DshUiNode node) => switch (node) {
 /// (the card's title, if any). Where [dshUiExpands] says no, [child] as it
 /// is (the key and its band come and go round it, [child] keeps its state).
 class DshUiExpandable extends StatelessWidget {
-  const DshUiExpandable({super.key, required this.node, required this.child, this.title});
+  const DshUiExpandable({super.key, required this.node, required this.renderNode, required this.child, this.title});
 
   final DshUiNode node;
+  final DshUiNodeBuilder renderNode;
   final Widget child;
   final String? title;
 
@@ -89,7 +90,9 @@ class DshUiExpandable extends StatelessWidget {
           Positioned(
             top: 0,
             right: 0,
-            child: _ExpandKey(onTap: () => unawaited(dshUiOpenFullscreen(context, node, title: title))),
+            child: _ExpandKey(
+              onTap: () => unawaited(dshUiOpenFullscreen(context, node, renderNode: renderNode, title: title)),
+            ),
           ),
       ],
     );
@@ -157,7 +160,12 @@ class _ExpandKeyState extends State<_ExpandKey> {
 
 /// Opens [node] full screen, growing out of [context]'s box, under [title].
 /// Completes when the page is closed.
-Future<void> dshUiOpenFullscreen(BuildContext context, DshUiNode node, {String? title}) {
+Future<void> dshUiOpenFullscreen(
+  BuildContext context,
+  DshUiNode node, {
+  required DshUiNodeBuilder renderNode,
+  String? title,
+}) {
   final navigator = Navigator.of(context, rootNavigator: true);
   // A plugin view's colours and chart palette come along.
   final styles = context.findAncestorWidgetOfExactType<DshUiPluginStyles>();
@@ -177,7 +185,7 @@ Future<void> dshUiOpenFullscreen(BuildContext context, DshUiNode node, {String? 
       forward: AppMotion.of(context, AppMotion.push),
       reverse: AppMotion.of(context, AppMotion.standard),
       builder: (_) {
-        final page = _FullscreenPage(node: node, title: title);
+        final page = _FullscreenPage(node: node, renderNode: renderNode, title: title);
         return styles == null
             ? page
             : DshUiPluginStyles(view: styles.view, compact: styles.compact, boundary: false, child: page);
@@ -362,9 +370,10 @@ class _Clip extends CustomClipper<RRect> {
 }
 
 class _FullscreenPage extends StatefulWidget {
-  const _FullscreenPage({required this.node, this.title});
+  const _FullscreenPage({required this.node, required this.renderNode, this.title});
 
   final DshUiNode node;
+  final DshUiNodeBuilder renderNode;
   final String? title;
 
   @override
@@ -383,10 +392,7 @@ class _FullscreenPageState extends State<_FullscreenPage> with DshUiPictureTaker
   /// The piece as its card draws it, as wide as the page (a long chart or a
   /// wide table as wide as it runs here), under the card's title.
   Future<Uint8List> _picture() => takePicture(
-    DshUiPicture(
-      title: widget.title,
-      child: DshUiNodeView(node: widget.node),
-    ),
+    DshUiPicture(title: widget.title, child: widget.renderNode(widget.node)),
     width: MediaQuery.sizeOf(context).width + dshUiSidewaysOverflow(context),
   );
 
@@ -408,7 +414,7 @@ class _FullscreenPageState extends State<_FullscreenPage> with DshUiPictureTaker
       DshUiPlot() => DshUiPlotZoom(node: node, controller: _zoom),
       DshUiChart() => DshUiChartFull(node: node),
       DshUiTable() => DshUiTableFull(node: node),
-      _ => SingleChildScrollView(child: DshUiNodeView(node: node)),
+      _ => SingleChildScrollView(child: widget.renderNode(node)),
     };
     // A table runs to the page's edges (its cells keep their own padding);
     // the rest keeps a margin.

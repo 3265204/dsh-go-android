@@ -15239,27 +15239,6 @@ class L10nZh extends L10n {
   String get remoteNetworkDetails => '网络详情';
 
   @override
-  String get remoteHostedLoadFailed => '读不到已保存的分享链接，请重试';
-
-  @override
-  String get remoteHostedSaveFailed => '分享链接改动未保存，请重试';
-
-  @override
-  String get remoteHostedDeleteSaveFailed => '删除未生效，链接依然有效，请重试';
-
-  @override
-  String get remoteHostedUndoUnsaved => '本次删除已取消，但撤销未保存，重启后可能继续删除。请到「我的分享链接」重试保存。';
-
-  @override
-  String get remoteHostedUndoFailed => '无法恢复分享，删除可能已启动，请查看「我的分享链接」。';
-
-  @override
-  String get remoteHostedCreatedUnsaved => '链接已生成可用，但未存入本机。请先保存好链接，并到「我的分享链接」重试保存。';
-
-  @override
-  String get remoteHostedStopFailed => '没能停止分享，链接依然有效，请重试';
-
-  @override
   String get dsImportTitle => '从 DeepSeek 导入对话';
 
   @override

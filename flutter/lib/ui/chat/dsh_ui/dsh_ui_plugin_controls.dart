@@ -14,21 +14,14 @@ import './dsh_ui_blocks.dart';
 import './dsh_ui_live_controls.dart';
 import './dsh_ui_model.dart';
 import './dsh_ui_plugin_choice.dart';
-import './dsh_ui_plugin_controls_state.dart';
+import './dsh_ui_plugin_controls_scope.dart';
 import './dsh_ui_plugin_row.dart';
 import './dsh_ui_plugin_tones.dart';
 import './dsh_ui_plugin_styles.dart';
 import './dsh_ui_style.dart';
-import './dsh_ui_widgets.dart';
+import './dsh_ui_block_primitives.dart' show DshUiNote;
 
 // Native, bounded view-v2 inputs and content. Geometry is owned by the app.
-
-class PluginControlsScope extends InheritedNotifier<PluginDraftController> {
-  const PluginControlsScope({super.key, required PluginDraftController controller, required super.child})
-    : super(notifier: controller);
-  static PluginDraftController? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<PluginControlsScope>()?.notifier;
-}
 
 /// How much a plugin control button asks for attention.
 enum DshUiButtonTone {
@@ -194,26 +187,11 @@ class DshUiControlChoices extends StatelessWidget {
   final double gap;
   final double? runGap;
 
-  /// The column count that keeps each cell at least [minimum] wide.
-  static int fit({
-    required int count,
-    required int columns,
-    required double width,
-    required double minimum,
-    double gap = 8,
-  }) {
-    var n = math.max(1, math.min(count, columns));
-    while (n > 1 && (width - gap * (n - 1)) / n < minimum) {
-      n--;
-    }
-    return n;
-  }
-
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-      final count = fit(
+      final count = dshUiFitColumns(
         count: buttons.length,
         columns: columns,
         width: box.maxWidth,
@@ -1057,9 +1035,9 @@ class _FieldLabel extends StatelessWidget {
 }
 
 class DshUiControlContainerView extends StatefulWidget {
-  const DshUiControlContainerView({super.key, required this.node, required this.depth});
+  const DshUiControlContainerView({super.key, required this.node, required this.renderChild});
   final DshUiControlContainer node;
-  final int depth;
+  final Widget Function(DshUiNode node, {Key? key}) renderChild;
   @override
   State<DshUiControlContainerView> createState() => _DshUiControlContainerViewState();
 }
@@ -1080,7 +1058,7 @@ class _DshUiControlContainerViewState extends State<DshUiControlContainerView> {
     children: [
       for (final (i, node) in nodes.indexed) ...[
         if (i != 0) SizedBox(height: gap),
-        DshUiNodeView(key: ValueKey(node.path), node: node, depth: widget.depth + 1),
+        widget.renderChild(node, key: ValueKey(node.path)),
       ],
     ],
   );
@@ -1145,10 +1123,7 @@ class _DshUiControlContainerViewState extends State<DshUiControlContainerView> {
                 ),
                 // Cells share the row height; their content starts at the top.
                 child: DshUiCellFill(
-                  child: _ControlPadding(
-                    path: child.path,
-                    child: DshUiNodeView(node: child, depth: widget.depth + 1),
-                  ),
+                  child: _ControlPadding(path: child.path, child: widget.renderChild(child)),
                 ),
               ),
           ],

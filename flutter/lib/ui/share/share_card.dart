@@ -8,7 +8,7 @@ import '../chat/render/code_block.dart' show highlightCode;
 import '../chat/render/markdown_body.dart';
 import '../chat/render/markdown_image.dart' show MarkdownImageScope;
 import '../common/tool_glyph.dart' show ToolGlyphs;
-import '../plugins/plugin_detail_sheet.dart' show PluginHero, PluginStats;
+import '../plugins/plugin_summary_widgets.dart' show PluginHero, PluginStats;
 import '../plugins/plugin_widgets.dart' show PluginAvatar;
 import '../shell/brand_mark.dart';
 import '../theme/app_icons.dart';

@@ -8,9 +8,9 @@ import 'package:intl/intl.dart' show DateFormat;
 import '../../../l10n/l10n.dart';
 import '../../theme/theme.dart';
 import './dsh_ui_model.dart';
-import './dsh_ui_plugin_styles.dart';
 import './dsh_ui_rolling.dart';
 import './dsh_ui_style.dart';
+import './dsh_ui_style_scope.dart';
 part './dsh_ui_chart_xy.dart';
 part './dsh_ui_chart_scatter.dart';
 part './dsh_ui_chart_radar.dart';
@@ -548,7 +548,7 @@ _Styles _chartStyles(BuildContext context) {
     dark: theme.brightness == Brightness.dark,
     palette: palette,
     scaler: MediaQuery.textScalerOf(context),
-    fadeUnselected: DshUiPluginStyles.viewOf(context) == null,
+    fadeUnselected: DshUiStyleScope.maybeOf(context)?.view == null,
   );
 }
 

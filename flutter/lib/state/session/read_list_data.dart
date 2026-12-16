@@ -4,8 +4,8 @@ import 'dart:convert';
 
 import 'package:dsh_client/dsh_client.dart';
 
-import '../plugins/plugins_state.dart' show BundleGroup, bundleGroup;
-import '../plugins/providers_state.dart' show ProvidersSnapshot, ProviderHealth;
+import '../plugins/bundle_group.dart';
+import '../plugins/providers_snapshot.dart' show ProvidersSnapshot, ProviderHealth;
 
 /// Only these closed projections can be admitted to the display cache. A
 /// rejected projection leaves the live/authoritative response untouched.

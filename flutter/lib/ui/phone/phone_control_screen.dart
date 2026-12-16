@@ -37,6 +37,7 @@ import './a11y_restore_sheet.dart';
 import './always_allow_page.dart';
 import './app_rules_page.dart';
 import './dnd_mode_page.dart';
+import './phone_confirm_mode_text.dart';
 import './phone_disclosure_sheet.dart';
 import './phone_operator_model_picker.dart';
 import './phone_background_guide.dart';
@@ -47,26 +48,6 @@ import './phone_skills_page.dart';
 import './phone_widgets.dart';
 import './paused_phone_tasks.dart';
 import './restricted_settings_guide.dart';
-
-extension PhoneConfirmModeText on PhoneConfirmMode {
-  String get label => switch (this) {
-    PhoneConfirmMode.ask => appL10n.phoneConfirmAsk,
-    PhoneConfirmMode.task => appL10n.phoneConfirmTask,
-    PhoneConfirmMode.always => appL10n.phoneConfirmAlways,
-  };
-
-  String get detail => switch (this) {
-    PhoneConfirmMode.ask => appL10n.phoneConfirmAskHint,
-    PhoneConfirmMode.task => appL10n.phoneConfirmTaskHint,
-    PhoneConfirmMode.always => appL10n.phoneConfirmAlwaysHint,
-  };
-
-  IconData get icon => switch (this) {
-    PhoneConfirmMode.ask => AppIcons.askFirst,
-    PhoneConfirmMode.task => AppIcons.askPerTask,
-    PhoneConfirmMode.always => AppIcons.noConfirm,
-  };
-}
 
 /// Where a row of 确认方式's 「这些由你来操作」 goes.
 enum _ConfirmLink { appRules, unlocks }

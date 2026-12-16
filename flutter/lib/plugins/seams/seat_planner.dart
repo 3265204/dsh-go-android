@@ -1,9 +1,6 @@
 import 'package:dsh_client/dsh_client.dart' show ClientInventoryTier;
 import 'package:flutter/widgets.dart';
 
-import './adapters/cordis_adapter.dart';
-import './adapters/dsh_ui_panel_adapter.dart';
-import './adapters/schema_config_adapter.dart';
 import './seat_inventory.dart';
 import './seat_models.dart';
 import './slot_catalog.dart';
@@ -37,6 +34,9 @@ abstract interface class NativeSlotAdapter {
 
   Widget build(BuildContext context, SeatContext seat, SlotOccupant o);
 }
+
+/// An adapter that leaves unsupported configuration namespaces to the web.
+abstract interface class SchemaFallbackSeatAdapter implements NativeSlotAdapter {}
 
 /// How one occupant is shown.
 enum SeatMode { native, island, webLink, hidden }
@@ -100,10 +100,6 @@ class SlotAdapterRegistry {
   SlotAdapterRegistry([Iterable<NativeSlotAdapter> adapters = const []]) {
     adapters.forEach(register);
   }
-
-  /// The first batch (§4.2): schema forms, Cordis and declarative panels.
-  factory SlotAdapterRegistry.standard() =>
-      SlotAdapterRegistry(const [SchemaConfigAdapter(), CordisAdapter(), DshUiPanelAdapter()]);
 
   final List<NativeSlotAdapter> _adapters = [];
 
@@ -180,7 +176,10 @@ class SlotAdapterRegistry {
           : null;
       if (adapter != null) {
         items.add(SeatItem.native(o, adapter));
-        if (override == null && adapter is SchemaConfigAdapter && o.slot != Slots.rowConfig && seat.webAvailable) {
+        if (override == null &&
+            adapter is SchemaFallbackSeatAdapter &&
+            o.slot != Slots.rowConfig &&
+            seat.webAvailable) {
           for (final ns in inventory.infoOf(o.package).fallbackNamespaces) {
             items.add(SeatItem.schemaFallback(o, ns));
           }

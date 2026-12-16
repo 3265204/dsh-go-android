@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../plugins/seams/seams.dart';
+import '../../../plugins/seams/adapters/schema_config_adapter.dart';
 import '../../../state/plugins/plugins_state.dart';
 import '../../engine_settings/engine_settings_page.dart' show openSettingsPage, namespaceTitle;
 import '../../engine_settings/schema_form.dart' show SchemaUnsupportedField;
@@ -78,10 +79,6 @@ class PluginSettingsTile extends ConsumerWidget {
       final entry = seatRowEntry(ref, seat, item, title: title);
       open = entry.open;
     }
-    return SettingsTile(
-      icon: AppIcons.plugin,
-      tint: tint,
-      title: title,
-      onTap: () => open(context));
+    return SettingsTile(icon: AppIcons.plugin, tint: tint, title: title, onTap: () => open(context));
   }
 }

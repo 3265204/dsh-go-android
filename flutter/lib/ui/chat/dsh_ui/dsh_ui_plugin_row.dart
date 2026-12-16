@@ -6,6 +6,21 @@ import 'package:flutter/widgets.dart';
 
 // One row of view-v2 cells with weighted widths and equal visible heights.
 
+/// The column count that keeps each cell at least [minimum] wide.
+int dshUiFitColumns({
+  required int count,
+  required int columns,
+  required double width,
+  required double minimum,
+  double gap = 8,
+}) {
+  var n = math.max(1, math.min(count, columns));
+  while (n > 1 && (width - gap * (n - 1)) / n < minimum) {
+    n--;
+  }
+  return n;
+}
+
 /// Lays out each cell at its weighted width and natural height, then lays the
 /// cells marked [stretch] out again with a *minimum* height equal to the
 /// tallest cell. Neither pass makes the height tight, so a cell whose content

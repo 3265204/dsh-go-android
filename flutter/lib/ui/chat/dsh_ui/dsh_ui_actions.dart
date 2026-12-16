@@ -16,7 +16,7 @@ import './dsh_ui_actions_csv.dart';
 import './dsh_ui_actions_image.dart';
 import './dsh_ui_fullscreen.dart';
 import './dsh_ui_model.dart';
-import './dsh_ui_widgets.dart' show DshUiNodeView;
+import './dsh_ui_card_context.dart' show DshUiNodeBuilder;
 
 // Long-press on a dsh-ui card: a small sheet of what can be done with it.
 //
@@ -86,9 +86,10 @@ Future<DshUiCardAction?> showDshUiCardMenu(
 /// the touch opens the card's sheet, for [view] as it is drawn now (a live
 /// card's edits included).
 class DshUiCardActions extends StatefulWidget {
-  const DshUiCardActions({super.key, required this.view, required this.child});
+  const DshUiCardActions({super.key, required this.view, required this.renderNode, required this.child});
 
   final DshUiView view;
+  final DshUiNodeBuilder renderNode;
   final Widget child;
 
   @override
@@ -128,10 +129,7 @@ class _DshUiCardActionsState extends State<DshUiCardActions> with DshUiPictureTa
     final body = _body!;
     final width = (body.findRenderObject()! as RenderBox).size.width;
     return takePicture(
-      DshUiPicture(
-        title: view.title,
-        child: DshUiNodeView(node: view.root),
-      ),
+      DshUiPicture(title: view.title, child: widget.renderNode(view.root)),
       width: width + 2 * DshUiPicture.padding,
       seeds: dshUiPictureSeeds(body),
     );
@@ -216,9 +214,10 @@ class _RestingPress extends LongPressGestureRecognizer {
 /// plugin view's piece keeps its author's layout exactly. In a picture:
 /// [child] alone.
 class DshUiPieceActions extends StatefulWidget {
-  const DshUiPieceActions({super.key, required this.node, required this.child});
+  const DshUiPieceActions({super.key, required this.node, required this.renderNode, required this.child});
 
   final DshUiNode node;
+  final DshUiNodeBuilder renderNode;
   final Widget child;
 
   @override
@@ -254,7 +253,7 @@ class _DshUiPieceActionsState extends State<DshUiPieceActions> with DshUiPicture
     if (!mounted || action == null) return;
     switch (action) {
       case DshUiCardAction.fullscreen:
-        await dshUiOpenFullscreen(context, node, title: title);
+        await dshUiOpenFullscreen(context, node, renderNode: widget.renderNode, title: title);
       case DshUiCardAction.saveImage:
         await saveImageToGallery(context, () => _picture(title), name: title);
       case DshUiCardAction.shareImage:
@@ -279,7 +278,9 @@ class _DshUiPieceActionsState extends State<DshUiPieceActions> with DshUiPicture
             (press) => press.onLongPress = _menu,
           ),
         },
-        child: card == null ? widget.child : DshUiExpandable(node: widget.node, title: card.title, child: widget.child),
+        child: card == null
+            ? widget.child
+            : DshUiExpandable(node: widget.node, renderNode: widget.renderNode, title: card.title, child: widget.child),
       ),
     );
   }

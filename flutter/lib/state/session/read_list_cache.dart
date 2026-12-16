@@ -4,15 +4,10 @@ import 'package:dsh_client/dsh_client.dart' show LocalizedText, ModelSelection, 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import './read_list_data.dart';
-import './read_list_identity.dart';
+import './read_list_key.dart';
+
 export './read_list_data.dart';
-
-enum ReadListKind { models, providers, plugins, sessions }
-
-typedef ReadListKey = ({ReadListIdentity identity, ReadListKind kind, String workspace});
-
-ReadListKey? readListKey(ReadListIdentity? identity, ReadListKind kind, [String workspace = 'profile-global']) =>
-    identity == null || workspace.length > 256 ? null : (identity: identity, kind: kind, workspace: workspace);
+export './read_list_key.dart' hide ReadListIdentity;
 
 /// Attached weakly to authoritative responses. The cache never owns the raw
 /// response, client, credentials or a write revision through these stamps.

@@ -27,7 +27,7 @@ import '../../common/smooth_size.dart';
 
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
-import '../run_info.dart' show formatSpan;
+import '../../common/duration_format.dart' show formatSpan;
 import './timeline_bar.dart';
 part './timeline_chronicle_view.dart';
 part './timeline_detail.dart';

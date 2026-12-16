@@ -5,12 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../../l10n/l10n.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
-import './dsh_ui_blocks.dart';
+import './dsh_ui_block_primitives.dart';
 import './dsh_ui_model.dart';
 import './dsh_ui_plugin_figures.dart';
 import './dsh_ui_plugin_row.dart';
 import './dsh_ui_plugin_tones.dart';
-import './dsh_ui_widgets.dart';
+import './dsh_ui_style_scope.dart';
 
 // Rendering for the bounded view-v2 style vocabulary. V1 never enters here.
 
@@ -73,9 +73,8 @@ class DshUiPluginStyles extends StatelessWidget {
   /// speaking, inside the reply's own card, not a plugin's surface.
   final bool boundary;
 
-  static DshUiView? viewOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_StyleScope>()?.view;
-  static DshUiPluginStyle? styleOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_StyleScope>()?.style;
+  static DshUiView? viewOf(BuildContext context) => DshUiStyleScope.maybeOf(context)?.view;
+  static DshUiPluginStyle? styleOf(BuildContext context) => DshUiStyleScope.maybeOf(context)?.style;
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +95,7 @@ class DshUiPluginStyles extends StatelessWidget {
     if (!boundary) {
       return Theme(
         data: theme.copyWith(colorScheme: colors),
-        child: _StyleScope(view: view, style: rootStyle, child: child),
+        child: DshUiStyleScope(view: view, style: rootStyle, child: child),
       );
     }
     if (compact) {
@@ -160,7 +159,7 @@ class DshUiPluginStyles extends StatelessWidget {
               ClipRect(
                 child: Theme(
                   data: theme.copyWith(colorScheme: colors),
-                  child: _StyleScope(view: view, style: rootStyle, child: child),
+                  child: DshUiStyleScope(view: view, style: rootStyle, child: child),
                 ),
               ),
             ],
@@ -171,20 +170,12 @@ class DshUiPluginStyles extends StatelessWidget {
   }
 }
 
-class _StyleScope extends InheritedWidget {
-  const _StyleScope({required this.view, required this.style, required super.child});
-  final DshUiView view;
-  final DshUiPluginStyle? style;
-  @override
-  bool updateShouldNotify(_StyleScope old) => view != old.view || style != old.style;
-}
-
 /// A style is associated with the parsed node path; v1 node classes and
 /// constructors do not carry v2 fields and keep their old rendering code.
 class DshUiStyledNode extends StatelessWidget {
-  const DshUiStyledNode({super.key, required this.node, required this.depth, required this.fallback});
+  const DshUiStyledNode({super.key, required this.node, required this.renderChild, required this.fallback});
   final DshUiNode node;
-  final int depth;
+  final Widget Function(DshUiNode) renderChild;
   final Widget fallback;
 
   @override
@@ -193,7 +184,7 @@ class DshUiStyledNode extends StatelessWidget {
     final style = view?.styles[node.path];
     if (view == null || style == null) return fallback;
     final content = switch (node) {
-      final DshUiLayout layout => _StyledLayout(node: layout, style: style, depth: depth),
+      final DshUiLayout layout => _StyledLayout(node: layout, style: style, renderChild: renderChild),
       final DshUiText text => DshUiStyledText(text: text.text, style: style),
       final DshUiMetric metric => _StyledMetric(node: metric, style: style),
       final DshUiCallout callout => DshUiStyledText(text: callout.text, style: style),
@@ -218,7 +209,7 @@ class DshUiStyledNode extends StatelessWidget {
       danger: readable(semantics.danger),
       info: readable(semantics.info),
     );
-    return _StyleScope(
+    return DshUiStyleScope(
       view: view,
       style: style,
       child: Theme(
@@ -344,10 +335,10 @@ class _StyledMetric extends StatelessWidget {
 }
 
 class _StyledLayout extends StatelessWidget {
-  const _StyledLayout({required this.node, required this.style, required this.depth});
+  const _StyledLayout({required this.node, required this.style, required this.renderChild});
   final DshUiLayout node;
   final DshUiPluginStyle style;
-  final int depth;
+  final Widget Function(DshUiNode) renderChild;
 
   @override
   Widget build(BuildContext context) {
@@ -355,7 +346,6 @@ class _StyledLayout extends StatelessWidget {
       for (final child in node.children)
         if (!DshUiPluginScope.hides(context, child)) child,
     ];
-    Widget child(DshUiNode n) => DshUiNodeView(node: n, depth: depth + 1);
     Widget gap() => style.dividers
         ? Padding(
             padding: EdgeInsets.symmetric(vertical: style.gap / 2),
@@ -376,7 +366,7 @@ class _StyledLayout extends StatelessWidget {
                 DshUiStyleAlign.center => AlignmentDirectional.center,
                 DshUiStyleAlign.end => AlignmentDirectional.centerEnd,
               },
-              child: child(children[i]),
+              child: renderChild(children[i]),
             ),
           ],
         ],
@@ -419,7 +409,7 @@ class _StyledLayout extends StatelessWidget {
               stretch: [for (var i = 0; i < count; i++) offset + i < children.length && card(children[offset + i])],
               children: [
                 for (var i = 0; i < count; i++)
-                  offset + i < children.length ? child(children[offset + i]) : const SizedBox.shrink(),
+                  offset + i < children.length ? renderChild(children[offset + i]) : const SizedBox.shrink(),
               ],
             );
             // The same structure with and without lines, so a wrap from two
@@ -583,60 +573,6 @@ class _DshUiV2ActionButtonState extends State<DshUiV2ActionButton> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Retains the legacy InkWell verbatim for v1. In v2, a focus/press outline
-/// replaces translucent ink, keeping secondary text on its checked surface.
-Widget dshUiPluginInkWell(
-  BuildContext context, {
-  ShapeBorder? customBorder,
-  VoidCallback? onTap,
-  required Widget child,
-}) => DshUiPluginStyles.viewOf(context) == null
-    ? InkWell(customBorder: customBorder, onTap: onTap, child: child)
-    : _PluginInk(customBorder: customBorder, onTap: onTap, child: child);
-
-class _PluginInk extends StatefulWidget {
-  const _PluginInk({required this.customBorder, required this.onTap, required this.child});
-  final ShapeBorder? customBorder;
-  final VoidCallback? onTap;
-  final Widget child;
-  @override
-  State<_PluginInk> createState() => _PluginInkState();
-}
-
-class _PluginInkState extends State<_PluginInk> {
-  bool _focused = false;
-  bool _highlighted = false;
-  bool _hovered = false;
-  @override
-  Widget build(BuildContext context) {
-    final shape = switch (widget.customBorder) {
-      final OutlinedBorder border => border,
-      _ => roundedBorder(AppShape.sm),
-    };
-    return InkWell(
-      customBorder: shape,
-      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-      splashFactory: NoSplash.splashFactory,
-      onFocusChange: (value) => setState(() => _focused = value),
-      onHighlightChanged: (value) => setState(() => _highlighted = value),
-      onHover: (value) => setState(() => _hovered = value),
-      onTap: widget.onTap,
-      child: DecoratedBox(
-        key: const ValueKey('plugin-v2-ink-feedback'),
-        position: DecorationPosition.foreground,
-        decoration: ShapeDecoration(
-          shape: shape.copyWith(
-            side: _focused || _highlighted || _hovered
-                ? BorderSide(color: Theme.of(context).colorScheme.primary, width: 2)
-                : BorderSide.none,
-          ),
-        ),
-        child: widget.child,
       ),
     );
   }

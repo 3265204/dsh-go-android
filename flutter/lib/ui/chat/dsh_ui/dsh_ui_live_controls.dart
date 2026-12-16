@@ -8,7 +8,7 @@ import '../../common/pressable.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import './dsh_ui_model.dart';
-import './dsh_ui_plugin_controls.dart' show PluginControlsScope;
+import './dsh_ui_plugin_controls_scope.dart';
 import './dsh_ui_rolling.dart';
 import './dsh_ui_style.dart';
 

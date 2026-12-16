@@ -6,8 +6,9 @@ import '../../share_code/conversation_redact.dart' show redactText;
 import '../../state/account/app_notes.dart';
 import '../../state/chat/chat_state.dart';
 import '../../update/update_config.dart' show updateRepo;
-import '../chat/dsh_ui/dsh_ui.dart';
-import '../chat/run_info.dart' show formatSpan;
+import '../chat/dsh_ui/dsh_ui_model.dart';
+import '../chat/dsh_ui/dsh_ui_reply.dart';
+import '../common/duration_format.dart' show formatSpan;
 
 // What a share card shows (晒成果), built from the conversation, and the text work
 // done before it is drawn: the same redaction as a shared file or link

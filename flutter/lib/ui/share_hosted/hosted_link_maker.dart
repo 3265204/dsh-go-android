@@ -40,19 +40,14 @@ class HostedConversationLinkMaker implements ConversationLinkMaker {
   /// undo window (as a delete there).
   @override
   Future<void> revoke(ConversationLink link) async {
-    if (link.id == null) {
-      if (_links.isHarmonyOS) throw const HostedStorageException();
-      return;
-    }
-    final saved = await _links.remove(link.id!);
-    if (_links.isHarmonyOS && !saved) throw const HostedStorageException();
+    final id = link.id;
+    if (id != null) await _links.remove(id);
   }
 
   @override
   Future<void> restore(ConversationLink link) async {
-    final result = link.id == null ? HostedUndoResult.unavailable : await _links.undo(link.id!);
-    if (_links.isHarmonyOS && result == HostedUndoResult.sessionOnly) throw const ConversationLinkRestoreUnsaved();
-    if (_links.isHarmonyOS && result == HostedUndoResult.unavailable) throw const HostedStorageException();
+    final id = link.id;
+    if (id != null) await _links.undo(id);
   }
 
   @override

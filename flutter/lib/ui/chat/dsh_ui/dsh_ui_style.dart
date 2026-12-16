@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/theme.dart';
-import './dsh_ui_plugin_styles.dart';
+import './dsh_ui_style_scope.dart';
 
 // Shared measurements, colors and small motions for dsh-ui components.
 
@@ -67,7 +67,7 @@ abstract final class DshUiPalette {
   static const otherDark = Color(0xFF6B707A);
 
   static List<Color> of(BuildContext context) {
-    final style = DshUiPluginStyles.styleOf(context);
+    final style = DshUiStyleScope.maybeOf(context)?.style;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     if (style != null && style.chartColors.isNotEmpty) {
       return [for (final pair in style.chartColors) Color(0xFF000000 | pair.at(isDark))];
@@ -76,7 +76,7 @@ abstract final class DshUiPalette {
   }
 
   static Color other(BuildContext context) {
-    final adjusted = DshUiPluginStyles.styleOf(context)?.chartOther;
+    final adjusted = DshUiStyleScope.maybeOf(context)?.style?.chartOther;
     if (adjusted != null) return Color(0xFF000000 | adjusted.at(Theme.of(context).brightness == Brightness.dark));
     return NeutralTones.tint(
       Theme.of(context).brightness == Brightness.dark ? otherDark : otherLight,
@@ -89,7 +89,7 @@ abstract final class DshUiPalette {
 extension DshUiColors on BuildContext {
   /// 卡片里的小井：比卡片深（浅色）/ 亮（深色）一点点，不画边。
   Color get dshUiWell {
-    final style = DshUiPluginStyles.styleOf(this);
+    final style = DshUiStyleScope.maybeOf(this)?.style;
     if (style != null) return Theme.of(this).colorScheme.surface;
     return Theme.of(this).brightness == Brightness.dark
         ? const Color(0xFFFFFFFF).withValues(alpha: 0.05)
@@ -99,7 +99,7 @@ extension DshUiColors on BuildContext {
   /// 卡片实际看上去的颜色（玻璃叠在页面渐变的中段上）：图表的「表面环」
   /// 和柱间缝用它，看起来就是挖空的。
   Color get dshUiCardSurface {
-    if (DshUiPluginStyles.viewOf(this) != null) return Theme.of(this).colorScheme.surface;
+    if (DshUiStyleScope.maybeOf(this)?.view != null) return Theme.of(this).colorScheme.surface;
     final surfaces = DshSurfaces.of(this);
     final page = Color.lerp(surfaces.backdropTop, surfaces.backdropBottom, 0.5)!;
     return Color.alphaBlend(surfaces.card.fill, page);

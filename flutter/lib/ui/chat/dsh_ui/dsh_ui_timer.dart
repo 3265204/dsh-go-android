@@ -13,7 +13,7 @@ import '../../theme/theme.dart';
 import './dsh_ui_model.dart';
 import './dsh_ui_scope.dart';
 import './dsh_ui_style.dart';
-import './dsh_ui_widgets.dart' show DshUiCard, dshUiCardMemoryKey;
+import './dsh_ui_card_context.dart' show DshUiCardIdentity, dshUiCardMemoryKey;
 
 // `timer` / `countdown` of a live card on the phone. A timer keeps counting
 // while its card is scrolled away or rebuilt (its start is remembered per
@@ -439,7 +439,7 @@ class _DshUiTimerViewState extends State<DshUiTimerView> {
       ..alarm = (
         id: _clock.alarmId,
         at: _clock.startedAt!.add(Duration(seconds: node.seconds) - _clock.banked),
-        title: node.label ?? context.findAncestorWidgetOfExactType<DshUiCard>()?.view.title ?? l10n.viewUiTimerDone,
+        title: node.label ?? context.findAncestorWidgetOfExactType<DshUiCardIdentity>()?.title ?? l10n.viewUiTimerDone,
         text: l10n.viewTimerAlarmText(_length(l10n, node.seconds)),
         publicText: l10n.viewUiTimerDone,
         channel: l10n.viewTimerAlarmChannel,

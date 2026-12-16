@@ -7,7 +7,7 @@ import 'package:flutter/rendering.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/account/app_notes.dart';
-import '../chat/dsh_ui/dsh_ui.dart';
+import '../chat/dsh_ui/dsh_ui_model.dart';
 import '../chat/secret_mask.dart';
 import '../common/app_sheet.dart';
 import '../common/scroll_edge_fade.dart';

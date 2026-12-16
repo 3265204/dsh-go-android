@@ -20,13 +20,12 @@ import '../common/discard_guard.dart';
 //
 //   share sheet        a lone `.dshgo` file or a share link → the share-code
 //                      importer (as if opened); a hosted conversation link →
-//                      its replay; a lone character card → 酒馆; anything
+//                      its replay; anything
 //                      else → 新对话 with the text and attachments in the
 //                      composer, not sent
 //   launcher shortcut  新对话 → 新对话, a recent
 //                      conversation → that conversation, on its host
 //   Quick Settings     新对话
-//   screenshot        新对话 with the image attached, focused and unsent
 //   a file opened with the app that no feature claims → 新对话 with it attached
 //
 // and keeps the launcher's recent conversations current. Bridges:
@@ -131,18 +130,6 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
     switch (entry) {
       case NewChatEntry(:final text):
         if (mounted) await _compose(ComposeRequest(text: text));
-      case ScreenshotEntry(:final path):
-        final draft = ref.read(draftStoreProvider).drafts['new'];
-        // Reuse share intake's validation and cache cleanup; unlike an opened
-        // file, this copy belongs only to this pending attachment.
-        final request = await ComposeRequest.fromShare(
-          IncomingShare(
-            files: [SharedFile(path: path, name: path.split('/').last)],
-          ),
-          heldBytes: totalAttachmentBytes(draft?.attachments ?? const []),
-        );
-        await _untilResumed();
-        if (mounted) await _compose(request);
       case OpenChatEntry(:final host, :final sessionId, :final draftId):
         if (!host.isLocal) return;
         if (!await _showChat(current: current) || !current()) return;
@@ -166,21 +153,6 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
     }
   }
 
-  static Future<void> _untilResumed() async {
-    final state = WidgetsBinding.instance.lifecycleState;
-    if (state == null || state == AppLifecycleState.resumed) return;
-    final resumed = Completer<void>();
-    final listener = AppLifecycleListener(
-      onResume: () {
-        if (!resumed.isCompleted) resumed.complete();
-      },
-    );
-    try {
-      await resumed.future.timeout(const Duration(seconds: 3), onTimeout: () {});
-    } finally {
-      listener.dispose();
-    }
-  }
 
   /// A file opened with the app that no feature registered for.
   Future<bool> _onFile(Uri uri) async {

@@ -6,9 +6,6 @@ import '../../state/engine/connection_state.dart';
 import '../../state/engine/engine_settings_state.dart';
 import '../../state/engine/hosts_state.dart';
 import '../../state/plugins/plugins_state.dart';
-import '../../ui/plugins/islands/island_host.dart' show liveIslandBudgetProvider;
-import '../../ui/plugins/seats/seat_island.dart';
-import '../../ui/plugins/seats/seat_links.dart';
 import '../../ui_config/ui_config_state.dart' show uiConfigProvider, uiSeatOverridesProvider;
 import '../native/native_state.dart' show nativePanelsProvider;
 import './seat_inventory.dart';
@@ -72,11 +69,11 @@ final seatInventoryProvider = Provider.autoDispose<SeatInventory?>((ref) {
 // ── Hooks ────────────────────────────────────────────────────────────────────
 
 /// The native adapters in priority order.
-final slotAdapterRegistryProvider = Provider<SlotAdapterRegistry>((ref) => SlotAdapterRegistry.standard());
+final slotAdapterRegistryProvider = Provider<SlotAdapterRegistry>((ref) => SlotAdapterRegistry());
 
 /// Whether islands may be planned: the islands runtime's memory policy and
 /// security gate.
-final islandBudgetProvider = Provider<IslandBudget>((ref) => ref.watch(liveIslandBudgetProvider));
+final islandBudgetProvider = Provider<IslandBudget>((ref) => const NoIslandBudget());
 
 /// What [host]'s bridge says about its route guard (`routeGuard` in
 /// `/dsh-go/v1/inventory`); null for a host other than the active one, or
@@ -126,14 +123,8 @@ class SeatRenderers {
   final WebLinkSeatBuilder? webLink;
 }
 
-/// `island` → the islands runtime's `IslandView`, `webLink` → the entry that
-/// opens DSH Web at the occupant.
-final seatRenderersProvider = Provider<SeatRenderers>(
-  (ref) => SeatRenderers(
-    island: (context, spec, items, fallback) => SeatIslandView(spec: spec, items: items, fallback: fallback),
-    webLink: (context, seat, item) => SeatWebLink(seat: seat, item: item),
-  ),
-);
+/// The app supplies concrete views; without them, seats fall back or stay hidden.
+final seatRenderersProvider = Provider<SeatRenderers>((ref) => const SeatRenderers());
 
 // ── Plans ────────────────────────────────────────────────────────────────────
 

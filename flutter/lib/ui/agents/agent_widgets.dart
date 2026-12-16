@@ -2,13 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/plugins/agents_state.dart';
-import '../chat/run_info.dart' show formatSpan;
+import '../common/duration_format.dart' show formatSpan;
 import '../chat/widgets/live_clock.dart';
 import '../common/fade_in.dart';
 import '../common/list_page_row.dart';
 import '../common/overview_card.dart' show OverviewChevron;
 import '../common/status_chip.dart';
-import '../fx/bot_avatar/bot_avatar.dart' as fx;
 import '../theme/theme.dart';
 
 // The shared pieces of the multi-agent pages: agent
@@ -22,50 +21,27 @@ StatusTone agentTone(AgentRunState state) => switch (state) {
   AgentRunState.idle => StatusTone.idle,
 };
 
-/// 智能体的头像:按名字固定一只 Libraries.dev 小机器人(形状、颜色跟主题色),
-/// 运行中会跳动干活,其余时候是一帧静止画面。「+3」这种余数仍是一个圆里写字。
+/// A static initial, or a count on an overlapping avatar stack.
 class AgentAvatar extends StatelessWidget {
-  const AgentAvatar(this.name, {super.key, this.size = 28, this.ring, this.working = false});
+  const AgentAvatar(this.name, {super.key, this.size = 28, this.ring});
 
   final String name;
   final double size;
-
-  /// A ring in the surface colour (overlapping avatars in a stack): the bot
-  /// then sits on a disc of it, so the stack still reads as separate faces.
   final Color? ring;
-
-  /// The agent is running: the bot hops while it works.
-  final bool working;
-
-  static String letterOf(String name) {
-    final trimmed = name.trim();
-    return trimmed.isEmpty ? '?' : trimmed.characters.first.toUpperCase();
-  }
 
   @override
   Widget build(BuildContext context) {
-    final disc = ring;
-    if (name.startsWith('+')) return _LetterAvatar(name, size: size, ring: disc);
-    final bot = fx.BotAvatar(
-      id: name.trim(),
-      size: disc == null ? size : size * 0.82,
-      state: working ? fx.BotAvatarState.working : fx.BotAvatarState.idle,
-      // Glossy plastic: drawn on the first frame; plush fur bakes in the background.
-      shading: fx.BotAvatarShading.plastic,
-      excludeFromSemantics: true,
-    );
-    if (disc == null) return bot;
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: ShapeDecoration(color: disc, shape: const CircleBorder()),
-      child: bot,
-    );
+    final trimmed = name.trim();
+    final label = trimmed.startsWith('+')
+        ? trimmed
+        : trimmed.isEmpty
+        ? '?'
+        : trimmed.characters.first.toUpperCase();
+    return _LetterAvatar(label, size: size, ring: ring);
   }
 }
 
-/// 余数「+3」:中性色圆 + 字。
+/// Round, themed monogram with an optional ring for stacked faces.
 class _LetterAvatar extends StatelessWidget {
   const _LetterAvatar(this.text, {required this.size, this.ring});
 
@@ -194,7 +170,7 @@ class AgentRow extends StatelessWidget {
               children: [
                 SizedBox(
                   width: ListPageRow.glyphSlot,
-                  child: Center(child: AgentAvatar(name, working: tone == StatusTone.busy)),
+                  child: Center(child: AgentAvatar(name)),
                 ),
                 const SizedBox(width: ListPageRow.gap),
                 Expanded(

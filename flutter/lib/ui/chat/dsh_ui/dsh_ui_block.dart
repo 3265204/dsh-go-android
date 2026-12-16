@@ -10,7 +10,6 @@ import '../render/code_block.dart';
 import './dsh_ui_dialect_card.dart';
 import './dsh_ui_model.dart';
 import './dsh_ui_partial.dart';
-import './dsh_ui_reply.dart';
 import './dsh_ui_scope.dart';
 import './dsh_ui_skeleton.dart';
 import './dsh_ui_widgets.dart';
@@ -298,5 +297,3 @@ class DshUiFallback extends StatelessWidget {
 }
 
 /// 一条用户消息若是 `[dsh-ui reply]`，给气泡用的小标签文字（「已选择：方案 A」）；
-/// 不是返回 null。
-String? dshUiReplyChip(String text) => parseDshUiReply(text)?.chipLabel;

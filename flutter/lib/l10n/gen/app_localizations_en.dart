@@ -16050,29 +16050,6 @@ class L10nEn extends L10n {
   String get remoteNetworkDetails => 'Network details';
 
   @override
-  String get remoteHostedLoadFailed => 'Couldn’t load saved links. Please retry.';
-
-  @override
-  String get remoteHostedSaveFailed => 'Couldn’t save link changes. Please retry.';
-
-  @override
-  String get remoteHostedDeleteSaveFailed => 'Deletion didn’t save—the link is still active. Please retry.';
-
-  @override
-  String get remoteHostedUndoUnsaved =>
-      'Deletion cancelled for now, but the undo wasn’t saved and may resume after restart. Retry saving in “My shared links”.';
-
-  @override
-  String get remoteHostedUndoFailed => 'Couldn’t restore sharing—deletion may have started. Check “My shared links”.';
-
-  @override
-  String get remoteHostedCreatedUnsaved =>
-      'Link created and ready to share, but not saved locally. Keep a copy and retry saving in “My shared links”.';
-
-  @override
-  String get remoteHostedStopFailed => 'Couldn’t stop sharing—the link is still active. Please retry.';
-
-  @override
   String get dsImportTitle => 'Import DeepSeek chats';
 
   @override

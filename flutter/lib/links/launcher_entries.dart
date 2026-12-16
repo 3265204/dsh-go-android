@@ -10,8 +10,7 @@ import './native_inbox.dart';
 
 // The ways in from outside the app other than links and
 // shares — the launcher icon's long-press shortcuts (新对话, the
-// three latest conversations), the Quick Settings tile (新对话), and a
-// screenshot taken explicitly from the floating pet. Native
+// three latest conversations) and the Quick Settings tile (新对话). Native
 // side: android/.../shortcuts/ (EntryActivity, ShortcutsPlugin — MethodChannel
 // `dsh/shortcuts`) and tile/NewChatTileService.kt. Routed by
 // lib/ui/shell/system_entry_host.dart. HarmonyOS has the two static shortcuts
@@ -27,11 +26,9 @@ sealed class LauncherEntry {
     final sessionId = raw['sessionId'];
     final host = raw['host'];
     final text = raw['text'] is String ? raw['text'] as String : '';
-    final path = raw['path'];
     final draftId = raw['draftId'];
     return switch (raw['kind']) {
       'new' => NewChatEntry(text: text),
-      'screenshot' when path is String && path.startsWith('/') && !path.contains('\u0000') => ScreenshotEntry(path),
       'chat'
           when draftId != null &&
               ((host != null && host != HostRef.local.encode()) ||
@@ -58,14 +55,6 @@ class NewChatEntry extends LauncherEntry {
 
   final String text;
 
-}
-
-/// A pet screenshot in the app's private cache, authenticated by the native
-/// entry bridge. It is attached to a new-chat draft, never sent automatically.
-class ScreenshotEntry extends LauncherEntry {
-  const ScreenshotEntry(this.path);
-
-  final String path;
 }
 
 /// One of the recent conversations.

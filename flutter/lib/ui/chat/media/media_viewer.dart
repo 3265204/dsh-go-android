@@ -19,7 +19,8 @@ import '../render/markdown_image.dart';
 import '../widgets/image_actions.dart';
 import '../widgets/image_gallery.dart';
 import '../widgets/message_actions.dart' show copyMessage;
-import './media_card.dart';
+import './media_item_io.dart';
+import './media_presentation.dart';
 import './media_format.dart';
 import './media_image_feedback.dart';
 

@@ -54,18 +54,6 @@ class HostedLinksPage extends ConsumerStatefulWidget {
 }
 
 class _HostedLinksPageState extends ConsumerState<HostedLinksPage> {
-  @override
-  void initState() {
-    super.initState();
-    // A previously failed read gets another attempt when the page opens.
-    Future.microtask(() {
-      if (mounted) {
-        final links = ref.read(hostedLinksProvider.notifier);
-        if (links.isHarmonyOS) unawaited(links.ensureLoaded());
-      }
-    });
-  }
-
   void _toast(BuildContext context, String text, {SnackBarAction? action, Duration? duration}) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
@@ -104,25 +92,15 @@ class _HostedLinksPageState extends ConsumerState<HostedLinksPage> {
     Feel.thud();
     // Undo can come after the page closed: hold on to the notifier.
     final links = ref.read(hostedLinksProvider.notifier);
-    final removed = await links.remove(link.id);
+    await links.remove(link.id);
     if (!context.mounted) return;
-    if (links.isHarmonyOS && !removed) {
-      _toast(context, context.l10n.remoteHostedDeleteSaveFailed);
-      return;
-    }
     _toast(
       context,
       context.l10n.remoteHostedLinkDeleted,
       duration: HostedLinksController.undoWindow,
       action: SnackBarAction(
         label: context.l10n.remoteUndo,
-        onPressed: () async {
-          final result = await links.undo(link.id);
-          if (!context.mounted) return;
-          if (!links.isHarmonyOS) return;
-          if (result == HostedUndoResult.sessionOnly) _toast(context, context.l10n.remoteHostedUndoUnsaved);
-          if (result == HostedUndoResult.unavailable) _toast(context, context.l10n.remoteHostedUndoFailed);
-        },
+        onPressed: () => unawaited(links.undo(link.id)),
       ),
     );
   }
@@ -139,20 +117,7 @@ class _HostedLinksPageState extends ConsumerState<HostedLinksPage> {
     return AppPage.list(
       title: l10n.remoteHostedMyLinks,
       children: [
-        if (state.storageError != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-            child: Column(
-              children: [
-                Text(state.loaded ? l10n.remoteHostedSaveFailed : l10n.remoteHostedLoadFailed),
-                TextButton(
-                  onPressed: () => unawaited(ref.read(hostedLinksProvider.notifier).retry()),
-                  child: Text(l10n.commonRetry),
-                ),
-              ],
-            ),
-          ),
-        if (!state.loaded && state.storageError == null)
+        if (!state.loaded)
           const QuietSpinner()
         else if (state.loaded && links.isEmpty)
           EmptyView(

@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../feel/feel.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
-import './dsh_ui_plugin_controls.dart' show DshUiControlChoices;
 import './dsh_ui_plugin_row.dart';
 import './dsh_ui_plugin_tones.dart';
 
@@ -73,7 +72,7 @@ class DshUiSegmented extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-        final count = DshUiControlChoices.fit(
+        final count = dshUiFitColumns(
           count: choices.length,
           columns: 4,
           width: box.maxWidth - 2 * inset,
@@ -306,7 +305,7 @@ class DshUiTabBar extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-        final count = DshUiControlChoices.fit(
+        final count = dshUiFitColumns(
           count: labels.length,
           columns: 4,
           width: box.maxWidth,
