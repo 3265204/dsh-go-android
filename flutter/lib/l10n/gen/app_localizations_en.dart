@@ -60,13 +60,14 @@ class L10nEn extends L10n {
   String get a11yRestoreCopied => 'Command copied';
 
   @override
-  String get accessPickTitle => 'What should DSH Go help with?';
+  String get accessPickTitle => 'Set up permissions';
 
   @override
-  String get accessPickMessage => 'Pick any, then turn each one on';
+  String get accessPickMessage =>
+      'Choose the features you want, then grant access one permission at a time. You can skip this and still chat.';
 
   @override
-  String get accessPickConfirm => 'Turn on selected';
+  String get accessPickConfirm => 'Review permissions';
 
   @override
   String get accessSkip => 'Skip';
@@ -75,25 +76,19 @@ class L10nEn extends L10n {
   String get accessFeatureFiles => 'Read and write phone files';
 
   @override
-  String get accessFeatureFilesNeeds => 'Needs file access';
+  String get accessFeatureFilesNeeds => 'File access for photos, downloads and documents';
 
   @override
   String get accessFeaturePhone => 'Phone control';
 
   @override
-  String get accessFeaturePhoneNeeds => 'Needs accessibility and notifications';
+  String get accessFeaturePhoneNeeds => 'Accessibility to read and tap the screen, notifications to confirm actions';
 
   @override
   String get accessFeatureBackground => 'Keep running in background';
 
   @override
-  String get accessFeatureBackgroundNeeds => 'Tells you when tasks finish; needs notifications and background access';
-
-  @override
-  String get accessFeatureVoice => 'Voice input';
-
-  @override
-  String get accessFeatureVoiceNeeds => 'Needs the microphone';
+  String get accessFeatureBackgroundNeeds => 'Notifications and battery settings for tasks that run in the background';
 
   @override
   String get accessFeatureAlerts => 'Reply alerts';
@@ -110,9 +105,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get accessTurnOn => 'Turn on';
-
-  @override
   String get accessOpenSettings => 'Open settings';
 
   @override
@@ -125,7 +117,7 @@ class L10nEn extends L10n {
   String get accessIsOn => 'On';
 
   @override
-  String get accessNotOnYet => 'Not on yet';
+  String get accessNotOnYet => 'Not granted. Try again or skip.';
 
   @override
   String get accessDidYouSet => 'Did you turn it on there?';
@@ -137,12 +129,6 @@ class L10nEn extends L10n {
 
   @override
   String get accessOpenFailed => 'Couldn\'t open system settings';
-
-  @override
-  String get accessMicTitle => 'Allow the microphone';
-
-  @override
-  String get accessMicWhy => 'For voice input';
 
   @override
   String get accessStorageTitle => 'Allow file access';
@@ -234,16 +220,16 @@ class L10nEn extends L10n {
   String get accessStateOn => 'On';
 
   @override
-  String get accessStateOff => 'Off';
+  String get accessStateOff => 'Off. Tap to set up';
 
   @override
   String get accessStateVisited => 'Visited';
 
   @override
-  String get accessStateUnknown => 'Set up';
+  String get accessStateUnknown => 'Open settings';
 
   @override
-  String get accessSummaryAllSet => 'All set';
+  String get accessSummaryAllSet => 'Permissions reviewed';
 
   @override
   String accessSummaryLeft(int count) {
@@ -252,7 +238,8 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get accessSummaryMessage => 'Turn on the rest anytime in Settings › General › System permissions';
+  String get accessSummaryMessage =>
+      'Tap an item to retry. You can also open Settings › General › System permissions later.';
 
   @override
   String get accessFinishFailed => 'Couldn’t finish setup';
@@ -262,6 +249,18 @@ class L10nEn extends L10n {
 
   @override
   String get accessPageSubtitle => 'What each feature needs from Android';
+
+  @override
+  String get accessReadFailed => 'Couldn’t check permissions. Try again or skip.';
+
+  @override
+  String get accessGrantAction => 'Request access';
+
+  @override
+  String get accessWait => 'Checking permissions…';
+
+  @override
+  String get accessPoll => 'Check again';
 
   @override
   String get activityThinkingUntangle => 'Hmm… let me untangle this';
@@ -3446,15 +3445,6 @@ class L10nEn extends L10n {
   String get catalogCotTranslationSummary => 'Expand thinking, then tap “Translate”';
 
   @override
-  String get catalogVoiceInput => 'Voice input';
-
-  @override
-  String get catalogVoiceInputSummary => 'Microphone in the composer';
-
-  @override
-  String get catalogCommunitySharingSection => 'Community and sharing';
-
-  @override
   String get catalogSearch => 'Search chats';
 
   @override
@@ -3465,9 +3455,6 @@ class L10nEn extends L10n {
 
   @override
   String get catalogWorkspacesSummary => 'Add and switch folders';
-
-  @override
-  String get catalogRemoteSummary => 'Connect to a computer or server';
 
   @override
   String get catalogPhoneControl => 'Phone control';
@@ -5364,7 +5351,7 @@ class L10nEn extends L10n {
 
   @override
   String get automaticDiagnosticsConsent =>
-      'When something breaks, the app sends redacted version, device, runtime, error, voice-stage, and exit details to your local model provider (model charges may apply). Never includes chats, recordings, credentials, or raw logs.\n\nReports open in a separate read-only chat without interrupting you, auto-fixing, or posting to GitHub. Turning off or switching hosts stops new runs; sent data can’t be retracted.';
+      'When something breaks, the app sends redacted version, device, runtime, error, and exit details to your local model provider (model charges may apply). Never includes chats, recordings, credentials, or raw logs.\n\nReports open in a separate read-only chat without interrupting you, auto-fixing, or posting to GitHub. Turning off or switching hosts stops new runs; sent data can’t be retracted.';
 
   @override
   String get automaticDiagnosticsEnable => 'Agree and enable';
@@ -8094,11 +8081,11 @@ class L10nEn extends L10n {
 
   @override
   String get feelSoundsHint =>
-      'Short sounds when you send, when a reply finishes or you stop it, when something waits for your OK, for questions, errors, switches, long presses, voice and switching modes. They follow the media volume (the volume keys set it in the app) and stay quiet while the phone is on silent or vibrate';
+      'Short sounds when you send, when a reply finishes or you stop it, when something waits for your OK, for questions, errors, switches, long presses and switching modes. They follow the media volume (the volume keys set it in the app) and stay quiet while the phone is on silent or vibrate';
 
   @override
   String get feelSoundsHintIos =>
-      'Short sounds when you send, when a reply finishes or you stop it, when something waits for your OK, for questions, errors, switches, long presses, voice and switching modes. They follow the ringer volume and stay quiet in silent mode';
+      'Short sounds when you send, when a reply finishes or you stop it, when something waits for your OK, for questions, errors, switches, long presses and switching modes. They follow the ringer volume and stay quiet in silent mode';
 
   @override
   String get feelLaunchSound => 'Launch sound';
@@ -8545,7 +8532,7 @@ class L10nEn extends L10n {
   String get harmonyPluginVoiceUnavailable => 'This device can\'t listen for you';
 
   @override
-  String get harmonyKwSystemAccess => 'permissions,grant,microphone,notification permission,reply alerts,voice input';
+  String get harmonyKwSystemAccess => 'permissions,grant,notification permission,reply alerts';
 
   @override
   String get harmonyKwBackground => 'background activity,keep alive,suspended,paused,killed';
@@ -8739,9 +8726,6 @@ class L10nEn extends L10n {
 
   @override
   String get hubSettingsAllFeatures => 'All features';
-
-  @override
-  String get hubSettingsCommunity => 'Community';
 
   @override
   String get hubSettingsLicenses => 'Open-source licenses';
@@ -9316,28 +9300,9 @@ class L10nEn extends L10n {
   String get localeEn => 'English';
 
   @override
-  String get localEnvChooseTitle => 'Where should DSH run?';
-
-  @override
-  String get localEnvChooseMessage => 'You can change this later in Settings';
-
-  @override
-  String localEnvThisPhoneDetail(int storage, int memory) {
-    return '$storage MB storage, $memory MB memory';
-  }
-
-  @override
-  String localEnvThisPhoneDetailShort(int memory) {
-    return '$memory MB memory while running';
-  }
-
-  @override
   String localEnvLowStorage(int needed) {
     return 'Needs about $needed MB free';
   }
-
-  @override
-  String get localEnvRemoteDetail => 'Use DSH on your computer or server';
 
   @override
   String get localEnvUnavailable => 'DSH can\'t run on this device yet';
@@ -9363,9 +9328,6 @@ class L10nEn extends L10n {
   String localEnvFactMemory(int memory) {
     return 'About $memory MB of memory while running';
   }
-
-  @override
-  String get localEnvUseRemote => 'Use a remote host instead';
 
   @override
   String get localEnvNotInstalled => 'Not installed on this phone';
@@ -11266,11 +11228,11 @@ class L10nEn extends L10n {
   String get phoneDndKeepUnlocked => 'Keep the screen on and unlocked.';
 
   @override
-  String get phoneLockedOperationTitle => 'Keep working when locked';
+  String get phoneScreenOffPauseTitle => 'Pause background tasks on screen off';
 
   @override
-  String get phoneLockedOperationDescription =>
-      'Keep background-screen tasks running after the phone is locked or the screen turns off. The main screen still needs an unlocked phone.';
+  String get phoneScreenOffPauseDescription =>
+      'Keep idle background-only sessions for manual resume after unlock. Mixed screens, running actions or queued actions stop instead.';
 
   @override
   String get phoneDndReactivate => 'Reactivate after restarting your phone.';
@@ -11718,12 +11680,6 @@ class L10nEn extends L10n {
   String get phoneRestrictedOpenAccessibility => 'Turn on accessibility';
 
   @override
-  String get phoneRestrictedOverlay => 'Floating window';
-
-  @override
-  String get phoneRestrictedOpenOverlay => 'Turn on floating window';
-
-  @override
   String get phoneRestrictedTryAccessibility =>
       'First tap DSH in “Accessibility”, then tap “OK” on the “Restricted setting” alert so the option below appears.';
 
@@ -11736,17 +11692,6 @@ class L10nEn extends L10n {
   @override
   String get phoneRestrictedMenuStep =>
       'Tap the three dots at the top right, choose “Allow restricted settings”, and verify your screen lock.';
-
-  @override
-  String get phoneRestrictedTryOverlay =>
-      'First tap DSH Go in floating window settings, then tap “OK” on the “Restricted setting” alert so the option below appears.';
-
-  @override
-  String get phoneRestrictedBackOverlay => 'Return to floating window settings and turn on DSH Go.';
-
-  @override
-  String get phoneRestrictedHuaweiOverlay =>
-      'HarmonyOS 4 and earlier usually skip this—just enable DSH Go in floating window settings.';
 
   @override
   String get phoneRestrictedHuaweiAccessibility =>
@@ -12505,6 +12450,14 @@ class L10nEn extends L10n {
 
   @override
   String get phoneResumeTaskFailed => 'Could not resume. The previous action may still be finishing.';
+
+  @override
+  String phonePausedTask(int task) {
+    return 'Phone task $task paused';
+  }
+
+  @override
+  String get phoneContinueFailed => 'Could not continue. Unlock your phone and check the task is still available.';
 
   @override
   String phoneStoppedTask(int task) {
@@ -13811,15 +13764,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get pluginConfigNameSpeechToText => 'Speech recognition';
-
-  @override
-  String get pluginConfigNameSenseVoice => 'SenseVoice recognition';
-
-  @override
-  String get pluginConfigNameSpeechApi => 'Transcription API';
-
-  @override
   String get pluginConfigNameTranslator => 'Translation service';
 
   @override
@@ -14080,9 +14024,6 @@ class L10nEn extends L10n {
 
   @override
   String get pluginsNamespaceAgentTeam => 'Agent team';
-
-  @override
-  String get pluginsNamespaceVoiceInput => 'Voice input';
 
   @override
   String get pluginsOfficialPlugin => 'Official plugin';
@@ -16440,7 +16381,7 @@ class L10nEn extends L10n {
 
   @override
   String get searchKwSystemAccess =>
-      'permissions,grant,overlay,display over other apps,accessibility,background pop-ups,microphone,file access,notification permission,restricted settings';
+      'permissions,grant,overlay,display over other apps,accessibility,background pop-ups,file access,notification permission,restricted settings';
 
   @override
   String get searchKwDiagnostics => 'logs,troubleshoot,report,bug,errors';
@@ -16528,9 +16469,6 @@ class L10nEn extends L10n {
 
   @override
   String get searchKwHelp => 'help,guide,ask ai,how to';
-
-  @override
-  String get searchKwCommunity => 'group,forum,feedback,chat group';
 
   @override
   String get searchKwLicenses => 'license,open source';
@@ -16709,12 +16647,6 @@ class L10nEn extends L10n {
 
   @override
   String get searchKwQuickPanel => 'swipe,left swipe,shortcuts,gesture,quick panel,quick access';
-
-  @override
-  String get searchNeedsSlimShown => 'Put away in Simple mode';
-
-  @override
-  String get searchKwSlimMode => 'simple,simplify,hide,declutter,too many features,bloat';
 
   @override
   String get selfUpdateTransport => 'Installation route';
@@ -16947,6 +16879,16 @@ class L10nEn extends L10n {
   String get setupAwaitSignIn => 'DeepSeek sign-in opens when it’s ready';
 
   @override
+  String get setupLocalMessage => 'While the engine installs, choose a theme and set up permissions.';
+
+  @override
+  String get setupLocalInstall => 'Start installation';
+
+  @override
+  String get setupRuntimeMissing =>
+      'No local runtime is available in this build. Check that the installation package matches your device.';
+
+  @override
   String get shellApiKeyPrefixWarning => 'DeepSeek keys usually start with sk-. Check it was copied right.';
 
   @override
@@ -17085,20 +17027,17 @@ class L10nEn extends L10n {
   String get shellGetStarted => 'Start';
 
   @override
-  String get shellOfficialChannelsTitle => 'Download only from official channels';
+  String get shellOfficialChannelsTitle => 'Download the Android fork';
 
   @override
   String get shellOfficialChannelsMessage =>
-      'Unofficial websites and modified builds posing as DSH Go have appeared and may contain malware. Download only from the official channels below, never from third-party sources.';
+      'This is a community Android fork, not the upstream DSH Go app. Get matching releases from the repository below.';
 
   @override
-  String get shellOfficialDownloadSection => 'Official download channels';
+  String get shellOfficialDownloadSection => 'Downloads for this fork';
 
   @override
   String get shellOfficialGithubRepo => 'GitHub repository';
-
-  @override
-  String get shellOfficialWebsite => 'Official website';
 
   @override
   String shellOfficialAuthorSection(String author) {
@@ -17116,7 +17055,7 @@ class L10nEn extends L10n {
 
   @override
   String get shellUsageTermsBody =>
-      'DSH Go is an unofficial open-source app built on DeepSeek Harness (AGPL-3.0). Models, remote hosts, and plugins use their own terms.';
+      'DSH Go is an unofficial open-source app based on DeepSeek Harness (AGPL-3.0). Models and plugins have their own terms.';
 
   @override
   String get shellUsageDisclaimerTitle => 'Risks and disclaimer';
@@ -17130,15 +17069,15 @@ class L10nEn extends L10n {
 
   @override
   String get shellUsagePrivacyBody =>
-      'Running the engine locally doesn’t mean the model is offline. Cloud models, remote hosts, and third-party plugins may send data to those services; features like screen reading may also send screen content to your model.';
+      'A local engine does not mean an offline model. Cloud models and third-party plugins may process data on their own services. Screen content can reach the selected model when you enable screen reading.';
 
   @override
   String get shellUsagePrivacyStats =>
-      'Anonymous usage stats are on by default and never include chats, files, or account info. Turn them off in Settings › Privacy & Sharing.';
+      'Usage statistics are off by default. If enabled, usage and device summaries go to the upstream project, never chats, files or accounts. Turn off in Settings › Privacy & Sharing.';
 
   @override
   String get shellUsagePrivacyAndroid =>
-      'Android still reports basic daily activity even with anonymous stats off. Text recognition and QR pairing use Google ML Kit, which may send its own metrics to Google regardless of this switch.';
+      'Turning this off also stops daily activity reports. Text recognition and QR pairing use Google ML Kit, which may independently report metrics to Google.';
 
   @override
   String get shellSearchChats => 'Search chats';
@@ -17594,9 +17533,6 @@ class L10nEn extends L10n {
   String get shellAccentColor => 'Accent color';
 
   @override
-  String get shellPet => 'Pet';
-
-  @override
   String get shellConfigured => 'Set';
 
   @override
@@ -17721,9 +17657,6 @@ class L10nEn extends L10n {
 
   @override
   String get shellConfigAccentBoth => 'Choose either this or accentPreset; accentPreset used';
-
-  @override
-  String get shellConfigPetId => 'IDs can only use lowercase letters, numbers, and -';
 
   @override
   String get shellConfigKeysFormat => 'Invalid format, for example ctrl+k';
@@ -18091,9 +18024,6 @@ class L10nEn extends L10n {
 
   @override
   String get autoResumeUntitled => 'Untitled session';
-
-  @override
-  String get slimTitle => 'Simple mode';
 
   @override
   String get hubStartPage => 'Start page';
@@ -19785,7 +19715,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get usageStatsTitle => 'Send anonymous usage stats';
+  String get usageStatsTitle => 'Send usage statistics';
 
   @override
   String get usageStatsSection => 'Improve DSH Go';
@@ -19795,13 +19725,14 @@ class L10nEn extends L10n {
       'Covers only dsh-go feature counts, token usage, and device/version info—no chats, cards, files, or accounts. Does not control Google ML Kit SDK.';
 
   @override
-  String get usageNoticeBody => 'No chats or personal info.\nTurn off anytime.';
+  String get usageNoticeBody => 'Off by default. No chats. Turn off anytime.';
 
   @override
   String get usageUpgradeNotice => 'New: anonymous usage stats to help improve DSH Go.\nNo chats or personal info.';
 
   @override
-  String get usageV4Welcome => 'Daily feature and token summaries. No chats. Turn off anytime.';
+  String get usageV4Welcome =>
+      'Off by default. Share usage and device summaries with the upstream project, never chats.';
 
   @override
   String get usageV4Notice => 'Daily summaries of feature usage, token counts, and crashes. No chats.';
@@ -19814,7 +19745,7 @@ class L10nEn extends L10n {
 
   @override
   String get usageStatsAndroidFooter =>
-      'Sends anonymous feature stats (no chats, files, or accounts). When off, Android collects daily active counts only.';
+      'When enabled, daily reports to the upstream project include feature counts, model usage, crashes, device details and a rotating installation ID, never chats, files or accounts. Turning it off stops collection and reporting, including daily activity, and clears queued records. Separate Google ML Kit metrics are not controlled here.';
 
   @override
   String viewArtifactSaved(String value) {
@@ -20528,7 +20459,7 @@ class L10nEn extends L10n {
   String get viewTipPasteImage => 'Screenshots and stickers from your keyboard can go straight into the composer';
 
   @override
-  String get viewTipLauncher => 'Long-press the app icon to ask by voice or start a new chat';
+  String get viewTipLauncher => 'Long-press the app icon to start a new chat';
 
   @override
   String get viewTipActivityStrip => 'While it works, tap the status strip to see this turn\'s full trace';
@@ -22131,57 +22062,6 @@ class L10nEn extends L10n {
 
   @override
   String get talkHeatFilling => 'Reading back earlier chats…';
-
-  @override
-  String get voiceScribeReadFailed => 'Could not read voice settings. Retry.';
-
-  @override
-  String get voiceScribeSavedReadFailed => 'Saved. Refresh to see the latest settings.';
-
-  @override
-  String get voiceScribeSaveUnconfirmed => 'Couldn’t confirm the save. Refresh or retry.';
-
-  @override
-  String get voiceScribeTitle => 'Voice settings';
-
-  @override
-  String get voiceScribePolishPrompt => 'Polish prompt';
-
-  @override
-  String get voiceScribeLanguage => 'Recognition language';
-
-  @override
-  String get voiceScribeRefresh => 'Refresh';
-
-  @override
-  String get voiceScribeHostChanged => 'The connection changed. Reopen to continue.';
-
-  @override
-  String get voiceScribeUnsupported => 'Voice settings aren’t available on this connection.';
-
-  @override
-  String get voiceScribePluginDefault => 'Default';
-
-  @override
-  String get voiceScribeBuiltInPrompt => 'Built-in prompt';
-
-  @override
-  String get voiceScribeProviders => 'Recognition services';
-
-  @override
-  String get voiceScribeKeySet => 'Key set';
-
-  @override
-  String get voiceScribeNoKey => 'No key';
-
-  @override
-  String get voiceScribeHotwords => 'Hotwords';
-
-  @override
-  String voiceScribeHotwordRules(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count rules', one: '1 rule');
-    return '$_temp0';
-  }
 
   @override
   String get wallpaperTitle => 'Wallpaper';

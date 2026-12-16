@@ -284,6 +284,9 @@ class PhoneTaskSessions(
                 val tasks = PhoneTasks(clock = clock, idleMs = Long.MAX_VALUE, idSource = idSource)
                 Task(caller!!.sessionId, caller.runId, tasks, create(tasks, caller.sessionId))
             }
+            if (task.tasks.pausedByScreenOff())
+                return Admission(null, epoch, PhoneTasks.SCREEN_OFF_PAUSED_MESSAGE,
+                    startedAt = startedAt, caller = attribution, parentDeadlineMs = parentDeadlineMs)
             if (task.sessionClosed)
                 return Admission(null, epoch, PhoneTasks.RUN_ENDED_MESSAGE, startedAt = startedAt, caller = attribution, parentDeadlineMs = parentDeadlineMs)
             if (task.takeover != null) return Admission(null, epoch, "用户正在接手，请等待交还结束。", // l10n:keep agent handoff result
@@ -335,7 +338,7 @@ class PhoneTaskSessions(
      * drains any committed action before acquiring MAIN and the existing background lease. */
     internal fun admitTakeover(task: Task, owner: PhoneTasks.Owner, transfer: () -> String): Admission? = synchronized(lock) {
         if (!registered(task) || blocked(task) || task.closing || task.takeover != null ||
-            task !in backgroundHolders || !task.tasks.isCurrent(owner)) return null
+            task.tasks.pausedByScreenOff() || task !in backgroundHolders || !task.tasks.isCurrent(owner)) return null
         task.takeoverGeneration++
         val admission = Admission(task, epoch, startedAt = clock()).also {
             it.takeoverOwner = owner
@@ -1139,7 +1142,8 @@ class PhoneTaskSessions(
             val current = task.tasks.snapshot()
             if (current.id != expected.id || current.lifecycle != expected.lifecycle) return false
             val records = entries.values.filter { it.sessionId == task.sessionId }
-            if (records.any { it.pending > 0 || it.running || it.closing || it.cancelling || it.cleanupFailed || !it.resourcesReleased || it.skillScope?.settled == false || it.journalRecord != null && !it.tasks.isActive }) return false
+            if (records.any { it.tasks.isActive || isBusy(it) || !it.resourcesReleased ||
+                    it.skillScope?.settled == false || it.journalRecord != null }) return false
             // Commit clearStop/unpause while admission is still fenced. Publication is lock-free.
             val committed = records.map { record ->
                 val expected = record.tasks.snapshot()
@@ -1225,6 +1229,35 @@ class PhoneTaskSessions(
     fun ownerCurrent(taskId: Long, owner: PhoneTasks.Owner): Boolean {
         val task = task(taskId) ?: return false
         return synchronized(lock) { lastAdmitted[task.sessionId] === task } && task.tasks.isCurrent(owner)
+    }
+
+    /** Never pause a queued command for replay. Retain only background owners between calls. */
+    fun pauseIdleBackground(candidates: Set<Long>): Boolean {
+        val owners = synchronized(lock) {
+            if (mainHolder != null || selfCheck != null || resetting || retiring.isNotEmpty() ||
+                entries.values.any { isBusy(it) }) return false
+            val active = entries.values.filter { it.tasks.snapshot().active }
+            if (active.isEmpty() || active.any { task ->
+                    blocked(task) || task !in backgroundHolders || task.takeover != null || task.resourcesReleased ||
+                        task.resourceTaskId !in candidates || task.tasks.activeOwner(task.resourceTaskId) == null
+                }) return false
+            active.map { it.tasks to (it.tasks.pauseForScreenOff() ?: return false) }
+        }
+        // Listeners may call back into the registry, so notify outside its lock.
+        owners.forEach { (tasks, change) -> tasks.publish(change) }
+        return true
+    }
+
+    /** Local Continue only: preserve all other runs and never release a stop barrier. */
+    internal fun resumeRetained(task: Task, owner: PhoneTasks.Owner): Boolean {
+        val change = synchronized(lock) {
+            if (resetting || !registered(task) || blocked(task) || isBusy(task) || task.takeover != null ||
+                task !in backgroundHolders || task === mainHolder || task.resourcesReleased ||
+                task.resourceTaskId != owner.taskId) return false
+            task.tasks.resumeRetained(owner) ?: return false
+        }
+        task.tasks.publish(change)
+        return true
     }
 
     fun stopAll(reason: String, source: PhoneTasks.StopSource = PhoneTasks.StopSource.ENVIRONMENT) {

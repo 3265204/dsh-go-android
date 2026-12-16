@@ -42,7 +42,6 @@
   "pluginsNamespaceWebGeneral": "Web general",
   "pluginsNamespaceAutoReview": "Auto review",
   "pluginsNamespaceAgentTeam": "Agent team",
-  "pluginsNamespaceVoiceInput": "Voice input",
   "pluginsOfficialPlugin": "Official plugin",
   "pluginsLocalUnshareable": "Installed locally, can’t share",
   "pluginsIncludesPresets": "Includes presets “{names}”",

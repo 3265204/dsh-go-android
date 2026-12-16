@@ -50,6 +50,9 @@ class QuickPanelController extends Notifier<QuickPanelPrefs> {
             ? QuickPanelPrefs.defaultItems
             : {for (final id in stored) ?DrawerDestination.values.asNameMap()[id]}.toList(),
       );
+      if (stored != null && stored.length != state.items.length) {
+        await prefs.setStringList(itemsKey, [for (final item in state.items) item.name]);
+      }
     } catch (_) {
       // No preferences backend: the defaults, for this run.
     }

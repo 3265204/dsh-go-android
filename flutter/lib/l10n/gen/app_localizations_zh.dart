@@ -58,13 +58,13 @@ class L10nZh extends L10n {
   String get a11yRestoreCopied => '授权命令已复制';
 
   @override
-  String get accessPickTitle => '想让 DSH Go 帮你做哪些事';
+  String get accessPickTitle => '设置系统权限';
 
   @override
-  String get accessPickMessage => '选好后逐项开启';
+  String get accessPickMessage => '选择你想用的功能，下一步逐项授权。跳过也能聊天，之后可在设置里开启。';
 
   @override
-  String get accessPickConfirm => '开启所选';
+  String get accessPickConfirm => '逐项授权';
 
   @override
   String get accessSkip => '跳过';
@@ -73,25 +73,19 @@ class L10nZh extends L10n {
   String get accessFeatureFiles => '读写手机里的文件';
 
   @override
-  String get accessFeatureFilesNeeds => '需要文件访问权限';
+  String get accessFeatureFilesNeeds => '需要文件权限，才能读写相册、下载和文档';
 
   @override
   String get accessFeaturePhone => '手机操控';
 
   @override
-  String get accessFeaturePhoneNeeds => '需要无障碍和通知权限';
+  String get accessFeaturePhoneNeeds => '无障碍用于读屏和点按，通知用于确认操作';
 
   @override
   String get accessFeatureBackground => '后台持续运行';
 
   @override
-  String get accessFeatureBackgroundNeeds => '任务跑完通知你，需要通知和后台权限';
-
-  @override
-  String get accessFeatureVoice => '语音输入';
-
-  @override
-  String get accessFeatureVoiceNeeds => '需要麦克风权限';
+  String get accessFeatureBackgroundNeeds => '通知和电池设置，方便切到后台后继续任务';
 
   @override
   String get accessFeatureAlerts => '回复提醒';
@@ -108,9 +102,6 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get accessTurnOn => '去开启';
-
-  @override
   String get accessOpenSettings => '去设置';
 
   @override
@@ -123,7 +114,7 @@ class L10nZh extends L10n {
   String get accessIsOn => '已开启';
 
   @override
-  String get accessNotOnYet => '还没开启';
+  String get accessNotOnYet => '尚未授权，可重试或跳过';
 
   @override
   String get accessDidYouSet => '在那一页打开了吗？';
@@ -135,12 +126,6 @@ class L10nZh extends L10n {
 
   @override
   String get accessOpenFailed => '没能打开系统设置';
-
-  @override
-  String get accessMicTitle => '允许使用麦克风';
-
-  @override
-  String get accessMicWhy => '语音输入要用到';
 
   @override
   String get accessStorageTitle => '允许访问文件';
@@ -229,7 +214,7 @@ class L10nZh extends L10n {
   String get accessStateOn => '已开启';
 
   @override
-  String get accessStateOff => '未开启';
+  String get accessStateOff => '未开启，点按授权';
 
   @override
   String get accessStateVisited => '已去设置';
@@ -238,7 +223,7 @@ class L10nZh extends L10n {
   String get accessStateUnknown => '去设置';
 
   @override
-  String get accessSummaryAllSet => '都开好了';
+  String get accessSummaryAllSet => '权限设置完成';
 
   @override
   String accessSummaryLeft(int count) {
@@ -246,7 +231,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get accessSummaryMessage => '随时可在「设置 › 通用 › 系统权限」补开';
+  String get accessSummaryMessage => '点按未开启的项目可重新授权。以后也可以在「设置 › 通用 › 系统权限」里调整。';
 
   @override
   String get accessFinishFailed => '没能完成设置';
@@ -256,6 +241,18 @@ class L10nZh extends L10n {
 
   @override
   String get accessPageSubtitle => '各项功能用到的系统权限';
+
+  @override
+  String get accessReadFailed => '暂时无法确认权限，请重试或跳过。';
+
+  @override
+  String get accessGrantAction => '申请权限';
+
+  @override
+  String get accessWait => '正在检查权限…';
+
+  @override
+  String get accessPoll => '重新检查';
 
   @override
   String get activityThinkingUntangle => '嗯…让我捋捋';
@@ -3278,15 +3275,6 @@ class L10nZh extends L10n {
   String get catalogCotTranslationSummary => '展开思考后点「翻译」';
 
   @override
-  String get catalogVoiceInput => '语音输入';
-
-  @override
-  String get catalogVoiceInputSummary => '输入框里的麦克风';
-
-  @override
-  String get catalogCommunitySharingSection => '社区与分享';
-
-  @override
   String get catalogSearch => '搜索对话';
 
   @override
@@ -3297,9 +3285,6 @@ class L10nZh extends L10n {
 
   @override
   String get catalogWorkspacesSummary => '添加与切换目录';
-
-  @override
-  String get catalogRemoteSummary => '连接电脑或服务器';
 
   @override
   String get catalogPhoneControl => '手机操控';
@@ -5051,7 +5036,7 @@ class L10nZh extends L10n {
 
   @override
   String get automaticDiagnosticsConsent =>
-      '出错时，App 会把脱敏的版本、设备、运行状态、错误类别、语音阶段和退出原因发给当前模型分析（可能产生费用），不含聊天、录音、凭据和原始日志。\n\n报告存为独立只读对话，不打断当前聊天，也不自动修复或外发 GitHub。关闭或切主机即停新分析，已发出的无法撤回。';
+      '出错时，App 会把脱敏的版本、设备、运行状态、错误类别和退出原因发给当前模型分析（可能产生费用），不含聊天、录音、凭据和原始日志。\n\n报告存为独立只读对话，不打断当前聊天，也不自动修复或外发 GitHub。关闭或切主机即停新分析，已发出的无法撤回。';
 
   @override
   String get automaticDiagnosticsEnable => '同意并开启';
@@ -7666,10 +7651,10 @@ class L10nZh extends L10n {
   String get feelSounds => '界面音效';
 
   @override
-  String get feelSoundsHint => '发送、回复完成或停下、等你确认、提问、出错、拨开关、长按、语音开关和切换模式时的提示音；跟随媒体音量，在 App 里按音量键就能调，手机静音或振动时不响';
+  String get feelSoundsHint => '发送、回复完成或停下、等你确认、提问、出错、拨开关、长按和切换模式时的提示音；跟随媒体音量，在 App 里按音量键就能调，手机静音或振动时不响';
 
   @override
-  String get feelSoundsHintIos => '发送、回复完成或停下、等你确认、提问、出错、拨开关、长按、语音开关和切换模式时的提示音；跟随铃声音量，静音模式下不响';
+  String get feelSoundsHintIos => '发送、回复完成或停下、等你确认、提问、出错、拨开关、长按和切换模式时的提示音；跟随铃声音量，静音模式下不响';
 
   @override
   String get feelLaunchSound => '启动音';
@@ -8088,7 +8073,7 @@ class L10nZh extends L10n {
   String get harmonyPluginVoiceUnavailable => '这台设备不能听你开口';
 
   @override
-  String get harmonyKwSystemAccess => '权限一览,授权,麦克风,通知权限,回复提醒,语音输入,补开权限';
+  String get harmonyKwSystemAccess => '权限一览,授权,通知权限,回复提醒,补开权限';
 
   @override
   String get harmonyKwBackground => '后台,保活,挂起,暂停,被杀,杀后台';
@@ -8281,9 +8266,6 @@ class L10nZh extends L10n {
 
   @override
   String get hubSettingsAllFeatures => '全部功能';
-
-  @override
-  String get hubSettingsCommunity => '社区';
 
   @override
   String get hubSettingsLicenses => '开源许可';
@@ -8815,28 +8797,9 @@ class L10nZh extends L10n {
   String get localeEn => 'English';
 
   @override
-  String get localEnvChooseTitle => 'DSH 在哪里运行？';
-
-  @override
-  String get localEnvChooseMessage => '之后可以在设置里更改';
-
-  @override
-  String localEnvThisPhoneDetail(int storage, int memory) {
-    return '存储约 $storage MB，内存约 $memory MB';
-  }
-
-  @override
-  String localEnvThisPhoneDetailShort(int memory) {
-    return '内存约 $memory MB';
-  }
-
-  @override
   String localEnvLowStorage(int needed) {
     return '存储空间不足，需要约 $needed MB';
   }
-
-  @override
-  String get localEnvRemoteDetail => '连接电脑或服务器上的 DSH';
 
   @override
   String get localEnvUnavailable => '这台设备暂时不能在本机运行 DSH';
@@ -8862,9 +8825,6 @@ class L10nZh extends L10n {
   String localEnvFactMemory(int memory) {
     return '运行时约 $memory MB 内存';
   }
-
-  @override
-  String get localEnvUseRemote => '改用远程主机';
 
   @override
   String get localEnvNotInstalled => '本机未安装运行环境';
@@ -10710,10 +10670,10 @@ class L10nZh extends L10n {
   String get phoneDndKeepUnlocked => '保持亮屏、解锁。';
 
   @override
-  String get phoneLockedOperationTitle => '锁屏后继续操作';
+  String get phoneScreenOffPauseTitle => '熄屏时暂停后台任务';
 
   @override
-  String get phoneLockedOperationDescription => '锁屏或熄屏后，后台屏继续执行任务；主屏仍需解锁后使用。';
+  String get phoneScreenOffPauseDescription => '只在后台屏任务都没有待执行或正在执行的操作时保留会话，解锁后手动继续。其他情况熄屏即停止。';
 
   @override
   String get phoneDndReactivate => '重启手机后重新激活。';
@@ -11145,12 +11105,6 @@ class L10nZh extends L10n {
   String get phoneRestrictedOpenAccessibility => '去开无障碍';
 
   @override
-  String get phoneRestrictedOverlay => '悬浮窗';
-
-  @override
-  String get phoneRestrictedOpenOverlay => '去开悬浮窗';
-
-  @override
   String get phoneRestrictedTryAccessibility => '先在「无障碍」里点一次 DSH 开关，弹出「受限制的设置」后点「确定」——这步做完才会出现下方选项。';
 
   @override
@@ -11161,15 +11115,6 @@ class L10nZh extends L10n {
 
   @override
   String get phoneRestrictedMenuStep => '点右上角三个点，选「允许受限制的设置」并验证锁屏密码。';
-
-  @override
-  String get phoneRestrictedTryOverlay => '先在「悬浮窗」里点一次 DSH Go 开关，弹出「受限制的设置」后点「确定」——这步做完才会出现下方选项。';
-
-  @override
-  String get phoneRestrictedBackOverlay => '回到「悬浮窗」设置，打开 DSH Go。';
-
-  @override
-  String get phoneRestrictedHuaweiOverlay => '华为 HarmonyOS 4 及更早版本通常无需此步，直接去「悬浮窗」开启 DSH Go 即可。';
 
   @override
   String get phoneRestrictedHuaweiAccessibility => '华为 HarmonyOS 4 及更早版本通常无需此步，直接去「无障碍」开启 DSH 即可。';
@@ -11869,6 +11814,14 @@ class L10nZh extends L10n {
 
   @override
   String get phoneResumeTaskFailed => '暂时没能恢复，上一动作可能仍在收尾。';
+
+  @override
+  String phonePausedTask(int task) {
+    return '手机任务 $task 已暂停';
+  }
+
+  @override
+  String get phoneContinueFailed => '暂时无法继续，请解锁后确认任务是否仍可用。';
 
   @override
   String phoneStoppedTask(int task) {
@@ -13113,15 +13066,6 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get pluginConfigNameSpeechToText => '语音识别';
-
-  @override
-  String get pluginConfigNameSenseVoice => 'SenseVoice 识别';
-
-  @override
-  String get pluginConfigNameSpeechApi => '转写接口';
-
-  @override
   String get pluginConfigNameTranslator => '翻译服务';
 
   @override
@@ -13381,9 +13325,6 @@ class L10nZh extends L10n {
 
   @override
   String get pluginsNamespaceAgentTeam => '智能体团队';
-
-  @override
-  String get pluginsNamespaceVoiceInput => '语音输入';
 
   @override
   String get pluginsOfficialPlugin => '官方插件';
@@ -15600,7 +15541,7 @@ class L10nZh extends L10n {
   String get searchKwBackground => '后台保活,保活,后台,电池优化,自启动,被杀,杀后台,省电';
 
   @override
-  String get searchKwSystemAccess => '权限一览,授权,悬浮窗,无障碍,后台弹出界面,麦克风,文件访问,通知权限,受限制的设置,补开权限';
+  String get searchKwSystemAccess => '权限一览,授权,悬浮窗,无障碍,后台弹出界面,文件访问,通知权限,受限制的设置,补开权限';
 
   @override
   String get searchKwDiagnostics => '日志,排障,诊断包,问题反馈,报错';
@@ -15688,9 +15629,6 @@ class L10nZh extends L10n {
 
   @override
   String get searchKwHelp => '帮助,教程,问 AI,怎么用,说明';
-
-  @override
-  String get searchKwCommunity => '交流群,QQ 群,论坛,反馈';
 
   @override
   String get searchKwLicenses => '许可证,开源,License';
@@ -15867,12 +15805,6 @@ class L10nZh extends L10n {
 
   @override
   String get searchKwQuickPanel => '左滑,快捷入口,手势,滑动,目录,自定义目录,快捷,常用入口';
-
-  @override
-  String get searchNeedsSlimShown => '已在精简模式里收起';
-
-  @override
-  String get searchKwSlimMode => '精简,简洁,收起,隐藏,功能太多,臃肿';
 
   @override
   String get selfUpdateTransport => '安装路线';
@@ -16076,6 +16008,15 @@ class L10nZh extends L10n {
   String get setupAwaitSignIn => '就绪后自动打开 DeepSeek 登录';
 
   @override
+  String get setupLocalMessage => '引擎安装期间，可以选择外观并设置所需权限。';
+
+  @override
+  String get setupLocalInstall => '开始安装';
+
+  @override
+  String get setupRuntimeMissing => '当前版本没有可用的本机运行环境，请检查安装包是否与设备匹配。';
+
+  @override
   String get shellApiKeyPrefixWarning => 'DeepSeek Key 通常以 sk- 开头，请确认没复制错';
 
   @override
@@ -16202,19 +16143,16 @@ class L10nZh extends L10n {
   String get shellGetStarted => '开始';
 
   @override
-  String get shellOfficialChannelsTitle => '认准官方下载渠道';
+  String get shellOfficialChannelsTitle => '下载 Android 社区版';
 
   @override
-  String get shellOfficialChannelsMessage => '近期出现冒充 DSH Go 的盗版网站和改版安装包，存在投毒风险。请仅通过下方唯一官方渠道下载，切勿从第三方获取。';
+  String get shellOfficialChannelsMessage => '这是社区维护的 Android 分支，不是原版 DSH Go。请从下方仓库获取与本应用匹配的版本。';
 
   @override
-  String get shellOfficialDownloadSection => '唯一官方下载渠道';
+  String get shellOfficialDownloadSection => '本分支下载渠道';
 
   @override
   String get shellOfficialGithubRepo => 'GitHub 仓库';
-
-  @override
-  String get shellOfficialWebsite => '官方网站';
 
   @override
   String shellOfficialAuthorSection(String author) {
@@ -16231,7 +16169,7 @@ class L10nZh extends L10n {
   String get shellUsageTermsTitle => '开源许可与使用';
 
   @override
-  String get shellUsageTermsBody => 'DSH Go 是基于 DeepSeek Harness 的非官方开源应用（AGPL-3.0）。你所选的模型、远程主机和插件适用各自条款。';
+  String get shellUsageTermsBody => 'DSH Go 是基于 DeepSeek Harness 的非官方开源应用（AGPL-3.0）。你所选的模型和插件适用各自条款。';
 
   @override
   String get shellUsageDisclaimerTitle => '风险提示与免责声明';
@@ -16243,14 +16181,13 @@ class L10nZh extends L10n {
   String get shellUsagePrivacyTitle => '隐私说明';
 
   @override
-  String get shellUsagePrivacyBody => '引擎跑在本机不代表模型离线。云模型、远程主机和第三方插件可能由对应服务处理数据；开启读屏等功能后，相关内容也可能发给当前模型。';
+  String get shellUsagePrivacyBody => '引擎在本机运行不代表模型离线。云模型和第三方插件可能由对应服务处理数据；开启读屏等功能后，相关内容也可能发给当前模型。';
 
   @override
-  String get shellUsagePrivacyStats => '匿名统计默认开启，不含对话、文件和账号信息，可在「设置 › 隐私与分享」关闭。';
+  String get shellUsagePrivacyStats => '使用统计默认关闭。开启后向上游发送使用量和设备摘要，不含对话、文件和账号，可在「设置 › 隐私与分享」关闭。';
 
   @override
-  String get shellUsagePrivacyAndroid =>
-      '关闭匿名统计后，Android 仍会上报基础日活。文字识别与扫码配对使用 Google ML Kit，其 SDK 可能独立向 Google 上报统计，不受本开关控制。';
+  String get shellUsagePrivacyAndroid => '关闭后不再上报基础日活。文字识别与扫码配对使用 Google ML Kit，该 SDK 可能独立向 Google 上报统计。';
 
   @override
   String get shellSearchChats => '搜索对话';
@@ -16672,9 +16609,6 @@ class L10nZh extends L10n {
   String get shellAccentColor => '强调色';
 
   @override
-  String get shellPet => '宠物';
-
-  @override
   String get shellConfigured => '已设置';
 
   @override
@@ -16781,9 +16715,6 @@ class L10nZh extends L10n {
 
   @override
   String get shellConfigAccentBoth => '和 accentPreset 二选一，已用 accentPreset';
-
-  @override
-  String get shellConfigPetId => 'id 只能用小写字母、数字和 -';
 
   @override
   String get shellConfigKeysFormat => '写法不对，例如 ctrl+k';
@@ -17111,9 +17042,6 @@ class L10nZh extends L10n {
 
   @override
   String get autoResumeUntitled => '未命名会话';
-
-  @override
-  String get slimTitle => '精简模式';
 
   @override
   String get hubStartPage => '起始页';
@@ -18750,7 +18678,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get usageStatsTitle => '发送匿名使用统计';
+  String get usageStatsTitle => '发送使用统计';
 
   @override
   String get usageStatsSection => '改进 DSH Go';
@@ -18759,13 +18687,13 @@ class L10nZh extends L10n {
   String get usageStatsFooter => '仅统计功能次数、token 用量和设备/版本信息，不含对话、角色卡、文件和账号。不影响 Google ML Kit SDK 的统计。';
 
   @override
-  String get usageNoticeBody => '不含对话和个人信息，可随时关闭';
+  String get usageNoticeBody => '默认关闭，不含对话，可随时关闭。';
 
   @override
   String get usageUpgradeNotice => '新增匿名使用统计，帮我们把 DSH Go 做得更好。\n不含对话和个人信息。';
 
   @override
-  String get usageV4Welcome => '按日汇总功能与模型用量，不含对话，可随时关闭。';
+  String get usageV4Welcome => '默认关闭。开启后向上游发送用量和设备摘要，不含对话。';
 
   @override
   String get usageV4Notice => '按日汇总功能使用、模型用量和崩溃情况，不含对话。';
@@ -18777,7 +18705,8 @@ class L10nZh extends L10n {
   String get usageUpgradeOff => '关闭';
 
   @override
-  String get usageStatsAndroidFooter => '上报匿名功能统计（不含对话、文件和账号）。关闭后 Android 仅统计基础日活。';
+  String get usageStatsAndroidFooter =>
+      '开启后，按日向上游发送功能次数、模型用量、崩溃情况、设备信息和轮换安装标识，不含对话、文件和账号。关闭后停止收集和发送，包括基础日活，并清除待发送记录。此开关不控制 Google ML Kit 自身的统计。';
 
   @override
   String viewArtifactSaved(String value) {
@@ -19435,7 +19364,7 @@ class L10nZh extends L10n {
   String get viewTipPasteImage => '输入法里的截图和贴图，可以直接贴进输入框';
 
   @override
-  String get viewTipLauncher => '长按桌面图标，可以直接语音提问或开新对话';
+  String get viewTipLauncher => '长按桌面图标，可以直接开新对话';
 
   @override
   String get viewTipActivityStrip => '生成时点一下状态条，看这一轮的完整轨迹';
@@ -20949,56 +20878,6 @@ class L10nZh extends L10n {
 
   @override
   String get talkHeatFilling => '正在翻出以前的对话…';
-
-  @override
-  String get voiceScribeReadFailed => '没能读取语音设置，请重试。';
-
-  @override
-  String get voiceScribeSavedReadFailed => '已保存，刷新后可查看最新设置。';
-
-  @override
-  String get voiceScribeSaveUnconfirmed => '没能确认保存，请刷新或重试。';
-
-  @override
-  String get voiceScribeTitle => '语音设置';
-
-  @override
-  String get voiceScribePolishPrompt => '润色提示词';
-
-  @override
-  String get voiceScribeLanguage => '识别语言';
-
-  @override
-  String get voiceScribeRefresh => '刷新';
-
-  @override
-  String get voiceScribeHostChanged => '连接已变化，请重新打开。';
-
-  @override
-  String get voiceScribeUnsupported => '当前连接暂不支持语音设置。';
-
-  @override
-  String get voiceScribePluginDefault => '默认';
-
-  @override
-  String get voiceScribeBuiltInPrompt => '内置提示词';
-
-  @override
-  String get voiceScribeProviders => '识别服务';
-
-  @override
-  String get voiceScribeKeySet => '已设置密钥';
-
-  @override
-  String get voiceScribeNoKey => '未设置密钥';
-
-  @override
-  String get voiceScribeHotwords => '热词';
-
-  @override
-  String voiceScribeHotwordRules(int count) {
-    return '$count 条规则';
-  }
 
   @override
   String get wallpaperTitle => '壁纸';

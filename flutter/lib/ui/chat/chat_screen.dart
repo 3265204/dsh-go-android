@@ -1018,7 +1018,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// request's header back as the mode. [quoteChip] false
   /// keeps it all as text (shared text: the chip would cut a long quote);
   /// [restoreMode] false takes a leading header as text too (a description
-  /// from a card); [focus] false leaves the keyboard down (dictation).
+  /// from a card); [focus] false leaves the keyboard down.
   void _compose(String message, {bool quoteChip = true, bool restoreMode = true, bool focus = true}) {
     var text = message;
     // A valid generation request, where this host can generate: its header
@@ -1047,7 +1047,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// The share sheet, a launcher shortcut, the tile, a file opened with the
   /// app (ui/shell/system_entry_host.dart): 新对话, its composer filled — the
   /// shared text under what was there, attachments after its own — and
-  /// focused, or listening for 「语音输入」. Nothing is sent.
+  /// focused. Nothing is sent.
   void _takeCompose() {
     if (_takingCompose) return;
     _takingCompose = true;

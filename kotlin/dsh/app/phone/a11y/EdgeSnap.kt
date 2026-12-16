@@ -15,43 +15,17 @@ data class SafeArea(
 
 enum class Side { LEFT, RIGHT }
 
-/** Where the pet rests: an edge, and how far down the usable height (0 top … 1 bottom). */
-data class Dock(val side: Side, val yFraction: Float) {
-    companion object {
-        /** First run: right edge, a little below the middle, clear of the app's header controls. */
-        val DEFAULT = Dock(Side.RIGHT, 0.62f)
-    }
-}
+/** Dock the phone control at an edge and a fraction of the usable height (0 top … 1 bottom). */
+data class Dock(val side: Side, val yFraction: Float)
 
 data class WindowPos(val x: Int, val y: Int)
-
-/** A rectangle on screen, in px. */
-data class ScreenRect(val left: Int, val top: Int, val right: Int, val bottom: Int) {
-    val width: Int get() = right - left
-    val height: Int get() = bottom - top
-    val centerX: Int get() = (left + right) / 2
-    val centerY: Int get() = (top + bottom) / 2
-
-    fun intersects(o: ScreenRect) = left < o.right && o.left < right && top < o.bottom && o.top < bottom
-}
-
-/** Which way a bubble's tail points (towards the pet): [DOWN] when the bubble is above it. */
-enum class Tail { DOWN, UP, LEFT, RIGHT }
-
-/**
- * A bubble's window: where it goes, its size with the tail, where the tail sits along its edge
- * (x for [Tail.DOWN] / [Tail.UP], y for [Tail.LEFT] / [Tail.RIGHT]), and which way it points.
- */
-data class BubblePlacement(val pos: WindowPos, val w: Int, val h: Int, val tailAt: Int, val tail: Tail) {
-    val rect: ScreenRect get() = ScreenRect(pos.x, pos.y, pos.x + w, pos.y + h)
-}
 
 /**
  * Dragging and the snap to the nearest side. The dock is kept as a side plus a fraction of the
  * usable height, so it survives rotation and a different screen size.
  */
 object EdgeSnap {
-    /** A release faster than this (px/s) throws the pet to the side it was thrown towards. */
+    /** A release faster than this (px/s) docks the control in the direction of the fling. */
     const val FLING_PX_PER_S = 1200f
 
     fun minX(area: SafeArea, margin: Int) = area.left + margin
@@ -84,20 +58,9 @@ object EdgeSnap {
         return WindowPos(x, y)
     }
 
-    /** While dragging: follow the finger, but keep the whole pet on screen. */
+    /** While dragging: follow the finger, but keep the whole control on screen. */
     fun clampDrag(x: Int, y: Int, w: Int, h: Int, area: SafeArea): WindowPos = WindowPos(
         x.coerceIn(0, maxOf(0, area.screenW - w)),
         y.coerceIn(area.top, maxOf(area.top, area.screenH - area.bottom - h)),
     )
-
-    /** Centre of the 「×」 target shown at the bottom middle while dragging. */
-    fun dismissCenter(area: SafeArea, size: Int, gap: Int): WindowPos =
-        WindowPos(area.left + (area.screenW - area.left - area.right) / 2, area.screenH - area.bottom - gap - size / 2)
-
-    /** Whether a window at [pos] (size [w]×[h]) is over the target: its centre within [radius] of the target's. */
-    fun overDismiss(pos: WindowPos, w: Int, h: Int, target: WindowPos, radius: Int): Boolean {
-        val dx = (pos.x + w / 2 - target.x).toLong()
-        val dy = (pos.y + h / 2 - target.y).toLong()
-        return dx * dx + dy * dy <= radius.toLong() * radius
-    }
 }

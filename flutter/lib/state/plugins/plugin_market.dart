@@ -472,7 +472,7 @@ class MarketCatalog {
   MarketCatalog(this.index, {Map<String, DshGoListing> listings = const {}})
     : entries = [
         for (final plugin in index.plugins)
-          MarketEntry(
+          if (!isRecognitionPlugin(plugin.name)) MarketEntry(
             plugin,
             webOnly: isWebOnlyPlugin(plugin, index),
             categoryTitle: index.categories[plugin.category]?.title.resolve('zh'),

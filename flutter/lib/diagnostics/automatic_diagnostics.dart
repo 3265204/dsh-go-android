@@ -112,7 +112,7 @@ class AutomaticDiagnostics extends ChangeNotifier {
       if (_disposed) return;
       final through = saved['through'];
       if (through is Map) {
-        for (final key in const ['appErrors', 'voiceStages', 'processExits']) {
+        for (final key in const ['appErrors', 'processExits']) {
           if (through[key] case final int value) _through[key] = value;
         }
       }
@@ -163,7 +163,7 @@ class AutomaticDiagnostics extends ChangeNotifier {
       if (!current()) return;
       final through = saved['through'];
       if (through is Map) {
-        for (final key in const ['appErrors', 'voiceStages', 'processExits']) {
+        for (final key in const ['appErrors', 'processExits']) {
           final at = through[key];
           if (at is int && at > (_through[key] ?? 0)) _through[key] = at;
         }
@@ -180,7 +180,7 @@ class AutomaticDiagnostics extends ChangeNotifier {
       if (!current()) return;
       final evidence = snapshot.native.evidence;
       final availability = evidence['availability'];
-      const kinds = ['appErrors', 'voiceStages', 'processExits'];
+      const kinds = ['appErrors', 'processExits'];
       if (kinds.any((key) => evidence[key] is! List) ||
           availability is Map && kinds.any((key) => availability[key] == 'unavailable')) {
         throw StateError('diagnostics_recovery_evidence_unavailable');
@@ -308,7 +308,7 @@ class AutomaticDiagnostics extends ChangeNotifier {
 /// Unix milliseconds; events with the same timestamp are one failure batch.
 Map<String, int> diagnosticFailureWatermarks(Map<String, Object?> evidence) {
   final result = <String, int>{};
-  for (final key in const ['appErrors', 'voiceStages', 'processExits']) {
+  for (final key in const ['appErrors', 'processExits']) {
     final rows = evidence[key];
     if (rows is! List) continue;
     for (final row in rows.whereType<Map>()) {
@@ -322,7 +322,6 @@ Map<String, int> diagnosticFailureWatermarks(Map<String, Object?> evidence) {
 bool _isFailure(String key, Map row) => switch (key) {
   // A model/session error could be our own failed analysis.
   'appErrors' => row['source'] == 'flutter' || row['source'] == 'platform',
-  'voiceStages' => row['stage'] == 'error' || row['stage'] == 'failed',
   'processExits' =>
     row['source'] == 'hiAppEvent'
         ? const ['APP_CRASH', 'APP_FREEZE'].contains(row['event'])
@@ -335,10 +334,8 @@ bool _isFailure(String key, Map row) => switch (key) {
 Set<String> diagnosticFailureFingerprints(DiagnosticsSnapshot snapshot, Map<String, int> through) {
   final evidence = snapshot.native.evidence;
   final version = [AppInfo.version, snapshot.native.app['versionName'], snapshot.native.app['versionCode']];
-  final voice = evidence['voiceStages'];
-  final lastVoice = voice is List && voice.isNotEmpty && voice.last is Map ? voice.last as Map : const {};
   final result = <String>{};
-  for (final key in const ['appErrors', 'voiceStages', 'processExits']) {
+  for (final key in const ['appErrors', 'processExits']) {
     final rows = evidence[key];
     if (rows is! List) continue;
     for (final row in rows.whereType<Map>()) {
@@ -346,11 +343,10 @@ Set<String> diagnosticFailureFingerprints(DiagnosticsSnapshot snapshot, Map<Stri
       if (!_isFailure(key, row) || at is! int || at <= (through[key] ?? 0)) continue;
       final fields = switch (key) {
         'appErrors' => [row['source'], row['errorType'], row['stack']],
-        'voiceStages' => [row['stage'], row['backend'], row['code']],
         _ =>
           row['source'] == 'hiAppEvent'
-              ? [row['source'], row['event'], row['crashType'], lastVoice['stage'], lastVoice['backend']]
-              : [row['reason'], row['status'], lastVoice['stage'], lastVoice['backend']],
+              ? [row['source'], row['event'], row['crashType']]
+              : [row['reason'], row['status']],
       };
       result.add(sha256.convert(utf8.encode(jsonEncode([version, key, fields]))).toString());
     }

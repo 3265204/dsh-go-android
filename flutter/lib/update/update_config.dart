@@ -1,26 +1,15 @@
 library;
 
-/// Where in-app updates come from. Everything network-facing about updates is
-/// configured here; the conventions and trade-offs are in `docs/release.md`.
-///
-/// Checks compare our own release feed and GitHub's manifest. Beta builds
-/// also compare their channel ([UpdateChannel], `go.chimneys.ai/beta/update.json`).
-/// The GitHub API backs up its manifest; public accelerators are a last resort.
-///
-/// Build-time overrides (no code change needed):
-/// - `--dart-define=DSH_UPDATE_CHANNEL=run` locks the build to the public
-///   preview track (`dl.chimneys.ai/run/update.json`, no GitHub or mirrors);
-/// - `--dart-define=DSH_BETA_CHANNEL_ORIGIN=https://example.com` moves the beta
-///   channel;
-/// - `--dart-define=DSH_UPDATE_MIRROR=https://example.com` moves the copy of
-///   the release files (empty string = none);
-/// - `--dart-define=DSH_UPDATE_FEED=https://example.com/dsh/update.json`
-///   asks another manifest in place of the copy's (empty string = none);
-/// - `--dart-define=DSH_UPDATE_MIRRORS=https://a.example/,https://b.example/`
-///   replaces the public GitHub accelerator list (empty string = none).
+/// This Android fork checks its own GitHub releases by default. No upstream
+/// service, accelerator or beta channel is selected unless explicitly configured.
+/// DSH_UPDATE_MIRROR supplies a self-hosted copy; DSH_UPDATE_FEED overrides
+/// its manifest (empty disables it). DSH_UPDATE_MIRRORS is a comma-separated
+/// list of GitHub accelerators. DSH_UPDATE_CHANNEL=run pins a separate feed
+/// and never falls back to the standard APK. A beta build must supply both
+/// DSH_BETA_CHANNEL_ORIGIN and DSH_BETA_CHANNEL_TOKEN.
 
 /// GitHub repository the releases live in.
-const updateRepo = '3265204/dsh-go';
+const updateRepo = '3265204/dsh-go-android';
 
 /// `releases/latest` of the REST API: tag, notes, assets with sizes and
 /// SHA-256 digests. Unauthenticated: 60 requests per hour per IP.
@@ -37,16 +26,10 @@ Uri githubLatestAsset(String name) => Uri.parse('https://github.com/$updateRepo/
 Uri githubReleaseAsset(String tag, String name) =>
     Uri.parse('https://github.com/$updateRepo/releases/download/$tag/$name');
 
-/// The share host (services/share-worker). It serves the beta channel under
-/// `/beta/`; public files come from [updateDownloadOrigin].
-const updateMirrorOrigin = 'https://go.chimneys.ai';
+const updateMirrorOrigin = String.fromEnvironment('DSH_BETA_CHANNEL_ORIGIN');
+const updateDownloadOrigin = String.fromEnvironment('DSH_UPDATE_MIRROR');
 
-/// Our public copy of the release files (an R2 bucket): `/update.json`, the
-/// latest public manifest with absolute asset URLs, and
-/// `/download/<version>/<file>` for every file of every release.
-const updateDownloadOrigin = 'https://dl.chimneys.ai';
-
-/// Standalone preview track (`DSH Run`, package `...dsh_app.run`): serves its
+/// Standalone preview track (`DSH Run`, package `dsh.go.android.run`): serves its
 /// own manifest at `/run/update.json` and files under `/run/<version>/`.
 const runUpdateChannel = 'run';
 const runUpdateFeedPath = '/run/$updateManifestName';
@@ -154,8 +137,12 @@ const _channelDefine = String.fromEnvironment('DSH_UPDATE_CHANNEL');
 bool get isRunUpdateChannel => _channelDefine.trim().toLowerCase() == runUpdateChannel;
 
 /// The configuration the app ships with (see the library comment for overrides).
-UpdateSources defaultUpdateSources() =>
-    buildUpdateSources(mirror: '', feed: '', accelerators: '', updateChannel: '', channelToken: '');
+UpdateSources defaultUpdateSources() => buildUpdateSources(
+  feed: const bool.hasEnvironment('DSH_UPDATE_FEED') ? const String.fromEnvironment('DSH_UPDATE_FEED') : null,
+  accelerators: const String.fromEnvironment('DSH_UPDATE_MIRRORS'),
+  updateChannel: _channelDefine,
+  channelToken: const String.fromEnvironment('DSH_BETA_CHANNEL_TOKEN'),
+);
 
 /// [defaultUpdateSources] from the defines' values: [mirror] is the origin of
 /// a copy of the release files ('' = none); [feed] another manifest to ask

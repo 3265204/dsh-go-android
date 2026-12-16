@@ -1,9 +1,5 @@
-import './replay_viewer.g.dart';
-
-// 「导出为网页」: one `.html` file that opens anywhere, offline, and replays the
-// conversation. The page is the shared viewer (site/share/viewer.js) inlined at
-// build time (replay_viewer.g.dart); the conversation file goes inside it as
-// JSON.
+import '../update/update_config.dart' show githubReleasesPage;
+import './replay_viewer.dart';
 
 /// MIME type of the exported page.
 const conversationHtmlMime = 'text/html';
@@ -21,8 +17,12 @@ String conversationHtml(String fileText, {required String title}) {
       .replaceAll('\u2028', r'\u2028')
       .replaceAll('\u2029', r'\u2029');
   return replayViewerPage.replaceAllMapped(
-    RegExp('__DSHGO_(TITLE|DATA)__'),
-    (match) => match[1] == 'TITLE' ? '${_escape(title)}，DSH Go' : data,
+    RegExp('__DSHGO_(TITLE|DATA|RELEASES)__'),
+    (match) => switch (match[1]) {
+      'TITLE' => '${_escape(title)}，DSH Go',
+      'RELEASES' => _escape(githubReleasesPage.toString()),
+      _ => data,
+    },
   );
 }
 

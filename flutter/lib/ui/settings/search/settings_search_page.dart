@@ -42,7 +42,6 @@ String? unavailableReason(WidgetRef ref, SpotCondition? condition, L10n l10n) {
     SpotCondition.phoneControlOn => ref.watch(phoneProvider.select((s) => !s.loaded || s.status.enabled)),
     SpotCondition.nativeUi => ref.watch(askAiAvailableProvider),
     SpotCondition.openChat => ref.watch(currentSessionProvider) != null,
-    SpotCondition.communityShown => false,
     SpotCondition.animationsOn =>
       !ref.watch(performanceDefaultsProvider.select((d) => d.reduceMotion)) &&
           !WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations,
@@ -101,15 +100,6 @@ class _SettingsSearchPageState extends ConsumerState<SettingsSearchPage> {
     final session = ref.read(currentSessionProvider);
     if (available) {
       unawaited(openSpot(context, spot, sessionId: session));
-      return;
-    }
-    // Put away by 精简模式: its switches, where it comes back.
-    bool putAway(SpotCondition? condition) => switch (condition) {
-      SpotCondition.communityShown => true,
-      _ => false,
-    };
-    if (putAway(spot.condition) || (!spot.isEntry && putAway(SettingsIndex.page(spot.page).condition))) {
-      unawaited(openSpot(context, Spots.slimMode, sessionId: session));
       return;
     }
     // Not there right now: the page it would be on, which says why.

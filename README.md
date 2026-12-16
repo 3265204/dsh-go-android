@@ -33,16 +33,35 @@ runtime/            内置运行时输出
 
 ## 验证
 
-```bash
-export PATH=/home/admin/AI/cache/flutter-psync/bin:$PATH
-export PUB_CACHE=/home/admin/AI/cache/pub-cache
-cd flutter && flutter analyze --no-pub
+需要 Flutter SDK、Android SDK 和 JDK 17。在仓库根目录执行，先把两个 SDK 放入环境变量，并在 `flutter/android/local.properties` 写入本机的 `flutter.sdk` 与 `sdk.dir` 绝对路径。首次启动 Wrapper 需要下载并校验 Gradle 9.3.1。
 
-export JAVA_HOME=/home/admin/AI/cache/toolchain/jdk17
-export ANDROID_HOME=/home/admin/AI/cache/toolchain/android-sdk
-export GRADLE_USER_HOME=/home/admin/AI/cache/toolchain/gradle-home
-cd flutter/android && ./gradlew :app:compileX64DebugKotlin
+```bash
+(cd flutter && flutter pub get && flutter analyze --no-pub)
+(cd flutter/android && ./gradlew :app:compileArm64DebugKotlin :app:compileX64DebugKotlin)
 ```
+
+源码编译不需要运行时。打包前从可信构建方取得与版本和 ABI 匹配的完整运行时，核对校验和，按下方布局放置。仓库不含运行时归档或生成脚本，不能用 ARM64 代替 x64。
+
+```text
+runtime/out/<abi>/assets/runtime/manifest.json
+runtime/out/<abi>/assets/runtime/<rootfs or base + engine archives>
+runtime/out/<abi>/jniLibs/<abi>/{libproot,libproot-loader,libtalloc,libandroid-shmem}.so
+```
+
+```bash
+# arm64-v8a
+(cd flutter/android && ./gradlew :app:verifyArm64DebugRuntime)
+# x86_64
+(cd flutter/android && ./gradlew :app:verifyX64DebugRuntime)
+```
+
+预检在合并资源前执行，检查 ABI、运行时版本、启动配置、分层清单字段，以及每个归档的文件大小与 SHA-256。清单声明了 `jniLibs` 时，四个必需原生库也逐个校验。校验通过不代表来源可信，也不能代替真机首次启动与升级测试。
+
+## 发布前
+
+- Android 的版本名和 Dart 版本取自 Flutter 的 `pubspec.yaml` 或显式 `--build-name`。发布时指定递增的 `--build-number`，与版本标签和更新清单保持一致。文件命名示例：`dsh-go-android-1.0.1-arm64.apk`。
+- Debug 只使用调试签名。Release 须在本机 `flutter/android/key.properties` 配置 `storeFile`、`storePassword`、`keyAlias`、`keyPassword`，密钥库使用绝对路径或相对 `flutter/android/app/` 的路径。不要提交密钥及密码。运行 `(cd flutter/android && ./gradlew :app:verifyReleaseSigning)` 可预检配置是否完整；签名本身由 Android 构建工具验证。
+- 旧版若用调试密钥签名，不能用另一把密钥直接覆盖升级。保留原安装和数据，先确认签名迁移方案。源码检查不会更新 `dist/` 下已有的安装包。
 
 详细开发约定见 [AGENTS.md](AGENTS.md) 与 [CONTRIBUTING.md](CONTRIBUTING.md)，素材与许可说明见 [ASSETS.md](ASSETS.md) 和 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 

@@ -233,8 +233,7 @@ class DshService : Service() {
             installing = installSink != null,
             phase = RuntimeController.peekPhase(),
             turnRunning = AndroidBackgroundProtection.peek()?.isTurnRunning == true,
-            phoneTaskActive = PhoneControl.peek()?.hasActiveTask() == true,
-            voiceDownloadActive = voiceLine != null,
+            phoneTaskActive = PhoneControl.peek()?.needsCpu() == true,
             protectionEnabled = AndroidBackgroundProtection.peek()?.isProtectionEnabled == true,
         )
         wakeLockGate.update(needed)
@@ -362,21 +361,6 @@ class DshService : Service() {
         @Volatile private var running = false
         @Volatile private var activeService: DshService? = null
 
-        /**
-         * A line about the voice model download (texts come from Dart, in the app's language): shown
-         * instead of the engine line, with a bar when [voiceProgress] is 0..100 (-1: indeterminate).
-         */
-        @Volatile private var voiceLine: String? = null
-        @Volatile private var voiceProgress: Int? = null
-
-        /** Sets (or with null [text] clears) the voice model line and redraws the notification. */
-        fun setVoiceLine(context: Context, text: String?, progress: Int?) {
-            voiceLine = text?.take(120)
-            voiceProgress = if (text == null) null else progress?.coerceIn(-1, 100)
-            updateNotification(context)
-            refreshWakeLock()
-        }
-
         fun refreshWakeLock() {
             val service = activeService ?: return
             if (Looper.myLooper() == Looper.getMainLooper()) service.syncWakeLock()
@@ -446,15 +430,10 @@ class DshService : Service() {
                 )
                 builder.addAction(Notification.Action.Builder(null, PhoneNotificationMarker.label(AppStrings.get(context, R.string.service_stop_phone)), stopPhone).build())
             }
-            // Phone control speaks first; then a voice model download (with its bar).
-            val voice = if (phoneLine == null) voiceLine else null
-            val progress = voiceProgress
-            if (voice != null && progress != null) builder.setProgress(100, progress.coerceAtLeast(0), progress < 0)
-            if (voice != null) builder.setOnlyAlertOnce(true)
             return builder
                 .setSmallIcon(R.drawable.ic_stat_dsh)
                 .setContentTitle(PhoneNotificationMarker.label(AppStrings.APP_NAME))
-                .setContentText(phoneLine ?: voice ?: text)
+                .setContentText(phoneLine ?: text)
                 .setOngoing(true)
                 .setContentIntent(open)
                 .addAction(Notification.Action.Builder(null, PhoneNotificationMarker.label(AppStrings.get(context, R.string.service_stop)), stop).build())
@@ -468,14 +447,12 @@ internal fun dshServiceNeedsWakeLock(
     phase: RuntimeController.Phase?,
     turnRunning: Boolean,
     phoneTaskActive: Boolean,
-    voiceDownloadActive: Boolean,
     protectionEnabled: Boolean = false,
 ): Boolean = installing ||
     phase == RuntimeController.Phase.INSTALLING ||
     phase == RuntimeController.Phase.STARTING ||
     turnRunning ||
     phoneTaskActive ||
-    voiceDownloadActive ||
     protectionEnabled
 
 /**

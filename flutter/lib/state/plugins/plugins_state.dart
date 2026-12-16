@@ -19,6 +19,7 @@ import '../core/android_features.dart';
 import '../account/app_info.dart';
 import '../engine/connection_state.dart';
 import './market_sidecar.dart';
+import './recognition_filter.dart';
 import './market_stats.dart';
 export './market_sidecar.dart';
 export './market_stats.dart' show MarketSort;

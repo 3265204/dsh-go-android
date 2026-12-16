@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/phone/access_state.dart';
-import '../../state/core/android_features.dart';
 import '../access/access_pick_page.dart';
 import '../access/access_summary_page.dart';
 import '../access/access_walk.dart';
@@ -68,7 +67,7 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
       }
       return;
     }
-    widget.onDone();
+    if (mounted) widget.onDone();
   }
 
   @override
@@ -78,7 +77,7 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
     final features = setup.features;
     final Widget page;
     if (setup.loaded && features == null) {
-      // The pick needs nothing from the phone (mobile data, if known, shows when read).
+      // The initial feature picker needs no platform readings.
       page = AccessPickPage(
         key: const ValueKey('pick'),
         onPicked: (picked, phoneMode) =>
@@ -86,16 +85,18 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
         onSkip: widget.onDone,
       );
     } else if (features == null || readings == null) {
-      page = const OnboardingScaffold(key: ValueKey('loading'), children: [SizedBox.shrink()]);
+      page = OnboardingScaffold(
+        key: const ValueKey('loading'),
+        children: [
+          const Spacer(),
+          Center(child: Text(context.l10n.accessWait)),
+          const Spacer(),
+        ],
+      );
     } else {
       final items = accessWalk(features, readings.vendor);
       page = _summary
-          ? AccessSummaryPage(
-              key: const ValueKey('summary'),
-              items: items,
-              voice: features.contains(AccessFeature.voice) && accessVoiceDownloads(ref.watch(operatingSystemProvider)),
-              onDone: () => unawaited(_finish()),
-            )
+          ? AccessSummaryPage(key: const ValueKey('summary'), items: items, onDone: () => unawaited(_finish()))
           : AccessWalk(
               key: const ValueKey('walk'),
               items: items,

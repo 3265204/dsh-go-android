@@ -23,5 +23,8 @@
   "setupCapsuleFailed": "安装未完成",
   "setupWaitingBody": "完成后自动进入",
   "setupNotifyWhenDone": "完成时会通知你",
-  "setupAwaitSignIn": "就绪后自动打开 DeepSeek 登录"
+  "setupAwaitSignIn": "就绪后自动打开 DeepSeek 登录",
+  "setupLocalMessage": "引擎安装期间，可以选择外观并设置所需权限。",
+  "setupLocalInstall": "开始安装",
+  "setupRuntimeMissing": "当前版本没有可用的本机运行环境，请检查安装包是否与设备匹配。"
 }

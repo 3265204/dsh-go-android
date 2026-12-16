@@ -9,5 +9,8 @@
   "setupCapsuleFailed": "Install failed",
   "setupWaitingBody": "Continues on its own when ready",
   "setupNotifyWhenDone": "We’ll notify you when it’s done",
-  "setupAwaitSignIn": "DeepSeek sign-in opens when it’s ready"
+  "setupAwaitSignIn": "DeepSeek sign-in opens when it’s ready",
+  "setupLocalMessage": "While the engine installs, choose a theme and set up permissions.",
+  "setupLocalInstall": "Start installation",
+  "setupRuntimeMissing": "No local runtime is available in this build. Check that the installation package matches your device."
 }

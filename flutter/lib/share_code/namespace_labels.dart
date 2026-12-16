@@ -29,7 +29,6 @@ Map<String, String> get _labels => {
   'ui-settings-general': appL10n.pluginsNamespaceWebGeneral,
   'auto-review': appL10n.pluginsNamespaceAutoReview,
   'agent-team': appL10n.pluginsNamespaceAgentTeam,
-  'speech-to-text': appL10n.pluginsNamespaceVoiceInput,
 };
 
 /// 「子代理」 for `subagent`; the id itself when unknown.

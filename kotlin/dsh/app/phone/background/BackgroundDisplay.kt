@@ -76,6 +76,15 @@ class BackgroundDisplay internal constructor(
         openedTarget = null
         return true
     }
+    internal fun hasPausedTarget(): Boolean = displayObserved && currentTarget != null
+
+    /** Invalidate all pre-pause observations before the registry admits any new work. */
+    internal fun preparePausedResume(peer: PrivilegedChannel): Boolean = resourceIo.existingResource { pinned ->
+        if (pinned !== peer || !hasPausedTarget()) return@existingResource false
+        clearSnapshot()
+        true
+    }
+
     internal fun previewAvailable(peer: PrivilegedChannel): Boolean = resourceIo.previewAvailable(peer)
     internal fun previewClosed(): Boolean = resourceIo.previewClosed()
     internal fun tryPreview(request: Bundle): Bundle? = resourceIo.tryPreview { peer ->

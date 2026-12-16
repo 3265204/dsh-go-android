@@ -3,7 +3,7 @@ description: "DSH — DeepSeek Harness on your phone"
 publish_to: 'none'
 
 # Keep +1 as a placeholder; supply the release build number at build time.
-# Pub 要求语义化版本；对外版本名 1.0.0 由 AppInfo 与 Android versionName 设置。
+# Flutter and Android both use this version name unless --build-name is supplied.
 version: 1.0.0+1
 
 environment:

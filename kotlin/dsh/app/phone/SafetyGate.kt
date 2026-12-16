@@ -16,8 +16,6 @@ data class PhonePolicies(
     val alwaysAllowPackages: List<String> = emptyList(),
     /** Allows local dismissal of known ordinary prompts during a wait. */
     val autoDismissEnabled: Boolean = true,
-    /** 锁屏操作: let background-screen tasks continue while the phone is locked or the screen is off. */
-    val allowLocked: Boolean = false,
 ) {
     fun toMap(): Map<String, Any?> = linkedMapOf(
         "denyPackages" to denyPackages,
@@ -27,7 +25,6 @@ data class PhonePolicies(
         "alwaysAllowEnabled" to alwaysAllowEnabled,
         "alwaysAllowPackages" to alwaysAllowPackages,
         "autoDismissEnabled" to autoDismissEnabled,
-        "allowLocked" to allowLocked,
     )
 
     companion object {
@@ -45,14 +42,13 @@ data class PhonePolicies(
                 alwaysAllowEnabled = map?.get("alwaysAllowEnabled") as? Boolean ?: base.alwaysAllowEnabled,
                 alwaysAllowPackages = list("alwaysAllowPackages", base.alwaysAllowPackages),
                 autoDismissEnabled = map?.get("autoDismissEnabled") as? Boolean ?: base.autoDismissEnabled,
-                allowLocked = map?.get("allowLocked") as? Boolean ?: base.allowLocked,
             )
         }
 
         /** `setPolicies`: null when it would lift a hard rule while [busy] (some task may still act). */
         fun update(map: Map<*, *>?, base: PhonePolicies, busy: () -> Boolean): PhonePolicies? =
             fromMap(map, base).takeUnless {
-                (it.unlocks.lifts(base.unlocks) || it.allowLocked && !base.allowLocked) && busy()
+                it.unlocks.lifts(base.unlocks) && busy()
             }
 
         private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")

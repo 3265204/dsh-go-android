@@ -58,7 +58,6 @@ object DiagnosticsEvidence {
             return rows.getOrDefault(emptyList())
         }
         val errors = records("appErrors")
-        val stages = records("voiceStages")
         val exits = if (Build.VERSION.SDK_INT < 30) {
             availability["processExits"] = "unsupported"
             emptyList()
@@ -78,7 +77,7 @@ object DiagnosticsEvidence {
             rows.getOrDefault(emptyList())
         }
         mapOf(
-            "appErrors" to errors, "voiceStages" to stages, "processExits" to exits,
+            "appErrors" to errors, "processExits" to exits,
             "availability" to availability,
             "limits" to mapOf("maxEntries" to EvidenceStore.MAX_ENTRIES, "maxBytes" to EvidenceStore.MAX_BYTES),
         )

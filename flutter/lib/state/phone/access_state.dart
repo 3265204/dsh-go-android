@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,27 +15,11 @@ import './phone_state.dart';
 import '../settings/settings_state.dart';
 import './system_actions_state.dart';
 
-// System permissions by what they are for: first run's 「想让 DSH Go 帮你做哪些
-// 事」 (lib/ui/onboarding/access_step.dart) and 设置 › 系统权限
-// (lib/ui/settings/system_access_page.dart) read and open the same items here.
-//
-// Nothing here detects or opens anything on its own: the readings come from
-// the channels the rest of the app already uses (runtime bridge for storage,
-// battery and the makers' pages; notify, phone and pet overlay channels; the
-// voice plugin), so a grant seen here is the grant the feature sees.
-//
-// feature → items (this phone's maker decides the last few):
-//
-//   读写手机里的文件  storage
-//   桌宠与悬浮窗     overlay
-//   手机操控        accessibility，notifications，popup (vivo, Xiaomi)
-//   后台持续运行     notifications，battery，vendorBackground，autostart (vivo, Xiaomi)
-//   语音输入        mic
-//   回复提醒        notifications (HarmonyOS, which has no other way to them)
+// First run and Settings use the same feature-to-permission mapping and system channels.
 
 /// What a person picks on first run: things DSH Go does, not permission names.
 /// What [os] offers is [accessFeaturesFor]'s, never all of these.
-enum AccessFeature { files, phone, background, voice, alerts, systemActions }
+enum AccessFeature { files, phone, background, alerts, systemActions }
 
 /// What first run and 系统权限 offer on [os], in their order. HarmonyOS and iOS
 /// have only what works there: their files and windows over other apps aren't
@@ -44,26 +27,13 @@ enum AccessFeature { files, phone, background, voice, alerts, systemActions }
 /// so), which leaves notifications their own feature. HarmonyOS reaches the
 /// phone only through 系统操作, which needs no permission of its own.
 List<AccessFeature> accessFeaturesFor(String os) => switch (os) {
-  'ohos' => const [AccessFeature.alerts, AccessFeature.systemActions, AccessFeature.voice],
-  _ when androidSystemFeaturesOn(os) => const [
-    AccessFeature.files,
-    AccessFeature.phone,
-    AccessFeature.background,
-    AccessFeature.voice,
-  ],
-  _ => const [AccessFeature.alerts, AccessFeature.voice],
+  'ohos' => const [AccessFeature.alerts, AccessFeature.systemActions],
+  _ when androidSystemFeaturesOn(os) => const [AccessFeature.files, AccessFeature.phone, AccessFeature.background],
+  _ => const [AccessFeature.alerts],
 };
 
-/// Whether 语音输入 on [os] means the offline model's download: HarmonyOS and
-/// iOS use the system's recogniser and have no model.
-bool accessVoiceDownloads(String os) => androidSystemFeaturesOn(os);
-
-/// One system permission or maker's switch, in the order first run walks
-/// them: the system's own dialogs first, then settings pages, the makers'
-/// pages after the system's, and the floating window last (with
-/// accessibility on, the pet needs no other permission).
+/// Native prompts first, followed by system and device-specific settings.
 enum AccessItem {
-  mic,
   storage,
   notifications,
   battery,
@@ -86,8 +56,7 @@ enum AccessItem {
   /// Asked for on [os] with a system dialog: the answer is back when the call
   /// returns. HarmonyOS and iOS ask for notifications that way; Android's come
   /// with their channels, and this opens their settings page.
-  bool dialogOn(String os) =>
-      this == mic || this == storage || this == battery || (this == notifications && !androidSystemFeaturesOn(os));
+  bool dialogOn(String os) => this == storage || (this == notifications && !androidSystemFeaturesOn(os));
 }
 
 /// Where an item stands.
@@ -100,6 +69,9 @@ enum AccessState {
 
   /// A maker's switch the person went to and says is set ([AccessItem.vendor]).
   visited,
+
+  /// The system could not return a reading; never treat this as a grant.
+  unreadable,
 
   /// A maker's switch not visited yet.
   unknown;
@@ -132,7 +104,6 @@ List<AccessItem> accessItemsFor(AccessFeature feature, String? vendor) {
       AccessItem.vendorBackground,
       AccessItem.autostart,
     ],
-    AccessFeature.voice => [AccessItem.mic],
     AccessFeature.alerts => [AccessItem.notifications],
     AccessFeature.systemActions => <AccessItem>[],
   };
@@ -151,24 +122,19 @@ List<AccessItem> accessWalk(Iterable<AccessFeature> features, String? vendor) {
   ];
 }
 
-/// What the phone says right now. A null grant: this phone can't tell (no
-/// native side), and the item isn't offered.
+/// A null reading is unknown, not a reason to skip a selected permission.
 class AccessReadings {
   const AccessReadings({
     this.vendor,
     this.appLabel,
-    this.mic,
     this.storage,
     this.notifications,
     this.battery,
     this.accessibility,
-    this.overlay,
-    this.overlayBlocked = false,
     this.restricted,
     this.sdk,
     this.manufacturer,
     this.sideloaded,
-    this.metered,
   });
 
   /// `vivo`, `xiaomi`, `huawei`, `honor`, `oppo`, `samsung`; null for the rest.
@@ -176,29 +142,17 @@ class AccessReadings {
 
   /// The app's name as system settings list it.
   final String? appLabel;
-  final bool? mic;
   final bool? storage;
   final bool? notifications;
   final bool? battery;
   final bool? accessibility;
-
-  /// The pet can be drawn over other apps (the permission, or accessibility).
-  final bool? overlay;
-
-  /// The system says the overlay is allowed but the window was refused: a
-  /// maker's own floating-window switch (vivo), on the app's details page.
-  final bool overlayBlocked;
 
   final RestrictedSettingsState? restricted;
   final int? sdk;
   final String? manufacturer;
   final bool? sideloaded;
 
-  /// On mobile data (a download costs the person).
-  final bool? metered;
-
   bool? granted(AccessItem item) => switch (item) {
-    AccessItem.mic => mic,
     AccessItem.storage => storage,
     AccessItem.notifications => notifications,
     AccessItem.battery => battery,
@@ -211,15 +165,13 @@ class AccessReadings {
       PhoneDevice(sdkInt: sdk, sideloaded: sideloaded, restricted: restricted).mayNeedRestrictedSettings;
 }
 
-/// [item]'s state from [readings]; null when this phone can't tell (the
-/// item is left out). A maker's switch is [AccessState.visited] once the
-/// person said so, whatever the phone.
-AccessState? accessStateOf(AccessItem item, AccessReadings readings, Set<AccessItem> visited) {
+/// Maker-specific switches require confirmation because Android cannot report them.
+AccessState accessStateOf(AccessItem item, AccessReadings readings, Set<AccessItem> visited) {
   if (item.vendor) return visited.contains(item) ? AccessState.visited : AccessState.unknown;
   return switch (readings.granted(item)) {
     true => AccessState.on,
     false => AccessState.off,
-    null => null,
+    null => AccessState.unreadable,
   };
 }
 
@@ -264,8 +216,6 @@ class SystemAccessDriver implements AccessDriver {
 
   final Ref ref;
 
-  static const _voice = MethodChannel('dsh/voice');
-
   static Future<T?> _safe<T>(Future<T?> Function() read) async {
     try {
       return await read();
@@ -274,14 +224,6 @@ class SystemAccessDriver implements AccessDriver {
       return null;
     }
   }
-
-  Future<bool?> _readMic() => _safe(
-    () async => switch (await _voice.invokeMethod<String>('permission')) {
-      'granted' => true,
-      'denied' => false,
-      _ => null,
-    },
-  );
 
   Future<bool?> _readNotifications() => _safe(() async {
     final s = await ref.read(notifyChannelProvider).status();
@@ -294,20 +236,17 @@ class SystemAccessDriver implements AccessDriver {
     // battery answers on HarmonyOS and iOS aren't readings (always not granted,
     // an error) and the rest has no native side. Unread, none can show as off.
     if (!androidSystemFeaturesOn(ref.read(operatingSystemProvider))) {
-      final mic = _readMic();
       final notify = _readNotifications();
-      final readings = AccessReadings(mic: await mic, notifications: await notify);
+      final readings = AccessReadings(notifications: await notify);
       ref.invalidate(notifySystemStatusProvider);
       return readings;
     }
     final bridge = ref.read(runtimeBridgeProvider);
     final phone = ref.read(phoneProvider.notifier);
     final info = _safe(() => ref.read(backgroundSettingsProvider.future));
-    final mic = _readMic();
     final storage = _safe(() async => (await bridge.storageStatus()).granted);
     final notify = _readNotifications();
     final battery = _safe(bridge.batteryExempt);
-    final metered = _safe(bridge.networkMetered);
     final phoneRead = _safe(() async {
       await phone.refreshStatus();
       return true;
@@ -321,18 +260,14 @@ class SystemAccessDriver implements AccessDriver {
     return AccessReadings(
       vendor: settings?.vendor,
       appLabel: settings?.label,
-      mic: await mic,
       storage: await storage,
       notifications: await notify,
       battery: await battery,
       accessibility: status.ready ? status.a11y.enabled : null,
-      overlay: null,
-      overlayBlocked: false,
       restricted: status.device.restricted,
       sdk: status.device.sdkInt,
       manufacturer: status.device.manufacturer,
       sideloaded: status.device.sideloaded,
-      metered: await metered,
     );
   }
 
@@ -341,8 +276,6 @@ class SystemAccessDriver implements AccessDriver {
     final bridge = ref.read(runtimeBridgeProvider);
     final opened = await _safe<bool>(() async {
       switch (item) {
-        case AccessItem.mic:
-          return true;
         case AccessItem.storage:
           final access = await bridge.requestStorage();
           if (access.granted) return true;
@@ -383,11 +316,20 @@ final accessReadingsProvider = AsyncNotifierProvider<AccessReadingsController, A
 
 class AccessReadingsController extends AsyncNotifier<AccessReadings> {
   @override
-  Future<AccessReadings> build() => ref.read(accessDriverProvider).read();
+  Future<AccessReadings> build() => _read();
+
+  Future<AccessReadings> _read() async {
+    try {
+      return await ref.read(accessDriverProvider).read();
+    } catch (_) {
+      // Leave the retry and skip actions available on a missing or failed bridge.
+      return const AccessReadings();
+    }
+  }
 
   /// Reads again, keeping the last readings on screen meanwhile.
   Future<AccessReadings> refresh() async {
-    final readings = await ref.read(accessDriverProvider).read();
+    final readings = await _read();
     if (ref.mounted) state = AsyncData(readings);
     return readings;
   }
@@ -430,12 +372,14 @@ class AccessVisitedController extends Notifier<Set<AccessItem>> {
 /// First run's picks while it walks them (`onboarding_access`), so a launch
 /// after the app was killed in system settings comes back to the same walk.
 class AccessSetup {
-  const AccessSetup({this.loaded = false, this.features, this.skipped = const {}});
+  const AccessSetup({this.loaded = false, this.features, this.phoneMode, this.skipped = const {}});
 
   final bool loaded;
 
   /// Picked, and being walked; null before the pick (or after a skip).
   final Set<AccessFeature>? features;
+
+  final PhoneConfirmMode? phoneMode;
 
   /// Items passed over with 「跳过」.
   final Set<AccessItem> skipped;
@@ -468,9 +412,12 @@ class AccessSetupController extends Notifier<AccessSetup> {
         if (list is List)
           for (final n in list) ?values.asNameMap()[n],
       };
+      final features = names(map['features'], AccessFeature.values)
+        ..retainAll(accessFeaturesFor(ref.read(operatingSystemProvider)));
       state = AccessSetup(
         loaded: true,
-        features: names(map['features'], AccessFeature.values),
+        features: features.isEmpty ? null : features,
+        phoneMode: PhoneConfirmMode.values.asNameMap()[map['phoneMode']],
         skipped: names(map['skipped'], AccessItem.values),
       );
     } catch (_) {
@@ -488,6 +435,7 @@ class AccessSetupController extends Notifier<AccessSetup> {
         await prefs.setString(
           prefsKey,
           jsonEncode({
+            if (state.phoneMode != null) 'phoneMode': state.phoneMode!.name,
             'features': [for (final f in features) f.name],
             'skipped': [for (final i in state.skipped) i.name],
           }),
@@ -496,25 +444,20 @@ class AccessSetupController extends Notifier<AccessSetup> {
     } catch (_) {}
   }
 
-  /// 「开启所选」: the walk starts, and the voice answer is written for the
-  /// voice feature to pick up (never yes where there is no model to fetch,
-  /// [accessVoiceDownloads]). [phoneMode], picked with 手机操控, goes to the
-  /// phone's policies now, or as soon as they can be written
-  /// ([PhoneController.chooseConfirmMode]).
+  /// Keep the choice across a trip to Settings. Don't apply a phone policy
+  /// until accessibility has actually been enabled.
   Future<void> choose(Set<AccessFeature> features, {PhoneConfirmMode? phoneMode}) async {
-    state = AccessSetup(loaded: true, features: {...features});
+    state = AccessSetup(loaded: true, features: {...features}, phoneMode: phoneMode);
     await _save();
-    if (phoneMode != null && features.contains(AccessFeature.phone)) {
-      try {
-        await ref.read(phoneProvider.notifier).chooseConfirmMode(phoneMode);
-      } catch (_) {
-        // Kept pending: the next read of the policies writes it.
-      }
-    }
   }
 
   Future<void> skip(AccessItem item) async {
-    state = AccessSetup(loaded: true, features: state.features, skipped: {...state.skipped, item});
+    state = AccessSetup(
+      loaded: true,
+      features: state.features,
+      phoneMode: state.phoneMode,
+      skipped: {...state.skipped, item},
+    );
     await _save();
   }
 
@@ -537,12 +480,8 @@ class AccessSetupController extends Notifier<AccessSetup> {
     await clear();
   }
 
-  /// Turns on what was picked, as far as the phone allows: 访问手机文件 once
-  /// files may be reached, 手机操控 (its disclosure was accepted on the pick),
-  /// the default pet unless one was chosen, its floating window once it can
-  /// be drawn. An engine running or starting restarts once
-  /// so its mounts and tools follow: one starting already took the old
-  /// settings with it.
+  /// Only enable a selected feature after its actual system grant. Restart
+  /// once if running mounts or tools need to pick up the change.
   Future<void> apply(AccessReadings readings) async {
     final features = state.features ?? const <AccessFeature>{};
     // Each on its own: one that fails (no native side) leaves the others.
@@ -562,13 +501,16 @@ class AccessSetupController extends Notifier<AccessSetup> {
       restart = true;
     }
     var restarting = false;
-    if (features.contains(AccessFeature.phone) && !ref.read(phoneProvider).status.enabled) {
-      restarting = (await attempt(() => ref.read(phoneProvider.notifier).setEnabled(true)))?.restarting ?? false;
-    }
-    if (features.contains(AccessFeature.phone)) {
-      // The pick's 确认方式, if it didn't go in then; still pending after this,
-      // it goes in on the next read of the policies.
-      await attempt(ref.read(phoneProvider.notifier).applyPendingConfirmMode);
+    if (features.contains(AccessFeature.phone) &&
+        readings.accessibility == true &&
+        ref.read(phoneProvider).disclosureAccepted) {
+      final phone = ref.read(phoneProvider.notifier);
+      if (state.phoneMode case final mode?) {
+        await attempt(() => phone.chooseConfirmMode(mode));
+      }
+      if (!ref.read(phoneProvider).status.enabled) {
+        restarting = (await attempt(() => phone.setEnabled(true)))?.restarting ?? false;
+      }
     }
     if (features.contains(AccessFeature.systemActions)) {
       await attempt(() => ref.read(systemActionsProvider.notifier).setEnabled(true));

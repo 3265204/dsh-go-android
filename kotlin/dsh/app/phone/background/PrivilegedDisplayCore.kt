@@ -84,8 +84,6 @@ class PrivilegedDisplayCore internal constructor(
     private val context: Context,
     private val trees: PrivilegedTreeAccess,
     private val hosted: HostedScope? = null,
-    /** User opted into lock-screen operation; only task/preview ops observe this, handoff/self-check stay gated. */
-    private val lockedOperationAllowed: () -> Boolean = { false },
 ) {
 
     // Guarded by lock, one recent frame only; never a permission to drive coordinates.
@@ -365,7 +363,7 @@ class PrivilegedDisplayCore internal constructor(
         }
         if (strictOwner && displayApiReleased) throw Fault("releasePending")
         if (strictOwner && (readerAllocationUncertain || display == null && (displayCreationAttempted || reader != null || pendingReader != null))) throw Fault("releaseUnconfirmed")
-        if (lockBlocksOperation()) throw Fault("locked")
+        if (isKeyguardLocked()) throw Fault("locked")
         val pkg = request.getString(Proto.PKG).orEmpty()
         if (!PACKAGE.matches(pkg)) throw Fault("invalidArguments")
         val opening = op == Proto.OP_CREATE || op == Proto.OP_LAUNCH
@@ -1687,7 +1685,7 @@ class PrivilegedDisplayCore internal constructor(
             if (!enabled) stopPreview()
             else {
                 preview.configure(true)
-                if (lockBlocksOperation()) preview.protect()
+                if (isKeyguardLocked()) preview.protect()
                 else if (pendingReader == null && !readerAllocationUncertain) preview.begin(SystemClock.uptimeMillis())?.let { ticket ->
                     val worker = previewWorker.acquire()
                     if (worker == null) {
@@ -1750,7 +1748,7 @@ class PrivilegedDisplayCore internal constructor(
             if (!lock.tryLock()) return
             try {
                 if (!preview.current(ticket) || pendingReader != null || readerAllocationUncertain) return
-                if (lockBlocksOperation()) { preview.protect(); return }
+                if (isKeyguardLocked()) { preview.protect(); return }
                 val image = reader?.acquireLatestImage()
                 if (image != null) try {
                     val plane = image.planes.singleOrNull() ?: throw Fault("screenshotFailed")
@@ -2387,7 +2385,7 @@ class PrivilegedDisplayCore internal constructor(
 
     private fun navigationIdentity(expected: PhoneAppIdentity, app: BackgroundNavigationProtocol.Installation): Map<String, String> {
         if (Thread.currentThread().isInterrupted) throw InterruptedException()
-        if (lockBlocksOperation()) throw Fault("locked")
+        if (isKeyguardLocked()) throw Fault("locked")
         requireShown(expected.packageName, expected.uid)
         // A recorded route replays only on the exact install it was recorded on.
         val installed = dsh.app.phone.a11y.MarkorNavigation.installed(privileged)
@@ -2822,8 +2820,6 @@ class PrivilegedDisplayCore internal constructor(
         throw e.targetException
     }
 
-    /** The physical keyguard is a policy gate for task/preview ops, not a VDM display limitation. */
-    private fun lockBlocksOperation(): Boolean = !lockedOperationAllowed() && isKeyguardLocked()
 
     private fun setImePolicyHide(displayId: Int) {
         // DISPLAY_IME_POLICY_HIDE == 2

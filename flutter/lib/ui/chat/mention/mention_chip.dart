@@ -37,11 +37,6 @@ class MentionChip extends StatelessWidget {
     decoration: TextDecoration.none,
   );
 
-  /// Dictated text that is not final yet: secondary ink, a step lighter
-  /// than the text and darker than the hint.
-  static TextStyle provisionalStyle(BuildContext context, TextStyle? base) =>
-      TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
-
   static IconData iconFor(MentionKind kind) => switch (kind) {
     MentionKind.file => AppIcons.document,
     MentionKind.folder => AppIcons.folder,

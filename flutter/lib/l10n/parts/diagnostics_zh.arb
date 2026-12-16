@@ -4,7 +4,7 @@
   "automaticDiagnosticsTitle": "自动故障分析",
   "automaticDiagnosticsHint": "默认关闭。仅本机前台且引擎就绪时发送，同类故障 24 小时内合并。关闭只停新请求，已发出的无法撤回。",
   "automaticDiagnosticsConsentTitle": "开启自动故障分析？",
-  "automaticDiagnosticsConsent": "出错时，App 会把脱敏的版本、设备、运行状态、错误类别、语音阶段和退出原因发给当前模型分析（可能产生费用），不含聊天、录音、凭据和原始日志。\n\n报告存为独立只读对话，不打断当前聊天，也不自动修复或外发 GitHub。关闭或切主机即停新分析，已发出的无法撤回。",
+  "automaticDiagnosticsConsent": "出错时，App 会把脱敏的版本、设备、运行状态、错误类别和退出原因发给当前模型分析（可能产生费用），不含聊天、录音、凭据和原始日志。\n\n报告存为独立只读对话，不打断当前聊天，也不自动修复或外发 GitHub。关闭或切主机即停新分析，已发出的无法撤回。",
   "automaticDiagnosticsEnable": "同意并开启",
   "automaticDiagnosticsOff": "已关闭",
   "automaticDiagnosticsWaiting": "等待本机引擎就绪（需在前台）",

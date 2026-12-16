@@ -57,11 +57,6 @@ Map<String, String> diagnosticsSections(DiagnosticsSnapshot s) {
       'availability': (evidence['availability'] as Map?)?['appErrors'] ?? 'unavailable',
       'appErrors': evidence['appErrors'] ?? const [],
     }),
-    'voice': section({
-      'recognizer': voiceDiagnosticsFacts(s.native.voice),
-      'availability': (evidence['availability'] as Map?)?['voiceStages'] ?? 'unavailable',
-      'voiceStages': evidence['voiceStages'] ?? const [],
-    }),
     'engine': _boundedLog(s.engineLog, at),
     'failure': _boundedLog(s.failureLog, at),
   };

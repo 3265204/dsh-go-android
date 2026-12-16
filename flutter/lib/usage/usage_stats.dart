@@ -22,20 +22,15 @@ import './usage_v4_ledger.dart';
 export './usage_ledger.dart' show UsageCount;
 export './usage_v4_ledger.dart' show UsageTokenSource, UsageOperation, UsageOutcome;
 
-// 发送匿名使用统计: anonymous, per-day counts kept on the phone and sent once
-// each, the day after (contracts v1–v3, usage_ledger.dart, and Android's v4
-// daily ledger). On by default; seeing the switch only records that it was
-// shown. Android daily activity is counted for every install, the switch on or
-// off: switched off, the v4 report carries the foreground flags and nothing
-// else. Off means the rest is neither counted nor uploaded; the local engine
-// lease is revoked and its aggregate discarded.
+// One explicit opt-in covers every usage report, including Android daily
+// activity. Viewing the disclosure is not consent.
 
 class UsageStatsState {
-  const UsageStatsState({this.loaded = false, this.enabled = true, this.noticed = false, this.v4Noticed = false});
+  const UsageStatsState({this.loaded = false, this.enabled = false, this.noticed = false, this.v4Noticed = false});
 
   final bool loaded;
 
-  /// The switch. On unless the person turned it off.
+  /// Only enabled by an explicit choice.
   final bool enabled;
 
   /// The person has seen the switch and what it says.
@@ -44,8 +39,6 @@ class UsageStatsState {
   /// The person has seen the Android v4 notice (the upgrade toast).
   final bool v4Noticed;
 
-  /// The full statistics: switched on. Android daily activity is counted
-  /// either way (see [UsageStatsController.observesDaily]).
   bool get collecting => loaded && enabled;
 
   UsageStatsState copyWith({bool? loaded, bool? enabled, bool? noticed, bool? v4Noticed}) => UsageStatsState(
@@ -83,7 +76,9 @@ String? _engineMode(LocalRuntimeState s) =>
     s.status.phase == RuntimePhase.running ? s.status.currentExecutionMode : null;
 
 class UsageStatsController extends Notifier<UsageStatsState> {
-  static const enabledKey = 'usage_stats_enabled';
+  // Never treat the previous default-on preference as opt-in consent.
+  static const enabledKey = 'usage_stats_opt_in';
+  static const _legacyKey = 'usage_stats_enabled';
   static const noticedKey = 'usage_stats_noticed';
   static const daysKey = 'usage_stats_days';
   static const iidKey = 'usage_stats_iid';
@@ -132,33 +127,46 @@ class UsageStatsController extends Notifier<UsageStatsState> {
   DateTime _now() => ref.read(usageClockProvider)();
   bool get _v4Platform => ref.read(operatingSystemProvider) == 'android';
 
-  /// Android's daily activity: counted for every install, whatever the switch
-  /// says. With the switch off only the foreground flags go out.
-  bool get observesDaily => UsageBuild.active && _v4Platform;
+  bool get observesDaily => UsageBuild.active && state.collecting && _v4Platform;
+  bool get observesChatLogUsage => observesDaily;
 
-  /// Model usage and operation results: the full statistics are on.
-  bool get observesChatLogUsage => observesDaily && state.collecting;
+  final _stops = <VoidCallback>[];
+
+  void _stopWatching() {
+    for (final stop in _stops) {
+      stop();
+    }
+    _stops.clear();
+  }
 
   @override
   UsageStatsState build() {
+    ref.onDispose(_stopWatching);
     _loaded = _load();
-    if (UsageBuild.active) _watch();
     return const UsageStatsState();
+  }
+
+  static Future<void> _clearReports(SharedPreferences prefs) async {
+    for (final key in [daysKey, iidKey, iidSinceKey, failedAtKey, closedDayKey, v4LedgerKey]) {
+      if (prefs.containsKey(key)) await prefs.remove(key);
+    }
   }
 
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (!ref.mounted) return;
-      final enabled = prefs.getBool(enabledKey) ?? true;
+      final enabled = prefs.getBool(enabledKey) ?? false;
+      if (prefs.containsKey(_legacyKey)) await prefs.remove(_legacyKey);
+      if (!enabled) await _clearReports(prefs);
+      if (!ref.mounted) return;
       DateTime? time(String key) => switch (prefs.getInt(key)) {
         final int ms => DateTime.fromMillisecondsSinceEpoch(ms),
         null => null,
       };
-      // The v4 daily activity survives the switch: only its other rows are off.
-      _v4 = UsageV4Ledger.decode(prefs.getString(v4LedgerKey));
-      _v4Saved = _v4.encode();
       if (enabled) {
+        _v4 = UsageV4Ledger.decode(prefs.getString(v4LedgerKey));
+        _v4Saved = _v4.encode();
         _ledger = UsageLedger.decode(prefs.getString(daysKey));
         _iid = prefs.getString(iidKey);
         _iidSince = time(iidSinceKey);
@@ -173,43 +181,48 @@ class UsageStatsController extends Notifier<UsageStatsState> {
         v4Noticed: prefs.getBool(v4NoticeKey) ?? false,
       );
     } catch (_) {
-      // No preferences backend: nothing kept, so nothing collected.
-      if (ref.mounted) state = state.copyWith(loaded: true);
+      // Consent could not be verified. Fail closed.
+      if (ref.mounted) state = const UsageStatsState(loaded: true);
     }
+    if (ref.mounted && state.collecting && UsageBuild.active) _watch();
   }
 
   /// Release builds: today counts when the app comes to the front, and the
   /// days before go out; the engine's launch and phone control tasks are
   /// noted as they happen.
   void _watch() {
-    ref.onDispose(ref.read(usageResumesProvider)(() => unawaited(foreground())));
+    _stops.add(ref.read(usageResumesProvider)(() => unawaited(foreground())));
     // A cold start comes up in front.
     unawaited(foreground());
     void Function(UsageOutcome, {UsageOperation? actual})? launch;
-    ref.listen(localRuntimeProvider.select((s) => s.status), (previous, next) {
-      if (next.phase == RuntimePhase.starting) {
-        launch ??= beginOperation(UsageOperation.runtimeOther);
-        return;
-      }
-      if (previous?.phase != RuntimePhase.starting) return;
-      launch?.call(
-        switch (next.phase) {
-          RuntimePhase.running when next.isRunning => UsageOutcome.ready,
-          RuntimePhase.error => UsageOutcome.failed,
-          RuntimePhase.stopping => UsageOutcome.cancelled,
-          _ => UsageOutcome.unknown,
-        },
-        actual: switch (next.currentExecutionMode ?? previous?.currentExecutionMode) {
-          'direct' => UsageOperation.runtimeDirect,
-          'proot' => UsageOperation.runtimeProot,
-          _ => UsageOperation.runtimeOther,
-        },
-      );
-      launch = null;
-    });
-    ref.listen(localRuntimeProvider.select(_engineMode), (_, mode) {
-      if (mode != null) _record((ledger, now) => ledger.engine(mode, now));
-    }, fireImmediately: true);
+    _stops.add(
+      ref.listen(localRuntimeProvider.select((s) => s.status), (previous, next) {
+        if (next.phase == RuntimePhase.starting) {
+          launch ??= beginOperation(UsageOperation.runtimeOther);
+          return;
+        }
+        if (previous?.phase != RuntimePhase.starting) return;
+        launch?.call(
+          switch (next.phase) {
+            RuntimePhase.running when next.isRunning => UsageOutcome.ready,
+            RuntimePhase.error => UsageOutcome.failed,
+            RuntimePhase.stopping => UsageOutcome.cancelled,
+            _ => UsageOutcome.unknown,
+          },
+          actual: switch (next.currentExecutionMode ?? previous?.currentExecutionMode) {
+            'direct' => UsageOperation.runtimeDirect,
+            'proot' => UsageOperation.runtimeProot,
+            _ => UsageOperation.runtimeOther,
+          },
+        );
+        launch = null;
+      }).close,
+    );
+    _stops.add(
+      ref.listen(localRuntimeProvider.select(_engineMode), (_, mode) {
+        if (mode != null) _record((ledger, now) => ledger.engine(mode, now));
+      }, fireImmediately: true).close,
+    );
     void syncLocal() {
       if (!observesChatLogUsage) return;
       final client = ref.read(localConnectionProvider).value?.client;
@@ -231,60 +244,68 @@ class UsageStatsController extends Notifier<UsageStatsState> {
       }
     }
 
-    ref.listen(localRuntimeProvider.select((s) => s.status.phase == RuntimePhase.running), (_, _) {
-      syncUsageTimer();
-    });
-    ref.listen(appForegroundProvider, (previous, foreground) {
-      syncUsageTimer();
-      if (foreground) {
-        if (_v4Platform && previous == false) syncLocal();
-      } else {
-        if (_v4Platform) syncLocal();
-        _flushSaves();
-      }
-    }, fireImmediately: true);
-    ref.onDispose(() {
+    _stops.add(
+      ref.listen(localRuntimeProvider.select((s) => s.status.phase == RuntimePhase.running), (_, _) {
+        syncUsageTimer();
+      }).close,
+    );
+    _stops.add(
+      ref.listen(appForegroundProvider, (previous, foreground) {
+        syncUsageTimer();
+        if (foreground) {
+          if (_v4Platform && previous == false) syncLocal();
+        } else {
+          if (_v4Platform) syncLocal();
+          _flushSaves();
+        }
+      }, fireImmediately: true).close,
+    );
+    _stops.add(() {
       stopUsageTimer();
       _cancelSaveTimers();
     });
     if (_v4Platform) {
-      ref.listen(localConnectionProvider.select((s) => s.value?.client), (_, client) {
-        if (client != null && observesChatLogUsage) unawaited(_syncEngineUsage(client, true));
-      });
+      _stops.add(
+        ref.listen(localConnectionProvider.select((s) => s.value?.client), (_, client) {
+          if (client != null && observesChatLogUsage) unawaited(_syncEngineUsage(client, true));
+        }).close,
+      );
       void Function(UsageOutcome, {UsageOperation? actual})? download;
       void Function(UsageOutcome, {UsageOperation? actual})? install;
-      ref.listen(appUpdateProvider, (previous, next) {
-        if (next.task == UpdateTaskPhase.installing) {
-          install ??= beginOperation(UsageOperation.updateInstall);
-        } else if (previous?.task == UpdateTaskPhase.installing) {
-          install?.call(switch (next.task) {
-            UpdateTaskPhase.idle when next.current != previous?.current => UsageOutcome.ready,
-            UpdateTaskPhase.failed => UsageOutcome.failed,
-            _ => UsageOutcome.unknown,
-          });
-          install = null;
-        }
-        final task = next.task;
-        switch (task) {
-          case UpdateTaskPhase.downloading:
-            download ??= beginOperation(UsageOperation.updateDownload);
-          case UpdateTaskPhase.verifying:
-            break;
-          default:
-            download?.call(switch (task) {
-              UpdateTaskPhase.ready => UsageOutcome.ready,
+      _stops.add(
+        ref.listen(appUpdateProvider, (previous, next) {
+          if (next.task == UpdateTaskPhase.installing) {
+            install ??= beginOperation(UsageOperation.updateInstall);
+          } else if (previous?.task == UpdateTaskPhase.installing) {
+            install?.call(switch (next.task) {
+              UpdateTaskPhase.idle when next.current != previous?.current => UsageOutcome.ready,
               UpdateTaskPhase.failed => UsageOutcome.failed,
-              UpdateTaskPhase.idle => UsageOutcome.cancelled,
               _ => UsageOutcome.unknown,
             });
-            download = null;
-        }
-      });
+            install = null;
+          }
+          final task = next.task;
+          switch (task) {
+            case UpdateTaskPhase.downloading:
+              download ??= beginOperation(UsageOperation.updateDownload);
+            case UpdateTaskPhase.verifying:
+              break;
+            default:
+              download?.call(switch (task) {
+                UpdateTaskPhase.ready => UsageOutcome.ready,
+                UpdateTaskPhase.failed => UsageOutcome.failed,
+                UpdateTaskPhase.idle => UsageOutcome.cancelled,
+                _ => UsageOutcome.unknown,
+              });
+              download = null;
+          }
+        }).close,
+      );
     }
     final channel = ref.read(phoneChannelProvider);
     StreamSubscription<PhoneStatus>? sub;
     var disposed = false;
-    ref.onDispose(() {
+    _stops.add(() {
       disposed = true;
       unawaited(sub?.cancel());
     });
@@ -399,13 +420,13 @@ class UsageStatsController extends Notifier<UsageStatsState> {
   void plugins(int installed) => _record((ledger, now) => ledger.plugins(installed, now));
 
   void _record(void Function(UsageLedger ledger, DateTime now) change) {
-    if (!UsageBuild.active) return;
-    // The day it happened, even if the ledger is still being read.
+    if (!UsageBuild.active || !state.collecting) return;
+    final ledger = _ledger;
     final at = _now();
     unawaited(
       _loaded.then((_) {
-        if (!ref.mounted || !state.collecting) return;
-        change(_ledger, at);
+        if (!ref.mounted || !state.collecting || !identical(ledger, _ledger)) return;
+        change(ledger, at);
         _scheduleSave();
       }),
     );
@@ -426,16 +447,17 @@ class UsageStatsController extends Notifier<UsageStatsState> {
     unawaited(foreground());
   }
 
-  /// 发送匿名使用统计. Off drops the full statistics and their local data at
-  /// once; Android's daily activity keeps going, carrying just the foreground
-  /// flags (see [observesDaily]).
+  /// Disable all collection immediately, including the Android daily ledger.
   Future<void> setEnabled(bool enabled) async {
     await _loaded;
     if (!ref.mounted) return;
-    final local = !enabled && _v4Platform && UsageBuild.active ? ref.read(localConnectionProvider).value?.client : null;
+    final wasEnabled = state.collecting;
+    final local = !enabled && wasEnabled && _v4Platform && UsageBuild.active
+        ? ref.read(localConnectionProvider).value?.client
+        : null;
     state = state.copyWith(enabled: enabled, noticed: true);
-    String? daily;
     if (!enabled) {
+      _stopWatching();
       _cancelSaveTimers();
       _ledger = UsageLedger();
       _iid = null;
@@ -444,24 +466,19 @@ class UsageStatsController extends Notifier<UsageStatsState> {
       _closedDay = null;
       _device = null;
       _saved = null;
-      _v4 = _v4.onlyDaily();
-      daily = _v4.encode();
-      _v4Saved = daily;
+      _v4 = UsageV4Ledger();
+      _v4Saved = null;
       _v4Failed = null;
       _v4ClosedDay = null;
       if (local != null) unawaited(_syncEngineUsage(local, false));
+    } else if (!wasEnabled && UsageBuild.active) {
+      _watch();
     }
     await _write((prefs) async {
       await prefs.setBool(enabledKey, enabled);
       await prefs.setBool(noticedKey, true);
-      if (!enabled) {
-        for (final key in [daysKey, iidKey, iidSinceKey, failedAtKey, closedDayKey]) {
-          await prefs.remove(key);
-        }
-        if (daily != null) await prefs.setString(v4LedgerKey, daily);
-      }
+      if (!enabled) await _clearReports(prefs);
     });
-    if (enabled) unawaited(foreground());
   }
 
   /// The app came to the front: today is a day in use, and the days before
@@ -470,25 +487,19 @@ class UsageStatsController extends Notifier<UsageStatsState> {
     if (!UsageBuild.active) return;
     await _loaded;
     if (!ref.mounted) return;
-    final full = state.collecting;
-    if (full) {
-      _ledger.touch(_now());
-      _save();
-    }
-    if (!observesDaily) {
-      if (full) await send();
-      return;
-    }
+    if (!state.collecting) return;
+    _ledger.touch(_now());
+    _save();
+    if (!observesDaily) return send();
+    final ledger = _v4;
     final lifecycle = WidgetsBinding.instance.lifecycleState;
-    if (lifecycle == null || lifecycle == AppLifecycleState.resumed) _v4.foreground(_now());
-    if (full) {
-      final client = ref.read(localConnectionProvider).value?.client;
-      if (client != null) await _syncEngineUsage(client, true);
-      if (!ref.mounted) return;
-      unawaited(_readExits());
-    }
+    if (lifecycle == null || lifecycle == AppLifecycleState.resumed) ledger.foreground(_now());
+    final client = ref.read(localConnectionProvider).value?.client;
+    if (client != null) await _syncEngineUsage(client, true);
+    if (!ref.mounted || !identical(_v4, ledger) || !observesDaily) return;
+    unawaited(_readExits());
     unawaited(_saveV4());
-    await Future.wait([if (full) send(), _v4Sending ??= _sendV4().whenComplete(() => _v4Sending = null)]);
+    await Future.wait([send(), _v4Sending ??= _sendV4().whenComplete(() => _v4Sending = null)]);
   }
 
   Future<void> _readExits() async {
@@ -566,6 +577,7 @@ class UsageStatsController extends Notifier<UsageStatsState> {
   Future<void> _saveV4() {
     _v4SaveTimer?.cancel();
     _v4SaveTimer = null;
+    if (!ref.mounted || !observesDaily) return _writes;
     final snapshot = _v4.encode();
     if (snapshot == _v4Saved) return _writes;
     _v4Saved = snapshot;
@@ -587,8 +599,7 @@ class UsageStatsController extends Notifier<UsageStatsState> {
     if (!live() || device.app.isEmpty) return;
     final http = ref.read(usageHttpProvider);
     for (final day in due) {
-      // Switched off, the day goes as a daily-activity report: the base row only.
-      final body = ledger.days[day]!.seal(day, device, dailyOnly: !state.collecting);
+      final body = ledger.days[day]!.seal(day, device);
       ledger.sealedThrough = day;
       await _saveV4();
       if (!live()) return;

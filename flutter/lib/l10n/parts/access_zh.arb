@@ -1,17 +1,15 @@
 {
   "@@locale": "zh",
-  "accessPickTitle": "想让 DSH Go 帮你做哪些事",
-  "accessPickMessage": "选好后逐项开启",
-  "accessPickConfirm": "开启所选",
+  "accessPickTitle": "设置系统权限",
+  "accessPickMessage": "选择你想用的功能，下一步逐项授权。跳过也能聊天，之后可在设置里开启。",
+  "accessPickConfirm": "逐项授权",
   "accessSkip": "跳过",
   "accessFeatureFiles": "读写手机里的文件",
-  "accessFeatureFilesNeeds": "需要文件访问权限",
+  "accessFeatureFilesNeeds": "需要文件权限，才能读写相册、下载和文档",
   "accessFeaturePhone": "手机操控",
-  "accessFeaturePhoneNeeds": "需要无障碍和通知权限",
+  "accessFeaturePhoneNeeds": "无障碍用于读屏和点按，通知用于确认操作",
   "accessFeatureBackground": "后台持续运行",
-  "accessFeatureBackgroundNeeds": "任务跑完通知你，需要通知和后台权限",
-  "accessFeatureVoice": "语音输入",
-  "accessFeatureVoiceNeeds": "需要麦克风权限",
+  "accessFeatureBackgroundNeeds": "通知和电池设置，方便切到后台后继续任务",
   "accessFeatureAlerts": "回复提醒",
   "accessFeatureAlertsNeeds": "需要通知权限",
   "accessFilesRiskBody": "AI 能读取和修改相册、下载、文档等手机文件。",
@@ -26,12 +24,11 @@
       }
     }
   },
-  "accessTurnOn": "去开启",
   "accessOpenSettings": "去设置",
   "accessItsSet": "设好了",
   "accessOpenAgain": "再去一次",
   "accessIsOn": "已开启",
-  "accessNotOnYet": "还没开启",
+  "accessNotOnYet": "尚未授权，可重试或跳过",
   "accessDidYouSet": "在那一页打开了吗？",
   "accessWhere": "位置：{path}",
   "@accessWhere": {
@@ -42,8 +39,6 @@
     }
   },
   "accessOpenFailed": "没能打开系统设置",
-  "accessMicTitle": "允许使用麦克风",
-  "accessMicWhy": "语音输入要用到",
   "accessStorageTitle": "允许访问文件",
   "accessStorageWhy": "让 AI 读写相册、下载和文档",
   "accessNotifyTitle": "允许通知",
@@ -98,10 +93,10 @@
   "accessOpenA11y": "去无障碍",
   "accessOpenAppInfo": "去应用信息",
   "accessStateOn": "已开启",
-  "accessStateOff": "未开启",
+  "accessStateOff": "未开启，点按授权",
   "accessStateVisited": "已去设置",
   "accessStateUnknown": "去设置",
-  "accessSummaryAllSet": "都开好了",
+  "accessSummaryAllSet": "权限设置完成",
   "accessSummaryLeft": "还有 {count} 项没开",
   "@accessSummaryLeft": {
     "placeholders": {
@@ -110,8 +105,12 @@
       }
     }
   },
-  "accessSummaryMessage": "随时可在「设置 › 通用 › 系统权限」补开",
+  "accessSummaryMessage": "点按未开启的项目可重新授权。以后也可以在「设置 › 通用 › 系统权限」里调整。",
   "accessFinishFailed": "没能完成设置",
   "accessPageTitle": "系统权限",
-  "accessPageSubtitle": "各项功能用到的系统权限"
+  "accessPageSubtitle": "各项功能用到的系统权限",
+  "accessReadFailed": "暂时无法确认权限，请重试或跳过。",
+  "accessGrantAction": "申请权限",
+  "accessWait": "正在检查权限…",
+  "accessPoll": "重新检查"
 }

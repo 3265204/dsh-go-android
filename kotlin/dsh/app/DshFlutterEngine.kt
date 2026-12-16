@@ -12,7 +12,6 @@ import dsh.app.runtime.RuntimePlugin
 import dsh.app.share.SharePlugin
 import dsh.app.shortcuts.ShortcutsPlugin
 import dsh.app.update.UpdatePlugin
-import dsh.app.voice.VoicePlugin
 
 /** MainActivity owns a lease on this same process engine. */
 object DshFlutterEngine {
@@ -31,7 +30,6 @@ object DshFlutterEngine {
             engine.plugins.add(FilesPlugin())
             engine.plugins.add(LinksPlugin())
             engine.plugins.add(UpdatePlugin())
-            engine.plugins.add(VoicePlugin())
             engine.plugins.add(SharePlugin())
             engine.plugins.add(ShortcutsPlugin())
             engine.plugins.add(dsh.app.diagnostics.DiagnosticsPlugin())

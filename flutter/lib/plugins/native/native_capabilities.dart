@@ -342,7 +342,7 @@ class NativeCapabilityRuntime {
             try {
               await platform.call('startVoice', o.args);
             } on PlatformException catch (e) {
-              // No microphone now (dictation has it, it would not open): listening is off,
+              // Microphone unavailable: listening is off,
               // the clip and the caption go on.
               if (_current(o)) {
                 _terminal(
@@ -445,8 +445,7 @@ class NativeCapabilityRuntime {
     final kind = value['kind'];
     final reason = value['reason'] is String ? value['reason'] as String : null;
     if (kind == 'owner.revoked') {
-      // The 停止 on the listening indicator, dictation taking the
-      // microphone, the app leaving the screen: the native side has stopped
+      // The 停止 on the listening indicator or the app leaving the screen: the native side has stopped
       // everything already.
       unawaited(_revokeOwner(o));
       return;

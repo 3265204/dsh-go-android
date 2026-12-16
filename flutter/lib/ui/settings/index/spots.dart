@@ -43,10 +43,7 @@ enum SpotCondition {
   openChat,
 
   /// Only with animations on.
-  animationsOn,
-
-  /// Only while 精简模式 hasn't put 社区 away.
-  communityShown;
+  animationsOn;
 
   String label(L10n l10n) => switch (this) {
     localHost => l10n.searchNeedsLocal,
@@ -55,7 +52,6 @@ enum SpotCondition {
     engineField => l10n.searchNeedsEngineField,
     openChat => l10n.searchNeedsChat,
     animationsOn => l10n.searchNeedsAnimations,
-    communityShown => l10n.searchNeedsSlimShown,
   };
 }
 
@@ -673,15 +669,6 @@ abstract final class Spots {
     keywords: (l) => l.searchKwHelp,
     condition: SpotCondition.nativeUi,
   );
-  static final community = SettingSpot(
-    'community',
-    page: SettingsPageId.hub,
-    group: _help,
-    title: (l) => l.hubSettingsCommunity,
-    keywords: (l) => l.searchKwCommunity,
-    condition: SpotCondition.communityShown,
-  );
-
   // 模型.
   static final addProvider = SettingSpot(
     'add-provider',
@@ -852,13 +839,6 @@ abstract final class Spots {
   );
 
   // 界面.
-  static final slimMode = SettingSpot(
-    'slim-mode',
-    page: SettingsPageId.interface,
-    title: (l) => l.slimTitle,
-    keywords: (l) => l.searchKwSlimMode,
-    link: 'slim-mode',
-  );
   static final uiMode = SettingSpot(
     'ui-mode',
     page: SettingsPageId.interface,
@@ -1197,7 +1177,6 @@ final _rows = <SettingSpot>[
   Spots.foldTurns,
   Spots.language,
   Spots.askAi,
-  Spots.community,
   Spots.addProvider,
   Spots.permissionCurrent,
   Spots.permissionDefault,
@@ -1220,7 +1199,6 @@ final _rows = <SettingSpot>[
   Spots.iconShortcut,
   Spots.launchScreen,
   Spots.wallpaper,
-  Spots.slimMode,
   Spots.uiMode,
   Spots.hardwareEnterSends,
   Spots.chatSuggestions,

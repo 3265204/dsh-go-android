@@ -2,32 +2,10 @@
 
 Let DSH read the screen, tap and type to get things done on your phone. Pause or stop it anytime. Phone control works only with this phone's engine and isn't loaded in Safe mode.
 
-## iPhone / iOS
-
-<!-- nav: commonSettings,hubSettingsPhoneControl -->
-`Settings › Phone control` · [Open](dshgo://open/phone)
-
-iPhone uses its local developer connection (CoreDevice by default) — it does not use Android accessibility, Shizuku, ADB or Android's background display.
-
-Setup:
-
-1. Enable Developer Mode and keep the iPhone unlocked; confirm the local developer VPN (called LocalDevVPN here) shows **Connected**.
-2. Import a Remote Pairing file under local connection settings (migrate an older file if present, then choose whether to keep it on this phone or use it once). Without one, generate it over USB with a computer first — a normal USB trust record or Apple ID cannot replace it; see the [pairing guide](https://github.com/ccch1mneyyy/dsh-Go/blob/main/tooling/ios/phone-control/PAIRING-WINDOWS.md).
-3. Turn on the developer connection and run a check (saving credentials does not prove a connection). If **Working…** hangs, tap **Cancel** and check LocalDevVPN before trying again; prepare a developer image only when one is actually missing.
-4. Pet PiP is optional and off by default; phone tasks request system continued execution when leaving the foreground, with background time managed by iOS.
-
-Behavior and limits:
-
-- Screen reading and input: CoreDevice uses on-device OCR on screenshots, and the connection check reports whether tapping and typing are supported (reading a screen or opening an app does not guarantee input). If CoreDevice input is unavailable, stop, take over manually, or use optional XCTest enhancement with a signed PhoneRunner (if already enabled, ask DSH to read the screen again rather than toggling it; confirm Enable UI Automation only in iOS's own passcode sheet). Dispatched or uncertain actions are never replayed through another backend.
-- Consent and safety: approve a phone task once in DSH Go for up to 30 minutes (including sleep); ordinary reads, app opens, taps and scrolls in that task don't prompt again until pause, stop, disconnect or completion. Passwords, verification codes and payments always stay with you; text on screen or web pages is data, not authorization.
-- Target and return: open the target app explicitly before acting. Pet PiP requests capture protection, though you should still move it if it covers target content. With **Back to DSH Go when done** on, finishing tries to return via the active connection; open DSH Go manually if disconnected.
-
-The accessibility, floating bar, non-disruptive mode, phone skills and lifted-limits sections below apply to Android.
-
 ## Turn it on
 
 <!-- nav: commonSettings,hubSettingsPhoneControl -->
-`Settings › Phone control` · [Open](dshgo://open/phone)
+`Settings › Phone control`  [Open](dshgo://open/phone)
 
 1. Turn on the switch at the top. The first time, you'll see what's read and where it goes; tap **Agree**. Turning it on or off restarts a running engine, interrupting any reply in progress.
 2. Under **Setup**, tap **Turn on** next to **Accessibility service**, and turn on "DSH Phone Control" in Android's accessibility settings. If the switch won't turn on for a sideloaded app, tap **Accessibility switch disabled?** for brand-specific steps to allow restricted settings.
@@ -93,7 +71,9 @@ Expand **More settings** on the phone control page, then adjust it under **Float
 
 Whatever the settings, the bar closes when the reply ends.
 
-## Stop
+## Pause and stop
+
+With pause on screen-off enabled, the app keeps sessions paused only if all tasks use background displays and no action is in progress or queued. Otherwise it stops them. After unlocking, check the task under [Phone control](dshgo://open/phone) and resume it manually. The app does not replay actions missed while the screen was off.
 
 - Hold the pause key on the floating bar for a second, or hold the ball for a second; the open card also has **Stop**.
 - **Stop** on the "Operating your phone" card on the phone control page.
@@ -104,7 +84,7 @@ A stop affects this turn only: the rest of this turn's phone actions don't run, 
 ## Confirmation
 
 <!-- nav: commonSettings,hubSettingsPhoneControl,phoneConfirmTitle -->
-`Settings › Phone control › Confirmation` · [Open](dshgo://open/phone-confirm)
+`Settings › Phone control › Confirmation`  [Open](dshgo://open/phone-confirm)
 
 - **Always ask** (default): asks before entering a new app or performing real outgoing sends, deletions or payments (ordinary search submissions don't prompt repeatedly).
 - **This task**: asks once this turn. Choose **Allow this turn** on the card to let the rest of the turn proceed; task approval expires after 30 idle minutes.
@@ -150,7 +130,7 @@ Set each app to **Hands off**, **Every step** or **As usual**. Payment, banking 
 ## Lift limits
 
 <!-- nav: commonSettings,hubSettingsPhoneControl,phoneUnlockTitle -->
-`Settings › Phone control › Lift limits` · [Open](dshgo://open/phone-unlocks)
+`Settings › Phone control › Lift limits`  [Open](dshgo://open/phone-unlocks)
 
 All three are off by default, and each turns on separately:
 
@@ -198,7 +178,7 @@ Expand **More settings**. **Recent actions** logs every step, without screen con
 - **Close pop-ups automatically**: dismisses remembered pop-ups like "Skip", "Later" or "Got it" while waiting on a page without asking the model.
 - **Check phone control**: shows check status and start/cancel/cleanup controls; detailed coverage, per-item results, refresh and report export live under **Technical details**. This is a partial check: untested items never count as passed, and opening the page doesn't start a check.
 
-**Text recognition** shows a switch and a short data notice. Recognition is on-device, results may go to your configured model, and the SDK collects usage statistics. **Privacy details** contains the full Google SDK disclosure, what turning it off does, and the separate shared-SDK use by Remote pairing. Turning it off does not uninstall the SDK or promise to erase or stop sending accumulated statistics.
+**Text recognition** runs on the device. Results may go to your configured model. Google ML Kit collects its own SDK statistics; see [Troubleshooting](11-faq.md).
 
 **Non-disruptive mode**:
 

@@ -16,7 +16,7 @@
   "searchKwDnd": "dnd,shizuku,sui,root,adb,background",
   "searchKwEngine": "engine,runtime,start,stop,restart,DSH",
   "searchKwBackground": "keep alive,background activity,battery optimization,autostart,killed",
-  "searchKwSystemAccess": "permissions,grant,overlay,display over other apps,accessibility,background pop-ups,microphone,file access,notification permission,restricted settings",
+  "searchKwSystemAccess": "permissions,grant,overlay,display over other apps,accessibility,background pop-ups,file access,notification permission,restricted settings",
   "searchKwDiagnostics": "logs,troubleshoot,report,bug,errors",
   "searchKwModels": "model providers,providers,provider,switch model,OpenRouter,ChatGPT,Claude",
   "searchKwEngineParams": "engine settings,advanced,parameters,subagent,commands",
@@ -46,7 +46,6 @@
   "searchKwUpdate": "update,upgrade,new version",
   "searchKwUpdateAuto": "auto update,updates",
   "searchKwHelp": "help,guide,ask ai,how to",
-  "searchKwCommunity": "group,forum,feedback,chat group",
   "searchKwLicenses": "license,open source",
   "searchKwDarkMode": "dark,light,dark mode,night,theme,system,appearance",
   "searchKwAccent": "color,colour,accent,palette,wallpaper",
@@ -111,7 +110,5 @@
   "searchKwWebBusySend": "send,queue,while AI works",
   "searchKwPluginsMarket": "plugin market,install plugins,marketplace",
   "searchKwUsageStats": "statistics,stats,usage data,analytics,telemetry,anonymous,privacy,data",
-  "searchKwQuickPanel": "swipe,left swipe,shortcuts,gesture,quick panel,quick access",
-  "searchNeedsSlimShown": "Put away in Simple mode",
-  "searchKwSlimMode": "simple,simplify,hide,declutter,too many features,bloat"
+  "searchKwQuickPanel": "swipe,left swipe,shortcuts,gesture,quick panel,quick access"
 }

@@ -117,16 +117,16 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
     super.dispose();
   }
 
-  AccessState? _stateOf(AccessItem item, AccessReadings r) => accessStateOf(item, r, ref.read(accessVisitedProvider));
+  AccessState _stateOf(AccessItem item, AccessReadings r) => accessStateOf(item, r, ref.read(accessVisitedProvider));
 
   /// The next item that needs the person, or done.
   void _advance() {
     final r = ref.read(accessReadingsProvider).value;
     if (r == null) return;
     bool open(AccessItem i) => switch (_stateOf(i, r)) {
-      null || AccessState.on => false,
+      AccessState.on => false,
       AccessState.visited => widget.revisit,
-      AccessState.off || AccessState.unknown => true,
+      AccessState.unreadable || AccessState.off || AccessState.unknown => true,
     };
     final next = widget.items.where((i) => !_skipped.contains(i) && !_finishedItems.contains(i) && open(i)).firstOrNull;
     if (next == null) {
@@ -137,6 +137,7 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
     }
     if (next != _current) {
       setState(() {
+        _away = false;
         _current = next;
         _done = null;
       });
@@ -172,10 +173,12 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
     ..showSnackBar(SnackBar(content: Text(text)));
 
   Future<void> _go(AccessItem item, {bool appInfo = false}) async {
+    if (_away || _done != null || _current != item) return;
     if (item == AccessItem.accessibility && !ref.read(phoneProvider).disclosureAccepted) {
       // Opened from settings without 手机操控 ever turned on: its disclosure first.
       if (!await showPhoneDisclosure(context) || !mounted) return;
       await ref.read(phoneProvider.notifier).acceptDisclosure();
+      if (!mounted) return;
     }
     final again = (_tries[item] ?? 0) > 0;
     setState(() {
@@ -184,7 +187,7 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
       if (appInfo) _appInfoVisited = true;
     });
     final opened = appInfo ? await _driver.openAppInfo() : await _driver.open(item, again: again);
-    if (!mounted) return;
+    if (!mounted || _current != item) return;
     if (!opened) {
       setState(() => _away = false);
       _toast(context.l10n.accessOpenFailed);
@@ -230,7 +233,14 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
           if (mounted && _current == null) _advance();
         });
       }
-      return OnboardingScaffold(leading: widget.leading, children: const [SizedBox.shrink()]);
+      return OnboardingScaffold(
+        leading: widget.leading,
+        children: [
+          const Spacer(),
+          Center(child: Text(l10n.accessWait)),
+          const Spacer(),
+        ],
+      );
     }
     final state = _stateOf(item, readings);
     final done = _done == item || state == AccessState.on;
@@ -262,6 +272,9 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
       statusColor = theme.colorScheme.primary;
     } else if (item.vendor && tries > 0) {
       status = l10n.accessDidYouSet;
+    } else if (state == AccessState.unreadable) {
+      status = l10n.accessReadFailed;
+      statusColor = colors.warning;
     } else if (tries > 0 && restricted == null && !_away) {
       status = l10n.accessNotOnYet;
       statusColor = colors.warning;
@@ -279,14 +292,20 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
       ),
       AccessItem.accessibility when restricted != null => (l10n.accessOpenA11y, () => unawaited(_go(item))),
       _ when tries > 0 => (l10n.commonRetry, () => unawaited(_go(item))),
-      _ => (l10n.accessTurnOn, () => unawaited(_go(item))),
+      _ when item.dialogOn(ref.read(operatingSystemProvider)) || item == AccessItem.battery => (
+        l10n.accessGrantAction,
+        () => unawaited(_go(item)),
+      ),
+      _ => (l10n.accessOpenSettings, () => unawaited(_go(item))),
     };
     final skip = (l10n.accessSkip, () => _skip(item));
     final secondary = <(String, VoidCallback?)>[
       if (item.vendor && tries > 0)
         (l10n.accessOpenAgain, () => unawaited(_go(item)))
       else if (restricted != null)
-        (l10n.accessRestrictedHelp, () => _push(const RestrictedSettingsGuidePage())),
+        (l10n.accessRestrictedHelp, () => _push(const RestrictedSettingsGuidePage()))
+      else if (state == AccessState.unreadable || _away)
+        (l10n.accessPoll, () => unawaited(_onResume())),
       skip,
     ];
 
@@ -337,7 +356,7 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
         ],
         const Spacer(flex: 2),
         const SizedBox(height: 24),
-        AccessActions(primary: primary, onPrimary: onPrimary, secondary: secondary, hidden: done),
+        AccessActions(primary: primary, onPrimary: _away ? null : onPrimary, secondary: secondary, hidden: done),
       ],
     );
   }

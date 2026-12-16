@@ -7,11 +7,13 @@ import '../../l10n/l10n.dart';
 import '../../runtime/local_footprint.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
+import '../../state/core/android_features.dart';
 import '../../state/engine/engine_control.dart';
 import '../../state/engine/hosts_state.dart';
 import '../../state/core/onboarding_state.dart';
 import '../../state/settings/settings_state.dart';
 
+import '../common/usage_privacy_notice.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -19,27 +21,27 @@ import './connect_page.dart';
 import './onboarding_scaffold.dart';
 import './runtime_setup_page.dart';
 
-// 「安装运行环境」 after first run — for a phone that started on a remote host, or
-// after an uninstall. Every install entry (the engine page, the host switcher,
-// the empty chat and drawer, the web page) opens this one page; a build without
-// the runtime (LocalRuntimeState.available) opens the host list instead.
-
-/// Opens the install page over whatever is showing; the host list on a build
-/// without the runtime.
-Future<void> openLocalInstall(BuildContext context, {bool useWhenDone = false}) {
+/// Missing native support cannot be repaired by opening a removed host page.
+Future<void> openLocalInstall(BuildContext context, {bool useWhenDone = false}) async {
   final available = ProviderScope.containerOf(context, listen: false).read(localRuntimeProvider).available;
-  return Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => available ? LocalInstallPage(useWhenDone: useWhenDone) : const SizedBox.shrink(),
-    ),
-  );
+  if (!available) {
+    final l10n = context.l10n;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.localEnvUnavailable),
+        content: Text(l10n.setupRuntimeMissing),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.commonClose))],
+      ),
+    );
+    return;
+  }
+  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LocalInstallPage(useWhenDone: useWhenDone)));
 }
 
-/// What a 本机 entry says with no runtime: install it, or on a build without
-/// one, use a remote host. Both actions go through [openLocalInstall].
 ({String title, String action}) localMissingCopy(L10n l10n, {required bool available}) => available
     ? (title: l10n.localEnvNotInstalled, action: l10n.phoneEngineInstallRuntime)
-    : (title: l10n.localEnvUnavailable, action: l10n.localEnvUseRemote);
+    : (title: l10n.localEnvUnavailable, action: l10n.commonDetails);
 
 /// What installing costs and one 「安装」; then the same progress as first
 /// run. Once installed the engine starts, and a phone with no model yet goes
@@ -90,7 +92,7 @@ class _LocalInstallPageState extends ConsumerState<LocalInstallPage> {
     final ask = !_confirmed && phase == RuntimePhase.notInstalled;
     return OnboardingSwitcher(
       child: ask
-          ? _Confirm(key: const ValueKey('confirm'), leading: back, onInstall: () => setState(() => _confirmed = true))
+          ? LocalInstallConfirmation(key: const ValueKey('confirm'), leading: back, onInstall: () => setState(() => _confirmed = true))
           : KeyedSubtree(
               key: const ValueKey('install'),
               child: RuntimeSetupPage(onDone: () => unawaited(_done()), leading: back),
@@ -99,10 +101,11 @@ class _LocalInstallPageState extends ConsumerState<LocalInstallPage> {
   }
 }
 
-class _Confirm extends ConsumerWidget {
-  const _Confirm({super.key, required this.leading, required this.onInstall});
+class LocalInstallConfirmation extends ConsumerWidget {
+  const LocalInstallConfirmation({super.key, this.leading, this.firstRun = false, required this.onInstall});
 
-  final Widget leading;
+  final Widget? leading;
+  final bool firstRun;
   final VoidCallback onInstall;
 
   @override
@@ -118,7 +121,7 @@ class _Confirm extends ConsumerWidget {
         OnboardingHeader(
           icon: AppIcons.thisPhone,
           title: l10n.localEnvInstallTitle,
-          message: l10n.localEnvInstallMessage,
+          message: firstRun ? l10n.setupLocalMessage : l10n.localEnvInstallMessage,
         ),
         const SizedBox(height: 28),
         if (footprint != null && footprint.lowStorage)
@@ -133,7 +136,16 @@ class _Confirm extends ConsumerWidget {
         OnboardingFact(icon: AppIcons.localOnly, text: l10n.shellRuntimeLocalOnly),
         const Spacer(flex: 2),
         const SizedBox(height: 24),
-        FilledButton(onPressed: onInstall, child: Text(l10n.commonInstall)),
+        FilledButton(
+          key: const ValueKey('install-local-runtime'),
+          onPressed: onInstall,
+          child: Text(firstRun ? l10n.setupLocalInstall : l10n.commonInstall),
+        ),
+        if (firstRun)
+          TextButton(
+            onPressed: () => showUsagePrivacyNotice(context, platform: ref.read(operatingSystemProvider)),
+            child: Text(l10n.shellUsagePrivacyNotice),
+          ),
       ],
     );
   }

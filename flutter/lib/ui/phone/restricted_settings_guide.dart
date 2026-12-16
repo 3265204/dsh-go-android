@@ -48,25 +48,6 @@ enum RomFamily {
   }
 }
 
-/// Which switch the restricted setting greys out: phone control's accessibility
-/// service, or the floating pet's 「显示在其他应用上层」.
-enum RestrictedTarget {
-  accessibility,
-  overlay;
-
-  /// Where the switch lives in system settings.
-  String get place => switch (this) {
-    RestrictedTarget.accessibility => appL10n.phoneRestrictedAccessibility,
-    RestrictedTarget.overlay => appL10n.phoneRestrictedOverlay,
-  };
-
-  /// The page's main button.
-  String get action => switch (this) {
-    RestrictedTarget.accessibility => appL10n.phoneRestrictedOpenAccessibility,
-    RestrictedTarget.overlay => appL10n.phoneRestrictedOpenOverlay,
-  };
-}
-
 /// Where the option sits on the App info page, for the drawn diagram.
 enum GuideSpot { overflowMenu, advancedSection }
 
@@ -78,11 +59,9 @@ class RomGuide {
   final String? note;
   final NoteTone noteTone;
 
-  /// [of] with the steps pointing at [target]'s switch.
-  static RomGuide forTarget(RomFamily rom, RestrictedTarget target) {
-    final overlay = target == RestrictedTarget.overlay;
-    final tryOnce = overlay ? appL10n.phoneRestrictedTryOverlay : appL10n.phoneRestrictedTryAccessibility;
-    final back = overlay ? appL10n.phoneRestrictedBackOverlay : appL10n.phoneRestrictedBackAccessibility;
+  static RomGuide of(RomFamily rom) {
+    final tryOnce = appL10n.phoneRestrictedTryAccessibility;
+    final back = appL10n.phoneRestrictedBackAccessibility;
     final menuSteps = [tryOnce, appL10n.phoneRestrictedOpenInfoStep, appL10n.phoneRestrictedMenuStep, back];
     return switch (rom) {
       RomFamily.stock || RomFamily.honor => RomGuide(steps: menuSteps, spot: GuideSpot.overflowMenu),
@@ -98,29 +77,19 @@ class RomGuide {
         noteTone: NoteTone.warn,
       ),
       RomFamily.huawei => RomGuide(
-        steps: [
-          overlay ? appL10n.phoneRestrictedHuaweiOverlay : appL10n.phoneRestrictedHuaweiAccessibility,
-          appL10n.phoneRestrictedHuaweiNote,
-        ],
+        steps: [appL10n.phoneRestrictedHuaweiAccessibility, appL10n.phoneRestrictedHuaweiNote],
       ),
     };
   }
-
-  static RomGuide of(RomFamily rom) => forTarget(rom, RestrictedTarget.accessibility);
 }
 
 /// Step-by-step help for Android 13+'s "restricted settings", which greys out the
-/// accessibility switch for sideloaded apps, and the overlay switch too. Text
-/// plus a drawn sketch of the App info page; no screenshots, since ROM screens
-/// change.
+/// accessibility switch for sideloaded apps. A sketch adapts to each ROM family.
 class RestrictedSettingsGuidePage extends ConsumerStatefulWidget {
-  const RestrictedSettingsGuidePage({super.key, this.rom, this.target = RestrictedTarget.accessibility});
+  const RestrictedSettingsGuidePage({super.key, this.rom});
 
   /// Preselected family; null → from the device's manufacturer.
   final RomFamily? rom;
-
-  /// Whose switch is greyed out.
-  final RestrictedTarget target;
 
   @override
   ConsumerState<RestrictedSettingsGuidePage> createState() => _RestrictedSettingsGuidePageState();
@@ -153,17 +122,17 @@ class _RestrictedSettingsGuidePageState extends ConsumerState<RestrictedSettings
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final overlay = widget.target == RestrictedTarget.overlay;
-    final done = !overlay && ref.watch(phoneProvider.select((s) => s.status.a11y.enabled));
+    final done = ref.watch(phoneProvider.select((s) => s.status.a11y.enabled));
     final rom =
         _picked ?? widget.rom ?? RomFamily.of(ref.watch(phoneProvider.select((s) => s.status.device.manufacturer)));
-    final guide = RomGuide.forTarget(rom, widget.target);
+    final guide = RomGuide.of(rom);
     final phone = ref.read(phoneProvider.notifier);
     return AppPage.list(
       title: l10n.phoneRestrictedTitle,
-      subtitle: Text(l10n.phoneRestrictedSubtitle(widget.target.place)),
+      subtitle: Text(l10n.phoneRestrictedSubtitle(l10n.phoneRestrictedAccessibility)),
       children: [
-        if (done) PhoneNote(icon: AppIcons.completed, text: l10n.phoneRestrictedDone(widget.target.place)),
+        if (done)
+          PhoneNote(icon: AppIcons.completed, text: l10n.phoneRestrictedDone(l10n.phoneRestrictedAccessibility)),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           child: Wrap(
@@ -207,7 +176,7 @@ class _RestrictedSettingsGuidePageState extends ConsumerState<RestrictedSettings
                 child: FilledButton(
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                   onPressed: () => _open(phone.openAccessibilitySettings, l10n.phoneRestrictedOpenAccessibilityFailed),
-                  child: Text(widget.target.action),
+                  child: Text(l10n.phoneRestrictedOpenAccessibility),
                 ),
               ),
             ],
@@ -556,9 +525,7 @@ class _Ring extends StatelessWidget {
     return DecoratedBox(
       decoration: ShapeDecoration(
         color: scheme.primaryContainer,
-        shape: circle
-            ? CircleBorder(side: side)
-            : RoundedRectangleBorder(borderRadius: AppShape.radiusXs, side: side),
+        shape: circle ? CircleBorder(side: side) : RoundedRectangleBorder(borderRadius: AppShape.radiusXs, side: side),
       ),
       child: circle ? Padding(padding: const EdgeInsets.all(3), child: child) : child,
     );

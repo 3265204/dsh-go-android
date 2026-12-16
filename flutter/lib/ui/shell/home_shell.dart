@@ -216,7 +216,6 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     final page = switch (destination) {
       // The active host's DSH Web, as every other 网页版 entry opens it.
       DrawerDestination.web => null,
-      DrawerDestination.remote => const SizedBox.shrink(),
       DrawerDestination.plugins => const PluginsScreen(),
       DrawerDestination.engine => const EngineScreen(),
       DrawerDestination.settings => const SettingsScreen(),

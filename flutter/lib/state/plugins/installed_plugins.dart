@@ -145,7 +145,9 @@ class InstalledPluginsController extends AsyncNotifier<List<PluginBundle>?> {
     final cache = ref.read(readListCacheProvider);
     return cache.derive([
       for (final b in bundles)
-        if (!_removals.containsKey(b.name)) b,
+        if (!_removals.containsKey(b.name) && !isRecognitionPlugin(b.name) &&
+            !(b.rows.isNotEmpty && b.rows.every((row) => isRecognitionPlugin(row.rowId) || isRecognitionPlugin(row.moduleName))))
+          b,
     ], cache.origin(bundles));
   }
 
@@ -356,7 +358,7 @@ class InstalledPluginsController extends AsyncNotifier<List<PluginBundle>?> {
     if (seq != _loadSeq) return state.value;
     final cache = r.read(readListCacheProvider);
     cache.stamp(bundles, identity, host.client);
-    cache.put(readListKey(identity, ReadListKind.plugins), bundles, () => CachedPlugins(bundles));
+    cache.put(readListKey(identity, ReadListKind.plugins), bundles, () => CachedPlugins(_visible(bundles)));
     _latest = bundles;
     _counted(bundles);
     return _visible(bundles);
@@ -387,7 +389,7 @@ class InstalledPluginsController extends AsyncNotifier<List<PluginBundle>?> {
       if (r.mounted && seq == _loadSeq && identical(client, _client)) {
         final cache = r.read(readListCacheProvider);
         cache.stamp(bundles, identity, client);
-        cache.put(readListKey(identity, ReadListKind.plugins), bundles, () => CachedPlugins(bundles));
+        cache.put(readListKey(identity, ReadListKind.plugins), bundles, () => CachedPlugins(_visible(bundles)));
         _latest = bundles;
         for (final pending in _removals.values.toList()) {
           final fresh = bundles.where((b) => b.name == pending.bundle.name).firstOrNull;

@@ -380,7 +380,7 @@ class PhoneController extends Notifier<PhoneState> {
       unlocks: current.unlocks,
       localOcrEnabled: current.localOcrEnabled,
       autoDismissEnabled: current.autoDismissEnabled,
-      allowLocked: written.allowLocked,
+      pauseBackgroundOnScreenOff: current.pauseBackgroundOnScreenOff,
     );
   }
 
@@ -410,17 +410,17 @@ class PhoneController extends Notifier<PhoneState> {
     return ok;
   }
 
-  Future<bool> setAllowLocked(bool enabled) async {
+  Future<bool> setPauseBackgroundOnScreenOff(bool enabled) async {
     if (state.policies == null) return false;
-    final ok = await _channel.setAllowLocked(enabled);
+    final ok = await _channel.setPauseBackgroundOnScreenOff(enabled);
     if (!ref.mounted) return ok;
     final readback = await _channel.getPolicies();
     if (!ref.mounted) return ok;
     final current = state.policies;
     if (current != null && readback != null) {
-      state = state.copyWith(policies: current.withAllowLocked(readback.allowLocked));
+      state = state.copyWith(policies: current.withPauseBackgroundOnScreenOff(readback.pauseBackgroundOnScreenOff));
     }
-    return ok;
+    return ok && readback?.pauseBackgroundOnScreenOff == enabled;
   }
 
   /// First run's 关键步骤先问我 / 全程自动, through the same `setPolicies` as

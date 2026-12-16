@@ -67,6 +67,8 @@ import java.util.concurrent.TimeUnit
  */
 class PhoneControl private constructor(private val app: Context) : PhoneEnv, ControlListener {
     private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    // Session retention is local only. It must never grant input rights to the privileged process.
+    @Volatile private var pauseBackgroundOnScreenOff = prefs.getBoolean(PAUSE_BACKGROUND, false)
     @Volatile private var policiesCache: PhonePolicies = readPolicies()
     private val main = Handler(Looper.getMainLooper())
     private val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -513,9 +515,9 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         if (traceSelfCheckLazy.isInitialized()) traceSelfCheck.stop(client)
     }
 
-    /** Any active phone task or running self-check requiring CPU WakeLock in DshService. */
-    fun hasActiveTask(): Boolean =
-        sessions.all().any { it.tasks.activeOwner() != null } ||
+    /** A pause retains ownership, not a demand for CPU time. */
+    fun needsCpu(): Boolean =
+        sessions.all().any { it.tasks.snapshot().let { state -> state.active && !state.paused && !state.stopped } } ||
             (selfCheckLazy.isInitialized() && selfCheck.needsReceiver) ||
             (traceSelfCheckLazy.isInitialized() && traceSelfCheck.needsReceiver)
 
@@ -529,6 +531,8 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         // Attach callbacks immediately if a job/notification already instantiated BackgroundControl.
         existingBackground()
         tasks.addListener { onTask(it) }
+        // The accessibility service may already be bound when the controller is first created.
+        if (PhoneA11yService.isConnected()) refreshScreenOff()
         runCatching {
             val uri = Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
             app.contentResolver.registerContentObserver(uri, false, object : ContentObserver(main) {
@@ -592,6 +596,15 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     }
 
     fun setPolicies(map: Map<*, *>?): Boolean {
+        if (map?.containsKey(PAUSE_BACKGROUND) == true) {
+            if (map.size != 1) return false
+            val enabled = map[PAUSE_BACKGROUND] as? Boolean ?: return false
+            if (!enabled) pauseBackgroundOnScreenOff = false
+            val saved = prefs.edit().putBoolean(PAUSE_BACKGROUND, enabled).commit()
+            pauseBackgroundOnScreenOff = saved && enabled
+            return saved
+        }
+        if (map?.containsKey("allowLocked") == true) return false
         applyLocalOcrPolicyUpdate(map,
             publish = { MlKitLocalOcr.get(app).setEnabled(it) },
             commit = { app.getSharedPreferences(MlKitLocalOcr.PREFS, Context.MODE_PRIVATE)
@@ -602,7 +615,6 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         val p = sessions.updatePolicies(map, { policiesCache }, { policiesCache = it }) ?: return false
         // The plugin serializes setters on its IO executor; never hold admission over preferences IO.
         prefs.edit().putString(K_POLICIES, Json.write(p.toMap())).apply()
-        existingBackground()?.syncLockPolicy()
         return true
     }
 
@@ -615,7 +627,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             label(pkg)?.let { labels[pkg] = it }
         }
         return p.toMap() + mapOf("labels" to labels, "defaults" to PhonePolicies().toMap(),
-            LOCAL_OCR_POLICY_FIELD to MlKitLocalOcr.get(app).enabled)
+            LOCAL_OCR_POLICY_FIELD to MlKitLocalOcr.get(app).enabled, PAUSE_BACKGROUND to pauseBackgroundOnScreenOff)
     }
 
     internal fun label(pkg: String): String? = try {
@@ -767,15 +779,25 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     internal fun localSessionRemoved(launch: Long, session: String): Boolean = sessions.sessionRemoved(launch, session)
     fun retryTaskCleanup(taskId: Long): Boolean = sessions.retryCleanup(taskId)
     fun resumeTask(taskId: Long): Boolean {
+        if (isLocked()) return false
         val record = sessions.task(taskId) ?: return false
         val expected = record.tasks.snapshot()
-        if (expected.id != taskId) return false
+        if (expected.id != taskId || expected.active) return false
         return sessions.resume(record, expected)
     }
     fun pauseTask(taskId: Long, paused: Boolean): Boolean {
         val task = sessions.task(taskId)?.tasks ?: return false
-        val owner = task.activeOwner(taskId) ?: return false
-        return task.setPausedIfCurrent(owner, paused)
+        return setOwnerPaused(task, task.activeOwner(taskId) ?: return false, paused)
+    }
+
+    /** Flutter, notifications and the overlay all use the same exact-owner resume gate. */
+    private fun setOwnerPaused(task: PhoneTasks, owner: PhoneTasks.Owner, paused: Boolean): Boolean {
+        if (paused) return task.setPausedIfCurrent(owner, true)
+        if (!isEnabled() || isLocked()) return false
+        if (!task.pausedByScreenOff()) return task.setPausedIfCurrent(owner, false)
+        val record = sessions.task(owner.taskId)?.takeIf { it.tasks === task } ?: return false
+        if (existingBackground()?.preparePausedResume(owner) != true || isLocked()) return false
+        return sessions.resumeRetained(record, owner)
     }
     /** Local Flutter control. The reply describes the move as soon as it can be checked.
      * The existing handoff card may stay open waiting for the person after this reply. */
@@ -941,7 +963,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     /** Receiver ownership stays on main; a pending selfcheck outlives an engine bridge. */
     private fun refreshScreenOff() {
         if (Looper.myLooper() != main.looper) { main.post { refreshScreenOff() }; return }
-        if ((bridge.listening && isEnabled()) || sessions.backgroundHeldSlots() > 0 ||
+        if (PhoneA11yService.isConnected() || (bridge.listening && isEnabled()) || sessions.backgroundHeldSlots() > 0 ||
             (selfCheckLazy.isInitialized() && selfCheck.needsReceiver) ||
             (traceSelfCheckLazy.isInitialized() && traceSelfCheck.needsReceiver)) registerScreenOffNow()
         else {
@@ -958,19 +980,21 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (intent.action != Intent.ACTION_SCREEN_OFF) return
-                stopSelfChecks()
-                if (previewLazy.isInitialized()) preview.refresh()
-                // The user opted into lock-screen operation: background-screen tasks keep their
-                // VDM display and may continue; main-screen drivers still require an unlocked phone.
-                if (policiesCache.allowLocked) return
-                val bg = existingBackground()
-                if (bg != null) {
-                    bg.requestInterrupt {
-                        sessions.stopAll("熄屏", PhoneTasks.StopSource.SCREEN_OFF) // l10n:keep agent stop reason
+                // Commit one decision before retiring accessibility UI and its pending prompts.
+                var retained = false
+                try {
+                    stopSelfChecks()
+                    if (previewLazy.isInitialized()) preview.refresh()
+                    val bg = existingBackground()
+                    retained = pauseBackgroundOnScreenOff && bg != null && sessions.pauseIdleBackground(bg.pauseCandidates())
+                    if (retained) return
+                    fun stop() = sessions.stopAll("熄屏", PhoneTasks.StopSource.SCREEN_OFF) // l10n:keep agent stop reason
+                    if (bg == null) stop() else {
+                        bg.requestInterrupt(::stop)
+                        cleanupIo.execute { bg.finishInterrupt() }
                     }
-                    cleanupIo.execute { bg.finishInterrupt() }
-                } else {
-                    sessions.stopAll("熄屏", PhoneTasks.StopSource.SCREEN_OFF) // l10n:keep agent stop reason
+                } finally {
+                    PhoneA11yService.instance?.onScreenOff(retained)
                 }
             }
         }
@@ -1350,7 +1374,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     // ── ControlListener (the overlay's 暂停 / 停止 / 插话, the service's own stops) ──
 
     override fun shownControls(): TaskControls? =
-        displaySelection.controls { task, owner, reason -> stopOwner(task, owner, reason) }
+        displaySelection.controls(::setOwnerPaused, ::stopOwner)
 
     override fun onStopAllRequested(reason: String, source: PhoneTasks.StopSource) {
         stopSelfChecks()
@@ -1358,6 +1382,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     }
 
     override fun onAccessibilityChanged(connected: Boolean) {
+        refreshScreenOff()
         if (isEnabled()) {
             ticker.execute {
                 keep()
@@ -1370,7 +1395,6 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             }
         }
         emitStatus()
-        scheduleSyncTicker()
     }
 
     // ── PhoneEnv ────────────────────────────────────────────────────────────────────
@@ -1380,7 +1404,6 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     override fun enabled(): Boolean = isEnabled()
 
     override fun isLocked(): Boolean {
-        if (policiesCache.allowLocked) return false
         val km = app.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         val power = app.getSystemService(Context.POWER_SERVICE) as PowerManager
         return km.isKeyguardLocked || !power.isInteractive
@@ -1540,14 +1563,10 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         fun switchedOn(context: Context): Boolean =
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(K_ENABLED, false)
 
-        /** 锁屏操作 is read before PhoneControl exists (channel restore can connect during construction). */
-        internal fun lockOperationAllowed(context: Context): Boolean = try {
-            val stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(K_POLICIES, null)
-            PhonePolicies.fromMap(stored?.let { Json.parse(it) as? Map<*, *> }).allowLocked
-        } catch (_: Exception) { false }
     }
 }
 
+private const val PAUSE_BACKGROUND = "pauseBackgroundOnScreenOff"
 private const val LOCAL_OCR_POLICY_FIELD = "localOcrEnabled"
 
 /** Null leaves the existing policy update untouched. OCR uses its own single-key transaction. */

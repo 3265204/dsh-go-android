@@ -224,7 +224,10 @@ class AccessItemTile extends StatelessWidget {
       icon: item.icon,
       tinted: false,
       title: item.title(l10n, vendor: vendor),
-      onTap: state == AccessState.on ? null : onTap);
+      subtitle: state.label(l10n),
+      trailing: state == AccessState.on ? Icon(AppIcons.done, color: Theme.of(context).colorScheme.primary) : null,
+      onTap: state == AccessState.on ? null : onTap,
+    );
   }
 }
 

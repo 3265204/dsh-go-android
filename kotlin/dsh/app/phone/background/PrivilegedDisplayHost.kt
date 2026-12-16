@@ -41,21 +41,12 @@ internal data class HostedRelease(val owner: String, val neverCreated: Boolean, 
  */
 internal class PrivilegedDisplayHost(private val context: Context) {
     val peerInstance: String = java.util.UUID.randomUUID().toString()
-    // Process-wide because every Core instance belongs to this one app-owned channel. The app
-    // re-sends it on each new connection; a restarted service starts closed (locked blocks).
-    @Volatile private var allowLocked = false
     private val trees = PrivilegedTreeAccess(context)
-    private val legacy = PrivilegedDisplayCore(context, trees) { allowLocked }
+    private val legacy = PrivilegedDisplayCore(context, trees)
     private val scopes = OwnerScopes<PrivilegedDisplayCore, HostedRelease>()
 
     fun handle(request: Bundle): Bundle {
         val op = request.get(Proto.OP) as? String ?: return failure("invalidArguments")
-        if (op == Proto.OP_SET_LOCK_POLICY) {
-            if (request.keySet() != setOf(Proto.OP, Proto.ALLOW_LOCKED) ||
-                request.get(Proto.ALLOW_LOCKED) !is Boolean) return failure("invalidArguments")
-            allowLocked = request.getBoolean(Proto.ALLOW_LOCKED)
-            return Bundle().apply { putBoolean(Proto.OK, true) }
-        }
         if (op == Proto.OP_PROBE) return legacy.handle(request).apply {
             if (get(Proto.OK) == true) { putInt(Proto.OWNER_SCOPE_VERSION, 1); putInt(Proto.SCOPE_LIMIT, 3) }
         }
@@ -87,7 +78,7 @@ internal class PrivilegedDisplayHost(private val context: Context) {
         if (handoff && inner.keySet() != setOf(Proto.OP, Proto.OWNER)) return failure("invalidArguments")
         val entry = scopes.enter(owner, opening && initial != null, initial?.maintenance == true,
             op == Proto.OP_RELEASE, handoff) {
-            PrivilegedDisplayCore(context, trees, checkNotNull(initial)) { allowLocked }
+            PrivilegedDisplayCore(context, trees, checkNotNull(initial))
         }
         val response = when (entry) {
             is OwnerScopes.Entry.Refused -> failure(if (opening && initial == null) "invalidArguments" else entry.code).apply {

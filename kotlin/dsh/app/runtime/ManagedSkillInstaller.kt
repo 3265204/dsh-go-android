@@ -8,7 +8,9 @@ import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
 
 /** A Flutter engine attachment, independent of Activity detach/reattach. */
 internal class ManagedSkillOwner {
@@ -141,6 +143,36 @@ internal object ManagedSkillInstaller {
     private fun managed(text: String): Boolean = frontMatter.find(text)?.groupValues?.get(1)
         ?.lineSequence()?.any { it.trimStart().startsWith(MARKER) } == true
 
+    // 4209b7b shipped these pages. A managed directory may also contain the user's own
+    // notes: never prune the directory, follow links or remove edited pages.
+    private const val PREVIOUS_GUIDE = "8ec2535f35e06c8cb939904766dbd9eaefcadaa9b908ab71f380affc5a4039ec"
+    private val retiredGuidePages = mapOf(
+        "en/06-pets.md" to "937190d15d29f658e65e29dc99dba6f8ecd34ca07021b340cfb5efc1d3c00dae",
+        "zh/06-pets.md" to "70e043dbf6ac9356280da28672677b05ec7e1b952527035d69b5fe0dbd0b9e53",
+        "en/13-tavern.md" to "0623eae1690e2f5519e3881d06af0b5c8253103e996dda7e6aef4c465b36a4ed",
+        "zh/13-tavern.md" to "f7d20fea39861f51317d951ecdc8a9500e2a59455c69877b84ab2076b12d1109",
+        "en/19-companion.md" to "bd38b3188110be562c9533d4a36b5356432eaf750e5e9e451c331e8687dcbc1f",
+        "zh/19-companion.md" to "9247ad31f2280b0c3438b610cfb0710cc61ac34058c675f78aa62191a39df567",
+    )
+
+    private fun matchesGuideFile(file: Path, digest: String): Boolean {
+        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || file.toRealPath() != file ||
+            Files.size(file) !in 1L..16384L) return false
+        val hash = MessageDigest.getInstance("SHA-256")
+        Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS).use { input ->
+            val buffer = ByteArray(4096)
+            var total = 0
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                if (total > 16384) return false
+                hash.update(buffer, 0, count)
+            }
+        }
+        return hash.digest().toHexString() == digest
+    }
+
     fun install(root: File, request: ManagedSkillRequest, current: () -> Boolean): ManagedSkillOutcome {
         fun checkCurrent() { if (!current()) throw Retired() }
         try {
@@ -189,6 +221,18 @@ internal object ManagedSkillInstaller {
                 val file = File(dir, path)
                 val data = bytes.getValue(path)
                 if (readText(root, file, data.size + 3) == request.files.getValue(path)) continue
+                // Update the managed entry point last so an interrupted migration can retry.
+                if (path == "SKILL.md" && existed && request.name == "dsh-go-guide" &&
+                    dirPath == rootPath.resolve("root/.dsh/skills/dsh-go-guide") &&
+                    matchesGuideFile(dirPath.resolve(path), PREVIOUS_GUIDE)) {
+                    for ((oldPath, sha) in retiredGuidePages) {
+                        if (oldPath in bytes) continue
+                        val old = dirPath.resolve(oldPath)
+                        if (!matchesGuideFile(old, sha)) continue
+                        checkCurrent()
+                        Files.deleteIfExists(old)
+                    }
+                }
                 checkCurrent()
                 val parent = file.parentFile!!
                 if (!parent.isDirectory && !parent.mkdirs() && !parent.isDirectory) {

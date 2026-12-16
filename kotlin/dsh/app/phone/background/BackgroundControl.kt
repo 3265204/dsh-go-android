@@ -161,6 +161,21 @@ class BackgroundControl private constructor(context: Context) {
 
     internal fun ownsTask(owner: PhoneTasks.Owner): Boolean = taskResource.owned(owner) != null
 
+    /** Published resources only. A reserved slot alone does not mean a display was ever created. */
+    internal fun pauseCandidates(): Set<Long> = previewTargets.filterValues {
+        it.driver.hasPausedTarget() && it.driver.previewAvailable(it.channel) && !it.channel.resourcesGone
+    }.keys
+
+    /** Never reconnect, replace a task or open a display as a side effect of Continue. */
+    internal fun preparePausedResume(owner: PhoneTasks.Owner): Boolean {
+        val record = taskResource.find(owner) ?: return false
+        if (record.peer.resourcesGone) return false
+        return synchronized(this) {
+            !interruptRequested && !selectingResource && channel === record.peer &&
+                taskResource.current(record) && record.driver.preparePausedResume(record.peer)
+        }
+    }
+
     internal fun handoffToMain(owner: PhoneTasks.Owner, allowed: () -> Boolean): BackgroundTaskHandoff {
         val (driver, changed) = synchronized(this) {
             val record = taskResource.owned(owner)
@@ -884,7 +899,6 @@ class BackgroundControl private constructor(context: Context) {
                 "adb" -> adb.connect(mayStart = allowed)
                 else -> null
             } ?: return null
-            if (allowed()) publishLockPolicy(connected)
             return synchronized(this) {
                 synchronized(keepGuard) {
                     if (!allowed()) null else {
@@ -961,29 +975,9 @@ class BackgroundControl private constructor(context: Context) {
 
     /** One real round trip on [peer]: the service is there and answers. */
     private fun answers(peer: PrivilegedChannel): Boolean = try {
-        val ok = peer.execute(Bundle().apply { putString(Proto.OP, Proto.OP_PROBE) }).getBoolean(Proto.OK)
-        if (ok) publishLockPolicy(peer)
-        ok
+        peer.execute(Bundle().apply { putString(Proto.OP, Proto.OP_PROBE) }).getBoolean(Proto.OK)
     } catch (_: InterruptedException) { Thread.currentThread().interrupt(); false }
     catch (_: Exception) { false }
-
-    /** The privileged process is per-channel: every fresh connection must learn the current switch. */
-    private fun publishLockPolicy(peer: PrivilegedChannel) {
-        runCatching {
-            val allowed = PhoneControl.peek()?.policies()?.allowLocked
-                ?: PhoneControl.lockOperationAllowed(app)
-            peer.execute(Bundle().apply {
-                putString(Proto.OP, Proto.OP_SET_LOCK_POLICY)
-                putBoolean(Proto.ALLOW_LOCKED, allowed)
-            })
-        }
-    }
-
-    /** Setting changed while a channel is live: send on the recovery lane, never under a monitor. */
-    fun syncLockPolicy() {
-        val peer = synchronized(this) { channel } ?: return
-        recovery.execute { if (peer.alive()) runCatching { publishLockPolicy(peer) } }
-    }
 
     // ---- explicit channel keep consent and event-driven recovery ------------
 

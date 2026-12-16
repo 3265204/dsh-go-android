@@ -138,9 +138,6 @@ String pluginConfigIdName(String ns, {L10n? l10n}) =>
 /// the app already names (`plugin-market`, `cot-translation`, …).
 String? _appName(String ns, L10n l) =>
     switch (ns) {
-      'speech-to-text' => l.pluginConfigNameSpeechToText,
-      'speech-to-text-sensevoice' => l.pluginConfigNameSenseVoice,
-      'api-speech-to-text' => l.pluginConfigNameSpeechApi,
       'translator' => l.pluginConfigNameTranslator,
       'optional-session-query-sqlite' => l.pluginConfigNameSessionIndex,
       'optional-tool-session-query' => l.pluginConfigNameSessionSearchTool,

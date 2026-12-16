@@ -45,7 +45,7 @@ internal class EvidenceStore(private val directory: File) {
     }
 
     private fun file(kind: String): File {
-        require(kind == "appErrors" || kind == "voiceStages")
+        require(kind == "appErrors")
         return File(directory, "$kind.json")
     }
 
@@ -53,12 +53,6 @@ internal class EvidenceStore(private val directory: File) {
         const val MAX_ENTRIES = 40
         const val MAX_FILE_BYTES = 24 * 1024
         const val MAX_BYTES = 64 * 1024
-        val STAGES = setOf(
-            "preparing", "listening", "stopping", "transcribing", "completed", "cancelled", "error",
-            "call_started", "capture_started", "utterance_ready", "recognizing", "recognized",
-            "reply_received", "synthesis_requested", "playback_opening", "playback_started", "interrupted", "call_ended", "failed",
-        )
-        val BACKENDS = setOf("deepseek", "cloud", "system", "local", "unknown")
         val ERROR_TYPES = setOf(
             "StateError", "ArgumentError", "RangeError", "TypeError", "FormatException", "TimeoutException",
             "PlatformException", "MissingPluginException", "FlutterError", "AssertionError", "SocketException",
@@ -78,16 +72,6 @@ internal class EvidenceStore(private val directory: File) {
                         "errorType" to (fields["errorType"] as? String)?.takeIf { it.length <= 32 && it in ERROR_TYPES }.orEmpty().ifEmpty { "OtherError" },
                         "stack" to stack.lineSequence().filter { it.length <= 160 && location.matches(it) }.take(6).joinToString("\n"),
                     )
-                }
-                "voiceStages" -> {
-                    val stage = (fields["stage"] as? String)?.takeIf { it.length <= 32 }
-                    val backend = fields["backend"] ?: "unknown"
-                    if (backend !is String || backend.length > 16) return null
-                    if (stage !in STAGES || backend !in BACKENDS) return null
-                    buildMap {
-                        put("at", at); put("stage", stage); put("backend", backend)
-                        (fields["code"] as? Int)?.let { put("code", it) }
-                    }
                 }
                 else -> null
             }

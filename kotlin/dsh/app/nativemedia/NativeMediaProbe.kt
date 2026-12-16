@@ -8,8 +8,7 @@ import android.os.Build
 import android.util.Log
 
 /**
- * Debug builds only (registered when the app is debuggable, like pet/PetOverlayProbe): an emulator
- * has no voice to hear, so this stands in for the speech gate's edges and logs the state.
+ * Debug builds only. Simulates activity gate edges on emulators and logs the state.
  *
  * ```
  * adb shell am broadcast -a dsh.app.MEDIA_PROBE --es cmd speech --es edge start|end

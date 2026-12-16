@@ -153,10 +153,10 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
     }
   }
 
-  Future<void> _setLockedOperation(bool enabled) async {
+  Future<void> _setScreenOffPause(bool enabled) async {
     if (!_ready || _busy) return;
     setState(() => _busy = true);
-    final ok = await _phone.setAllowLocked(enabled);
+    final ok = await _phone.setPauseBackgroundOnScreenOff(enabled);
     if (!mounted) return;
     setState(() => _busy = false);
     if (!ok) _toast(context.l10n.phoneActionFailedLater);
@@ -248,7 +248,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
     ref.watch(phoneSettingsObservingProvider);
     final l10n = context.l10n;
     final status = ref.watch(phoneProvider.select((s) => s.status));
-    final allowLocked = ref.watch(phoneProvider.select((s) => s.policies?.allowLocked));
+    final pauseBackgroundOnScreenOff = ref.watch(phoneProvider.select((s) => s.policies?.pauseBackgroundOnScreenOff));
     final bg = status.background;
     final hasSlotMetadata = _hasSlotMetadata(status);
     final previewTasks = _previewTasks(status);
@@ -296,15 +296,15 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
             ),
             ListPageRow(
               leading: const SizedBox(),
-              title: l10n.phoneLockedOperationTitle,
-              subtitle: l10n.phoneLockedOperationDescription,
+              title: l10n.phoneScreenOffPauseTitle,
+              subtitle: l10n.phoneScreenOffPauseDescription,
               subtitleMaxLines: 4,
               trailing: Switch(
-                value: allowLocked ?? false,
+                value: pauseBackgroundOnScreenOff ?? false,
                 onChanged: feelToggle(
-                  !_ready || _busy || allowLocked == null
+                  !_ready || _busy || pauseBackgroundOnScreenOff == null
                       ? null
-                      : (enabled) => unawaited(_setLockedOperation(enabled)),
+                      : (enabled) => unawaited(_setScreenOffPause(enabled)),
                 ),
               ),
             ),
@@ -431,7 +431,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
         title: l10n.phoneDndRequirements,
         children: [
           BulletLines([
-            if (allowLocked != true) l10n.phoneDndKeepUnlocked,
+            l10n.phoneDndKeepUnlocked,
             if (!bg.keep.enabled) l10n.phoneDndReactivate,
             if (using == PhonePrivilegedMode.off ||
                 using == PhonePrivilegedMode.shizuku ||

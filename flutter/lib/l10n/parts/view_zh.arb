@@ -671,7 +671,7 @@
   "viewTipFolderNewChat": "长按侧栏的文件夹，可以直接在里面开新对话",
   "viewTipSwitchHost": "点侧栏底部的主机名，可以切到电脑上的 DSH",
   "viewTipPasteImage": "输入法里的截图和贴图，可以直接贴进输入框",
-  "viewTipLauncher": "长按桌面图标，可以直接语音提问或开新对话",
+  "viewTipLauncher": "长按桌面图标，可以直接开新对话",
   "viewTipActivityStrip": "生成时点一下状态条，看这一轮的完整轨迹",
   "viewTipImageZoom": "看图时双击放大、双指缩放，长按可以保存",
   "viewTipQueuedRecall": "排队中的消息可以撤回到输入框再改",

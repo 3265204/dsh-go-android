@@ -8,7 +8,6 @@ import '../../state/engine/connection_state.dart';
 import '../../state/engine/engine_settings_state.dart';
 import '../../state/plugin_config/plugin_config_state.dart';
 import '../../state/plugins/plugins_state.dart' show installedPluginsProvider;
-import '../../state/misc/voice_scribe_settings.dart';
 import '../common/app_sheet.dart';
 import '../common/capsule_chip.dart';
 import '../common/edge_fade.dart';
@@ -27,7 +26,6 @@ import '../theme/theme.dart';
 import './config/plugin_config_entries.dart';
 import './plugin_detail_sheet.dart' show PluginHero;
 import './plugin_widgets.dart';
-import './voice_scribe_settings_page.dart';
 
 // 插件清单 (list page, read-only): every Loader entry of the active host with its state, grouped by the bundle that brings it,
 // and — when an agent-preset roster is composed — each preset's own
@@ -393,9 +391,6 @@ class InventorySheet extends ConsumerWidget {
             l10n: l10n,
           )
         : item.title;
-    final connection = ref.watch(activeConnectionProvider);
-    final voiceSource = connection.isLoading || connection.hasError ? null : connection.value;
-    final voice = item.moduleName == voiceScribeModule;
     final facts = <(String, String)>[
       if (item.source case final source?) (l10n.pluginsSource, source),
       if (item.version case final version?) (l10n.commonVersion, version),
@@ -440,36 +435,17 @@ class InventorySheet extends ConsumerWidget {
                     children: [for (final (label, value) in facts) ListPageRow(title: label, value: value)],
                   ),
                 ],
-                // The schema form and the voice plugin's own settings share
-                // one card when a plugin has both.
-                if (configurable || voice) ...[
+                if (configurable) ...[
                   const SizedBox(height: 16),
                   ListPageCard(
                     margin: EdgeInsets.zero,
                     children: [
-                      if (configurable)
-                        ListPageRow(
+                      ListPageRow(
                           icon: AppIcons.configure,
                           title: l10n.commonSettings,
                           subtitle: pluginForm ? pluginConfigReadOnlyNote(config, item.rowId, l10n: l10n) : null,
                           chevron: true,
                           onTap: () => unawaited(openSettingsPage(context, item.rowId, title: formTitle)),
-                        ),
-                      if (voice)
-                        ListPageRow(
-                          icon: AppIcons.voice,
-                          title: voiceScribePageTitle,
-                          chevron: true,
-                          onTap: voiceSource == null
-                              ? null
-                              : () => unawaited(
-                                  Navigator.of(context).push<void>(
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          VoiceScribeSettingsPage(source: voiceSource, entryId: item.entryId),
-                                    ),
-                                  ),
-                                ),
                         ),
                     ],
                   ),

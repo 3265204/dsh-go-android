@@ -45,6 +45,7 @@ import './phone_self_check_panel.dart';
 import '../chat/widgets/phone_skill_banner.dart';
 import './phone_skills_page.dart';
 import './phone_widgets.dart';
+import './paused_phone_tasks.dart';
 import './restricted_settings_guide.dart';
 
 extension PhoneConfirmModeText on PhoneConfirmMode {
@@ -317,6 +318,12 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     }
   }
 
+  Future<void> _continueTask(int taskId) async {
+    // A suspended owner is still live. Never use the session-wide stopped-task recovery here.
+    final ok = await _phone.pauseTask(taskId, false);
+    if (!ok && mounted) _toast(context.l10n.phoneContinueFailed);
+  }
+
   Future<void> _resumeTask(int taskId) async {
     final ok = await _phone.resumeTask(taskId);
     if (!ok && mounted) _toast(context.l10n.phoneResumeTaskFailed);
@@ -436,7 +443,12 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
               ],
             ),
         ],
-        if (task.active) ...[
+        PausedPhoneTasks(
+          status: status,
+          onContinue: ready && status.enabled && blocker == null ? _continueTask : null,
+          onStop: ready ? _stopTask : null,
+        ),
+        if (task.active && (!task.paused || task.id == null)) ...[
           const SizedBox(height: 12),
           ListPageCard(
             children: [
@@ -455,7 +467,13 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
           ),
         ],
         for (final waiting in status.tasks.where(
-          (item) => item.id != null && item.waitingForResources && !item.stopped && !item.finishing && !item.draining,
+          (item) =>
+              item.id != null &&
+              item.waitingForResources &&
+              !item.paused &&
+              !item.stopped &&
+              !item.finishing &&
+              !item.draining,
         )) ...[
           const SizedBox(height: 12),
           ListPageCard(

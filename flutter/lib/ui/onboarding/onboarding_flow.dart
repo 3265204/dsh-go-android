@@ -3,22 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import './access_step.dart';
 import './appearance_step.dart';
 import './connect_page.dart';
+import './local_install.dart';
 import './official_channels_page.dart';
 import './onboarding_scaffold.dart';
 import './runtime_setup_page.dart';
-import './slim_step.dart';
+
 import './welcome_page.dart';
 
-/// First-run pages. [apiKey] is the "connect DeepSeek" step: account sign-in
-/// first, API key as the alternative.
-///
-/// On this phone, first run sets up while the runtime unpacks: [runtime] asks
-/// where DSH runs, [slim] (精简模式: what to put away), [appearance], [access]
-/// (what DSH Go should do, and the permissions for it) and [apiKey] follow while
-/// it unpacks, and [finishing] waits for whatever is left of it. A remote host
-/// picked there goes [runtime] → [slim] → home. Upgrades, resets and a phone
-/// that only needs a key go [runtime] (the unpack itself) → [apiKey].
-enum OnboardingStep { welcome, officialChannels, runtime, slim, appearance, access, apiKey, finishing }
+/// During the first local install, preferences and Android permissions are
+/// configured alongside the unpack. Upgrades only show installation progress.
+enum OnboardingStep { welcome, officialChannels, runtime, appearance, access, apiKey, finishing }
 
 /// Moves between the first-run pages. The step itself is owned by the root
 /// gate, which also decides where a returning user resumes.
@@ -35,10 +29,7 @@ class OnboardingFlow extends StatefulWidget {
     required this.onOfficialChannelsDone,
     required this.onRuntimeDone,
     required this.onKeyDone,
-    this.chooseRuntime = false,
-    this.onRemote,
     this.onLocal,
-    this.onSlimDone,
     this.onAppearanceDone,
     this.onAccessDone,
     this.onFinished,
@@ -51,19 +42,8 @@ class OnboardingFlow extends StatefulWidget {
   final VoidCallback onRuntimeDone;
   final VoidCallback onKeyDone;
 
-  /// The runtime step asks first: this phone or a remote host
-  /// ([RuntimeSetupPage.choose]); false installs (resume, upgrade, reset).
-  final bool chooseRuntime;
-
-  /// Picked 「远程主机」 (or gave up on a failed install for one).
-  final VoidCallback? onRemote;
-
-  /// Picked 「本机」: the caller starts the unpack and moves on to
-  /// [OnboardingStep.appearance]. Null: the runtime page installs itself.
+  /// Non-null for a fresh install. A repair or upgrade only shows progress.
   final VoidCallback? onLocal;
-
-  /// Past 要精简一点吗 (完整, or 精简 and what to put away).
-  final VoidCallback? onSlimDone;
 
   final VoidCallback? onAppearanceDone;
 
@@ -95,36 +75,21 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     final Widget page = switch (step) {
       OnboardingStep.welcome => WelcomePage(onStart: widget.onWelcomeDone),
       OnboardingStep.officialChannels => OfficialChannelsPage(onContinue: widget.onOfficialChannelsDone),
-      OnboardingStep.runtime => RuntimeSetupPage(
-        onDone: widget.onRuntimeDone,
-        choose: widget.chooseRuntime,
-        onRemote: widget.onRemote,
-        onLocal: widget.onLocal,
-      ),
-      OnboardingStep.slim => SlimStepPage(onDone: widget.onSlimDone ?? () {}),
+      OnboardingStep.runtime => switch (widget.onLocal) {
+        final start? => LocalInstallConfirmation(onInstall: start, firstRun: true),
+        null => RuntimeSetupPage(onDone: widget.onRuntimeDone),
+      },
       OnboardingStep.appearance => AppearanceStepPage(onDone: widget.onAppearanceDone ?? () {}),
       OnboardingStep.access => AccessStepPage(onDone: widget.onAccessDone ?? () {}),
       OnboardingStep.apiKey => ConnectPage(onDone: widget.onKeyDone),
       OnboardingStep.finishing => RuntimeSetupPage(
         onDone: widget.onFinished ?? widget.onRuntimeDone,
         waiting: true,
-        onRemote: widget.onRemote,
       ),
     };
-    // The step bar counts first run's questions: where DSH runs, what to put
-    // away, the look, what DSH Go should do, then the connection. A remote
-    // host has only the first two.
-    final steps = !widget.chooseRuntime && !widget.beside
-        ? const <OnboardingStep>[]
-        : step == OnboardingStep.slim && !widget.beside
-        ? const [OnboardingStep.runtime, OnboardingStep.slim]
-        : const [
-            OnboardingStep.runtime,
-            OnboardingStep.slim,
-            OnboardingStep.appearance,
-            OnboardingStep.access,
-            OnboardingStep.apiKey,
-          ];
+    final steps = widget.onLocal != null || widget.beside
+        ? const [OnboardingStep.runtime, OnboardingStep.appearance, OnboardingStep.access, OnboardingStep.apiKey]
+        : const <OnboardingStep>[];
     final index = steps.indexOf(step);
     final keyed = KeyedSubtree(key: ValueKey(step), child: page);
     // The whole first-run flow keeps one frame alive: the backdrop stays, and
@@ -135,7 +100,6 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       steps: steps.length,
       since: _since,
       runtime: index >= 0 && widget.beside && step != OnboardingStep.runtime,
-      onRemote: widget.onRemote,
       child: OnboardingChrome(
         showProgress: index >= 0,
         child: OnboardingSwitcher(child: keyed),

@@ -23,7 +23,6 @@ import '../../state/settings/settings_state.dart';
 import '../../state/settings/ui_mode_state.dart';
 import '../../ui_config/ui_skill.dart';
 import '../../usage/usage_stats.dart';
-import '../common/usage_privacy_notice.dart';
 import '../onboarding/onboarding_flow.dart';
 import '../onboarding/setup_progress.dart';
 
@@ -44,10 +43,8 @@ import './usage_upgrade_notice.dart';
 ///   connection page only while nothing is connected, the waiting page only
 ///   while the runtime is not there.
 /// - Runtime mid-install → setup, which carries on.
-/// - The app runs without the runtime ([OnboardingPrefs.localDeclined]: a
-///   remote host instead, or uninstalled) → home.
-/// - Runtime outdated or missing → setup (asks 本机 or 远程主机 when nothing
-///   older is installed).
+/// - Runtime uninstalled by the user → home.
+/// - Runtime outdated or missing → local setup.
 /// - Runtime ready but nothing to talk to (no DeepSeek key, no custom provider
 ///   on the local engine), and the user never chose "稍后设置" → key entry.
 /// - Otherwise → home (`null`).
@@ -69,13 +66,11 @@ OnboardingStep? initialOnboardingStep({
   if (!prefs.officialChannelsSeen && status.phase != RuntimePhase.installing) {
     return OnboardingStep.officialChannels;
   }
-  // Only a first install (nothing older to upgrade) that was not given up for
-  // a remote host.
+  // A saved first-run step must survive a trip into Android settings.
   if (prefs.setupStep case final resume?
       when !prefs.localDeclined && (installedCurrent || status.installedVersion == null)) {
     final connected = hasApiKey || hasCustomProvider || prefs.keySkipped;
     return switch (resume) {
-      SetupStep.slim => OnboardingStep.slim,
       SetupStep.appearance => OnboardingStep.appearance,
       SetupStep.access => OnboardingStep.access,
       SetupStep.connect when !connected => OnboardingStep.apiKey,
@@ -85,7 +80,7 @@ OnboardingStep? initialOnboardingStep({
   if (needsRuntime) {
     // An install that was running when the app went away carries on.
     if (status.phase == RuntimePhase.installing) return OnboardingStep.runtime;
-    // Runs without it (also after leaving a failed upgrade for a remote host).
+    // The user explicitly removed their runtime.
     if (prefs.localDeclined) return null;
     return OnboardingStep.runtime;
   }
@@ -93,8 +88,7 @@ OnboardingStep? initialOnboardingStep({
   return null;
 }
 
-/// Whether the setup step asks 本机 or 远程主机 first: nothing to upgrade and
-/// no install underway.
+/// A new local install needs confirmation; upgrades and in-progress installs do not.
 bool runtimeStepAsks(RuntimeStatus status) =>
     status.installedVersion == null && status.phase != RuntimePhase.installing;
 
@@ -127,10 +121,9 @@ class _RootGateState extends ConsumerState<RootGate> {
     _setupUsage = ref.read(usageStatsProvider.notifier).beginOperation(kind);
   }
 
-  /// The setup step asks 本机 or 远程主机 first ([runtimeStepAsks]).
+  /// First run is the only path through the permission walkthrough.
   bool _chooseRuntime = false;
 
-  /// The host list is open over the setup step.
 
   /// First run on this phone, setting up while the runtime unpacks.
   bool _beside = false;
@@ -208,22 +201,15 @@ class _RootGateState extends ConsumerState<RootGate> {
     unawaited(EngineControl.ensureStarted(_container));
   }
 
-  /// 「本机」: unpack in the background, set up meanwhile.
+  /// Keep this path independent of optional hosts. Save progress before
+  /// starting the unpack so a system dialog cannot strand a first-time user.
   void _chooseLocal() {
+    if (_beside) return;
     _observeSetup(UsageOperation.onboardingLocal);
     _beside = true;
-    unawaited(_prefs.setSetupStep(SetupStep.slim));
-    _startUnpack();
-    _goTo(OnboardingStep.slim);
-    unawaited(showUsagePrivacyNotice(context, platform: ref.read(operatingSystemProvider)));
-  }
-
-  /// Past 要精简一点吗: on with the setup beside the unpack, or home from a
-  /// remote host.
-  void _afterSlim() {
-    if (!_beside) return _goTo(null);
     unawaited(_prefs.setSetupStep(SetupStep.appearance));
     _goTo(OnboardingStep.appearance);
+    _startUnpack();
   }
 
   void _afterAppearance() {
@@ -293,7 +279,6 @@ class _RootGateState extends ConsumerState<RootGate> {
   void _resumeBeside(SetupStep? saved, RuntimeStatus status) {
     if (saved == null) return;
     _beside = switch (_step) {
-      OnboardingStep.slim ||
       OnboardingStep.appearance ||
       OnboardingStep.access ||
       OnboardingStep.apiKey ||
@@ -302,7 +287,7 @@ class _RootGateState extends ConsumerState<RootGate> {
     };
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      // First run is over (finished while away, or a remote host instead).
+      // First run was completed while away.
       if (!_beside) return unawaited(_prefs.setSetupStep(null));
       switch (setupRuntimeOf(status)) {
         case SetupRuntime.absent:
@@ -395,14 +380,11 @@ class _RootGateState extends ConsumerState<RootGate> {
       if (_step case final step?) {
         child = OnboardingFlow(
           step: step,
-          chooseRuntime: _chooseRuntime,
           beside: _beside,
           onLocal: _chooseRuntime ? _chooseLocal : null,
-          onSlimDone: _afterSlim,
           onAppearanceDone: _afterAppearance,
           onAccessDone: _afterAccess,
           onFinished: _afterFinishing,
-          onRemote: null,
           onWelcomeDone: () {
             unawaited(ref.read(onboardingPrefsProvider.notifier).markWelcomeSeen());
             _chooseRuntime = runtimeStepAsks(ref.read(localRuntimeProvider).status);

@@ -1,9 +1,9 @@
 # Workspaces
 
-A workspace is a folder on the host where conversations read and write files — on this phone for the local engine, or on your computer or server for a remote host.
+A workspace is a folder in the local engine where chats read and write files.
 
 <!-- nav: catalogAllFeatures,catalogWorkspaces -->
-`All features › Workspaces` · [Open](dshgo://open/workspaces)
+`All features › Workspaces`  [Open](dshgo://open/workspaces)
 
 Pinned workspaces appear first, followed by groups and then the rest, each showing its folder path and conversation count.
 
@@ -36,8 +36,3 @@ Tap any file for built-in preview:
 - ZIP archive directory browsing.
 
 Files can also be shared, saved or opened in another app from the preview page.
-
-## Notes
-
-- Folders come from the active host; non-existent remote folders cannot be selected.
-- Workspaces belong to their host; switching hosts shows that host's workspaces.

@@ -141,8 +141,8 @@
   "phoneDndUnsupported": "这台手机用不了：需要 Android 14 及以上。",
   "phoneDndRequirements": "使用条件",
   "phoneDndKeepUnlocked": "保持亮屏、解锁。",
-  "phoneLockedOperationTitle": "锁屏后继续操作",
-  "phoneLockedOperationDescription": "锁屏或熄屏后，后台屏继续执行任务；主屏仍需解锁后使用。",
+  "phoneScreenOffPauseTitle": "熄屏时暂停后台任务",
+  "phoneScreenOffPauseDescription": "只在后台屏任务都没有待执行或正在执行的操作时保留会话，解锁后手动继续。其他情况熄屏即停止。",
   "phoneDndReactivate": "重启手机后重新激活。",
   "phoneDndKeepDebugging": "用 Shizuku 或自连 ADB 时，连接 Wi‑Fi 并保持无线调试开启。",
   "phoneReady": "可以用了",
@@ -286,15 +286,10 @@
   "phoneRomStock": "原生 / 其他",
   "phoneRestrictedAccessibility": "无障碍",
   "phoneRestrictedOpenAccessibility": "去开无障碍",
-  "phoneRestrictedOverlay": "悬浮窗",
-  "phoneRestrictedOpenOverlay": "去开悬浮窗",
   "phoneRestrictedTryAccessibility": "先在「无障碍」里点一次 DSH 开关，弹出「受限制的设置」后点「确定」——这步做完才会出现下方选项。",
   "phoneRestrictedOpenInfoStep": "回到这里，点「打开应用信息」。",
   "phoneRestrictedBackAccessibility": "回到「无障碍」，打开 DSH。",
   "phoneRestrictedMenuStep": "点右上角三个点，选「允许受限制的设置」并验证锁屏密码。",
-  "phoneRestrictedTryOverlay": "先在「悬浮窗」里点一次 DSH Go 开关，弹出「受限制的设置」后点「确定」——这步做完才会出现下方选项。",
-  "phoneRestrictedBackOverlay": "回到「悬浮窗」设置，打开 DSH Go。",
-  "phoneRestrictedHuaweiOverlay": "华为 HarmonyOS 4 及更早版本通常无需此步，直接去「悬浮窗」开启 DSH Go 即可。",
   "phoneRestrictedHuaweiAccessibility": "华为 HarmonyOS 4 及更早版本通常无需此步，直接去「无障碍」开启 DSH 即可。",
   "phoneRestrictedVivoNote": "OriginOS 各版本位置可能不同；右上角没有三个点时，把应用信息页滑到底找找。",
   "phoneRestrictedAdvancedStep": "在「高级设置」里找到「允许受限制的设置」，打开它。",
@@ -738,6 +733,15 @@
   "phoneResumeTask": "重新允许手机操控",
   "phoneResumeTaskHint": "放行本对话后续手机操作，不会重放已完成动作。",
   "phoneResumeTaskFailed": "暂时没能恢复，上一动作可能仍在收尾。",
+  "phonePausedTask": "手机任务 {task} 已暂停",
+  "phoneContinueFailed": "暂时无法继续，请解锁后确认任务是否仍可用。",
+  "@phonePausedTask": {
+    "placeholders": {
+      "task": {
+        "type": "int"
+      }
+    }
+  },
   "phoneStoppedTask": "手机任务 {task} 已停止",
   "phoneTaskDrainingHint": "正在等待上一动作退出并清理后台屏。",
   "phoneTaskCleanupFailedHint": "后台屏清理未确认，手机操控暂被锁定。",

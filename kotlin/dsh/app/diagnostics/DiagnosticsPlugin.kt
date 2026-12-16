@@ -8,7 +8,6 @@ import android.os.Looper
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
-import dsh.app.voice.VoiceDiagnostics
 import dsh.app.runtime.RuntimeManifest
 import dsh.app.update.ApkInstaller
 import org.json.JSONObject
@@ -28,9 +27,9 @@ import kotlin.concurrent.thread
  *   rotated `dsh.log.1` before it), which outlives the app process. Lines were already
  *   masked when written (`CrashClassifier.redact`); Dart masks them again.
  *
- * - `info.evidence` contains bounded persisted app errors/voice stages and this app's
+ * - `info.evidence` contains bounded persisted app errors and this app's
  *   system exit metadata, with per-source availability. No exception bodies or exit traces.
- * - `recordAppError` / `recordVoiceStage` validate fixed fields and acknowledge after
+ * - `recordAppError` validates fixed fields and acknowledge after
  *   background durable storage; invalid_evidence / evidence_unavailable do not affect app handlers.
  *
  * System IME capture returns only allowlisted events; raw lines are confined to the
@@ -62,9 +61,8 @@ class DiagnosticsPlugin : FlutterPlugin, io.flutter.embedding.engine.plugins.act
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "info" -> background(result) { mapOf("app" to app(), "device" to device(), "manifest" to manifest(), "voice" to VoiceDiagnostics.snapshot(context), "evidence" to DiagnosticsEvidence.snapshot(context)) }
+            "info" -> background(result) { mapOf("app" to app(), "device" to device(), "manifest" to manifest(), "evidence" to DiagnosticsEvidence.snapshot(context)) }
             "recordAppError" -> DiagnosticsEvidence.record(context, "appErrors", call.arguments, result)
-            "recordVoiceStage" -> DiagnosticsEvidence.record(context, "voiceStages", call.arguments, result)
             "collectSystemIme" -> systemIme.collect(result)
             "cancelSystemIme" -> { systemIme.cancel(); result.success(null) }
             "engineLog" -> {
@@ -109,8 +107,7 @@ class DiagnosticsPlugin : FlutterPlugin, io.flutter.embedding.engine.plugins.act
             "abis" to Build.SUPPORTED_ABIS.toList(),
             "memoryMb" to memory.totalMem / MB,
             "freeStorageMb" to context.filesDir.usableSpace / MB,
-            // What dp and the pet's k are computed from (pet/PetPack.kt): a size that looks wrong
-            // in the overlay or the app is read against these.
+            // Display metrics for diagnosing layout and scaling issues.
             "display" to display(),
         )
     }

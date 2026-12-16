@@ -23,11 +23,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <!-- Composer voice input (voice/VoicePlugin.kt), asked for on the first tap of the mic. -->
+    <!-- Optional native plugin microphone activity detection only, not speech recognition. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- TODO(targetSdk >= 30): package visibility hides recognition services from
-         SpeechRecognizer.isRecognitionAvailable unless declared; add to <queries>:
-         <intent><action android:name="android.speech.RecognitionService" /></intent> -->
     <!-- Phone control `intent kind=alarm/timer` (normal permission; some clock apps require it). -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <!-- Optional "访问手机文件" mode: shared storage is bind-mounted at /sdcard in the Linux env. -->

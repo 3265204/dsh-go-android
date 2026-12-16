@@ -21,7 +21,7 @@ import './theme_studio_sheet.dart';
 export './theme_studio_sheet.dart' show ThemeStudioSheet;
 
 // The theme pack list in appearance settings: pick, import and export packs, and the way into the Theme Studio
-// (theme_studio_sheet.dart) and the Workshop.
+// (theme_studio_sheet.dart).
 
 final themePackPickerProvider = Provider<Future<File?> Function()>(
   (ref) => () async {

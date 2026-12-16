@@ -18,10 +18,9 @@ import '../shell/adaptive/adaptive_layout.dart' show WindowClass;
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import './onboarding_scaffold.dart';
-import './runtime_choice.dart';
 import './setup_progress.dart';
 
-enum _SetupView { choose, waiting, installing, done, failed }
+enum _SetupView { waiting, installing, done, failed }
 
 /// Unpacks the bundled Linux runtime (about 150 MB of xz into about 750 MB;
 /// the exact figures are in its manifest, see `local_footprint.dart`).
@@ -31,36 +30,18 @@ enum _SetupView { choose, waiting, installing, done, failed }
 /// tap away but never on screen by default. On failure the halo turns the danger
 /// colour and the page offers retry, logs and a diagnostics export.
 ///
-/// With [choose], a runtime that is not there yet is not installed at once:
-/// the page first asks where DSH runs, on this phone or on a remote host
-/// ([RuntimeChoiceView]).
-///
 /// With [waiting], it is first run's last stop: everything else is set and
 /// only the unpack is left.
 class RuntimeSetupPage extends ConsumerStatefulWidget {
   const RuntimeSetupPage({
     super.key,
     required this.onDone,
-    this.choose = false,
-    this.onRemote,
-    this.onLocal,
     this.waiting = false,
     this.leading,
   });
 
   /// Called once, shortly after the runtime is installed.
   final VoidCallback onDone;
-
-  /// Ask first (first run): this phone or a remote host.
-  final bool choose;
-
-  /// The way to a remote host instead of installing: the second choice
-  /// ([choose]) and, after a failed install, a quiet 「改用远程主机」.
-  final VoidCallback? onRemote;
-
-  /// Picked 「本机」 in the choice: the caller starts the unpack and moves on
-  /// while it runs. Null: this page installs and shows the progress.
-  final VoidCallback? onLocal;
 
   /// Set up while unpacking and done with it: the progress says it will go
   /// on by itself (and, when it can, that a notification will say so).
@@ -79,12 +60,6 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
   Timer? _finishTimer;
   bool _notifyPrimed = false;
 
-  /// The person picked 「本机」 (or nothing was asked): leaves the choice.
-  bool _installRequested = false;
-
-  /// Asks where DSH runs before installing.
-  bool get _asks => widget.choose && widget.onRemote != null;
-
   @override
   void initState() {
     super.initState();
@@ -93,14 +68,13 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final phase = ref.read(localRuntimeProvider).status.phase;
-      if (phase == RuntimePhase.notInstalled && !_asks) _install();
+      if (phase == RuntimePhase.notInstalled) _install();
     });
   }
 
   /// Through the one entry ([runtimeInstallProvider]): a request while an
   /// unpack is on its way is that same unpack.
   void _install({bool dropKept = false}) {
-    setState(() => _installRequested = true);
     // Sample the time left from the start.
     ref.read(installEtaProvider);
     unawaited(ref.read(runtimeInstallProvider.notifier).install(dropKept: dropKept));
@@ -116,12 +90,7 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
       RuntimePhase.running ||
       RuntimePhase.stopping => _SetupView.done,
       RuntimePhase.error => installedCurrent ? _SetupView.done : _SetupView.failed,
-      RuntimePhase.notInstalled =>
-        launchFailed
-            ? _SetupView.failed
-            : _asks && !_installRequested
-            ? _SetupView.choose
-            : _SetupView.waiting,
+      RuntimePhase.notInstalled => launchFailed ? _SetupView.failed : _SetupView.waiting,
     };
   }
 
@@ -157,17 +126,7 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
     if (view == _SetupView.done) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _scheduleFinish());
     }
-    // Choosing → installing slides forward like a step of its own.
-    return OnboardingSwitcher(
-      child: view == _SetupView.choose
-          ? RuntimeChoiceView(
-              key: const ValueKey('choose'),
-              leading: widget.leading,
-              onLocal: widget.onLocal ?? () => _install(),
-              onRemote: widget.onRemote!,
-            )
-          : KeyedSubtree(key: const ValueKey('progress'), child: _progress(context, state, view)),
-    );
+    return _progress(context, state, view);
   }
 
   Widget _progress(BuildContext context, LocalRuntimeState state, _SetupView view) {
@@ -180,21 +139,17 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
       _SetupView.done => 1.0,
       _SetupView.installing => progress?.fraction,
       _SetupView.failed => 0.0,
-      _SetupView.waiting || _SetupView.choose => null,
+      _SetupView.waiting => null,
     };
 
     final title = switch (view) {
-      _SetupView.waiting ||
-      _SetupView.installing ||
-      _SetupView.choose => _upgrade ? l10n.shellRuntimeUpdating : l10n.shellRuntimePreparing,
+      _SetupView.waiting || _SetupView.installing => _upgrade ? l10n.shellRuntimeUpdating : l10n.shellRuntimePreparing,
       _SetupView.done => l10n.shellRuntimeReady,
       _SetupView.failed => l10n.shellRuntimeIncomplete,
     };
     final body = switch (view) {
-      _SetupView.waiting || _SetupView.installing || _SetupView.choose when widget.waiting => l10n.setupWaitingBody,
-      _SetupView.waiting ||
-      _SetupView.installing ||
-      _SetupView.choose => _upgrade ? l10n.shellRuntimeFilesKept : l10n.shellRuntimeFirstSetup,
+      _SetupView.waiting || _SetupView.installing when widget.waiting => l10n.setupWaitingBody,
+      _SetupView.waiting || _SetupView.installing => _upgrade ? l10n.shellRuntimeFilesKept : l10n.shellRuntimeFirstSetup,
       _SetupView.done => l10n.shellRuntimeContinuing,
       _SetupView.failed when state.status.keepFailed => l10n.shellRuntimeRestoreFailed,
       _SetupView.failed => humanizeRuntimeError(state.status.error) ?? l10n.shellRuntimeExtractFailed,
@@ -242,7 +197,7 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
                   size: 44,
                   color: colors.danger,
                 ),
-                _SetupView.waiting || _SetupView.choose => const SizedBox.shrink(key: ValueKey('waiting')),
+                _SetupView.waiting => const SizedBox.shrink(key: ValueKey('waiting')),
               },
             ),
           ),
@@ -334,15 +289,6 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
               onPressed: () => _install(dropKept: true),
               style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
               child: Text(l10n.shellRuntimeContinueWithoutKept),
-            ),
-          )
-        else if (widget.onRemote case final onRemote?)
-          // Storage full, a broken package…: the other way in, just as quiet.
-          Center(
-            child: TextButton(
-              onPressed: onRemote,
-              style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
-              child: Text(l10n.localEnvUseRemote),
             ),
           ),
       ],

@@ -10,12 +10,7 @@ import '../../usage/usage_net.dart' show UsageBuild;
 import '../../usage/usage_stats.dart';
 import '../settings/index/settings_pages.dart';
 
-// An install from before anonymous usage statistics never saw the welcome
-// page's switch. The first time it reaches the home (not during first run,
-// on this phone or a remote host), a toast tells it, once: 了解 opens
-// 设置 › 隐私与分享 at the switch, 关闭 turns the full statistics off. Counting
-// is on by default: showing it only records that the person was told
-// (lib/usage/usage_stats.dart).
+// Only an opted-in user can see this notice. Viewing it never grants consent.
 
 /// How long the toast stays unless a key is used.
 const usageNoticeDuration = Duration(seconds: 8);

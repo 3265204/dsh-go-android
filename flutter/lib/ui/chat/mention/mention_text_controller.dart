@@ -18,8 +18,6 @@ import './mention_syntax.dart';
 /// - 删除碰到签的任何一部分,整枚一起删;在签中间插字会落到签后面;
 /// - 整段换进来的文字(恢复草稿、粘贴)里的引用自动成签,一个字一个字打出来
 ///   的 `@xxx` 仍是普通文字,要从面板里选。
-///
-/// [provisional] 是语音识别还没定下来的那一段,画成次级文字色。
 class MentionTextController extends TextEditingController {
   MentionTextController({super.text}) {
     _tokens = parseDraftMentions(text);
@@ -37,21 +35,10 @@ class MentionTextController extends TextEditingController {
   // replacement is not a partial deletion of the previous conversation’s chip.
   void restoreDraft(String text) {
     _tokens = parseDraftMentions(text);
-    _provisional = TextRange.empty;
     super.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
     );
-  }
-
-  TextRange _provisional = TextRange.empty;
-
-  /// Dictated text that is not final yet; drawn muted.
-  TextRange get provisional => _provisional;
-  set provisional(TextRange range) {
-    if (range == _provisional) return;
-    _provisional = range;
-    notifyListeners();
   }
 
   /// Replaces `[start, end)` with the reference [raw] (plus a space unless one
@@ -82,7 +69,6 @@ class MentionTextController extends TextEditingController {
     // Set from code (`text = …`): take it as it is, chips and all.
     if (!next.selection.isValid) {
       _tokens = parseDraftMentions(next.text);
-      _provisional = TextRange.empty;
       super.value = next;
       return;
     }
@@ -109,9 +95,6 @@ class MentionTextController extends TextEditingController {
     }
     final text = widened ? prev.text.replaceRange(start, end, inserted) : next.text;
     _replaceTokens(text, start, end, inserted, composing: next.composing.isValid);
-    if (_provisional.isValid && (_provisional.end > text.length || _provisional.end > start)) {
-      _provisional = TextRange.empty;
-    }
 
     final selection = widened ? TextSelection.collapsed(offset: start + inserted.length) : next.selection;
     super.value = TextEditingValue(
@@ -119,18 +102,6 @@ class MentionTextController extends TextEditingController {
       selection: _snap(prev.selection, selection),
       composing: widened ? TextRange.empty : next.composing,
     );
-  }
-
-  // A shared suffix can fool _diff into seeing a one-character deletion
-  // inside a chip. Dictation knows the entire replacement in the original
-  // draft; on cancel restore even picked tokens that cannot be parsed.
-  void setDictationValue(TextEditingValue next, List<MentionToken> original, {(int, int, String)? replacement}) {
-    _tokens = original;
-    if (replacement != null) {
-      final (start, end, inserted) = replacement;
-      _replaceTokens(next.text, start, end, inserted);
-    }
-    super.value = next;
   }
 
   void _replaceTokens(String text, int start, int end, String inserted, {bool composing = false}) {
@@ -200,36 +171,22 @@ class MentionTextController extends TextEditingController {
   TextSpan buildTextSpan({required BuildContext context, TextStyle? style, required bool withComposing}) {
     final text = this.text;
     final composing = withComposing && value.isComposingRangeValid ? value.composing : TextRange.empty;
-    final muted = _provisional.isValid && _provisional.end <= text.length ? _provisional : TextRange.empty;
-    if (_tokens.isEmpty && !composing.isValid && !muted.isValid) {
+    if (_tokens.isEmpty && !composing.isValid) {
       return TextSpan(style: style, text: text);
     }
 
-    final mutedStyle = MentionChip.provisionalStyle(context, style);
     final children = <InlineSpan>[];
 
-    // Plain text, split where the composing underline or the muted range
-    // starts and ends.
+    // Retain the IME underline, including where a composing range crosses a chip.
     void plain(int from, int to) {
       if (from >= to) return;
-      final cuts = <int>{from, to};
-      for (final range in [composing, muted]) {
-        if (!range.isValid) continue;
-        if (range.start > from && range.start < to) cuts.add(range.start);
-        if (range.end > from && range.end < to) cuts.add(range.end);
+      final start = composing.start.clamp(from, to);
+      final end = composing.end.clamp(start, to);
+      if (from < start) children.add(TextSpan(text: text.substring(from, start)));
+      if (start < end) {
+        children.add(TextSpan(text: text.substring(start, end), style: const TextStyle(decoration: TextDecoration.underline)));
       }
-      final points = cuts.toList()..sort();
-      for (var i = 0; i + 1 < points.length; i++) {
-        final a = points[i];
-        final b = points[i + 1];
-        final inComposing = composing.isValid && a >= composing.start && b <= composing.end;
-        final inMuted = muted.isValid && a >= muted.start && b <= muted.end;
-        TextStyle? s = inMuted ? mutedStyle : null;
-        if (inComposing) {
-          s = (s ?? const TextStyle()).merge(const TextStyle(decoration: TextDecoration.underline));
-        }
-        children.add(TextSpan(text: text.substring(a, b), style: s));
-      }
+      if (end < to) children.add(TextSpan(text: text.substring(end, to)));
     }
 
     var at = 0;

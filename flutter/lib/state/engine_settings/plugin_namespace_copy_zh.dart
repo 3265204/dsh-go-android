@@ -14,7 +14,6 @@ const pluginNamespaceTitlesZh = <String, String>{
   'anime-find': '番剧搜索',
   'dsh-media': '图像与视频',
   'univer': '表格与文档',
-  'speech-to-text-sensevoice': 'SenseVoice 本地识别',
 };
 
 const pluginNamespaceCopyZh = <String, Map<String, FieldCopy>>{
@@ -165,17 +164,6 @@ const pluginNamespaceCopyZh = <String, Map<String, FieldCopy>>{
     'screenshotMaxPixels': FieldCopy(label: '截图像素数上限'),
     'browserExecutablePath': FieldCopy(label: '浏览器程序路径'),
     'resourceCacheRoot': FieldCopy(label: '资源缓存目录'),
-  },
-  // @deepseek-ai/dsh-experimental-speech-to-text-sensevoice 未知（所属bundle为0.2.1-rc.4）; bundle row: speech-to-text-sensevoice.
-  'speech-to-text-sensevoice': {
-    'providerId': FieldCopy(label: '识别服务 ID'),
-    'dataRoot': FieldCopy(label: '识别服务数据目录'),
-    'modelDirectory': FieldCopy(label: '模型目录'),
-    'vadModelPath': FieldCopy(label: '语音活动检测模型路径'),
-    'precision': FieldCopy(label: '模型精度', choices: {'int8': 'INT8 量化', 'fp32': 'FP32 浮点'}),
-    'threads': FieldCopy(label: '识别线程数'),
-    'maxAudioBytes': FieldCopy(label: '录音大小上限（字节）'),
-    'inferenceTimeoutMs': FieldCopy(label: '识别超时'),
   },
 };
 // l10n:keep-end

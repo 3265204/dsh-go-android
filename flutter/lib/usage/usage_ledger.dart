@@ -12,10 +12,6 @@ enum UsageCount {
   /// Messages sent in a conversation (only how many).
   turns,
 
-  /// Dictations that put words in the composer (speech typed for you, not a
-  /// voice call).
-  voice,
-
   /// Phone control tasks started.
   phone,
 
@@ -54,7 +50,7 @@ final usageCountKeys = {
 final usageCountKeysV3 = {...usageCountKeys, for (final c in usageCountsV3) c.name, 'tok_in', 'tok_out'};
 
 /// The share host's ceiling per day and key; a count above it is sent as it.
-const usageCountLimits = {'turns': 5000, 'voice': 2000, 'phone': 2000, 'share': 1000, 'gen': 1000, 'plugins': 500};
+const usageCountLimits = {'turns': 5000, 'phone': 2000, 'share': 1000, 'gen': 1000, 'plugins': 500};
 
 /// v3's further ceilings. Tokens run high: a long chat sends its whole
 /// context with every call.

@@ -4,7 +4,7 @@
   "automaticDiagnosticsTitle": "Automatic failure analysis",
   "automaticDiagnosticsHint": "Off by default. Sends only locally in the foreground when ready; identical failures merge for 24h. Turning off stops new requests; sent data can’t be retracted.",
   "automaticDiagnosticsConsentTitle": "Enable automatic failure analysis?",
-  "automaticDiagnosticsConsent": "When something breaks, the app sends redacted version, device, runtime, error, voice-stage, and exit details to your local model provider (model charges may apply). Never includes chats, recordings, credentials, or raw logs.\n\nReports open in a separate read-only chat without interrupting you, auto-fixing, or posting to GitHub. Turning off or switching hosts stops new runs; sent data can’t be retracted.",
+  "automaticDiagnosticsConsent": "When something breaks, the app sends redacted version, device, runtime, error, and exit details to your local model provider (model charges may apply). Never includes chats, recordings, credentials, or raw logs.\n\nReports open in a separate read-only chat without interrupting you, auto-fixing, or posting to GitHub. Turning off or switching hosts stops new runs; sent data can’t be retracted.",
   "automaticDiagnosticsEnable": "Agree and enable",
   "automaticDiagnosticsOff": "Off",
   "automaticDiagnosticsWaiting": "Waiting for local engine in foreground",

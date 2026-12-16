@@ -188,19 +188,19 @@ abstract class L10n {
   /// No description provided for @accessPickTitle.
   ///
   /// In zh, this message translates to:
-  /// **'想让 DSH Go 帮你做哪些事'**
+  /// **'设置系统权限'**
   String get accessPickTitle;
 
   /// No description provided for @accessPickMessage.
   ///
   /// In zh, this message translates to:
-  /// **'选好后逐项开启'**
+  /// **'选择你想用的功能，下一步逐项授权。跳过也能聊天，之后可在设置里开启。'**
   String get accessPickMessage;
 
   /// No description provided for @accessPickConfirm.
   ///
   /// In zh, this message translates to:
-  /// **'开启所选'**
+  /// **'逐项授权'**
   String get accessPickConfirm;
 
   /// No description provided for @accessSkip.
@@ -218,7 +218,7 @@ abstract class L10n {
   /// No description provided for @accessFeatureFilesNeeds.
   ///
   /// In zh, this message translates to:
-  /// **'需要文件访问权限'**
+  /// **'需要文件权限，才能读写相册、下载和文档'**
   String get accessFeatureFilesNeeds;
 
   /// No description provided for @accessFeaturePhone.
@@ -230,7 +230,7 @@ abstract class L10n {
   /// No description provided for @accessFeaturePhoneNeeds.
   ///
   /// In zh, this message translates to:
-  /// **'需要无障碍和通知权限'**
+  /// **'无障碍用于读屏和点按，通知用于确认操作'**
   String get accessFeaturePhoneNeeds;
 
   /// No description provided for @accessFeatureBackground.
@@ -242,20 +242,8 @@ abstract class L10n {
   /// No description provided for @accessFeatureBackgroundNeeds.
   ///
   /// In zh, this message translates to:
-  /// **'任务跑完通知你，需要通知和后台权限'**
+  /// **'通知和电池设置，方便切到后台后继续任务'**
   String get accessFeatureBackgroundNeeds;
-
-  /// No description provided for @accessFeatureVoice.
-  ///
-  /// In zh, this message translates to:
-  /// **'语音输入'**
-  String get accessFeatureVoice;
-
-  /// No description provided for @accessFeatureVoiceNeeds.
-  ///
-  /// In zh, this message translates to:
-  /// **'需要麦克风权限'**
-  String get accessFeatureVoiceNeeds;
 
   /// No description provided for @accessFeatureAlerts.
   ///
@@ -280,12 +268,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'{index} / {total}'**
   String accessStepCount(int index, int total);
-
-  /// No description provided for @accessTurnOn.
-  ///
-  /// In zh, this message translates to:
-  /// **'去开启'**
-  String get accessTurnOn;
 
   /// No description provided for @accessOpenSettings.
   ///
@@ -314,7 +296,7 @@ abstract class L10n {
   /// No description provided for @accessNotOnYet.
   ///
   /// In zh, this message translates to:
-  /// **'还没开启'**
+  /// **'尚未授权，可重试或跳过'**
   String get accessNotOnYet;
 
   /// No description provided for @accessDidYouSet.
@@ -334,18 +316,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'没能打开系统设置'**
   String get accessOpenFailed;
-
-  /// No description provided for @accessMicTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'允许使用麦克风'**
-  String get accessMicTitle;
-
-  /// No description provided for @accessMicWhy.
-  ///
-  /// In zh, this message translates to:
-  /// **'语音输入要用到'**
-  String get accessMicWhy;
 
   /// No description provided for @accessStorageTitle.
   ///
@@ -506,7 +476,7 @@ abstract class L10n {
   /// No description provided for @accessStateOff.
   ///
   /// In zh, this message translates to:
-  /// **'未开启'**
+  /// **'未开启，点按授权'**
   String get accessStateOff;
 
   /// No description provided for @accessStateVisited.
@@ -524,7 +494,7 @@ abstract class L10n {
   /// No description provided for @accessSummaryAllSet.
   ///
   /// In zh, this message translates to:
-  /// **'都开好了'**
+  /// **'权限设置完成'**
   String get accessSummaryAllSet;
 
   /// No description provided for @accessSummaryLeft.
@@ -536,7 +506,7 @@ abstract class L10n {
   /// No description provided for @accessSummaryMessage.
   ///
   /// In zh, this message translates to:
-  /// **'随时可在「设置 › 通用 › 系统权限」补开'**
+  /// **'点按未开启的项目可重新授权。以后也可以在「设置 › 通用 › 系统权限」里调整。'**
   String get accessSummaryMessage;
 
   /// No description provided for @accessFinishFailed.
@@ -556,6 +526,30 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'各项功能用到的系统权限'**
   String get accessPageSubtitle;
+
+  /// No description provided for @accessReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法确认权限，请重试或跳过。'**
+  String get accessReadFailed;
+
+  /// No description provided for @accessGrantAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'申请权限'**
+  String get accessGrantAction;
+
+  /// No description provided for @accessWait.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检查权限…'**
+  String get accessWait;
+
+  /// No description provided for @accessPoll.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新检查'**
+  String get accessPoll;
 
   /// No description provided for @activityThinkingUntangle.
   ///
@@ -6101,24 +6095,6 @@ abstract class L10n {
   /// **'展开思考后点「翻译」'**
   String get catalogCotTranslationSummary;
 
-  /// No description provided for @catalogVoiceInput.
-  ///
-  /// In zh, this message translates to:
-  /// **'语音输入'**
-  String get catalogVoiceInput;
-
-  /// No description provided for @catalogVoiceInputSummary.
-  ///
-  /// In zh, this message translates to:
-  /// **'输入框里的麦克风'**
-  String get catalogVoiceInputSummary;
-
-  /// No description provided for @catalogCommunitySharingSection.
-  ///
-  /// In zh, this message translates to:
-  /// **'社区与分享'**
-  String get catalogCommunitySharingSection;
-
   /// No description provided for @catalogSearch.
   ///
   /// In zh, this message translates to:
@@ -6142,12 +6118,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'添加与切换目录'**
   String get catalogWorkspacesSummary;
-
-  /// No description provided for @catalogRemoteSummary.
-  ///
-  /// In zh, this message translates to:
-  /// **'连接电脑或服务器'**
-  String get catalogRemoteSummary;
 
   /// No description provided for @catalogPhoneControl.
   ///
@@ -9308,7 +9278,7 @@ abstract class L10n {
   /// No description provided for @automaticDiagnosticsConsent.
   ///
   /// In zh, this message translates to:
-  /// **'出错时，App 会把脱敏的版本、设备、运行状态、错误类别、语音阶段和退出原因发给当前模型分析（可能产生费用），不含聊天、录音、凭据和原始日志。\n\n报告存为独立只读对话，不打断当前聊天，也不自动修复或外发 GitHub。关闭或切主机即停新分析，已发出的无法撤回。'**
+  /// **'出错时，App 会把脱敏的版本、设备、运行状态、错误类别和退出原因发给当前模型分析（可能产生费用），不含聊天、录音、凭据和原始日志。\n\n报告存为独立只读对话，不打断当前聊天，也不自动修复或外发 GitHub。关闭或切主机即停新分析，已发出的无法撤回。'**
   String get automaticDiagnosticsConsent;
 
   /// No description provided for @automaticDiagnosticsEnable.
@@ -14096,13 +14066,13 @@ abstract class L10n {
   /// No description provided for @feelSoundsHint.
   ///
   /// In zh, this message translates to:
-  /// **'发送、回复完成或停下、等你确认、提问、出错、拨开关、长按、语音开关和切换模式时的提示音；跟随媒体音量，在 App 里按音量键就能调，手机静音或振动时不响'**
+  /// **'发送、回复完成或停下、等你确认、提问、出错、拨开关、长按和切换模式时的提示音；跟随媒体音量，在 App 里按音量键就能调，手机静音或振动时不响'**
   String get feelSoundsHint;
 
   /// No description provided for @feelSoundsHintIos.
   ///
   /// In zh, this message translates to:
-  /// **'发送、回复完成或停下、等你确认、提问、出错、拨开关、长按、语音开关和切换模式时的提示音；跟随铃声音量，静音模式下不响'**
+  /// **'发送、回复完成或停下、等你确认、提问、出错、拨开关、长按和切换模式时的提示音；跟随铃声音量，静音模式下不响'**
   String get feelSoundsHintIos;
 
   /// No description provided for @feelLaunchSound.
@@ -14918,7 +14888,7 @@ abstract class L10n {
   /// No description provided for @harmonyKwSystemAccess.
   ///
   /// In zh, this message translates to:
-  /// **'权限一览,授权,麦克风,通知权限,回复提醒,语音输入,补开权限'**
+  /// **'权限一览,授权,通知权限,回复提醒,补开权限'**
   String get harmonyKwSystemAccess;
 
   /// No description provided for @harmonyKwBackground.
@@ -15304,12 +15274,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'全部功能'**
   String get hubSettingsAllFeatures;
-
-  /// No description provided for @hubSettingsCommunity.
-  ///
-  /// In zh, this message translates to:
-  /// **'社区'**
-  String get hubSettingsCommunity;
 
   /// No description provided for @hubSettingsLicenses.
   ///
@@ -16283,41 +16247,11 @@ abstract class L10n {
   /// **'English'**
   String get localeEn;
 
-  /// No description provided for @localEnvChooseTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'DSH 在哪里运行？'**
-  String get localEnvChooseTitle;
-
-  /// No description provided for @localEnvChooseMessage.
-  ///
-  /// In zh, this message translates to:
-  /// **'之后可以在设置里更改'**
-  String get localEnvChooseMessage;
-
-  /// No description provided for @localEnvThisPhoneDetail.
-  ///
-  /// In zh, this message translates to:
-  /// **'存储约 {storage} MB，内存约 {memory} MB'**
-  String localEnvThisPhoneDetail(int storage, int memory);
-
-  /// No description provided for @localEnvThisPhoneDetailShort.
-  ///
-  /// In zh, this message translates to:
-  /// **'内存约 {memory} MB'**
-  String localEnvThisPhoneDetailShort(int memory);
-
   /// No description provided for @localEnvLowStorage.
   ///
   /// In zh, this message translates to:
   /// **'存储空间不足，需要约 {needed} MB'**
   String localEnvLowStorage(int needed);
-
-  /// No description provided for @localEnvRemoteDetail.
-  ///
-  /// In zh, this message translates to:
-  /// **'连接电脑或服务器上的 DSH'**
-  String get localEnvRemoteDetail;
 
   /// No description provided for @localEnvUnavailable.
   ///
@@ -16360,12 +16294,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'运行时约 {memory} MB 内存'**
   String localEnvFactMemory(int memory);
-
-  /// No description provided for @localEnvUseRemote.
-  ///
-  /// In zh, this message translates to:
-  /// **'改用远程主机'**
-  String get localEnvUseRemote;
 
   /// No description provided for @localEnvNotInstalled.
   ///
@@ -19883,17 +19811,17 @@ abstract class L10n {
   /// **'保持亮屏、解锁。'**
   String get phoneDndKeepUnlocked;
 
-  /// No description provided for @phoneLockedOperationTitle.
+  /// No description provided for @phoneScreenOffPauseTitle.
   ///
   /// In zh, this message translates to:
-  /// **'锁屏后继续操作'**
-  String get phoneLockedOperationTitle;
+  /// **'熄屏时暂停后台任务'**
+  String get phoneScreenOffPauseTitle;
 
-  /// No description provided for @phoneLockedOperationDescription.
+  /// No description provided for @phoneScreenOffPauseDescription.
   ///
   /// In zh, this message translates to:
-  /// **'锁屏或熄屏后，后台屏继续执行任务；主屏仍需解锁后使用。'**
-  String get phoneLockedOperationDescription;
+  /// **'只在后台屏任务都没有待执行或正在执行的操作时保留会话，解锁后手动继续。其他情况熄屏即停止。'**
+  String get phoneScreenOffPauseDescription;
 
   /// No description provided for @phoneDndReactivate.
   ///
@@ -20753,18 +20681,6 @@ abstract class L10n {
   /// **'去开无障碍'**
   String get phoneRestrictedOpenAccessibility;
 
-  /// No description provided for @phoneRestrictedOverlay.
-  ///
-  /// In zh, this message translates to:
-  /// **'悬浮窗'**
-  String get phoneRestrictedOverlay;
-
-  /// No description provided for @phoneRestrictedOpenOverlay.
-  ///
-  /// In zh, this message translates to:
-  /// **'去开悬浮窗'**
-  String get phoneRestrictedOpenOverlay;
-
   /// No description provided for @phoneRestrictedTryAccessibility.
   ///
   /// In zh, this message translates to:
@@ -20788,24 +20704,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'点右上角三个点，选「允许受限制的设置」并验证锁屏密码。'**
   String get phoneRestrictedMenuStep;
-
-  /// No description provided for @phoneRestrictedTryOverlay.
-  ///
-  /// In zh, this message translates to:
-  /// **'先在「悬浮窗」里点一次 DSH Go 开关，弹出「受限制的设置」后点「确定」——这步做完才会出现下方选项。'**
-  String get phoneRestrictedTryOverlay;
-
-  /// No description provided for @phoneRestrictedBackOverlay.
-  ///
-  /// In zh, this message translates to:
-  /// **'回到「悬浮窗」设置，打开 DSH Go。'**
-  String get phoneRestrictedBackOverlay;
-
-  /// No description provided for @phoneRestrictedHuaweiOverlay.
-  ///
-  /// In zh, this message translates to:
-  /// **'华为 HarmonyOS 4 及更早版本通常无需此步，直接去「悬浮窗」开启 DSH Go 即可。'**
-  String get phoneRestrictedHuaweiOverlay;
 
   /// No description provided for @phoneRestrictedHuaweiAccessibility.
   ///
@@ -22048,6 +21946,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'暂时没能恢复，上一动作可能仍在收尾。'**
   String get phoneResumeTaskFailed;
+
+  /// No description provided for @phonePausedTask.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机任务 {task} 已暂停'**
+  String phonePausedTask(int task);
+
+  /// No description provided for @phoneContinueFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法继续，请解锁后确认任务是否仍可用。'**
+  String get phoneContinueFailed;
 
   /// No description provided for @phoneStoppedTask.
   ///
@@ -24113,24 +24023,6 @@ abstract class L10n {
   /// **'{bundle}，{entry}'**
   String pluginConfigEntryTitle(String bundle, String entry);
 
-  /// No description provided for @pluginConfigNameSpeechToText.
-  ///
-  /// In zh, this message translates to:
-  /// **'语音识别'**
-  String get pluginConfigNameSpeechToText;
-
-  /// No description provided for @pluginConfigNameSenseVoice.
-  ///
-  /// In zh, this message translates to:
-  /// **'SenseVoice 识别'**
-  String get pluginConfigNameSenseVoice;
-
-  /// No description provided for @pluginConfigNameSpeechApi.
-  ///
-  /// In zh, this message translates to:
-  /// **'转写接口'**
-  String get pluginConfigNameSpeechApi;
-
   /// No description provided for @pluginConfigNameTranslator.
   ///
   /// In zh, this message translates to:
@@ -24628,12 +24520,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'智能体团队'**
   String get pluginsNamespaceAgentTeam;
-
-  /// No description provided for @pluginsNamespaceVoiceInput.
-  ///
-  /// In zh, this message translates to:
-  /// **'语音输入'**
-  String get pluginsNamespaceVoiceInput;
 
   /// No description provided for @pluginsOfficialPlugin.
   ///
@@ -28556,7 +28442,7 @@ abstract class L10n {
   /// No description provided for @searchKwSystemAccess.
   ///
   /// In zh, this message translates to:
-  /// **'权限一览,授权,悬浮窗,无障碍,后台弹出界面,麦克风,文件访问,通知权限,受限制的设置,补开权限'**
+  /// **'权限一览,授权,悬浮窗,无障碍,后台弹出界面,文件访问,通知权限,受限制的设置,补开权限'**
   String get searchKwSystemAccess;
 
   /// No description provided for @searchKwDiagnostics.
@@ -28732,12 +28618,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'帮助,教程,问 AI,怎么用,说明'**
   String get searchKwHelp;
-
-  /// No description provided for @searchKwCommunity.
-  ///
-  /// In zh, this message translates to:
-  /// **'交流群,QQ 群,论坛,反馈'**
-  String get searchKwCommunity;
 
   /// No description provided for @searchKwLicenses.
   ///
@@ -29086,18 +28966,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'左滑,快捷入口,手势,滑动,目录,自定义目录,快捷,常用入口'**
   String get searchKwQuickPanel;
-
-  /// No description provided for @searchNeedsSlimShown.
-  ///
-  /// In zh, this message translates to:
-  /// **'已在精简模式里收起'**
-  String get searchNeedsSlimShown;
-
-  /// No description provided for @searchKwSlimMode.
-  ///
-  /// In zh, this message translates to:
-  /// **'精简,简洁,收起,隐藏,功能太多,臃肿'**
-  String get searchKwSlimMode;
 
   /// No description provided for @selfUpdateTransport.
   ///
@@ -29465,6 +29333,24 @@ abstract class L10n {
   /// **'就绪后自动打开 DeepSeek 登录'**
   String get setupAwaitSignIn;
 
+  /// No description provided for @setupLocalMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'引擎安装期间，可以选择外观并设置所需权限。'**
+  String get setupLocalMessage;
+
+  /// No description provided for @setupLocalInstall.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始安装'**
+  String get setupLocalInstall;
+
+  /// No description provided for @setupRuntimeMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本没有可用的本机运行环境，请检查安装包是否与设备匹配。'**
+  String get setupRuntimeMissing;
+
   /// No description provided for @shellApiKeyPrefixWarning.
   ///
   /// In zh, this message translates to:
@@ -29708,19 +29594,19 @@ abstract class L10n {
   /// No description provided for @shellOfficialChannelsTitle.
   ///
   /// In zh, this message translates to:
-  /// **'认准官方下载渠道'**
+  /// **'下载 Android 社区版'**
   String get shellOfficialChannelsTitle;
 
   /// No description provided for @shellOfficialChannelsMessage.
   ///
   /// In zh, this message translates to:
-  /// **'近期出现冒充 DSH Go 的盗版网站和改版安装包，存在投毒风险。请仅通过下方唯一官方渠道下载，切勿从第三方获取。'**
+  /// **'这是社区维护的 Android 分支，不是原版 DSH Go。请从下方仓库获取与本应用匹配的版本。'**
   String get shellOfficialChannelsMessage;
 
   /// No description provided for @shellOfficialDownloadSection.
   ///
   /// In zh, this message translates to:
-  /// **'唯一官方下载渠道'**
+  /// **'本分支下载渠道'**
   String get shellOfficialDownloadSection;
 
   /// No description provided for @shellOfficialGithubRepo.
@@ -29728,12 +29614,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'GitHub 仓库'**
   String get shellOfficialGithubRepo;
-
-  /// No description provided for @shellOfficialWebsite.
-  ///
-  /// In zh, this message translates to:
-  /// **'官方网站'**
-  String get shellOfficialWebsite;
 
   /// No description provided for @shellOfficialAuthorSection.
   ///
@@ -29762,7 +29642,7 @@ abstract class L10n {
   /// No description provided for @shellUsageTermsBody.
   ///
   /// In zh, this message translates to:
-  /// **'DSH Go 是基于 DeepSeek Harness 的非官方开源应用（AGPL-3.0）。你所选的模型、远程主机和插件适用各自条款。'**
+  /// **'DSH Go 是基于 DeepSeek Harness 的非官方开源应用（AGPL-3.0）。你所选的模型和插件适用各自条款。'**
   String get shellUsageTermsBody;
 
   /// No description provided for @shellUsageDisclaimerTitle.
@@ -29786,19 +29666,19 @@ abstract class L10n {
   /// No description provided for @shellUsagePrivacyBody.
   ///
   /// In zh, this message translates to:
-  /// **'引擎跑在本机不代表模型离线。云模型、远程主机和第三方插件可能由对应服务处理数据；开启读屏等功能后，相关内容也可能发给当前模型。'**
+  /// **'引擎在本机运行不代表模型离线。云模型和第三方插件可能由对应服务处理数据；开启读屏等功能后，相关内容也可能发给当前模型。'**
   String get shellUsagePrivacyBody;
 
   /// No description provided for @shellUsagePrivacyStats.
   ///
   /// In zh, this message translates to:
-  /// **'匿名统计默认开启，不含对话、文件和账号信息，可在「设置 › 隐私与分享」关闭。'**
+  /// **'使用统计默认关闭。开启后向上游发送使用量和设备摘要，不含对话、文件和账号，可在「设置 › 隐私与分享」关闭。'**
   String get shellUsagePrivacyStats;
 
   /// No description provided for @shellUsagePrivacyAndroid.
   ///
   /// In zh, this message translates to:
-  /// **'关闭匿名统计后，Android 仍会上报基础日活。文字识别与扫码配对使用 Google ML Kit，其 SDK 可能独立向 Google 上报统计，不受本开关控制。'**
+  /// **'关闭后不再上报基础日活。文字识别与扫码配对使用 Google ML Kit，该 SDK 可能独立向 Google 上报统计。'**
   String get shellUsagePrivacyAndroid;
 
   /// No description provided for @shellSearchChats.
@@ -30551,12 +30431,6 @@ abstract class L10n {
   /// **'强调色'**
   String get shellAccentColor;
 
-  /// No description provided for @shellPet.
-  ///
-  /// In zh, this message translates to:
-  /// **'宠物'**
-  String get shellPet;
-
   /// No description provided for @shellConfigured.
   ///
   /// In zh, this message translates to:
@@ -30748,12 +30622,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'和 accentPreset 二选一，已用 accentPreset'**
   String get shellConfigAccentBoth;
-
-  /// No description provided for @shellConfigPetId.
-  ///
-  /// In zh, this message translates to:
-  /// **'id 只能用小写字母、数字和 -'**
-  String get shellConfigPetId;
 
   /// No description provided for @shellConfigKeysFormat.
   ///
@@ -31324,12 +31192,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'未命名会话'**
   String get autoResumeUntitled;
-
-  /// No description provided for @slimTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'精简模式'**
-  String get slimTitle;
 
   /// No description provided for @hubStartPage.
   ///
@@ -34376,7 +34238,7 @@ abstract class L10n {
   /// No description provided for @usageStatsTitle.
   ///
   /// In zh, this message translates to:
-  /// **'发送匿名使用统计'**
+  /// **'发送使用统计'**
   String get usageStatsTitle;
 
   /// No description provided for @usageStatsSection.
@@ -34394,7 +34256,7 @@ abstract class L10n {
   /// No description provided for @usageNoticeBody.
   ///
   /// In zh, this message translates to:
-  /// **'不含对话和个人信息，可随时关闭'**
+  /// **'默认关闭，不含对话，可随时关闭。'**
   String get usageNoticeBody;
 
   /// No description provided for @usageUpgradeNotice.
@@ -34406,7 +34268,7 @@ abstract class L10n {
   /// No description provided for @usageV4Welcome.
   ///
   /// In zh, this message translates to:
-  /// **'按日汇总功能与模型用量，不含对话，可随时关闭。'**
+  /// **'默认关闭。开启后向上游发送用量和设备摘要，不含对话。'**
   String get usageV4Welcome;
 
   /// No description provided for @usageV4Notice.
@@ -34430,7 +34292,7 @@ abstract class L10n {
   /// No description provided for @usageStatsAndroidFooter.
   ///
   /// In zh, this message translates to:
-  /// **'上报匿名功能统计（不含对话、文件和账号）。关闭后 Android 仅统计基础日活。'**
+  /// **'开启后，按日向上游发送功能次数、模型用量、崩溃情况、设备信息和轮换安装标识，不含对话、文件和账号。关闭后停止收集和发送，包括基础日活，并清除待发送记录。此开关不控制 Google ML Kit 自身的统计。'**
   String get usageStatsAndroidFooter;
 
   /// No description provided for @viewArtifactSaved.
@@ -35474,7 +35336,7 @@ abstract class L10n {
   /// No description provided for @viewTipLauncher.
   ///
   /// In zh, this message translates to:
-  /// **'长按桌面图标，可以直接语音提问或开新对话'**
+  /// **'长按桌面图标，可以直接开新对话'**
   String get viewTipLauncher;
 
   /// No description provided for @viewTipActivityStrip.
@@ -37950,102 +37812,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'正在翻出以前的对话…'**
   String get talkHeatFilling;
-
-  /// No description provided for @voiceScribeReadFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'没能读取语音设置，请重试。'**
-  String get voiceScribeReadFailed;
-
-  /// No description provided for @voiceScribeSavedReadFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'已保存，刷新后可查看最新设置。'**
-  String get voiceScribeSavedReadFailed;
-
-  /// No description provided for @voiceScribeSaveUnconfirmed.
-  ///
-  /// In zh, this message translates to:
-  /// **'没能确认保存，请刷新或重试。'**
-  String get voiceScribeSaveUnconfirmed;
-
-  /// No description provided for @voiceScribeTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'语音设置'**
-  String get voiceScribeTitle;
-
-  /// No description provided for @voiceScribePolishPrompt.
-  ///
-  /// In zh, this message translates to:
-  /// **'润色提示词'**
-  String get voiceScribePolishPrompt;
-
-  /// No description provided for @voiceScribeLanguage.
-  ///
-  /// In zh, this message translates to:
-  /// **'识别语言'**
-  String get voiceScribeLanguage;
-
-  /// No description provided for @voiceScribeRefresh.
-  ///
-  /// In zh, this message translates to:
-  /// **'刷新'**
-  String get voiceScribeRefresh;
-
-  /// No description provided for @voiceScribeHostChanged.
-  ///
-  /// In zh, this message translates to:
-  /// **'连接已变化，请重新打开。'**
-  String get voiceScribeHostChanged;
-
-  /// No description provided for @voiceScribeUnsupported.
-  ///
-  /// In zh, this message translates to:
-  /// **'当前连接暂不支持语音设置。'**
-  String get voiceScribeUnsupported;
-
-  /// No description provided for @voiceScribePluginDefault.
-  ///
-  /// In zh, this message translates to:
-  /// **'默认'**
-  String get voiceScribePluginDefault;
-
-  /// No description provided for @voiceScribeBuiltInPrompt.
-  ///
-  /// In zh, this message translates to:
-  /// **'内置提示词'**
-  String get voiceScribeBuiltInPrompt;
-
-  /// No description provided for @voiceScribeProviders.
-  ///
-  /// In zh, this message translates to:
-  /// **'识别服务'**
-  String get voiceScribeProviders;
-
-  /// No description provided for @voiceScribeKeySet.
-  ///
-  /// In zh, this message translates to:
-  /// **'已设置密钥'**
-  String get voiceScribeKeySet;
-
-  /// No description provided for @voiceScribeNoKey.
-  ///
-  /// In zh, this message translates to:
-  /// **'未设置密钥'**
-  String get voiceScribeNoKey;
-
-  /// No description provided for @voiceScribeHotwords.
-  ///
-  /// In zh, this message translates to:
-  /// **'热词'**
-  String get voiceScribeHotwords;
-
-  /// No description provided for @voiceScribeHotwordRules.
-  ///
-  /// In zh, this message translates to:
-  /// **'{count} 条规则'**
-  String voiceScribeHotwordRules(int count);
 
   /// No description provided for @wallpaperTitle.
   ///

@@ -49,9 +49,6 @@
       }
     }
   },
-  "pluginConfigNameSpeechToText": "Speech recognition",
-  "pluginConfigNameSenseVoice": "SenseVoice recognition",
-  "pluginConfigNameSpeechApi": "Transcription API",
   "pluginConfigNameTranslator": "Translation service",
   "pluginConfigNameSessionIndex": "Session index",
   "pluginConfigNameSessionSearchTool": "Session search tool",

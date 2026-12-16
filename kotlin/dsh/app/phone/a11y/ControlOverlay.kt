@@ -408,7 +408,6 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
 
     private fun captureHiddenResult(hide: Boolean, includeWindowIds: Boolean): Set<Int>? {
         if (Looper.myLooper() == Looper.getMainLooper()) {
-            // The main-thread pet caller schedules its own delay before it shoots.
             applyCaptureHidden(hide)
             return if (includeWindowIds) hiddenWindowIds() else null
         }

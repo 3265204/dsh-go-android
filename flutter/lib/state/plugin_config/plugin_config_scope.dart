@@ -2,6 +2,7 @@ import 'package:dsh_client/dsh_client.dart' show PluginBundle;
 import 'package:flutter/foundation.dart';
 
 import '../../l10n/l10n.dart';
+import '../plugins/recognition_filter.dart';
 import './plugin_config_api.dart' show PluginConfigEntry, PluginConfigFailure, PluginConfigFailureKind;
 
 // Deny-by-default allowlist of profile entries configurable as user plugins.
@@ -70,6 +71,7 @@ class PluginConfigScope {
       if (!owns(bundle)) continue;
       for (final row in bundle.rows) {
         if (row.rowId.isEmpty || declared[row.rowId] != 1) continue;
+        if (isRecognitionPlugin(row.rowId) || isRecognitionPlugin(row.moduleName)) continue;
         rows[row.rowId] = (package: modulePackage(row.moduleName), bundle: bundle.name);
       }
     }
@@ -78,7 +80,7 @@ class PluginConfigScope {
 
   /// A bundle the person chose and whose rows are theirs to configure:
   /// switched on, loaded without a problem, and either an official optional
-  /// bundle (shipped for the person to switch on: the voice-input kit, ...)
+  /// bundle (shipped for the person to switch on: the translation kit, ...)
   /// or a package the profile installed itself (market, local path, an
   /// official on-demand one), which is what `source` marks.
   ///

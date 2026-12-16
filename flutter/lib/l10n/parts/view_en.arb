@@ -172,7 +172,7 @@
   "viewTipFolderNewChat": "Long-press a folder in the sidebar to start a chat inside it",
   "viewTipSwitchHost": "Tap the host name at the sidebar's foot to switch to DSH on your computer",
   "viewTipPasteImage": "Screenshots and stickers from your keyboard can go straight into the composer",
-  "viewTipLauncher": "Long-press the app icon to ask by voice or start a new chat",
+  "viewTipLauncher": "Long-press the app icon to start a new chat",
   "viewTipActivityStrip": "While it works, tap the status strip to see this turn's full trace",
   "viewTipImageZoom": "In the image viewer, double-tap or pinch to zoom; long-press to save",
   "viewTipQueuedRecall": "A queued message can be pulled back into the composer to edit",

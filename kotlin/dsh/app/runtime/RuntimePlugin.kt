@@ -312,10 +312,6 @@ class RuntimePlugin :
                 openVendorSettings(VendorSettings.Switch.parse(call.argument<String>("switch")) ?: VendorSettings.Switch.BACKGROUND),
             )
             "networkMetered" -> result.success(networkMetered())
-            "voiceModelLine" -> {
-                DshService.setVoiceLine(appContext, call.argument<String>("text"), call.argument<Int>("progress"))
-                result.success(null)
-            }
             "storageStatus" -> result.success(PhoneStorage.status(appContext))
             "requestStorage" -> requestStorage(result)
             "openAllFilesAccess" -> {

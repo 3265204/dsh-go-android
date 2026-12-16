@@ -56,7 +56,6 @@ export 'src/session/session_auto_resume_api.dart';
 export 'src/session/session_deletion_api.dart';
 export 'src/session/session_activation.dart';
 export 'src/session/session_export.dart';
-export 'src/account/speech_api.dart';
 export 'src/account/subscriptions_api.dart';
 export 'src/workspace/terminal_api.dart';
 export 'src/session/timeline_api.dart';

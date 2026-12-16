@@ -1060,7 +1060,7 @@ class PhonePolicies {
     this.unlocks = const {},
     this.localOcrEnabled,
     this.autoDismissEnabled,
-    this.allowLocked = false,
+    this.pauseBackgroundOnScreenOff = false,
   });
 
   factory PhonePolicies.fromMap(Map<Object?, Object?> m) {
@@ -1081,7 +1081,7 @@ class PhonePolicies {
       confirmMode: PhoneConfirmMode.parse(m['confirmMode']),
       localOcrEnabled: _maybeFlag(m['localOcrEnabled']),
       autoDismissEnabled: _maybeFlag(m['autoDismissEnabled']),
-      allowLocked: m['allowLocked'] == true,
+      pauseBackgroundOnScreenOff: m['pauseBackgroundOnScreenOff'] == true,
       // Only an explicit true lifts a rule.
       unlocks: {
         for (final u in PhoneUnlock.values)
@@ -1115,8 +1115,8 @@ class PhonePolicies {
   /// Native dismissal policy; null until a Boolean value is read successfully.
   final bool? autoDismissEnabled;
 
-  /// 锁屏操作: keep background-screen tasks running while the phone is locked or the screen is off.
-  final bool allowLocked;
+  /// Local pause preference only; never authorizes input while locked.
+  final bool pauseBackgroundOnScreenOff;
 
   Map<String, Object?> toWire() => {
     'denyPackages': denyPackages,
@@ -1124,7 +1124,6 @@ class PhonePolicies {
     'alwaysAllowEnabled': alwaysAllowEnabled,
     'alwaysAllowPackages': alwaysAllowPackages,
     'confirmMode': confirmMode.name,
-    'allowLocked': allowLocked,
   };
 
   PhonePolicies withConfirmMode(PhoneConfirmMode mode) => PhonePolicies(
@@ -1139,7 +1138,7 @@ class PhonePolicies {
     unlocks: unlocks,
     localOcrEnabled: localOcrEnabled,
     autoDismissEnabled: autoDismissEnabled,
-    allowLocked: allowLocked,
+    pauseBackgroundOnScreenOff: pauseBackgroundOnScreenOff,
   );
 
   PhonePolicies withUnlock(PhoneUnlock unlock, bool on) => PhonePolicies(
@@ -1154,7 +1153,7 @@ class PhonePolicies {
     unlocks: on ? {...unlocks, unlock} : ({...unlocks}..remove(unlock)),
     localOcrEnabled: localOcrEnabled,
     autoDismissEnabled: autoDismissEnabled,
-    allowLocked: allowLocked,
+    pauseBackgroundOnScreenOff: pauseBackgroundOnScreenOff,
   );
 
   PhonePolicies withLocalOcrEnabled(bool? enabled) => PhonePolicies(
@@ -1169,7 +1168,7 @@ class PhonePolicies {
     unlocks: unlocks,
     localOcrEnabled: enabled,
     autoDismissEnabled: autoDismissEnabled,
-    allowLocked: allowLocked,
+    pauseBackgroundOnScreenOff: pauseBackgroundOnScreenOff,
   );
 
   PhonePolicies withAutoDismissEnabled(bool? enabled) => PhonePolicies(
@@ -1184,10 +1183,10 @@ class PhonePolicies {
     unlocks: unlocks,
     localOcrEnabled: localOcrEnabled,
     autoDismissEnabled: enabled,
-    allowLocked: allowLocked,
+    pauseBackgroundOnScreenOff: pauseBackgroundOnScreenOff,
   );
 
-  PhonePolicies withAllowLocked(bool enabled) => PhonePolicies(
+  PhonePolicies withPauseBackgroundOnScreenOff(bool enabled) => PhonePolicies(
     denyPackages: denyPackages,
     confirmEveryWritePackages: confirmEveryWritePackages,
     alwaysAllowEnabled: alwaysAllowEnabled,
@@ -1199,7 +1198,7 @@ class PhonePolicies {
     unlocks: unlocks,
     localOcrEnabled: localOcrEnabled,
     autoDismissEnabled: autoDismissEnabled,
-    allowLocked: enabled,
+    pauseBackgroundOnScreenOff: enabled,
   );
 
   AppRule ruleFor(String package) {
@@ -1243,7 +1242,7 @@ class PhonePolicies {
       unlocks: unlocks,
       localOcrEnabled: localOcrEnabled,
       autoDismissEnabled: autoDismissEnabled,
-      allowLocked: allowLocked,
+      pauseBackgroundOnScreenOff: pauseBackgroundOnScreenOff,
     );
   }
 
@@ -1260,7 +1259,7 @@ class PhonePolicies {
     unlocks: unlocks,
     localOcrEnabled: localOcrEnabled,
     autoDismissEnabled: autoDismissEnabled,
-    allowLocked: allowLocked,
+    pauseBackgroundOnScreenOff: pauseBackgroundOnScreenOff,
   );
 }
 
@@ -1705,7 +1704,7 @@ class PhoneChannel {
 
   Future<bool> setAutoDismissEnabled(bool enabled) => _bool('setPolicies', {'autoDismissEnabled': enabled});
 
-  Future<bool> setAllowLocked(bool enabled) => _bool('setPolicies', {'allowLocked': enabled});
+  Future<bool> setPauseBackgroundOnScreenOff(bool enabled) => _bool('setPolicies', {'pauseBackgroundOnScreenOff': enabled});
 
   /// Lifts or restores one hard rule, and nothing else (`setPolicies` keeps
   /// what it isn't sent).

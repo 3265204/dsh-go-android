@@ -21,7 +21,7 @@ object Proto {
     const val OP_REPLAY_NAVIGATION = "replayNavigation"
     const val NAVIGATION = "navigation"
     // A running service whose revision differs is refused at connect and replaced (see the starters).
-    const val REVISION = "dsh-vdisplay-12"
+    const val REVISION = "dsh-vdisplay-13"
 
     // request keys
     const val OP = "op"
@@ -110,9 +110,6 @@ object Proto {
     const val PREVIEW_HEIGHT = "previewHeight"
 
     const val OP_PROBE = "probe"
-    /** Host-level switch: whether task/preview operations bypass the physical keyguard. */
-    const val OP_SET_LOCK_POLICY = "setLockPolicy"
-    const val ALLOW_LOCKED = "allowLocked"
     const val OP_SELF_CHECK_PROBE = "selfCheckProbe"
     const val SELF_CHECK_PROBE_VERSION = "selfCheckProbeVersion"
     const val SELF_CHECK_DISPLAY_READY = "selfCheckDisplayReady"

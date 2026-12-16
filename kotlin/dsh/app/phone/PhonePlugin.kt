@@ -556,7 +556,10 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
             }
             "retryTaskCleanup" -> async(result) { taskId(call)?.let(control::retryTaskCleanup) == true }
             "resumeTask" -> result.success(taskId(call)?.let(control::resumeTask) == true)
-            "pauseTask" -> result.success(taskId(call)?.let { control.pauseTask(it, call.argument<Boolean>("paused") == true) } == true)
+            "pauseTask" -> {
+                val paused = call.argument<Any>("paused") as? Boolean
+                result.success(paused != null && taskId(call)?.let { control.pauseTask(it, paused) } == true)
+            }
             "finishTask" -> finishTask(call, result)
             "presentPrompt" -> {
                 val owner = promptOwner

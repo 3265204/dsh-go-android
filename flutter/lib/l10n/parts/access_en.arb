@@ -1,17 +1,15 @@
 {
   "@@locale": "en",
-  "accessPickTitle": "What should DSH Go help with?",
-  "accessPickMessage": "Pick any, then turn each one on",
-  "accessPickConfirm": "Turn on selected",
+  "accessPickTitle": "Set up permissions",
+  "accessPickMessage": "Choose the features you want, then grant access one permission at a time. You can skip this and still chat.",
+  "accessPickConfirm": "Review permissions",
   "accessSkip": "Skip",
   "accessFeatureFiles": "Read and write phone files",
-  "accessFeatureFilesNeeds": "Needs file access",
+  "accessFeatureFilesNeeds": "File access for photos, downloads and documents",
   "accessFeaturePhone": "Phone control",
-  "accessFeaturePhoneNeeds": "Needs accessibility and notifications",
+  "accessFeaturePhoneNeeds": "Accessibility to read and tap the screen, notifications to confirm actions",
   "accessFeatureBackground": "Keep running in background",
-  "accessFeatureBackgroundNeeds": "Tells you when tasks finish; needs notifications and background access",
-  "accessFeatureVoice": "Voice input",
-  "accessFeatureVoiceNeeds": "Needs the microphone",
+  "accessFeatureBackgroundNeeds": "Notifications and battery settings for tasks that run in the background",
   "accessFeatureAlerts": "Reply alerts",
   "accessFeatureAlertsNeeds": "Needs notifications",
   "accessFilesRiskBody": "AI can read and change your photos, downloads and documents.",
@@ -26,12 +24,11 @@
       }
     }
   },
-  "accessTurnOn": "Turn on",
   "accessOpenSettings": "Open settings",
   "accessItsSet": "It's set",
   "accessOpenAgain": "Open again",
   "accessIsOn": "On",
-  "accessNotOnYet": "Not on yet",
+  "accessNotOnYet": "Not granted. Try again or skip.",
   "accessDidYouSet": "Did you turn it on there?",
   "accessWhere": "Where: {path}",
   "@accessWhere": {
@@ -42,8 +39,6 @@
     }
   },
   "accessOpenFailed": "Couldn't open system settings",
-  "accessMicTitle": "Allow the microphone",
-  "accessMicWhy": "For voice input",
   "accessStorageTitle": "Allow file access",
   "accessStorageWhy": "Lets AI read and write photos, downloads and documents",
   "accessNotifyTitle": "Allow notifications",
@@ -98,10 +93,10 @@
   "accessOpenA11y": "Open accessibility",
   "accessOpenAppInfo": "Open app info",
   "accessStateOn": "On",
-  "accessStateOff": "Off",
+  "accessStateOff": "Off. Tap to set up",
   "accessStateVisited": "Visited",
-  "accessStateUnknown": "Set up",
-  "accessSummaryAllSet": "All set",
+  "accessStateUnknown": "Open settings",
+  "accessSummaryAllSet": "Permissions reviewed",
   "accessSummaryLeft": "{count, plural, =1{1 still off} other{{count} still off}}",
   "@accessSummaryLeft": {
     "placeholders": {
@@ -110,8 +105,12 @@
       }
     }
   },
-  "accessSummaryMessage": "Turn on the rest anytime in Settings › General › System permissions",
+  "accessSummaryMessage": "Tap an item to retry. You can also open Settings › General › System permissions later.",
   "accessFinishFailed": "Couldn’t finish setup",
   "accessPageTitle": "System permissions",
-  "accessPageSubtitle": "What each feature needs from Android"
+  "accessPageSubtitle": "What each feature needs from Android",
+  "accessReadFailed": "Couldn’t check permissions. Try again or skip.",
+  "accessGrantAction": "Request access",
+  "accessWait": "Checking permissions…",
+  "accessPoll": "Check again"
 }

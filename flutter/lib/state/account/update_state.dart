@@ -323,7 +323,8 @@ class AppUpdateController extends Notifier<AppUpdateState> {
   static const _attemptKey = 'update_last_attempt';
   static const _endpointKey = 'update_endpoint';
   static const _mirrorKey = 'update_mirror';
-  static const _latestKey = 'update_latest';
+  // Never offer an APK cached before this fork switched release repositories.
+  static const _latestKey = 'update_latest:$updateRepo';
   static const _installedKey = 'update_installed_sha256';
   static const _patchFailedKey = 'update_patch_failed';
 
@@ -1000,7 +1001,7 @@ class AppUpdateController extends Notifier<AppUpdateState> {
   /// refuses a first install (a vendor block) and whose owner signs it with
   /// MT Manager or the like.
   ///
-  /// Returns where it landed (`Download/DSH-Go/dsh-go-1.2.0-arm64.apk`), null
+  /// Returns where it landed (`Download/DSH-Go/dsh-go-android-1.2.0-arm64.apk`), null
   /// when there is nothing to copy or the copy failed. A package signed by hand
   /// is one no later update can cover: the signature check stays, so that phone
   /// goes on signing and installing every version itself.

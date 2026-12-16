@@ -42,7 +42,6 @@
   "pluginsNamespaceWebGeneral": "网页版通用",
   "pluginsNamespaceAutoReview": "自动审查",
   "pluginsNamespaceAgentTeam": "智能体团队",
-  "pluginsNamespaceVoiceInput": "语音输入",
   "pluginsOfficialPlugin": "官方插件",
   "pluginsLocalUnshareable": "本地安装，无法分享",
   "pluginsIncludesPresets": "含预设「{names}」",

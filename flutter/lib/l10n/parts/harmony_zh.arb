@@ -110,7 +110,7 @@
   "harmonyReminderSet": "已设提醒",
   "harmonyReminderRefused": "系统未接受提醒，未设置（可能达上限或本版未开通）。",
   "harmonyPluginVoiceUnavailable": "这台设备不能听你开口",
-  "harmonyKwSystemAccess": "权限一览,授权,麦克风,通知权限,回复提醒,语音输入,补开权限",
+  "harmonyKwSystemAccess": "权限一览,授权,通知权限,回复提醒,补开权限",
   "harmonyKwBackground": "后台,保活,挂起,暂停,被杀,杀后台",
   "harmonyKwEngineUninstall": "卸载,删除运行环境,清理本机数据",
   "harmonyKwNotifyLive": "进度通知,通知栏进度,状态栏进度",

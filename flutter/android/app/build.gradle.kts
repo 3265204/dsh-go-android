@@ -1,5 +1,8 @@
+import groovy.json.JsonSlurper
+import java.security.MessageDigest
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import java.util.HexFormat
 import java.util.Properties
 
 plugins {
@@ -12,17 +15,15 @@ val keyProps = Properties().apply {
     rootProject.file("key.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
-// Debug builds use the release key only when it is all there; they are never the build
-// that should stop over a half-filled key.properties.
 // A password may be nothing but spaces; a path or an alias may not.
 val hasWholeReleaseKey = listOf("storeFile", "keyAlias").all { !keyProps.getProperty(it).isNullOrBlank() } &&
     listOf("storePassword", "keyPassword").all { !keyProps.getProperty(it).isNullOrEmpty() } &&
-    file(keyProps.getProperty("storeFile")).exists()
+    file(keyProps.getProperty("storeFile")).isFile
 
 // Side-by-side builds:
 // - `--side` (DSH_SIDE_BUILD=1): local dev/test build (.test, "DSH Go 测试").
 // - `--run`  (DSH_RUN_BUILD=1): public preview track (.run, "DSH Run", own icon tint & update feed).
-// Both install next to the released app with the same signing key.
+// Separate application IDs let test builds coexist with a signed installation.
 val sideBuild = providers.environmentVariable("DSH_SIDE_BUILD").orNull == "1"
 val runBuild = providers.environmentVariable("DSH_RUN_BUILD").orNull == "1"
 check(!(sideBuild && runBuild)) { "DSH_SIDE_BUILD and DSH_RUN_BUILD cannot both be 1" }
@@ -83,16 +84,13 @@ abstract class VariantResources : DefaultTask() {
     }
 }
 
-// Per-ABI runtime bundles produced by runtime/build-runtime.sh.
+// Per-ABI runtime bundles are supplied separately; see README.
 val runtimeOut = rootProject.file("../../runtime/out")
 // libtawcroot.so for the opt-in tawcroot launch method (runtime/tawcroot/build.py; missing = unavailable).
 val tawcrootOut = rootProject.file("../../runtime/out-tawcroot")
 
-// versionCode is the build minute, same encoding as tooling/build_number.py:
-// (year - 2026) * 10^8 + MMDDhhmm at UTC+8. tooling/build-apk.sh passes it as
-// --build-number; this covers builds that skip the script (flutter run, the
-// IDE), where pubspec's `+1` placeholder would be a downgrade and make
-// `flutter run` uninstall the installed app, data included.
+// Keep the existing UTC+8 build-number scheme for IDE runs using the +1
+// placeholder. Otherwise prefer the explicit Flutter build number.
 fun buildMinuteVersionCode(): Int {
     val t = OffsetDateTime.now(ZoneOffset.ofHours(8))
     return (t.year - 2026) * 100_000_000 + t.monthValue * 1_000_000 + t.dayOfMonth * 10_000 + t.hour * 100 + t.minute
@@ -131,8 +129,8 @@ android {
         // files does not apply to binaries inside the rootfs.
         targetSdk = 28
         versionCode = flutter.versionCode.takeIf { it > 1 } ?: buildMinuteVersionCode()
-        // User-facing name; pubspec stays semver for Flutter tooling.
-        versionName = "1.0.0"
+        // The updater compares the downloaded APK's own name to its release tag.
+        versionName = flutter.versionName
     }
 
     flavorDimensions += "abi"
@@ -190,7 +188,7 @@ android {
     }
 
     signingConfigs {
-        if (!keyProps.isEmpty) {
+        if (hasWholeReleaseKey) {
             create("release") {
                 storeFile = keyProps.getProperty("storeFile")?.let { file(it) }
                 storePassword = keyProps.getProperty("storePassword")
@@ -207,13 +205,10 @@ android {
 
     buildTypes {
         debug {
-            // tooling/dev-run.sh installs debug over the release build on a phone, data
-            // kept: Android only allows that with the same key.
-            if (hasWholeReleaseKey) signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName("debug")
         }
         release {
-            // Use the release key when configured; local builds without key.properties fall back to debug.
-            signingConfig = signingConfigs.getByName(if (keyProps.isEmpty) "debug" else "release")
+            signingConfig = signingConfigs.findByName("release")
             // Ours on top of Flutter's: phone control's privileged process and
             // its TLS libraries are reached by class name (see the file).
             proguardFiles("proguard-rules.pro")
@@ -237,7 +232,7 @@ configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configu
 }
 
 dependencies {
-    // MIT. Native speech gates load this ONNX Runtime via JNI.
+    // MIT. The optional sound-activity detector loads ONNX Runtime via JNI.
     // 1.23.2 crashed on Snapdragon 8 Elite with Android 16 (SME, onnxruntime#27884).
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.27.0")
     testImplementation("com.microsoft.onnxruntime:onnxruntime:1.27.0")
@@ -275,6 +270,143 @@ if (variantSuffix.isNotEmpty()) {
     // Generated resources sit above main's for every side/run variant.
     androidComponents.onVariants(androidComponents.selector().all()) { variant ->
         variant.sources.res?.addGeneratedSourceDirectory(variantResources, VariantResources::outputDir)
+    }
+}
+
+// Never silently produce an unsigned or debug-signed release. Compiling
+// sources and verifying just a runtime remain possible without private keys.
+val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
+    group = "verification"
+    inputs.property("configured", hasWholeReleaseKey)
+    doLast {
+        check(inputs.properties["configured"] == true) {
+            "Release signing requires flutter/android/key.properties with storeFile, storePassword, " +
+                "keyAlias and keyPassword plus an existing keystore. See README."
+        }
+    }
+}
+
+// Match RuntimeManifest and the installer's digest check before merging assets.
+abstract class VerifyRuntimeBundle : DefaultTask() {
+    @get:Input abstract val abi: Property<String>
+    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val bundle: DirectoryProperty
+
+    private fun Map<*, *>.section(key: String) = this[key] as? Map<*, *> ?: error("Missing runtime object: $key")
+    private fun Map<*, *>.string(key: String) =
+        (this[key] as? String)?.takeIf { it.isNotBlank() } ?: error("Missing runtime field: $key")
+    private fun Map<*, *>.size(key: String): Long {
+        val value = this[key]
+        check(value is Int || value is Long) { "Missing or invalid runtime size: $key" }
+        return (value as Number).toLong().also { check(it >= 0) { "Negative runtime size: $key" } }
+    }
+    private val sha256 = Regex("[a-f0-9]{64}")
+
+    private fun verify(file: File, bytes: Long, hash: String) {
+        check(file.isFile && bytes > 0 && file.length() == bytes) { "Missing runtime file or size mismatch: $file" }
+        check(hash.matches(sha256)) { "Invalid SHA-256 for $file" }
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
+            }
+        }
+        check(HexFormat.of().formatHex(digest.digest()) == hash) { "Runtime SHA-256 mismatch: $file" }
+    }
+
+    @TaskAction
+    fun verifyBundle() {
+        val root = bundle.get().asFile
+        val target = abi.get()
+        val assets = root.resolve("assets/runtime")
+        val manifest = assets.resolve("manifest.json")
+        check(manifest.isFile) { "Missing runtime manifest. Supply the $target runtime bundle at $root (see README)." }
+        val data = JsonSlurper().parse(manifest) as? Map<*, *> ?: error("Invalid manifest: $manifest")
+        check(data["abi"] == target) { "Expected $target in $manifest" }
+        check(data.string("runtimeVersion").matches(Regex("[A-Za-z0-9._-]+"))) { "Invalid runtimeVersion" }
+        val launch = data.section("launch")
+        val argv = launch["argv"] as? List<*>
+        check(!argv.isNullOrEmpty() && argv.all { it is String }) { "Missing or invalid runtime launch.argv" }
+        if ("env" in launch) check(launch.section("env").values.all { it is String }) { "Invalid launch.env" }
+        val schema = if ("schema" in data) data["schema"] else 1
+        if (schema == 2 || "upgrade" in data) verifyUpgrade(data.section("upgrade"))
+        when (schema) {
+            1 -> {
+                check("layers" !in data) { "Unexpected layers in a schema 1 runtime" }
+                val name = data.string("rootfs")
+                check(name == File(name).name && listOf(".tar.xz", ".tar.gz", ".tgz", ".tar").any(name::endsWith)) {
+                    "Invalid rootfs archive: $name"
+                }
+                verify(assets.resolve(name), data.size("rootfsBytes"), data.string("rootfsSha256").lowercase())
+            }
+            2 -> {
+                check(listOf("rootfs", "rootfsSha256", "rootfsFormat").none { it in data }) {
+                    "Unexpected legacy rootfs fields in a layered runtime"
+                }
+                val base = data.section("baseCompatibility")
+                val os = base.section("osRelease")
+                check(base["schema"] == 1 && "python3Sha256" in base &&
+                    (base["python3Sha256"] == null || base.string("python3Sha256").matches(sha256)) &&
+                    os.string("ID").isNotBlank() && os.string("VERSION_ID").isNotBlank()) { "Invalid baseCompatibility" }
+                val layers = data.section("layers")
+                for (part in listOf("base", "engine")) {
+                    val layer = layers.section(part)
+                    val name = layer.string("asset")
+                    check(name in listOf("$part-$target.tar.xz", "$part-$target.tar.gz") &&
+                        layer.string("tarSha256").matches(sha256)) { "Invalid $part layer metadata in $manifest" }
+                    layer.size("tarBytes")
+                    layer.size("uncompressedBytes")
+                    verify(assets.resolve(name), layer.size("bytes"), layer.string("sha256"))
+                }
+            }
+            else -> error("Unsupported runtime schema in $manifest")
+        }
+        for (name in listOf("libproot.so", "libproot-loader.so", "libtalloc.so", "libandroid-shmem.so")) {
+            val lib = root.resolve("jniLibs/$target/$name")
+            if ("jniLibs" in data) {
+                val entry = data.section("jniLibs").section(name)
+                verify(lib, entry.size("bytes"), entry.string("sha256"))
+            } else {
+                check(lib.isFile && lib.length() > 0) { "Missing $lib" }
+            }
+        }
+    }
+
+    private fun verifyUpgrade(upgrade: Map<*, *>) {
+        // EngineUpgradeSpec rejects even a different ordering of these paths.
+        val enginePaths = listOf(
+            "opt/dsh", "opt/node", "opt/dsh-go", "etc/dsh-app",
+            "etc/profile.d/dsh-app.sh", "usr/local/lib/node_modules/pnpm",
+            "usr/local/bin/dsh", "usr/local/bin/node", "usr/local/bin/npm", "usr/local/bin/npx",
+            "usr/local/bin/corepack", "usr/local/bin/pnpm", "usr/local/bin/pnpx", "usr/local/bin/pn", "usr/local/bin/pnx",
+        )
+        check(upgrade["schema"] == 1 && upgrade.string("baseId").matches(sha256) &&
+            upgrade.string("ubuntuVersion").isNotBlank() && upgrade["paths"] == enginePaths) {
+            "Invalid runtime upgrade metadata or unexpected engine paths"
+        }
+    }
+}
+
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    val flavor = variant.productFlavors.single { it.first == "abi" }.second
+    val targetAbi = when (flavor) {
+        "arm64" -> "arm64-v8a"
+        "x64" -> "x86_64"
+        else -> error("Unknown ABI flavor: $flavor")
+    }
+    val suffix = variant.name.replaceFirstChar { it.uppercaseChar() }
+    val verify = tasks.register<VerifyRuntimeBundle>("verify${suffix}Runtime") {
+        group = "verification"
+        abi.set(targetAbi)
+        bundle.set(runtimeOut.resolve(targetAbi))
+    }
+    val release = variant.buildType == "release"
+    tasks.matching { it.name == "merge${suffix}Assets" }.configureEach {
+        dependsOn(verify)
+        if (release) dependsOn(verifyReleaseSigning)
     }
 }
 

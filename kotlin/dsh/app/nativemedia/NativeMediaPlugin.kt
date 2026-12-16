@@ -33,7 +33,7 @@ import io.flutter.plugin.common.PluginRegistry
  * Speech while a clip plays: the capture thread's edge reaches the main thread, the clip is
  * released here, and only then does `voice.speechStart` go to Dart, with `localStopped: true`.
  *
- * This side ends an owner by itself — the indicator's 停止, dictation taking the microphone, the
+ * This side ends an owner by itself — the indicator's 停止, the
  * activity leaving the screen, Dart going away — and reports `owner.revoked`; Dart then tells the
  * plugin. Methods: capabilities, activate, play, pause, resume, stop, requestVoiceGrant,
  * startVoice, stopVoice, showOverlay, updateOverlay, hideOverlay, disposeOwner.
@@ -61,7 +61,6 @@ class NativeMediaPlugin :
     private var player: ClipPlayer? = null
     private var capture: VoiceCapture? = null
     private val overlays = MediaOverlays(onStop = { revoke("user") }, onCaptionClosed = { emitCurrent("overlay.closed", "user") })
-    private val micHolder = MicArbiter.Holder { revoke("dictation") }
 
     private var probe: BroadcastReceiver? = null
 
@@ -264,16 +263,13 @@ class NativeMediaPlugin :
         if (!onScreen()) return result.error("not-foreground", "the app is not on screen", null)
         if (!hasMicPermission()) return result.error("permission", "RECORD_AUDIO is not granted", null)
         if (capture?.active == true) return result.success(null)
-        if (!MicArbiter.acquire(micHolder)) return result.error("busy", "dictation is using the microphone", null)
         // The indicator first: no listening without it.
         if (!overlays.showIndicator(o.pluginTitle)) {
-            MicArbiter.release(micHolder)
             return result.error("indicator", "nothing to show the indicator in", null)
         }
         val c = capture ?: VoiceCapture(main, ::onSpeechEdge, ::onCaptureError).also { capture = it }
         if (!c.start()) {
             overlays.hideIndicator()
-            MicArbiter.release(micHolder)
             return result.error("capture", "the microphone could not be opened", null)
         }
         c.setPlaying(player?.playing == true)
@@ -284,7 +280,6 @@ class NativeMediaPlugin :
     /** Stops listening; the indicator goes only once the microphone is closed. */
     private fun stopVoice(): Boolean {
         val closed = capture?.stop() != false
-        MicArbiter.release(micHolder)
         overlays.hideIndicator()
         return closed
     }

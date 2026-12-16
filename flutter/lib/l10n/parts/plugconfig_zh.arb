@@ -49,9 +49,6 @@
       }
     }
   },
-  "pluginConfigNameSpeechToText": "语音识别",
-  "pluginConfigNameSenseVoice": "SenseVoice 识别",
-  "pluginConfigNameSpeechApi": "转写接口",
   "pluginConfigNameTranslator": "翻译服务",
   "pluginConfigNameSessionIndex": "会话索引",
   "pluginConfigNameSessionSearchTool": "会话搜索工具",

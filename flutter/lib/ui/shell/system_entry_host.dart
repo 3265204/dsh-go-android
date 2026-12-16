@@ -23,7 +23,7 @@ import '../common/discard_guard.dart';
 //                      its replay; a lone character card → 酒馆; anything
 //                      else → 新对话 with the text and attachments in the
 //                      composer, not sent
-//   launcher shortcut  新对话 / 语音输入 → 新对话 (listening)，a recent
+//   launcher shortcut  新对话 → 新对话, a recent
 //                      conversation → that conversation, on its host
 //   Quick Settings     新对话
 //   screenshot        新对话 with the image attached, focused and unsent
@@ -129,11 +129,8 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
             (generation == _entryGeneration &&
                 ref.read(currentSessionProvider.notifier).selectionRevision == selection));
     switch (entry) {
-      case NewChatEntry(:final voice, :final text):
-        // The microphone opens only for an app on screen; the shortcut's
-        // intent can arrive a beat before Flutter hears it is resumed.
-        if (voice) await _untilResumed();
-        if (mounted) await _compose(ComposeRequest(text: text, voice: voice));
+      case NewChatEntry(:final text):
+        if (mounted) await _compose(ComposeRequest(text: text));
       case ScreenshotEntry(:final path):
         final draft = ref.read(draftStoreProvider).drafts['new'];
         // Reuse share intake's validation and cache cleanup; unlike an opened
@@ -198,11 +195,8 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
   /// with unsaved edits open, it still lands there, ready for when they're
   /// back.
   Future<void> _compose(ComposeRequest request) async {
-    final revealed = await _showChat();
+    await _showChat();
     if (!mounted) return;
-    // Siri dictation needs the visible composer. Keeping an edit page open
-    // cancels this voice request; text and files may still wait in its draft.
-    if (!revealed && request.voice && ref.read(operatingSystemProvider) == 'ios') return;
     ref.read(composeInboxProvider.notifier).push(request);
   }
 

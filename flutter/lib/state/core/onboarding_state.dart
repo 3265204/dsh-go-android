@@ -11,13 +11,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// - [keySkipped]: the user chose "稍后设置" on the API key step. We don't nag on
 ///   every launch after that (they may have configured the key inside DSH's own
 ///   Web UI); settings shows the key as missing instead.
-/// - [localDeclined]: the app runs without the on-device runtime: first run
-///   went to a remote host instead (「远程主机」) or straight to 酒馆
-///   (「和角色聊天」), or it was uninstalled in settings. A launch without the runtime then goes straight home; any
-///   install clears it.
+/// - [localDeclined]: the user uninstalled the on-device runtime in settings.
 /// - [setupStep]: first run picked 「本机」 and is setting up while the runtime
 ///   unpacks; the page to come back to after the app was killed. Cleared once
-///   first run reaches home (or goes to a remote host instead).
+///   first run reaches home.
 class OnboardingPrefs {
   const OnboardingPrefs({
     this.loaded = false,
@@ -54,9 +51,6 @@ class OnboardingPrefs {
 
 /// The first-run pages that run while the runtime unpacks, in order.
 enum SetupStep {
-  /// 要精简一点吗 (精简模式).
-  slim,
-
   /// 选择外观.
   appearance,
 
@@ -69,7 +63,7 @@ enum SetupStep {
   /// Everything set; waiting for the unpack to finish.
   finishing;
 
-  static SetupStep? parse(String? wire) => SetupStep.values.asNameMap()[wire];
+  static SetupStep? parse(String? wire) => wire == 'slim' ? appearance : SetupStep.values.asNameMap()[wire];
 }
 
 class OnboardingPrefsController extends Notifier<OnboardingPrefs> {

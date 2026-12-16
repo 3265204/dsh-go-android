@@ -9,6 +9,7 @@ import './connection_state.dart';
 import './engine_error_text.dart';
 import '../content/media_catalog.dart' show mediaKeyRefsOf;
 import '../plugins/plugins_state.dart';
+import '../plugins/recognition_filter.dart';
 
 export 'package:dsh_client/dsh_client.dart'
     show
@@ -616,12 +617,12 @@ class EngineSettingsController extends AsyncNotifier<EngineSettings?> {
     final credentials = await credentialRead.result;
     if (!_accepts(origin)) return null;
     _acceptCredentialRead(credentialRead, credentials);
-    _confirmed = described.namespaces;
+    _confirmed = Map.of(described.namespaces)..removeWhere((key, _) => isRecognitionPlugin(key));
     _writable = described.writable;
     return EngineSettings(
-      namespaces: described.namespaces,
+      namespaces: _confirmed,
       writable: described.writable,
-      credentials: _credentialsFor(described.namespaces),
+      credentials: _credentialsFor(_confirmed),
       local: conn.isLocal,
       hostLabel: conn.label,
       origin: origin,
@@ -702,7 +703,7 @@ class EngineSettingsController extends AsyncNotifier<EngineSettings?> {
       if (confirmedEpoch != _confirmedEpoch) continue;
       _confirmed = {
         for (final MapEntry(:key, :value) in described.namespaces.entries)
-          key: (_pending[key]?.isNotEmpty ?? false) ? (_confirmed[key] ?? value) : value,
+          if (!isRecognitionPlugin(key)) key: (_pending[key]?.isNotEmpty ?? false) ? (_confirmed[key] ?? value) : value,
       };
       _writable = described.writable;
       _publish();
@@ -1135,7 +1136,7 @@ String? chineseText(LocalizedText? text) {
 
   final global = [
     for (final e in inventory.entries)
-      () {
+      if (!isRecognitionPlugin(e.moduleName) && !isRecognitionPlugin(e.entryId)) () {
         final from = origin(e.entryId, e.moduleName);
         return InventoryItem(
           entryId: e.entryId,
@@ -1157,7 +1158,7 @@ String? chineseText(LocalizedText? text) {
     for (final preset in inventory.presets)
       preset.id: [
         for (final row in preset.rows)
-          () {
+          if (!isRecognitionPlugin(row.moduleName) && !isRecognitionPlugin(row.entryId ?? '')) () {
             final from = origin(row.entryId == null ? null : 'include:${row.entryId}', row.moduleName);
             return InventoryItem(
               entryId: row.entryId ?? row.moduleName,

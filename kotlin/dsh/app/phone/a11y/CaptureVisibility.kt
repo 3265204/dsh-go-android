@@ -1,6 +1,6 @@
 package dsh.app.phone.a11y
 
-/** Main-thread paired holds: overlapping pet/agent captures restore only after both finish. */
+/** Main-thread paired holds: restore controls only after the last capture finishes. */
 internal class CaptureVisibility {
     private var holds = 0
     val hidden: Boolean get() = holds > 0

@@ -9,67 +9,6 @@ import './system_ime_evidence.dart';
 // The Android side of the diagnostics bundle
 // (`diagnostics/DiagnosticsPlugin.kt`).
 
-/// A second content boundary for the native voice observation. Unexpected
-/// transcript/audio fields never enter an export, even from an older plugin.
-Map<String, Object?> voiceDiagnosticsFacts(Object? raw) {
-  if (raw is! Map) return const {};
-  Map<String, Object?> fields(Map row) {
-    const numbers = {'sdk', 'serviceVersion', 'serviceUpdatedAt', 'at', 'code'};
-    const booleans = {
-      'recognizerAvailable',
-      'onDeviceFactoryApiAvailable',
-      'onDeviceAvailable',
-      'onDeviceFactoryProbed',
-      'systemUnreliable',
-    };
-    const strings = {'defaultService', 'servicePackage', 'environmentId', 'name', 'stage', 'exceptionType'};
-    return {
-      for (final key in numbers)
-        if (row[key] is num) key: row[key],
-      for (final key in booleans)
-        if (row[key] is bool) key: row[key],
-      for (final key in strings)
-        if (row[key] case final String value) key: value.length > 256 ? value.substring(0, 256) : value,
-    };
-  }
-
-  final failures = raw['recentFailures'];
-  final services = raw['visibleServices'];
-  return {
-    ...fields(raw),
-    if (failures is List)
-      'recentFailures': failures.whereType<Map>().toList().reversed.take(20).toList().reversed.map(fields).toList(),
-    if (services is List)
-      'visibleServices': services
-          .whereType<String>()
-          .take(16)
-          .map((s) => s.length > 256 ? s.substring(0, 256) : s)
-          .toList(),
-  };
-}
-
-const diagnosticVoiceStages = {
-  'preparing',
-  'listening',
-  'stopping',
-  'transcribing',
-  'completed',
-  'cancelled',
-  'error',
-  'call_started',
-  'capture_started',
-  'utterance_ready',
-  'recognizing',
-  'recognized',
-  'reply_received',
-  'synthesis_requested',
-  'playback_opening',
-  'playback_started',
-  'interrupted',
-  'call_ended',
-  'failed',
-};
-const diagnosticVoiceBackends = {'deepseek', 'cloud', 'system', 'local', 'unknown'};
 const diagnosticErrorTypes = {
   'StateError',
   'ArgumentError',
@@ -91,7 +30,7 @@ final _evidenceLocation = RegExp(r'^package:(?:dsh_app|flutter)/[A-Za-z0-9_/.-]{
 
 /// Never accept exception bodies, audio, traces or arbitrary native strings.
 Map<String, Object?> diagnosticEvidenceFacts(Object? raw) {
-  const kinds = ['appErrors', 'voiceStages', 'processExits'];
+  const kinds = ['appErrors', 'processExits'];
   final input = raw is Map ? raw : const {};
   final states = input['availability'];
   final availability = <String, Object?>{
@@ -117,13 +56,6 @@ Map<String, Object?> diagnosticEvidenceFacts(Object? raw) {
         fields['stack'] = stack is String && stack.length <= 2048
             ? stack.split('\n').where((s) => s.length <= 160 && _evidenceLocation.hasMatch(s)).take(6).join('\n')
             : '';
-      } else if (kind == 'voiceStages') {
-        if (!diagnosticVoiceStages.contains(row['stage']) || !diagnosticVoiceBackends.contains(row['backend'])) {
-          continue;
-        }
-        fields['stage'] = row['stage'];
-        fields['backend'] = row['backend'];
-        if (row['code'] is int) fields['code'] = row['code'];
       } else {
         if (row['source'] == 'hiAppEvent') {
           if (!const {'APP_CRASH', 'APP_FREEZE'}.contains(row['event'])) continue;
@@ -159,7 +91,6 @@ class NativeDiagnostics {
     this.app = const {},
     this.device = const {},
     this.manifest = const {},
-    this.voice = const {},
     this.evidence = const {},
   });
 
@@ -170,7 +101,6 @@ class NativeDiagnostics {
       app: section(map['app']),
       device: section(map['device']),
       manifest: section(map['manifest']),
-      voice: voiceDiagnosticsFacts(map['voice']),
       evidence: diagnosticEvidenceFacts(map['evidence']),
     );
   }
@@ -186,8 +116,6 @@ class NativeDiagnostics {
   /// Summary of `assets/runtime/manifest.json`: versions, sizes, file count.
   final Map<String, Object?> manifest;
 
-  /// Content-free recognition service facts and at most 20 failure observations.
-  final Map<String, Object?> voice;
 
   /// Bounded persisted failure metadata, with explicit per-source availability.
   final Map<String, Object?> evidence;
@@ -203,10 +131,6 @@ class DiagnosticsChannel {
   final MethodChannel channel;
   final String _imeSource;
 
-  Future<void> recordVoiceStage(String stage, {String backend = 'unknown', int? code}) async {
-    if (!diagnosticVoiceStages.contains(stage) || !diagnosticVoiceBackends.contains(backend)) return;
-    await _record('recordVoiceStage', {'stage': stage, 'backend': backend, 'code': ?code});
-  }
 
   Future<void> recordAppError({required String source, required String errorType, required String stack}) =>
       _record('recordAppError', {'source': source, 'errorType': errorType, 'stack': stack});
@@ -217,7 +141,7 @@ class DiagnosticsChannel {
     } on MissingPluginException {
       // Older apps have no persistent evidence API.
     } on PlatformException {
-      // Native availability reports a failed write; the original error/voice chain stays intact.
+      // Native availability reports a failed write; the original error chain stays intact.
     }
   }
 

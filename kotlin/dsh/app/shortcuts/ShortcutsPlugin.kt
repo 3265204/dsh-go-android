@@ -24,7 +24,7 @@ import java.util.concurrent.Executors
  * Launcher shortcuts and the Quick Settings tile: MethodChannel `dsh/shortcuts`.
  *
  * Entries ([EntryActivity] → MainActivity as [ACTION_ENTRY]) are pushed to Dart as `entry`
- * calls, `{kind: new | voice | chat | screenshot, sessionId?, host?, text?, path?, draftId?}`, after
+ * calls, `{kind: new | chat | screenshot, sessionId?, host?, text?, path?, draftId?}`, after
  * Dart's `ready` (held until then, like links/LinksPlugin). An entry without this process's
  * [token] is ignored. `text` is
  * Text arrives in the composer without being sent.
@@ -33,7 +33,7 @@ import java.util.concurrent.Executors
  *   (newest first, at most [MAX_RECENT]; an empty list clears them). Pinned copies of a
  *   conversation that is still recent are retitled with it.
  *
- * The two static shortcuts (新对话, 语音输入) are res/xml/shortcuts.xml, on every launcher alias.
+ * The static shortcut (新对话) is res/xml/shortcuts.xml, on every launcher alias.
  * The recent ones belong to the alias that is the launcher entry now ([LauncherIconPlugin.entry]);
  * a new 桌面图标 moves them over ([rebind]) — the system drops shortcuts of a disabled entry.
  */
@@ -147,7 +147,7 @@ class ShortcutsPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHa
         }
         // Consumed either way: an entry without our token goes nowhere.
         if (intent.getStringExtra(EXTRA_TOKEN) != token) return true
-        if (kind != KIND_NEW && kind != KIND_VOICE && kind != KIND_CHAT) return true
+        if (kind != KIND_NEW && kind != KIND_CHAT) return true
         val sessionId = intent.getStringExtra(EXTRA_SESSION)
         if (kind == KIND_CHAT && sessionId.isNullOrEmpty()) return true
         val event = mutableMapOf(
@@ -172,15 +172,14 @@ class ShortcutsPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHa
         private const val EXTRA_TAKEN = "dsh.go.android.entry.TAKEN"
 
         const val KIND_NEW = "new"
-        const val KIND_VOICE = "voice"
         const val KIND_CHAT = "chat"
         const val KIND_SCREENSHOT = "screenshot"
 
         const val MAX_RECENT = 3
         const val RECENT_PREFIX = "chat:"
 
-        /** 新对话 and 语音输入 in res/xml/shortcuts.xml. */
-        private const val STATIC_SHORTCUTS = 2
+        /** 新对话 in res/xml/shortcuts.xml. */
+        private const val STATIC_SHORTCUTS = 1
 
         /** Per process, never leaves it: proves an entry came through [EntryActivity]. */
         val token: String by lazy { UUID.randomUUID().toString() }

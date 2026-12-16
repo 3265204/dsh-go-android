@@ -1,17 +1,14 @@
 // SPDX-FileCopyrightText: 2026 CikeSeven
 // SPDX-License-Identifier: MIT
 // See THIRD_PARTY_NOTICES.md.
-// Local changes: registers into PhoneRegistry; stops the task on screen off, interrupt and
-// unbind through ControlListener; debug-only probe.
+// Local changes: registers into PhoneRegistry; delegates task lifecycle to PhoneControl; debug-only probe.
 
 package dsh.app.phone.a11y
 
 import android.accessibilityservice.AccessibilityService
-import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
 import android.hardware.display.DisplayManager
@@ -22,7 +19,6 @@ import android.view.Display
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import dsh.app.phone.PhoneRegistry
-import dsh.app.phone.PhoneTasks
 
 /**
  * DSH's accessibility service (same process as the app). While connected it is the MAIN
@@ -56,7 +52,6 @@ class PhoneA11yService : AccessibilityService() {
         private set
 
     private var probe: A11yProbe? = null
-    private var receiverRegistered = false
     private var overlayContext: Context? = null
     private var destroyed = false
 
@@ -72,16 +67,6 @@ class PhoneA11yService : AccessibilityService() {
     }
 
     internal fun invalidateOverlayWindowContext() { overlayContext = null }
-
-    /** User-initiated display captures must omit the service's own controls too. */
-    internal fun hideControlOverlayForPetScreenshot(hide: Boolean) { overlay?.hideForCapture(hide) }
-
-    private val screenOff = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            // l10n:keep agent stop reason
-            if (intent.action == Intent.ACTION_SCREEN_OFF) stopAll("屏幕关闭了", PhoneTasks.StopSource.SCREEN_OFF)
-        }
-    }
 
     override fun onServiceConnected() {
         if (destroyed) return
@@ -102,11 +87,6 @@ class PhoneA11yService : AccessibilityService() {
         instance = this
         PhoneRegistry.mainDriver = d
         PhoneRegistry.overlayGate = o
-        try {
-            val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
-            if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenOff, filter, Context.RECEIVER_NOT_EXPORTED) else registerReceiver(screenOff, filter)
-            receiverRegistered = true
-        } catch (e: Exception) { Log.w(TAG, "screen-off receiver", e) }
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) probe = A11yProbe(this, d, o).also { it.register() }
         Log.i(TAG, "accessibility service connected")
         PhoneRegistry.controlListener?.onAccessibilityChanged(true)
@@ -129,8 +109,7 @@ class PhoneA11yService : AccessibilityService() {
 
     /**
      * The system requests feedback interruption, not cancellation of the phone task.
-     * We own no ongoing speech or vibration feedback; keep task ownership and actions intact.
-     * Screen off, explicit stop and service teardown retain their separate stop paths.
+     * Screen off, explicit stop and service teardown have dedicated lifecycle handlers.
      */
     override fun onInterrupt() {
         Log.i(TAG, "accessibility feedback interrupted; phone task unchanged")
@@ -154,15 +133,10 @@ class PhoneA11yService : AccessibilityService() {
         super.onDestroy()
     }
 
-    /** Commit the ambient fence before cancelling prompts, whose STOP reply is not a user choice. */
-    internal fun stopAll(reason: String, source: PhoneTasks.StopSource =
-        PhoneTasks.StopSource.ENVIRONMENT) {
-        try {
-            PhoneRegistry.controlListener?.onStopAllRequested(reason, source)
-        } finally {
-            driver?.abort()
-            overlay?.stopAll()
-        }
+    /** PhoneControl already decided whether the sessions were stopped or retained. */
+    internal fun onScreenOff(retained: Boolean) {
+        driver?.abort()
+        if (retained) overlay?.close() else overlay?.stopAll()
     }
 
     private fun teardown(reason: String) {
@@ -183,7 +157,6 @@ class PhoneA11yService : AccessibilityService() {
             d?.close()
             probe?.unregister()
             probe = null
-            if (receiverRegistered) { runCatching { unregisterReceiver(screenOff) }; receiverRegistered = false }
             driver = null
             overlay = null
             Log.i(TAG, "accessibility service gone: $reason")

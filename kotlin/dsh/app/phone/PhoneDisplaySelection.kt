@@ -30,7 +30,10 @@ class PhoneDisplaySelection {
     fun clear() = synchronized(lock) { selected = null }
 
     /** Captured inside a status's guard: the controls stay bound to that ticket's owner, never to a later selection. */
-    fun controls(stopOwner: (PhoneTasks, PhoneTasks.Owner, String) -> Boolean): TaskControls? {
+    fun controls(
+        setOwnerPaused: (PhoneTasks, PhoneTasks.Owner, Boolean) -> Boolean,
+        stopOwner: (PhoneTasks, PhoneTasks.Owner, String) -> Boolean,
+    ): TaskControls? {
         val ticket = ticket() ?: return null
         val task = ticket.task
         val owner = ticket.owner
@@ -49,7 +52,7 @@ class PhoneDisplaySelection {
                 task.runIfCurrent(owner) { paused = task.isPaused }
                 return paused
             }
-            override fun setPaused(paused: Boolean) = task.setPausedIfCurrent(owner, paused)
+            override fun setPaused(paused: Boolean) = setOwnerPaused(task, owner, paused)
             override fun stop(reason: String) = stopOwner(task, owner, reason)
             override fun interject(text: String) = task.interjectIfCurrent(owner, text)
         }

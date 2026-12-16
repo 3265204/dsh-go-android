@@ -1,6 +1,6 @@
 # Terminal
 
-The conversation's terminal: run commands in the same workspace the agent uses. Commands run on the host — the on-device engine on this phone, or a remote host on your computer or server.
+The conversation's terminal runs commands in the same workspace as the AI, using the engine on your phone.
 
 The terminal belongs to the open conversation, so open one first.
 
@@ -25,7 +25,7 @@ Tap the terminal to reopen the on-screen keyboard, or choose **More**, then **Sh
 ## Notes
 
 - Commands run as the host's user and can read and write files there; the app doesn't ask you to confirm each command.
-- If a remote host disconnects, its terminal keeps running; reconnect and open the page to attach again.
+
 - Stopping or resetting the on-device engine also ends the processes in its terminals.
 
-Related: [Engine and remote hosts](03-engine-hosts.md).
+Related: [Local engine](03-engine-hosts.md).

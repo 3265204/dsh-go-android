@@ -43,7 +43,7 @@ class DshWebTarget {
   final List<String> settingsLabels;
 
   /// Names of a card on the Plugins page: its titles (zh and en), e.g. a
-  /// built-in config page ("Agent 循环") or an experimental bundle ("语音输入"),
+  /// built-in config page ("Agent 循环") or an experimental bundle ("思考过程翻译"),
   /// and a bundle's package name (the page marks its card with it).
   final List<String> pluginItem;
 
@@ -105,7 +105,7 @@ class DshWebTarget {
   DshWebTarget inSession(String? sessionId) => _copy(sessionId: sessionId, pluginItem: pluginItem);
 
   /// A copy whose [pluginItem] also names the bundle behind each name that is
-  /// one of its rows (an entry id, `speech-to-text-sensevoice`): its titles
+  /// one of its rows (an entry id, `translator`): its titles
   /// and its package name, which is what the Plugins page shows and marks a
   /// card with. An entry id alone matches no card there.
   DshWebTarget withPluginNames(Iterable<PluginBundle>? bundles) {

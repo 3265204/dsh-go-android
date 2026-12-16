@@ -16,7 +16,7 @@ import android.os.SystemClock
  * and dropped on the capture thread; only the gate's edges reach the main thread.
  *
  * [stop] ends the capture before it returns (it waits briefly for the thread), so the microphone
- * is free for dictation right after.
+ * is available to other apps right after.
  */
 class VoiceCapture(
     private val main: Handler,
@@ -70,7 +70,6 @@ class VoiceCapture(
             return false
         }
         record = r
-        // 快's 700 ms: what voice input always had (the call's pause is its own setting).
         val g = SpeechGate(echoCancelled, TurnPause.QUICK).also { gate = it }
         if (playing) g.setPlaying(true, SystemClock.elapsedRealtime())
         running = true

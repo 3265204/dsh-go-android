@@ -16,33 +16,13 @@ import '../theme/app_icons.dart';
 import './access_widgets.dart';
 import './phone_mode_sheet.dart';
 
-// First run, 「想让 DSH Go 帮你做哪些事」: what DSH Go should do, by feature
-// (docs: lib/state/access_state.dart). Nothing is picked to begin with; 跳过
-// leaves everything as it is.
+// No permissions are requested before the user selects a feature and continues.
 
-/// ```
-///   ▣  想让 DSH Go 帮你做哪些事
-///      选好后逐项开启
-///   ╭──────────────────────────────────╮
-///   │ ▢ 读写手机里的文件            ☐  │
-///   │   需要文件访问权限                │
-///   │ ▢ 桌宠与悬浮窗               ☐  │
-///   │ ▢ 手机操控                   ☐  │
-///   │ ▢ 后台持续运行               ☐  │
-///   │ ▢ 语音输入                   ☐  │
-///   │   需要麦克风权限                  │
-///   │   离线识别，需下载约 241 MB 语音模型 │
-///   ╰──────────────────────────────────╯
-///   (             开启所选             )
-///                 跳过
-/// ```
-///
 /// Picking 手机操控 shows its disclosure and then asks how it confirms
 /// (关键步骤先问我 / 全程自动), and 读写手机里的文件 what AI may then do, right
 /// there, the way their switches in settings do; declining either leaves the
 /// box empty. HarmonyOS lists fewer ([accessFeaturesFor]); its 系统操作 shows the
-/// same disclosure, with no 确认方式 to choose (it follows the permission page),
-/// and its voice input has nothing to download.
+/// same disclosure, with no 确认方式 to choose (it follows the permission page).
 class AccessPickPage extends ConsumerStatefulWidget {
   const AccessPickPage({super.key, required this.onPicked, required this.onSkip});
 
@@ -127,7 +107,6 @@ class _AccessPickPageState extends ConsumerState<AccessPickPage> {
                 feature: feature,
                 selected: _picked.contains(feature),
                 onTap: () => unawaited(_toggle(feature)),
-                lines: const [],
               ),
           ],
         ),

@@ -224,10 +224,10 @@ void _evidence(StringBuffer b, DiagnosticsSnapshot s) {
   final evidence = diagnosticEvidenceFacts(s.native.evidence);
   b.writeln('## App 故障证据（跨重启保留）');
   b.writeln('- 可用性：${jsonEncode(evidence['availability'])}');
-  for (final key in ['processExits', 'appErrors', 'voiceStages']) {
+  for (final key in ['processExits', 'appErrors']) {
     final rows = evidence[key];
     if (rows is! List) continue;
-    final tail = rows.reversed.take(key == 'voiceStages' ? 8 : 3).toList().reversed;
+    final tail = rows.reversed.take(3).toList().reversed;
     for (final row in tail) {
       b.writeln('- $key：${jsonEncode(row)}');
     }

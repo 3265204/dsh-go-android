@@ -74,13 +74,12 @@ class _SystemAccessPageState extends ConsumerState<SystemAccessPage> {
           for (final feature in accessFeaturesFor(os))
             if ([
                   for (final item in accessItemsFor(feature, readings.vendor))
-                    if (accessStateOf(item, readings, visited) case final state?)
-                      AccessItemTile(
-                        item: item,
-                        state: state,
-                        vendor: readings.vendor,
-                        onTap: () => unawaited(openAccessItem(context, item)),
-                      ),
+                    AccessItemTile(
+                      item: item,
+                      state: accessStateOf(item, readings, visited),
+                      vendor: readings.vendor,
+                      onTap: () => unawaited(openAccessItem(context, item)),
+                    ),
                 ]
                 case final rows when rows.isNotEmpty)
               SettingsSection(

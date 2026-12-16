@@ -2,7 +2,7 @@
 
 Use a DeepSeek account or API key, or connect any OpenAI- or Anthropic-compatible service. When the engine supports it, you can also sign in with a ChatGPT or Claude subscription. For models in custom providers, set the context, image input and thinking levels yourself.
 
-Providers are stored in the current host's engine. On a remote host, you manage that host's providers.
+Provider settings are stored in the local engine.
 
 ## Switch models and thinking effort
 
@@ -24,16 +24,16 @@ The top of `Settings › Models` shows **New chat defaults (last choice)**. The 
 
 Saving confirms the host's complete resolved defaults. Editing is disabled when disconnected, read-only, settings cannot be read, or the settings schema is missing. If host base settings or another client make the read-back differ, the app says it could not confirm rather than claiming everything was saved. Older engines only offer the last-choice behavior, without fixed defaults or confirmation of persistence when switching a chat's model. On newer engines, a persistence failure says that the current chat's model changed but new chat defaults were not saved; the current chat keeps the new model.
 
-Switching hosts or reconnecting reads that host's defaults again; unsubmitted choices do not carry over. A deleted model or unavailable provider may require another choice. Permissions keep their separate permission defaults and never inherit temporary session grants.
+Reconnecting reads the local engine's defaults again; unsubmitted choices do not carry over. A deleted model or unavailable provider may require another choice. Permissions keep their separate permission defaults and never inherit temporary session grants.
 
 ## Providers
 
 <!-- nav: commonSettings,hubSettingsProviders -->
-`Settings › Models` · [Open](dshgo://open/models)
+`Settings › Models`  [Open](dshgo://open/models)
 
 Providers come in three groups:
 
-- **Official**: DeepSeek. Tap it to open your account, where you sign in or enter an API key. On a remote host, this only shows whether that host is set up; configure it on that host.
+- **Official**: DeepSeek. Tap it to open your account, where you can sign in or enter an API key.
 - OpenAI under **Official**: shown when the local engine supports official ChatGPT sign-in. Sign in with ChatGPT in your browser and allow subscription usage, then choose a model available to that account. This is separate from ChatGPT (Codex) under Subscriptions; existing sign-ins and chats are not migrated. Manage usage and app access in [ChatGPT usage settings](https://chatgpt.com/settings/usage). After signing out, reconnect the same account to keep its app limits, or choose another account. Resetting the local engine does not sign you out of OpenAI; use this provider’s sign-out control to disconnect.
 - **Subscriptions**: shown when the engine supports them and is connected. Tap **Sign in** and follow the steps in your browser. Open a signed-in subscription to see its models or **Sign out**, which removes its models from the model list.
 - **Custom**: providers you add, plus ones configured in DSH Web or the engine's config file. Connect to the engine to add one.
