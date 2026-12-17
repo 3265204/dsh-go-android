@@ -125,9 +125,9 @@ PreviewMode previewModeOf(String path, {bool officeToPdf = false}) {
     ArtifactKind.image => ext == 'svg' ? PreviewMode.svg : PreviewMode.image,
     ArtifactKind.pdf => PreviewMode.pdf,
     ArtifactKind.markdown => PreviewMode.markdown,
-    // Played where the app has a player (not iOS); MIDI needs a synthesizer it doesn't have.
-    ArtifactKind.video => _playsMedia ? PreviewMode.video : PreviewMode.unsupported,
-    ArtifactKind.audio => _playsMedia && ext != 'mid' && ext != 'midi' ? PreviewMode.audio : PreviewMode.unsupported,
+    ArtifactKind.video => PreviewMode.video,
+    // MIDI requires a synthesizer.
+    ArtifactKind.audio => ext != 'mid' && ext != 'midi' ? PreviewMode.audio : PreviewMode.unsupported,
     ArtifactKind.text || ArtifactKind.web || ArtifactKind.other => PreviewMode.text,
     _ => PreviewMode.unsupported,
   };

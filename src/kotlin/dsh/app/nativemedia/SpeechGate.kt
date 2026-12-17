@@ -32,8 +32,6 @@ class SpeechGate(
         if (!on) loud = 0
     }
 
-    val isSpeaking get() = speaking
-
     override fun consume(frame: ShortArray, levelDb: Double, nowMs: Long): Edge = consume(levelDb, nowMs)
 
     override fun reset() {

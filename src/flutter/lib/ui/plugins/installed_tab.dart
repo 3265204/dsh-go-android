@@ -208,7 +208,6 @@ class BundleTile extends ConsumerWidget {
       );
     } else if (!readOnly && bundle.isOnDemand) {
       trailing = PluginInstallButton(
-        status: MarketInstallStatus.notInstalled,
         onPressed: () {
           if (currentBundle()) unawaited(showBundleSheet(context, bundle));
         },

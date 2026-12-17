@@ -145,38 +145,22 @@ class PluginBadge extends StatelessWidget {
 
 enum PluginBadgeTone { neutral, official, featured, warning, danger }
 
-/// The app-store capsule at the end of a market row: 获取 / 更新 / 已安装,
-/// or a small ring with 安装中 while an install runs. Every state opens the
-/// detail sheet ([onPressed]); installing always goes through it.
+/// Opens the details of an on-demand bundle before installation.
 class PluginInstallButton extends StatelessWidget {
-  const PluginInstallButton({super.key, required this.status, this.job, this.onPressed});
+  const PluginInstallButton({super.key, required this.onPressed});
 
-  final MarketInstallStatus status;
-  final PluginInstallJob? job;
-  final VoidCallback? onPressed;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final colors = DshColors.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final running = job?.isActive ?? false;
-    final installed = !running && status == MarketInstallStatus.installed;
     final track = dark ? Colors.white.withValues(alpha: 0.09) : scheme.onSurface.withValues(alpha: 0.06);
-    final fg = installed ? colors.textTertiary : scheme.primary;
-    final label = running
-        ? l10n.pluginsInstalling
-        : switch (status) {
-            MarketInstallStatus.installed => l10n.commonInstalled,
-            MarketInstallStatus.updateAvailable => l10n.commonUpdate,
-            MarketInstallStatus.notInstalled => l10n.pluginsGet,
-          };
     return FilledButton.tonal(
       style: FilledButton.styleFrom(
-        backgroundColor: installed ? Colors.transparent : track,
-        foregroundColor: fg,
+        backgroundColor: track,
+        foregroundColor: scheme.primary,
         minimumSize: const Size(68, 30),
         padding: const EdgeInsets.symmetric(horizontal: 14),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -186,23 +170,7 @@ class PluginInstallButton extends StatelessWidget {
         textStyle: theme.textTheme.labelLarge?.copyWith(fontSize: 13.5),
       ),
       onPressed: onPressed,
-      child: AnimatedSwitcher(
-        duration: AppMotion.of(context, AppMotion.quick),
-        child: Row(
-          key: ValueKey(label),
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (running) ...[
-              SizedBox.square(
-                dimension: 12,
-                child: CircularProgressIndicator(strokeWidth: 1.8, strokeCap: StrokeCap.round, color: fg),
-              ),
-              const SizedBox(width: 6),
-            ],
-            Text(label),
-          ],
-        ),
-      ),
+      child: Text(context.l10n.pluginsGet),
     );
   }
 }
@@ -402,12 +370,7 @@ class PluginTrustNote extends StatelessWidget {
             Expanded(
               child: Text(
                 local
-                    ? switch ((thirdParty, wordsForIos)) {
-                        (true, true) => l10n.iosPluginsPermissionLocalThirdParty,
-                        (false, true) => l10n.iosPluginsPermissionLocalTrusted,
-                        (true, false) => l10n.pluginsPermissionLocalThirdParty,
-                        (false, false) => l10n.pluginsPermissionLocalTrusted,
-                      }
+                    ? (thirdParty ? l10n.pluginsPermissionLocalThirdParty : l10n.pluginsPermissionLocalTrusted)
                     : (thirdParty ? l10n.pluginsPermissionRemoteThirdParty : l10n.pluginsPermissionRemoteTrusted),
                 style: theme.textTheme.bodySmall?.copyWith(color: colors.onWarningContainer, height: 1.6),
               ),

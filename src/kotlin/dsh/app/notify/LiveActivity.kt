@@ -79,7 +79,6 @@ object LiveActivity {
 
     @Volatile private var app: Context? = null
     @Volatile private var agent: LiveContent? = null
-    @Volatile private var packId: String? = null
 
     // Live thread only.
     private var shown: LiveContent? = null
@@ -108,13 +107,12 @@ object LiveActivity {
 
     /**
      * Dart's part: whether the live activity is on ([enabled], kept for phone control while no
-     * engine runs), the pet pack the pictures come from, and what the agent is doing (null: nothing).
+     * engine runs), and what the agent is doing (null: nothing).
      */
-    fun update(context: Context, enabled: Boolean, packId: String?, agent: LiveContent?) {
+    fun update(context: Context, enabled: Boolean, agent: LiveContent?) {
         val ctx = attach(context)
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (prefs.getBoolean(K_ENABLED, true) != enabled) prefs.edit().putBoolean(K_ENABLED, enabled).apply()
-        this.packId = packId?.takeIf { it.isNotEmpty() && it != "none" }
         this.agent = agent
         refresh(ctx)
     }
@@ -264,8 +262,6 @@ object LiveActivity {
             chip = AppStrings.get(ctx, if (task.paused) R.string.live_chip_paused else R.string.live_chip_phone),
             publicText = title,
             sinceMs = phoneSince,
-            packId = packId,
-            mood = "working",
             phoneTaskId = task.id,
             phonePaused = task.paused,
             iconApp = task.app?.takeIf { it == phoneIcon?.first },
@@ -276,7 +272,6 @@ object LiveActivity {
         val nm = nm(ctx)
         ensureChannel(ctx, nm)
         val color = ThemeAccent.notificationColor(ctx)
-        // Phone control shows the app DSH works in; otherwise the pet doing what the activity says.
         val picture = c.iconApp?.let { app -> phoneIcon?.takeIf { it.first == app }?.second }
         val builder = Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_dsh)

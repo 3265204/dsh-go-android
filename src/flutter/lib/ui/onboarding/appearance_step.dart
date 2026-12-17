@@ -59,7 +59,7 @@ class AppearanceStepPage extends ConsumerWidget {
                   builder: (context, feel, _) => SettingsSwitchTile(
                     key: const ValueKey('setup-ui-sounds'),
                     title: l10n.feelSounds,
-                    subtitle: os == 'ios' ? l10n.setupSoundsHintIos : l10n.setupSoundsHint,
+                    subtitle: l10n.setupSoundsHint,
                     value: feel.sounds,
                     playSound: false,
                     onChanged: (on) => unawaited(Feel.set(feel.copyWith(sounds: on))),

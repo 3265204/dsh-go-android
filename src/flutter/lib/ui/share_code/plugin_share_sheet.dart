@@ -8,42 +8,17 @@ import '../../l10n/l10n.dart';
 import '../../share_code/plugin_share.dart';
 import '../../share_code/share_models.dart';
 import '../../share_code/share_net.dart';
-import '../../state/plugins/plugins_state.dart' show MarketEntry;
 import '../common/app_sheet.dart';
 import '../common/list_page_row.dart';
 import '../common/sheet_navigator.dart';
 import '../plugins/plugin_widgets.dart' show PluginAvatar;
-import '../share/share_entry.dart' show pluginCardContent, pluginShareText;
-import '../share/share_image_page.dart';
 import './share_code_panel.dart';
 import './share_code_widgets.dart';
 
-// 「分享插件」 — a plugin as a link, a picture card (when the market
-// knows it) or plain text. Entry points for the plugin pages:
-// [shareMarketPlugin] (a market entry) and [shareInstalledPlugin] (an
-// installed bundle). The card's page is the share panel's 「图片」.
-
-/// 「分享插件」 from a market entry ([version] defaults to the newest); [card]
-/// adds 「图片」. [webLink] (the official market's page for it) is the link
-/// copied and shared in place of the share code's.
-Future<void> shareMarketPlugin(
-  BuildContext context,
-  MarketPlugin plugin, {
-  MarketVersion? version,
-  MarketEntry? card,
-  String? webLink,
-}) {
-  final shared = sharedPluginFromMarket(plugin, version: version);
-  if (shared == null) return _cannotShare(context);
-  return showSharePluginSheet(context, plugin: shared, icon: plugin.icon, card: card, webLink: webLink);
-}
-
-/// 「分享插件」 from an installed bundle (local installs can't be shared);
-/// [card] (the market's entry for it) adds 「图片」.
-Future<void> shareInstalledPlugin(BuildContext context, PluginBundle bundle, {MarketEntry? card}) {
+Future<void> shareInstalledPlugin(BuildContext context, PluginBundle bundle) {
   final shared = sharedPluginFromBundle(bundle);
   if (shared == null) return _cannotShare(context);
-  return showSharePluginSheet(context, plugin: shared, icon: bundle.meta?.icon, card: card);
+  return showSharePluginSheet(context, plugin: shared, icon: bundle.meta?.icon);
 }
 
 Future<void> _cannotShare(BuildContext context) async {
@@ -51,18 +26,12 @@ Future<void> _cannotShare(BuildContext context) async {
   ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(l10n.pluginsLocalPluginUnshareable)));
 }
 
-Future<void> showSharePluginSheet(
-  BuildContext context, {
-  required SharedPlugin plugin,
-  String? icon,
-  MarketEntry? card,
-  String? webLink,
-}) => showAppSheet<void>(
+Future<void> showSharePluginSheet(BuildContext context, {required SharedPlugin plugin, String? icon}) => showAppSheet<void>(
   context,
   dismissal: SheetDismissal.drag,
   isScrollControlled: true,
   builder: (_) => SheetNavigator(
-    root: (_) => PluginShareSheet(plugin: plugin, icon: icon, card: card, webLink: webLink),
+    root: (_) => PluginShareSheet(plugin: plugin, icon: icon),
   ),
 );
 
@@ -75,16 +44,10 @@ String pluginSourceText(SharedPlugin p, {String? publisher}) => switch (p.source
 };
 
 class PluginShareSheet extends ConsumerStatefulWidget {
-  const PluginShareSheet({super.key, required this.plugin, this.icon, this.card, this.webLink});
+  const PluginShareSheet({super.key, required this.plugin, this.icon});
 
   final SharedPlugin plugin;
   final String? icon;
-
-  /// The market's entry: its picture card is 「图片」.
-  final MarketEntry? card;
-
-  /// The official market's page, in place of the share code's link.
-  final String? webLink;
 
   @override
   ConsumerState<PluginShareSheet> createState() => _PluginShareSheetState();
@@ -142,16 +105,6 @@ class _PluginShareSheetState extends ConsumerState<PluginShareSheet> {
             child: ShareCodePanel(
               payload: _payload,
               title: p.displayTitle,
-              webLink: widget.webLink,
-              onImage: switch (widget.card) {
-                final card? => () => SheetNavigator.of(context).push(
-                  (page) => ShareImagePage(
-                    content: pluginCardContent(page, card),
-                    linkText: pluginShareText(card, webLink: widget.webLink),
-                  ),
-                ),
-                null => null,
-              },
             ),
           ),
           const SizedBox(height: 20),

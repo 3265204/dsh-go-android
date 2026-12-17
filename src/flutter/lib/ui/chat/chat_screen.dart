@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:dsh_client/dsh_client.dart';
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/services.dart';
@@ -187,8 +186,6 @@ class ChatScreen extends ConsumerStatefulWidget {
 }
 
 class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObserver {
-  final _toTop = defaultTargetPlatform == TargetPlatform.iOS ? StatusBarTop() : null;
-
   void Function()? _endInteraction;
   bool _routeCurrent = true;
   ModalRoute<Object?>? _interactionRoute;
@@ -608,7 +605,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
   @override
   void dispose() {
-    _toTop?.dispose();
     _composerInset.dispose();
     _dropPreparedPhoneSkill();
     WidgetsBinding.instance.removeObserver(this);
@@ -2056,10 +2052,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     );
     final headerHeight = typing ? MediaQuery.paddingOf(context).top + AppSpace.sm : ChatHeader.heightOf(context);
 
-    Widget backdrop(Widget child) {
-      final framed = widget.backdrop ? WallpaperBackdrop(child: child) : child;
-      return _toTop == null ? framed : PrimaryScrollController(controller: _toTop, child: framed);
-    }
+    Widget backdrop(Widget child) => widget.backdrop ? WallpaperBackdrop(child: child) : child;
 
     final screen = AnnotatedRegion<SystemUiOverlayStyle>(
       value: dshSystemOverlay(Theme.of(context).brightness),
@@ -2155,7 +2148,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                 child: ChatList(
                                   key: ValueKey(sessionId),
                                   sessionId: sessionId,
-                                  toTop: _toTop,
                                   topInset: headerHeight,
                                   bottomInset: _ChatLayout.overlap,
                                   scrolledUnder: _scrolledUnder,

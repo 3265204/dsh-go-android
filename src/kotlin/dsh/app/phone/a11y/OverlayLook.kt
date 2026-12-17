@@ -99,7 +99,7 @@ internal object OverlayMotion {
     /** The app's emphasized curve (AppMotion.emphasized, M3 0.2 / 0 / 0 / 1). */
     val emphasized = PathInterpolator(0.2f, 0f, 0f, 1f)
 
-    /** iOS-style long tail for things that travel (AppMotion.glide). */
+    /** Long tail for things that travel (AppMotion.glide). */
     val glide = PathInterpolator(0.32f, 0.72f, 0f, 1f)
 
     /** Structural changes: fold, unfold, capsule ↔ card (AppMotion.emphasized). */
@@ -377,7 +377,7 @@ internal class IconPainter {
     }
 
     companion object {
-        /** iOS-like: a little under a quarter of the side. */
+        /** A little under a quarter of the side. */
         const val CORNER = 0.235f
 
         /** An adaptive icon's layers are 108 dp for a 72 dp face: 18 dp, a quarter of it, past each edge. */

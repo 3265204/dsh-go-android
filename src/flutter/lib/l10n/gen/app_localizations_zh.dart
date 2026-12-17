@@ -1662,15 +1662,6 @@ class L10nZh extends L10n {
   String get activityTipAndroidPhoneControl => '授权手机操控后，AI 可以按你的要求点击、滑动和输入。';
 
   @override
-  String get activityTipIosLiveActivity => '开启实时活动，灵动岛能看进度';
-
-  @override
-  String get activityTipIosLinux => '本机引擎可装 Alpine Linux 环境';
-
-  @override
-  String get activityTipIosPhoneControl => '手机操控支持本机开发者连接';
-
-  @override
   String get activityTipOhosSystemActions => '开启系统操作，可帮开应用设日程';
 
   @override
@@ -6241,6 +6232,12 @@ class L10nZh extends L10n {
   String get engineActionCardsHint => '回答下方给出推荐卡片';
 
   @override
+  String get engineRelocationOriginUnavailable => '检测到旧对话，但原路径已找不到。数据完好，这些对话暂无法继续。';
+
+  @override
+  String get engineRelocationSessionIsolated => '部分对话迁移失败，已单独保留原文件与日志，可在「诊断」中导出反馈。';
+
+  @override
   String get featuresCordisSubtitle => '动态插件，引擎重启后清空';
 
   @override
@@ -7505,9 +7502,6 @@ class L10nZh extends L10n {
   String get feelSoundsHint => '发送消息、收到回复、任务状态变化和操作界面时播放提示音。音量跟随媒体音量，手机静音或振动时不播放。';
 
   @override
-  String get feelSoundsHintIos => '发送消息、回复结束、任务状态变化和操作界面时播放提示音。音量跟随铃声音量，静音时不播放。';
-
-  @override
   String get feelLaunchSound => '启动音';
 
   @override
@@ -8438,45 +8432,6 @@ class L10nZh extends L10n {
   String get hubQuickPanelItemsNone => '添加快捷入口后，左滑即可打开面板';
 
   @override
-  String get iosSaveToFiles => '存到「文件」';
-
-  @override
-  String get iosFilesFolderHint => '文件 App 的 DSH Go 文件夹';
-
-  @override
-  String get iosSavingToFiles => '正在存到「文件」…';
-
-  @override
-  String get iosCommandExportDescription => '把这个对话的完整记录打包成 ZIP，分享或存到「文件」';
-
-  @override
-  String get iosEnableBanners => '横幅不弹时，到系统设置打开「横幅」';
-
-  @override
-  String get iosNotificationSettingsFailed => '无法打开系统设置。请在「设置 → DSH Go → 通知」里开启通知。';
-
-  @override
-  String get iosPluginsPermissionLocalThirdParty => '插件与 DSH 同权：可读写文件、执行命令、读 API Key，不受工作区沙箱限制。\n\n第三方提供，未经 DSH 官方审核。';
-
-  @override
-  String get iosPluginsPermissionLocalTrusted => '插件与 DSH 同权：可读写文件、执行命令、读 API Key，不受工作区沙箱限制。\n\n请只装你信任的插件。';
-
-  @override
-  String get iosIconChanged => '桌面图标已更换';
-
-  @override
-  String get iosPhotosDenied => '没有相册权限，未能保存';
-
-  @override
-  String get iosRelocationOriginUnavailable => '检测到旧对话，但原路径已找不到。数据完好，这些对话暂无法继续。';
-
-  @override
-  String get iosRelocationSessionIsolated => '部分对话迁移失败，已单独保留原文件与日志，可在「诊断」中导出反馈。';
-
-  @override
-  String get iosAccessSubtitle => '各项功能用到的系统权限';
-
-  @override
   String get launchScreenTitle => '启动画面';
 
   @override
@@ -8614,12 +8569,6 @@ class L10nZh extends L10n {
   String get liveSettingsFooter => '使用 Android 16 的实时更新功能。显示位置和样式取决于手机型号和系统版本，部分设备可能只显示普通通知。';
 
   @override
-  String get liveIosSubtitle => 'AI 执行任务或等待确认时，在灵动岛和锁屏上显示进度和用时。';
-
-  @override
-  String get liveIosFooter => '需要 iOS 16.2 或更高版本，锁屏时隐藏标题。iOS 17 或更高版本可在卡片中停止本轮对话。应用被系统挂起时，卡片会显示「暂停更新」。';
-
-  @override
   String get localeTitle => '语言';
 
   @override
@@ -8733,143 +8682,6 @@ class L10nZh extends L10n {
   String get marketInstallRefused => '这个引擎不能安装市场插件';
 
   @override
-  String get marketDisclaimerTitle => '安装第三方插件前';
-
-  @override
-  String get marketDisclaimerBody =>
-      '第三方插件可能联网、加载外部内容，或在权限范围内读取、修改和发送数据。安装或更新前，请核对来源、开发者、权限和隐私说明。请勿向不可信的插件提供密码或 API 密钥，也不要通过不明链接登录或付款。\n\n插件由各自的开发者提交和维护。收录或通过自动检查不代表 DSH Go 推荐，也不保证安全、隐私或兼容性。插件中的外部链接、推广和付费服务不属于 DSH Go 官方服务。\n\n如有异常，请停用插件，并通过项目反馈渠道提供插件名称、版本和问题描述。请勿提交密钥或未脱敏的日志。第三方开发者依法对其插件和服务负责。本说明不限制你的合法权利，也不免除 DSH Go 应承担的法定责任。';
-
-  @override
-  String get marketDisclaimerLeave => '暂不进入';
-
-  @override
-  String get marketDisclaimerAccept => '我已阅读，进入市场';
-
-  @override
-  String get marketSectionOfficial => '官方';
-
-  @override
-  String get marketSectionAdapted => '适配 DSH Go';
-
-  @override
-  String get marketSectionAll => '全部';
-
-  @override
-  String get marketSectionFailed => '无法加载官方目录';
-
-  @override
-  String get marketTierOfficial => '官方';
-
-  @override
-  String get marketTierAdapted => '适配 DSH Go';
-
-  @override
-  String get marketRiskMedium => '中风险';
-
-  @override
-  String get marketRiskHigh => '高风险';
-
-  @override
-  String get marketFlagInstallScripts => '安装时运行脚本';
-
-  @override
-  String get marketFlagInstallScriptsBody => '插件包包含安装脚本（preinstall、install 或 postinstall），安装时可能自动执行。';
-
-  @override
-  String get marketFlagNativeCode => '含原生代码';
-
-  @override
-  String get marketFlagNativeCodeBody => '检测到 .node、binding.gyp 或二进制文件。插件可能包含无法直接查看源码的原生程序。';
-
-  @override
-  String get marketFlagShell => '执行命令';
-
-  @override
-  String get marketFlagShellBody => '插件可能通过 child_process 执行系统命令。';
-
-  @override
-  String get marketFlagNetwork => '联网';
-
-  @override
-  String get marketFlagNetworkBody => '插件可能通过 fetch、HTTP 或 WebSocket 发送网络请求。';
-
-  @override
-  String get marketFlagFilesystem => '写入工作区外的文件';
-
-  @override
-  String get marketFlagFilesystemBody => '插件可能修改工作区以外的文件。';
-
-  @override
-  String get marketFlagObfuscated => '代码难以审阅';
-
-  @override
-  String get marketFlagObfuscatedBody => '部分大文件经过压缩或混淆，难以核实其行为。';
-
-  @override
-  String get marketFlagNotAdapted => '未适配 DSH Go';
-
-  @override
-  String get marketFlagNotAdaptedBody => '插件未声明 DSH Go 原生界面，无法在应用中显示原生控件。';
-
-  @override
-  String get marketFlagOtherBody => '自动检查发现的其他特征';
-
-  @override
-  String get marketChecksTitle => '自动检查';
-
-  @override
-  String get marketChecksClean => '自动检查未发现风险特征，不代表插件绝对安全。';
-
-  @override
-  String get marketChecksNote => '以下特征由自动检查识别，不一定表示插件有恶意。';
-
-  @override
-  String marketCheckedOn(String date) {
-    return '检查时间：$date';
-  }
-
-  @override
-  String marketScreenshot(int index) {
-    return '截图 $index';
-  }
-
-  @override
-  String marketRiskConfirmTitle(String name) {
-    return '仍要安装「$name」？';
-  }
-
-  @override
-  String get marketRiskConfirmAction => '继续安装';
-
-  @override
-  String get marketPinnedVersion => '锁定版本';
-
-  @override
-  String get marketRequiresApp => '需要 DSH Go';
-
-  @override
-  String marketNeedsApp(String version) {
-    return '需要 DSH Go $version 或更高版本';
-  }
-
-  @override
-  String get marketUpdateAvailable => '有更新';
-
-  @override
-  String get marketBlockedTitle => '此版本已下架';
-
-  @override
-  String marketBlockedMessage(String version) {
-    return '已安装的 $version 已从插件市场下架，建议卸载该版本。';
-  }
-
-  @override
-  String get marketBlockedRow => '此版本已下架，建议卸载';
-
-  @override
-  String get marketBlockedBadge => '已下架';
-
-  @override
   String get marketVerifying => '正在核对版本…';
 
   @override
@@ -8877,18 +8689,7 @@ class L10nZh extends L10n {
 
   @override
   String marketMismatchMessage(String version) {
-    return 'npm 上的 $version 与插件市场检查的安装包不一致，已停止安装。';
-  }
-
-  @override
-  String get marketSubmit => '提交插件';
-
-  @override
-  String get marketSubmitHint => '在 GitHub 提交插件以供检查';
-
-  @override
-  String marketLinkNotFound(String name) {
-    return '插件市场中未找到 $name';
+    return 'npm 上的 $version 与预期校验值不一致，未安装。';
   }
 
   @override
@@ -8896,128 +8697,6 @@ class L10nZh extends L10n {
 
   @override
   String get marketVerificationUnavailableBody => '无法获取 npm 校验信息，尚未开始安装。请检查网络后重试。';
-
-  @override
-  String marketCombinedCount(int count) {
-    return '$count 个插件';
-  }
-
-  @override
-  String get marketViewOfficial => 'DSH Go 市场';
-
-  @override
-  String get marketViewCommunity => '社区目录';
-
-  @override
-  String get marketAllCategories => '全部分类';
-
-  @override
-  String get marketResetFilters => '重置筛选';
-
-  @override
-  String get marketNoFilteredPlugins => '没有符合筛选条件的插件';
-
-  @override
-  String get marketSourcePro => 'DSH Market Pro';
-
-  @override
-  String get marketSourceDshfind => 'dshfind';
-
-  @override
-  String get marketSwitchSource => '切换插件来源';
-
-  @override
-  String get marketSourceNotePro => '此社区目录由 Bruce Van 按 MIT 协议维护，不属于 DSH Go 官方服务。收录插件不代表通过安全审查。';
-
-  @override
-  String get marketSourceNoteDshfind => '此社区目录由 dshfind 提供，不属于 DSH Go 官方服务。收录插件不代表通过安全审查。';
-
-  @override
-  String get marketOfficialEmpty => '官方目录暂无插件';
-
-  @override
-  String get marketTagsTitle => '标签';
-
-  @override
-  String get marketFeaturesTitle => '支持的功能';
-
-  @override
-  String get marketFeatureNativeSlots => '原生入口';
-
-  @override
-  String get marketFeatureNativeCards => '原生卡片';
-
-  @override
-  String get marketFeatureMedia => '媒体生成';
-
-  @override
-  String get marketFeatureSettingsPage => '原生设置页';
-
-  @override
-  String get marketGitBadge => 'Git';
-
-  @override
-  String get marketGitInstallNote => '此插件来自 Git 仓库，安装时需要连接 GitHub。';
-
-  @override
-  String get marketSortLabel => '排序';
-
-  @override
-  String get marketSortDefault => '默认';
-
-  @override
-  String get marketSortTrending => '热门';
-
-  @override
-  String get marketSortDownloads => '安装量最高';
-
-  @override
-  String get marketSortLikes => '获赞最多';
-
-  @override
-  String get marketSortNewest => '最新';
-
-  @override
-  String get marketStatsDownloads => '安装';
-
-  @override
-  String get marketLikeAction => '赞';
-
-  @override
-  String get marketLikedAction => '已赞';
-
-  @override
-  String get marketLikeRateLimited => '操作太频繁，请稍后再试';
-
-  @override
-  String get marketLikeFailed => '未能保存，请稍后再试';
-
-  @override
-  String get marketReactionsTitle => '用户评价';
-
-  @override
-  String get marketReactionsHint => '最多选 2 项';
-
-  @override
-  String get marketReactionsLimitNotice => '最多选择 2 个评价标签';
-
-  @override
-  String get marketReactionStable => '稳定省心';
-
-  @override
-  String get marketReactionAdapted => '适配极佳';
-
-  @override
-  String get marketReactionUseful => '实用高效';
-
-  @override
-  String get marketReactionCute => '颜值在线';
-
-  @override
-  String get marketReactionPolished => '细节精致';
-
-  @override
-  String get marketReactionFun => '好玩有趣';
 
   @override
   String get mcpAddTitle => '添加 MCP 服务器';
@@ -10006,9 +9685,6 @@ class L10nZh extends L10n {
 
   @override
   String get setupSoundsHint => '切换选项、收发消息或完成任务时播放提示音。音量跟随媒体音量。';
-
-  @override
-  String get setupSoundsHintIos => '切换选项、收发消息或完成任务时播放提示音。音量跟随铃声音量。';
 
   @override
   String get performanceTitle => '性能';
@@ -11962,21 +11638,6 @@ class L10nZh extends L10n {
 
   @override
   String get phoneSkillReplaySendUncertain => '没能确认路线发出去了。App 没有自动重发，请回原对话查看。';
-
-  @override
-  String get phoneIosServiceTitle => 'iOS 自动化服务';
-
-  @override
-  String get phoneIosServiceHint => '授权后按需启动；任务结束自动停服，系统的「Automation Running」提示随之消失。';
-
-  @override
-  String get phoneIosSetupHint => '保持 LocalDevVPN 已连接，首次使用时允许 30 分钟操控。';
-
-  @override
-  String get phoneIosReturnHint => '任务完成后回到当前对话，并停止手机操控服务。';
-
-  @override
-  String get phoneIosNeedsSetup => '运行器未就绪，请检查本机引擎和开发者环境配置。';
 
   @override
   String get phoneTaskResultReady => '任务完成，查看结果';

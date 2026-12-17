@@ -71,7 +71,7 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
     try {
       await ref.read(installedPluginsProvider.notifier).refresh();
     } on Object catch (error) {
-      final text = error is MarketFetchException ? error.message : describePluginError(error).message;
+      final text = describePluginError(error).message;
       messenger?.showSnackBar(SnackBar(content: Text(appL10n.pluginsRefreshFailure(text))));
     } finally {
       if (mounted) setState(() => _refreshing = false);

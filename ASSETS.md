@@ -10,6 +10,8 @@ DSH Go 的源码以 AGPL-3.0 发布（见 [LICENSE](LICENSE)），但 DSH Go 名
 | 图标字体 | `src/flutter/assets/fonts/DshIcons.ttf` | 由 Phosphor 图标裁剪生成，遵循其许可 |
 | JetBrains Mono | `src/flutter/assets/fonts/JetBrainsMono-*.ttf` 与 `OFL.txt` | SIL Open Font License |
 
+Android 最低支持 API 26。桌面图标用 `mipmap-anydpi-v26/` 的自适应 XML，不维护低版本用的分辨率 PNG。
+
 第三方代码、字体、图标与运行时组件的完整声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 鲸尾的轮廓和笔画宽度以 `src/flutter/assets/brand/glyph-mono.svg` 为准。修改后运行 `python3 src/flutter/tool/make_brand_mark.py` 同步 SVG 变体和生成资源；用 `python3 src/flutter/tool/make_brand_mark.py --check` 检查是否同步。五个 Android 启动器前景共用 `@string/brand_whale_tail_path`，各自保留配色。

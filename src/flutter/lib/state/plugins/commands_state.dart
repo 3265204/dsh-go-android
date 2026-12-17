@@ -68,8 +68,6 @@ List<SlashCommand> appSlashCommands({bool harmony = false}) => [
     label: appL10n.stateCommandExportLabel,
     description: harmony
         ? appL10n.harmonyCommandExportDescription
-        : wordsForIos
-        ? appL10n.iosCommandExportDescription
         : appL10n.stateCommandExportDescription,
     kind: SlashCommandKind.app,
   ),

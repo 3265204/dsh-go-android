@@ -4,7 +4,6 @@ import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/account/balance_state.dart';
 import 'package:dsh_app/state/chat/chat_state.dart';
 import 'package:dsh_app/state/engine/connection_state.dart';
-import 'package:dsh_app/state/plugins/plugins_state.dart';
 import 'package:dsh_app/state/session/sessions_state.dart';
 import 'package:dsh_app/state/settings/settings_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
@@ -53,7 +52,6 @@ void main() {
       overrides: [
         activeConnectionProvider.overrideWithValue(const AsyncData(null)),
         performanceChannelProvider.overrideWithValue(_TestPerformanceChannel()),
-        officialMarketProvider.overrideWith((_) => throw StateError('offline widget test')),
         currentSessionProvider.overrideWithBuild((ref, notifier) => _session),
         localRuntimeProvider.overrideWithBuild((ref, notifier) => const LocalRuntimeState()),
         balanceProvider.overrideWithBuild((ref, notifier) => const BalanceState()),

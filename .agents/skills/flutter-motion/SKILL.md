@@ -95,4 +95,4 @@ description: "Design, implement, and review Flutter animations and micro-interac
 - [ ] **无障碍与降级**：`MediaQuery.disableAnimations = true` 或关闭对应 `AppMotion.*` 开关时，所有时长归零、循环动画停在静止帧、`ProgressiveBlur` 零 `BackdropFilter`、`TextShimmer` 退化为纯 `Text`、无残留 `Timer` 或待调度帧。
 - [ ] **树结构稳定**：标准档与灵动档 Widget 树结构一致或合理隔离，切换档位不丢子树状态；`SmoothSize` 在 `Duration.zero` 下无 `RenderAnimatedSize` 断言。
 - [ ] **渲染隔离**：连续动画包裹在 `RepaintBoundary` 与 `AnimatedBuilder(child: ...)` 内，静态子树不随每帧重建。
-- [ ] **视觉与几何**：关键对称布局补充几何测试，改过的页面核对浅/深色 golden；涉及着色器、模糊、触感或高刷的改动记录真机验证状态（Impeller / GLES / OHOS）。
+- [ ] **视觉与几何**：关键对称布局补充几何测试，改过的页面核对浅/深色 golden；涉及着色器、模糊、触感或高刷的改动记录真机验证状态（Android / Impeller / GLES）。

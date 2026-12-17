@@ -45,8 +45,8 @@ enum RelocationIssue {
   final String code;
 
   String get text => switch (this) {
-    RelocationIssue.originUnavailable => appL10n.iosRelocationOriginUnavailable,
-    RelocationIssue.sessionIsolated => appL10n.iosRelocationSessionIsolated,
+    RelocationIssue.originUnavailable => appL10n.engineRelocationOriginUnavailable,
+    RelocationIssue.sessionIsolated => appL10n.engineRelocationSessionIsolated,
   };
 }
 

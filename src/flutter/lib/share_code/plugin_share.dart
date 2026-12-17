@@ -3,48 +3,6 @@ import 'package:dsh_client/dsh_client.dart';
 import './share_models.dart';
 import './share_net.dart';
 
-// 「分享插件」: a [SharedPlugin] from what the plugin pages already hold (a market
-// entry or an installed bundle), plus the npm facts that make it checkable on
-// the other side.
-
-/// [version] (default: the newest) of a market entry; null when its source
-/// can't travel in a link (a git URL that isn't https).
-SharedPlugin? sharedPluginFromMarket(MarketPlugin plugin, {MarketVersion? version}) {
-  final v = version ?? plugin.latest;
-  final title = plugin.displayTitle();
-  final summary = plugin.displayDescription();
-  switch (v.source) {
-    case MarketNpmSource():
-      if (!isPackageName(plugin.name) || !isExactSemver(v.version)) return null;
-      return SharedPlugin(
-        name: plugin.name,
-        source: PluginSourceKind.npm,
-        spec: '${plugin.name}@${v.version}',
-        version: v.version,
-        title: title,
-        author: plugin.author,
-        summary: summary,
-      );
-    case MarketGitSource(:final url, :final commit, :final path):
-      final uri = Uri.tryParse(url);
-      if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return null;
-      final spec = 'git+${url.endsWith('.git') ? url : '$url.git'}#$commit${path == null ? '' : '&path:/$path'}';
-      try {
-        return SharedPlugin.fromJson({
-          'name': plugin.name,
-          'source': uri.host == 'github.com' ? 'github' : 'git',
-          'spec': spec,
-          'version': v.version,
-          'title': title,
-          'author': ?plugin.author,
-          'summary': ?summary,
-        });
-      } on ShareFormatException {
-        return null;
-      }
-  }
-}
-
 /// An installed bundle; null for local installs and official entries that
 /// only switch (those travel inside a profile, not on their own).
 SharedPlugin? sharedPluginFromBundle(PluginBundle bundle) => SharedPlugin.fromInstalledSource(

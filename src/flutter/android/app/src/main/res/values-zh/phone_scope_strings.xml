@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="phone_scope_busy">上个任务仍在使用或释放后台资源，请稍后重试。</string>
-    <string name="phone_scope_history_full">后台服务已记录 256 个任务，已达上限。请清理全部任务，关闭连接后重新选择连接方式。服务不会自动重启。</string>
-    <string name="phone_scope_mode_mismatch">后台服务仍在使用兼容模式。请先清理任务，断开连接后再手动重连。</string>
-</resources>

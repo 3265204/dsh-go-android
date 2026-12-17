@@ -19,13 +19,12 @@ import 'package:flutter/foundation.dart';
 //              three falling               it failed
 //              a swell, then a beat        arriving (the launch, a mode)
 //
-// The sounds keep the same beats (tool/make_feel_sounds.py), so what you hear
+// The sounds keep the same beats, so what you hear
 // and what you feel land together. The faint, quick ones ([Haptic.isFine]) play
 // only on a linear motor: on a rotor they blur into a buzz, so there the hand
 // gets the touches and outcomes alone. Android plays the beats as composition
-// primitives or a waveform (feel/FeelPlugin.kt), iOS as a Core Haptics pattern
-// (Runner/FeelChannel.swift); without either, each beat is the nearest of
-// Flutter's own HapticFeedback.
+// primitives or a waveform (feel/FeelPlugin.kt). Without native haptics,
+// Flutter plays the strongest tap.
 
 /// One beat of a haptic.
 @immutable
@@ -138,13 +137,7 @@ enum Haptic {
   ]),
 
   /// Back to 工作: crisp, like the tools it holds.
-  modeWork([Beat.swell(0, 420, .25, .60), Beat(480, .78, .85)]),
-
-  // ── The microphone ──
-
-  /// Opens: two quick taps up. Closes: down.
-  micOn([Beat(0, .40, .70), Beat(65, .55, .90)]),
-  micOff([Beat(0, .55, .90), Beat(65, .40, .70)]);
+  modeWork([Beat.swell(0, 420, .25, .60), Beat(480, .78, .85)]);
 
   const Haptic(this.beats);
   final List<Beat> beats;

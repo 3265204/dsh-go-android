@@ -39,14 +39,14 @@ description: "Review or de-slop concrete changes in ccch1mneyyy/dsh-Go at mainta
 ## 阶段 4｜五轴裁决
 逐轴给出适用/不适用及证据，不只报整洁项；各轴细则见阶段 1 对应参考：
 - **A 行为正确性**：生命周期、竞态、失败路径、文本/路径边界、跨平台、反假绿、状态所有权。
-- **B 契约门禁**：客户端/桥接/插件协议、runtime 补丁与 pins（含 `targetSets`）、界面文案中英同步、SDK 消费面、三端通道与文档门禁。
+- **B 契约门禁**：客户端协议、Android 平台通道、运行时输入、界面文案和文档。
 - **C 仓库红线与安全**：源码与生成物分离、凭据、Git 安全、模型可控输入输出。
 - **D 流程与协作**：PR 原子性、查重、最新 head CI、贡献历史、描述实证。
 - **E Deslop/熵**：已证残留、重复真源、平行实现、过度防御/无收益抽象、吞错兜底、假绿测试、无主过程 `.md`、波次编号注释与文档死链、越界 churn。
 分类、严重度与置信度以 references/deslop-gates.md 与 references/report-contract.md 为唯一真源；每个确认事实反查所有可能适用规则，不只单向匹配规则到 diff。
 
 ## 阶段 5｜验证
-- 先按 CONTRIBUTING.md「常用检查」与 references/verification-map.md 选最小充分集：Flutter（`flutter analyze` / `flutter test`）、Dart 包（`dsh_client`）、插件 SDK（`npm test`）、runtime 桥与补丁（`node --test` / `test_patch_dsh.py`）、生成物与文档卫生（`l10n_merge.py` / `guide_sync.py` / `sync-skill.mjs` / `tooling/check_docs_hygiene.py`）、iOS 通道与鸿蒙 ArkTS 检查。
+- 按 CONTRIBUTING.md 和 references/verification-map.md 选择当前入口：Flutter 与 Android 测试用 `make test`，本地化用 `make test-i18n`，设备敏感改动按 docs/development.md 补真机验证。
 - **信任门**：`trusted-maintainer` / `trusted-local` 的适用、安全且环境具备检查必须实跑；`untrusted-fork` 默认仅静态（本仓库目前不接受外部 PR，主要是前两者）。记录命令、退出码、SHA、输出摘要。
 - 运行失败不免静态逐文件对照 exports/peer/事件白名单/快照/协议。
 - cleanup 删除证明逐类补齐；任一未知不得自动删除。

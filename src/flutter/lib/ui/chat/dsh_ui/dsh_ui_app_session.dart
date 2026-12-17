@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -59,12 +58,7 @@ abstract final class DshAppTiming {
   static const lookSettle = Duration(milliseconds: 160);
 }
 
-/// How the WebView is drawn before it is ready. Fully see-through would mean
-/// not drawn at all, and on iOS a platform view that isn't drawn has no size
-/// to lay the page out for.
-double get dshAppHiddenOpacity => defaultTargetPlatform == TargetPlatform.iOS ? 0.01 : 0;
-
-/// Whether this platform has a WebView (Android, iOS, HarmonyOS through the
+/// Whether this platform has a WebView (Android, HarmonyOS through the
 /// fork); desktop builds and tests have none. Tests set
 /// [debugDshAppWebView] (with a fake `WebViewPlatform` when true): the
 /// platform instance can't be unset, and bundled test files share it.

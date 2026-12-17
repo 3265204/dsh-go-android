@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -300,10 +299,6 @@ class _Line extends StatelessWidget {
   final String? stats;
   final String? operatingSystem;
 
-  // Leave the transition unkeyed so AnimatedSwitcher assigns each fade its own key.
-  // The same activity can return while an older copy is still fading out.
-  static Widget _fade(Widget child, Animation<double> animation) => FadeTransition(opacity: animation, child: child);
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -354,9 +349,6 @@ class _Line extends StatelessWidget {
         Expanded(
           child: AnimatedSwitcher(
             duration: AppMotion.of(context, AppMotion.quick),
-            transitionBuilder: !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
-                ? _fade
-                : AnimatedSwitcher.defaultTransitionBuilder,
             layoutBuilder: (current, previous) =>
                 Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
             child: Row(

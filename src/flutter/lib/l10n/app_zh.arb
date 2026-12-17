@@ -966,9 +966,6 @@
   "activityTipAllFeatures": "对话列表底部圆键直达全部功能",
   "activityTipSchedules": "定时任务能让 AI 按时自动干活",
   "activityTipAndroidPhoneControl": "授权手机操控后，AI 可以按你的要求点击、滑动和输入。",
-  "activityTipIosLiveActivity": "开启实时活动，灵动岛能看进度",
-  "activityTipIosLinux": "本机引擎可装 Alpine Linux 环境",
-  "activityTipIosPhoneControl": "手机操控支持本机开发者连接",
   "activityTipOhosSystemActions": "开启系统操作，可帮开应用设日程",
   "activityTipOhosLinux": "设置可开 Linux 环境，跑命令行",
   "androidShellTitle": "Android Shell",
@@ -3904,6 +3901,8 @@
   "enginePersonaFooter": "这两段文字分别加在系统提示词的开头和结尾，下一轮生效。可以用双花括号引用变量；请核对变量名，写错会导致请求失败。",
   "engineActionCards": "个性化推荐",
   "engineActionCardsHint": "回答下方给出推荐卡片",
+  "engineRelocationOriginUnavailable": "检测到旧对话，但原路径已找不到。数据完好，这些对话暂无法继续。",
+  "engineRelocationSessionIsolated": "部分对话迁移失败，已单独保留原文件与日志，可在「诊断」中导出反馈。",
   "featuresCordisSubtitle": "动态插件，引擎重启后清空",
   "featuresCordisUnavailable": "这个连接看不到 Cordis",
   "featuresCordisRemoteUnavailable": "经 DSH Remote 中转时不可用",
@@ -4793,7 +4792,6 @@
   "feelStreamHapticsCoarse": "此设备不支持连续的轻微振动，仍会在点按、切换和任务完成时提供振动反馈。",
   "feelSounds": "界面音效",
   "feelSoundsHint": "发送消息、收到回复、任务状态变化和操作界面时播放提示音。音量跟随媒体音量，手机静音或振动时不播放。",
-  "feelSoundsHintIos": "发送消息、回复结束、任务状态变化和操作界面时播放提示音。音量跟随铃声音量，静音时不播放。",
   "feelLaunchSound": "启动音",
   "feelLaunchSoundHint": "应用启动时播放短提示音",
   "searchKwFeelHaptics": "震动,振动,触感,触觉,马达,线性马达,haptic",
@@ -5276,19 +5274,6 @@
   "hubQuickPanelSwipeHint": "在对话中向左滑动即可打开。代码块和表格仍可左右滚动。",
   "hubQuickPanelItems": "快捷入口列表",
   "hubQuickPanelItemsNone": "添加快捷入口后，左滑即可打开面板",
-  "iosSaveToFiles": "存到「文件」",
-  "iosFilesFolderHint": "文件 App 的 DSH Go 文件夹",
-  "iosSavingToFiles": "正在存到「文件」…",
-  "iosCommandExportDescription": "把这个对话的完整记录打包成 ZIP，分享或存到「文件」",
-  "iosEnableBanners": "横幅不弹时，到系统设置打开「横幅」",
-  "iosNotificationSettingsFailed": "无法打开系统设置。请在「设置 → DSH Go → 通知」里开启通知。",
-  "iosPluginsPermissionLocalThirdParty": "插件与 DSH 同权：可读写文件、执行命令、读 API Key，不受工作区沙箱限制。\n\n第三方提供，未经 DSH 官方审核。",
-  "iosPluginsPermissionLocalTrusted": "插件与 DSH 同权：可读写文件、执行命令、读 API Key，不受工作区沙箱限制。\n\n请只装你信任的插件。",
-  "iosIconChanged": "桌面图标已更换",
-  "iosPhotosDenied": "没有相册权限，未能保存",
-  "iosRelocationOriginUnavailable": "检测到旧对话，但原路径已找不到。数据完好，这些对话暂无法继续。",
-  "iosRelocationSessionIsolated": "部分对话迁移失败，已单独保留原文件与日志，可在「诊断」中导出反馈。",
-  "iosAccessSubtitle": "各项功能用到的系统权限",
   "launchScreenTitle": "启动画面",
   "launchDefault": "默认",
   "launchCustom": "自定义",
@@ -5341,8 +5326,6 @@
   "liveSettingsSwitch": "显示实时活动",
   "liveSettingsSubtitle": "AI 执行任务、等待确认或操作手机时，在状态栏或锁屏上显示进度。",
   "liveSettingsFooter": "使用 Android 16 的实时更新功能。显示位置和样式取决于手机型号和系统版本，部分设备可能只显示普通通知。",
-  "liveIosSubtitle": "AI 执行任务或等待确认时，在灵动岛和锁屏上显示进度和用时。",
-  "liveIosFooter": "需要 iOS 16.2 或更高版本，锁屏时隐藏标题。iOS 17 或更高版本可在卡片中停止本轮对话。应用被系统挂起时，卡片会显示「暂停更新」。",
   "localeTitle": "语言",
   "localeSystem": "跟随系统",
   "localeZh": "简体中文",
@@ -5406,86 +5389,9 @@
   "engineCapYes": "可以",
   "engineCapNone": "不可用",
   "marketInstallRefused": "这个引擎不能安装市场插件",
-  "marketDisclaimerTitle": "安装第三方插件前",
-  "marketDisclaimerBody": "第三方插件可能联网、加载外部内容，或在权限范围内读取、修改和发送数据。安装或更新前，请核对来源、开发者、权限和隐私说明。请勿向不可信的插件提供密码或 API 密钥，也不要通过不明链接登录或付款。\n\n插件由各自的开发者提交和维护。收录或通过自动检查不代表 DSH Go 推荐，也不保证安全、隐私或兼容性。插件中的外部链接、推广和付费服务不属于 DSH Go 官方服务。\n\n如有异常，请停用插件，并通过项目反馈渠道提供插件名称、版本和问题描述。请勿提交密钥或未脱敏的日志。第三方开发者依法对其插件和服务负责。本说明不限制你的合法权利，也不免除 DSH Go 应承担的法定责任。",
-  "marketDisclaimerLeave": "暂不进入",
-  "marketDisclaimerAccept": "我已阅读，进入市场",
-  "marketSectionOfficial": "官方",
-  "marketSectionAdapted": "适配 DSH Go",
-  "marketSectionAll": "全部",
-  "marketSectionFailed": "无法加载官方目录",
-  "marketTierOfficial": "官方",
-  "marketTierAdapted": "适配 DSH Go",
-  "marketRiskMedium": "中风险",
-  "marketRiskHigh": "高风险",
-  "marketFlagInstallScripts": "安装时运行脚本",
-  "marketFlagInstallScriptsBody": "插件包包含安装脚本（preinstall、install 或 postinstall），安装时可能自动执行。",
-  "marketFlagNativeCode": "含原生代码",
-  "marketFlagNativeCodeBody": "检测到 .node、binding.gyp 或二进制文件。插件可能包含无法直接查看源码的原生程序。",
-  "marketFlagShell": "执行命令",
-  "marketFlagShellBody": "插件可能通过 child_process 执行系统命令。",
-  "marketFlagNetwork": "联网",
-  "marketFlagNetworkBody": "插件可能通过 fetch、HTTP 或 WebSocket 发送网络请求。",
-  "marketFlagFilesystem": "写入工作区外的文件",
-  "marketFlagFilesystemBody": "插件可能修改工作区以外的文件。",
-  "marketFlagObfuscated": "代码难以审阅",
-  "marketFlagObfuscatedBody": "部分大文件经过压缩或混淆，难以核实其行为。",
-  "marketFlagNotAdapted": "未适配 DSH Go",
-  "marketFlagNotAdaptedBody": "插件未声明 DSH Go 原生界面，无法在应用中显示原生控件。",
-  "marketFlagOtherBody": "自动检查发现的其他特征",
-  "marketChecksTitle": "自动检查",
-  "marketChecksClean": "自动检查未发现风险特征，不代表插件绝对安全。",
-  "marketChecksNote": "以下特征由自动检查识别，不一定表示插件有恶意。",
-  "marketCheckedOn": "检查时间：{date}",
-  "@marketCheckedOn": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "marketScreenshot": "截图 {index}",
-  "@marketScreenshot": {
-    "placeholders": {
-      "index": {
-        "type": "int"
-      }
-    }
-  },
-  "marketRiskConfirmTitle": "仍要安装「{name}」？",
-  "@marketRiskConfirmTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "marketRiskConfirmAction": "继续安装",
-  "marketPinnedVersion": "锁定版本",
-  "marketRequiresApp": "需要 DSH Go",
-  "marketNeedsApp": "需要 DSH Go {version} 或更高版本",
-  "@marketNeedsApp": {
-    "placeholders": {
-      "version": {
-        "type": "String"
-      }
-    }
-  },
-  "marketUpdateAvailable": "有更新",
-  "marketBlockedTitle": "此版本已下架",
-  "marketBlockedMessage": "已安装的 {version} 已从插件市场下架，建议卸载该版本。",
-  "@marketBlockedMessage": {
-    "placeholders": {
-      "version": {
-        "type": "String"
-      }
-    }
-  },
-  "marketBlockedRow": "此版本已下架，建议卸载",
-  "marketBlockedBadge": "已下架",
   "marketVerifying": "正在核对版本…",
   "marketMismatchTitle": "插件包校验失败",
-  "marketMismatchMessage": "npm 上的 {version} 与插件市场检查的安装包不一致，已停止安装。",
+  "marketMismatchMessage": "npm 上的 {version} 与预期校验值不一致，未安装。",
   "@marketMismatchMessage": {
     "placeholders": {
       "version": {
@@ -5493,65 +5399,8 @@
       }
     }
   },
-  "marketSubmit": "提交插件",
-  "marketSubmitHint": "在 GitHub 提交插件以供检查",
-  "marketLinkNotFound": "插件市场中未找到 {name}",
-  "@marketLinkNotFound": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "marketVerificationUnavailableTitle": "暂时无法核对版本",
   "marketVerificationUnavailableBody": "无法获取 npm 校验信息，尚未开始安装。请检查网络后重试。",
-  "marketCombinedCount": "{count} 个插件",
-  "@marketCombinedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "marketViewOfficial": "DSH Go 市场",
-  "marketViewCommunity": "社区目录",
-  "marketAllCategories": "全部分类",
-  "marketResetFilters": "重置筛选",
-  "marketNoFilteredPlugins": "没有符合筛选条件的插件",
-  "marketSourcePro": "DSH Market Pro",
-  "marketSourceDshfind": "dshfind",
-  "marketSwitchSource": "切换插件来源",
-  "marketSourceNotePro": "此社区目录由 Bruce Van 按 MIT 协议维护，不属于 DSH Go 官方服务。收录插件不代表通过安全审查。",
-  "marketSourceNoteDshfind": "此社区目录由 dshfind 提供，不属于 DSH Go 官方服务。收录插件不代表通过安全审查。",
-  "marketOfficialEmpty": "官方目录暂无插件",
-  "marketTagsTitle": "标签",
-  "marketFeaturesTitle": "支持的功能",
-  "marketFeatureNativeSlots": "原生入口",
-  "marketFeatureNativeCards": "原生卡片",
-  "marketFeatureMedia": "媒体生成",
-  "marketFeatureSettingsPage": "原生设置页",
-  "marketGitBadge": "Git",
-  "marketGitInstallNote": "此插件来自 Git 仓库，安装时需要连接 GitHub。",
-  "marketSortLabel": "排序",
-  "marketSortDefault": "默认",
-  "marketSortTrending": "热门",
-  "marketSortDownloads": "安装量最高",
-  "marketSortLikes": "获赞最多",
-  "marketSortNewest": "最新",
-  "marketStatsDownloads": "安装",
-  "marketLikeAction": "赞",
-  "marketLikedAction": "已赞",
-  "marketLikeRateLimited": "操作太频繁，请稍后再试",
-  "marketLikeFailed": "未能保存，请稍后再试",
-  "marketReactionsTitle": "用户评价",
-  "marketReactionsHint": "最多选 2 项",
-  "marketReactionsLimitNotice": "最多选择 2 个评价标签",
-  "marketReactionStable": "稳定省心",
-  "marketReactionAdapted": "适配极佳",
-  "marketReactionUseful": "实用高效",
-  "marketReactionCute": "颜值在线",
-  "marketReactionPolished": "细节精致",
-  "marketReactionFun": "好玩有趣",
   "mcpAddTitle": "添加 MCP 服务器",
   "mcpImport": "从 Codex 或 Claude Code 导入",
   "mcpOff": "已关闭",
@@ -6096,7 +5945,6 @@
   },
   "setupAppearanceSoundTitle": "外观与音效",
   "setupSoundsHint": "切换选项、收发消息或完成任务时播放提示音。音量跟随媒体音量。",
-  "setupSoundsHintIos": "切换选项、收发消息或完成任务时播放提示音。音量跟随铃声音量。",
   "performanceTitle": "性能",
   "performanceAuto": "自动",
   "performanceFull": "完整",
@@ -7048,11 +6896,6 @@
   "phoneSkillReplayQueue": "发送路线（排队）",
   "phoneSkillReplayQueued": "路线已收到或进入队列，还没有确认执行成功。",
   "phoneSkillReplaySendUncertain": "没能确认路线发出去了。App 没有自动重发，请回原对话查看。",
-  "phoneIosServiceTitle": "iOS 自动化服务",
-  "phoneIosServiceHint": "授权后按需启动；任务结束自动停服，系统的「Automation Running」提示随之消失。",
-  "phoneIosSetupHint": "保持 LocalDevVPN 已连接，首次使用时允许 30 分钟操控。",
-  "phoneIosReturnHint": "任务完成后回到当前对话，并停止手机操控服务。",
-  "phoneIosNeedsSetup": "运行器未就绪，请检查本机引擎和开发者环境配置。",
   "phoneTaskResultReady": "任务完成，查看结果",
   "phoneTaskEndedResult": "任务已结束，查看结果",
   "phoneBackgroundGuideTitle": "后台确认与返回",

@@ -145,8 +145,7 @@ class InterfacePage extends ConsumerWidget {
               if (sounds) ...[
                 SettingsSwitchTile(
                   spot: Spots.feelSounds,
-                  // Android's play on the media stream, iOS's are system sounds (lib/feel/feel.dart).
-                  subtitle: os == 'ios' ? l10n.feelSoundsHintIos : l10n.feelSoundsHint,
+                  subtitle: l10n.feelSoundsHint,
                   value: feel.sounds,
                   playSound: false,
                   onChanged: (v) => unawaited(Feel.set(feel.copyWith(sounds: v))),

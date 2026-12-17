@@ -27,8 +27,6 @@ String diagnosticsStepText(DiagnosticsStep step, {required bool harmony}) => swi
   DiagnosticsStep.saving =>
     harmony
         ? appL10n.harmonySaving
-        : wordsForIos
-        ? appL10n.iosSavingToFiles
         : appL10n.phoneDiagnosticsSaving,
 };
 
@@ -137,15 +135,11 @@ class _DiagnosticsExportCardState extends ConsumerState<DiagnosticsExportCard> {
         icon: AppIcons.download,
         title: _harmony
             ? l10n.harmonySaveToFile
-            : wordsForIos
-            ? l10n.iosSaveToFiles
             : l10n.phoneDiagnosticsSave,
         subtitle: _subtitle(
           _Action.save,
           _harmony
               ? l10n.harmonySaveChooseLocation
-              : wordsForIos
-              ? l10n.iosFilesFolderHint
               : l10n.phoneDiagnosticsSaveHint,
         ),
         action: _Action.save,

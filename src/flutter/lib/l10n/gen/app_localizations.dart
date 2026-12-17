@@ -3161,24 +3161,6 @@ abstract class L10n {
   /// **'授权手机操控后，AI 可以按你的要求点击、滑动和输入。'**
   String get activityTipAndroidPhoneControl;
 
-  /// No description provided for @activityTipIosLiveActivity.
-  ///
-  /// In zh, this message translates to:
-  /// **'开启实时活动，灵动岛能看进度'**
-  String get activityTipIosLiveActivity;
-
-  /// No description provided for @activityTipIosLinux.
-  ///
-  /// In zh, this message translates to:
-  /// **'本机引擎可装 Alpine Linux 环境'**
-  String get activityTipIosLinux;
-
-  /// No description provided for @activityTipIosPhoneControl.
-  ///
-  /// In zh, this message translates to:
-  /// **'手机操控支持本机开发者连接'**
-  String get activityTipIosPhoneControl;
-
   /// No description provided for @activityTipOhosSystemActions.
   ///
   /// In zh, this message translates to:
@@ -11495,6 +11477,18 @@ abstract class L10n {
   /// **'回答下方给出推荐卡片'**
   String get engineActionCardsHint;
 
+  /// No description provided for @engineRelocationOriginUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测到旧对话，但原路径已找不到。数据完好，这些对话暂无法继续。'**
+  String get engineRelocationOriginUnavailable;
+
+  /// No description provided for @engineRelocationSessionIsolated.
+  ///
+  /// In zh, this message translates to:
+  /// **'部分对话迁移失败，已单独保留原文件与日志，可在「诊断」中导出反馈。'**
+  String get engineRelocationSessionIsolated;
+
   /// No description provided for @featuresCordisSubtitle.
   ///
   /// In zh, this message translates to:
@@ -13775,12 +13769,6 @@ abstract class L10n {
   /// **'发送消息、收到回复、任务状态变化和操作界面时播放提示音。音量跟随媒体音量，手机静音或振动时不播放。'**
   String get feelSoundsHint;
 
-  /// No description provided for @feelSoundsHintIos.
-  ///
-  /// In zh, this message translates to:
-  /// **'发送消息、回复结束、任务状态变化和操作界面时播放提示音。音量跟随铃声音量，静音时不播放。'**
-  String get feelSoundsHintIos;
-
   /// No description provided for @feelLaunchSound.
   ///
   /// In zh, this message translates to:
@@ -15539,84 +15527,6 @@ abstract class L10n {
   /// **'添加快捷入口后，左滑即可打开面板'**
   String get hubQuickPanelItemsNone;
 
-  /// No description provided for @iosSaveToFiles.
-  ///
-  /// In zh, this message translates to:
-  /// **'存到「文件」'**
-  String get iosSaveToFiles;
-
-  /// No description provided for @iosFilesFolderHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'文件 App 的 DSH Go 文件夹'**
-  String get iosFilesFolderHint;
-
-  /// No description provided for @iosSavingToFiles.
-  ///
-  /// In zh, this message translates to:
-  /// **'正在存到「文件」…'**
-  String get iosSavingToFiles;
-
-  /// No description provided for @iosCommandExportDescription.
-  ///
-  /// In zh, this message translates to:
-  /// **'把这个对话的完整记录打包成 ZIP，分享或存到「文件」'**
-  String get iosCommandExportDescription;
-
-  /// No description provided for @iosEnableBanners.
-  ///
-  /// In zh, this message translates to:
-  /// **'横幅不弹时，到系统设置打开「横幅」'**
-  String get iosEnableBanners;
-
-  /// No description provided for @iosNotificationSettingsFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'无法打开系统设置。请在「设置 → DSH Go → 通知」里开启通知。'**
-  String get iosNotificationSettingsFailed;
-
-  /// No description provided for @iosPluginsPermissionLocalThirdParty.
-  ///
-  /// In zh, this message translates to:
-  /// **'插件与 DSH 同权：可读写文件、执行命令、读 API Key，不受工作区沙箱限制。\n\n第三方提供，未经 DSH 官方审核。'**
-  String get iosPluginsPermissionLocalThirdParty;
-
-  /// No description provided for @iosPluginsPermissionLocalTrusted.
-  ///
-  /// In zh, this message translates to:
-  /// **'插件与 DSH 同权：可读写文件、执行命令、读 API Key，不受工作区沙箱限制。\n\n请只装你信任的插件。'**
-  String get iosPluginsPermissionLocalTrusted;
-
-  /// No description provided for @iosIconChanged.
-  ///
-  /// In zh, this message translates to:
-  /// **'桌面图标已更换'**
-  String get iosIconChanged;
-
-  /// No description provided for @iosPhotosDenied.
-  ///
-  /// In zh, this message translates to:
-  /// **'没有相册权限，未能保存'**
-  String get iosPhotosDenied;
-
-  /// No description provided for @iosRelocationOriginUnavailable.
-  ///
-  /// In zh, this message translates to:
-  /// **'检测到旧对话，但原路径已找不到。数据完好，这些对话暂无法继续。'**
-  String get iosRelocationOriginUnavailable;
-
-  /// No description provided for @iosRelocationSessionIsolated.
-  ///
-  /// In zh, this message translates to:
-  /// **'部分对话迁移失败，已单独保留原文件与日志，可在「诊断」中导出反馈。'**
-  String get iosRelocationSessionIsolated;
-
-  /// No description provided for @iosAccessSubtitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'各项功能用到的系统权限'**
-  String get iosAccessSubtitle;
-
   /// No description provided for @launchScreenTitle.
   ///
   /// In zh, this message translates to:
@@ -15887,18 +15797,6 @@ abstract class L10n {
   /// **'使用 Android 16 的实时更新功能。显示位置和样式取决于手机型号和系统版本，部分设备可能只显示普通通知。'**
   String get liveSettingsFooter;
 
-  /// No description provided for @liveIosSubtitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'AI 执行任务或等待确认时，在灵动岛和锁屏上显示进度和用时。'**
-  String get liveIosSubtitle;
-
-  /// No description provided for @liveIosFooter.
-  ///
-  /// In zh, this message translates to:
-  /// **'需要 iOS 16.2 或更高版本，锁屏时隐藏标题。iOS 17 或更高版本可在卡片中停止本轮对话。应用被系统挂起时，卡片会显示「暂停更新」。'**
-  String get liveIosFooter;
-
   /// No description provided for @localeTitle.
   ///
   /// In zh, this message translates to:
@@ -16109,258 +16007,6 @@ abstract class L10n {
   /// **'这个引擎不能安装市场插件'**
   String get marketInstallRefused;
 
-  /// No description provided for @marketDisclaimerTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'安装第三方插件前'**
-  String get marketDisclaimerTitle;
-
-  /// No description provided for @marketDisclaimerBody.
-  ///
-  /// In zh, this message translates to:
-  /// **'第三方插件可能联网、加载外部内容，或在权限范围内读取、修改和发送数据。安装或更新前，请核对来源、开发者、权限和隐私说明。请勿向不可信的插件提供密码或 API 密钥，也不要通过不明链接登录或付款。\n\n插件由各自的开发者提交和维护。收录或通过自动检查不代表 DSH Go 推荐，也不保证安全、隐私或兼容性。插件中的外部链接、推广和付费服务不属于 DSH Go 官方服务。\n\n如有异常，请停用插件，并通过项目反馈渠道提供插件名称、版本和问题描述。请勿提交密钥或未脱敏的日志。第三方开发者依法对其插件和服务负责。本说明不限制你的合法权利，也不免除 DSH Go 应承担的法定责任。'**
-  String get marketDisclaimerBody;
-
-  /// No description provided for @marketDisclaimerLeave.
-  ///
-  /// In zh, this message translates to:
-  /// **'暂不进入'**
-  String get marketDisclaimerLeave;
-
-  /// No description provided for @marketDisclaimerAccept.
-  ///
-  /// In zh, this message translates to:
-  /// **'我已阅读，进入市场'**
-  String get marketDisclaimerAccept;
-
-  /// No description provided for @marketSectionOfficial.
-  ///
-  /// In zh, this message translates to:
-  /// **'官方'**
-  String get marketSectionOfficial;
-
-  /// No description provided for @marketSectionAdapted.
-  ///
-  /// In zh, this message translates to:
-  /// **'适配 DSH Go'**
-  String get marketSectionAdapted;
-
-  /// No description provided for @marketSectionAll.
-  ///
-  /// In zh, this message translates to:
-  /// **'全部'**
-  String get marketSectionAll;
-
-  /// No description provided for @marketSectionFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'无法加载官方目录'**
-  String get marketSectionFailed;
-
-  /// No description provided for @marketTierOfficial.
-  ///
-  /// In zh, this message translates to:
-  /// **'官方'**
-  String get marketTierOfficial;
-
-  /// No description provided for @marketTierAdapted.
-  ///
-  /// In zh, this message translates to:
-  /// **'适配 DSH Go'**
-  String get marketTierAdapted;
-
-  /// No description provided for @marketRiskMedium.
-  ///
-  /// In zh, this message translates to:
-  /// **'中风险'**
-  String get marketRiskMedium;
-
-  /// No description provided for @marketRiskHigh.
-  ///
-  /// In zh, this message translates to:
-  /// **'高风险'**
-  String get marketRiskHigh;
-
-  /// No description provided for @marketFlagInstallScripts.
-  ///
-  /// In zh, this message translates to:
-  /// **'安装时运行脚本'**
-  String get marketFlagInstallScripts;
-
-  /// No description provided for @marketFlagInstallScriptsBody.
-  ///
-  /// In zh, this message translates to:
-  /// **'插件包包含安装脚本（preinstall、install 或 postinstall），安装时可能自动执行。'**
-  String get marketFlagInstallScriptsBody;
-
-  /// No description provided for @marketFlagNativeCode.
-  ///
-  /// In zh, this message translates to:
-  /// **'含原生代码'**
-  String get marketFlagNativeCode;
-
-  /// No description provided for @marketFlagNativeCodeBody.
-  ///
-  /// In zh, this message translates to:
-  /// **'检测到 .node、binding.gyp 或二进制文件。插件可能包含无法直接查看源码的原生程序。'**
-  String get marketFlagNativeCodeBody;
-
-  /// No description provided for @marketFlagShell.
-  ///
-  /// In zh, this message translates to:
-  /// **'执行命令'**
-  String get marketFlagShell;
-
-  /// No description provided for @marketFlagShellBody.
-  ///
-  /// In zh, this message translates to:
-  /// **'插件可能通过 child_process 执行系统命令。'**
-  String get marketFlagShellBody;
-
-  /// No description provided for @marketFlagNetwork.
-  ///
-  /// In zh, this message translates to:
-  /// **'联网'**
-  String get marketFlagNetwork;
-
-  /// No description provided for @marketFlagNetworkBody.
-  ///
-  /// In zh, this message translates to:
-  /// **'插件可能通过 fetch、HTTP 或 WebSocket 发送网络请求。'**
-  String get marketFlagNetworkBody;
-
-  /// No description provided for @marketFlagFilesystem.
-  ///
-  /// In zh, this message translates to:
-  /// **'写入工作区外的文件'**
-  String get marketFlagFilesystem;
-
-  /// No description provided for @marketFlagFilesystemBody.
-  ///
-  /// In zh, this message translates to:
-  /// **'插件可能修改工作区以外的文件。'**
-  String get marketFlagFilesystemBody;
-
-  /// No description provided for @marketFlagObfuscated.
-  ///
-  /// In zh, this message translates to:
-  /// **'代码难以审阅'**
-  String get marketFlagObfuscated;
-
-  /// No description provided for @marketFlagObfuscatedBody.
-  ///
-  /// In zh, this message translates to:
-  /// **'部分大文件经过压缩或混淆，难以核实其行为。'**
-  String get marketFlagObfuscatedBody;
-
-  /// No description provided for @marketFlagNotAdapted.
-  ///
-  /// In zh, this message translates to:
-  /// **'未适配 DSH Go'**
-  String get marketFlagNotAdapted;
-
-  /// No description provided for @marketFlagNotAdaptedBody.
-  ///
-  /// In zh, this message translates to:
-  /// **'插件未声明 DSH Go 原生界面，无法在应用中显示原生控件。'**
-  String get marketFlagNotAdaptedBody;
-
-  /// No description provided for @marketFlagOtherBody.
-  ///
-  /// In zh, this message translates to:
-  /// **'自动检查发现的其他特征'**
-  String get marketFlagOtherBody;
-
-  /// No description provided for @marketChecksTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'自动检查'**
-  String get marketChecksTitle;
-
-  /// No description provided for @marketChecksClean.
-  ///
-  /// In zh, this message translates to:
-  /// **'自动检查未发现风险特征，不代表插件绝对安全。'**
-  String get marketChecksClean;
-
-  /// No description provided for @marketChecksNote.
-  ///
-  /// In zh, this message translates to:
-  /// **'以下特征由自动检查识别，不一定表示插件有恶意。'**
-  String get marketChecksNote;
-
-  /// No description provided for @marketCheckedOn.
-  ///
-  /// In zh, this message translates to:
-  /// **'检查时间：{date}'**
-  String marketCheckedOn(String date);
-
-  /// No description provided for @marketScreenshot.
-  ///
-  /// In zh, this message translates to:
-  /// **'截图 {index}'**
-  String marketScreenshot(int index);
-
-  /// No description provided for @marketRiskConfirmTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'仍要安装「{name}」？'**
-  String marketRiskConfirmTitle(String name);
-
-  /// No description provided for @marketRiskConfirmAction.
-  ///
-  /// In zh, this message translates to:
-  /// **'继续安装'**
-  String get marketRiskConfirmAction;
-
-  /// No description provided for @marketPinnedVersion.
-  ///
-  /// In zh, this message translates to:
-  /// **'锁定版本'**
-  String get marketPinnedVersion;
-
-  /// No description provided for @marketRequiresApp.
-  ///
-  /// In zh, this message translates to:
-  /// **'需要 DSH Go'**
-  String get marketRequiresApp;
-
-  /// No description provided for @marketNeedsApp.
-  ///
-  /// In zh, this message translates to:
-  /// **'需要 DSH Go {version} 或更高版本'**
-  String marketNeedsApp(String version);
-
-  /// No description provided for @marketUpdateAvailable.
-  ///
-  /// In zh, this message translates to:
-  /// **'有更新'**
-  String get marketUpdateAvailable;
-
-  /// No description provided for @marketBlockedTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'此版本已下架'**
-  String get marketBlockedTitle;
-
-  /// No description provided for @marketBlockedMessage.
-  ///
-  /// In zh, this message translates to:
-  /// **'已安装的 {version} 已从插件市场下架，建议卸载该版本。'**
-  String marketBlockedMessage(String version);
-
-  /// No description provided for @marketBlockedRow.
-  ///
-  /// In zh, this message translates to:
-  /// **'此版本已下架，建议卸载'**
-  String get marketBlockedRow;
-
-  /// No description provided for @marketBlockedBadge.
-  ///
-  /// In zh, this message translates to:
-  /// **'已下架'**
-  String get marketBlockedBadge;
-
   /// No description provided for @marketVerifying.
   ///
   /// In zh, this message translates to:
@@ -16376,26 +16022,8 @@ abstract class L10n {
   /// No description provided for @marketMismatchMessage.
   ///
   /// In zh, this message translates to:
-  /// **'npm 上的 {version} 与插件市场检查的安装包不一致，已停止安装。'**
+  /// **'npm 上的 {version} 与预期校验值不一致，未安装。'**
   String marketMismatchMessage(String version);
-
-  /// No description provided for @marketSubmit.
-  ///
-  /// In zh, this message translates to:
-  /// **'提交插件'**
-  String get marketSubmit;
-
-  /// No description provided for @marketSubmitHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'在 GitHub 提交插件以供检查'**
-  String get marketSubmitHint;
-
-  /// No description provided for @marketLinkNotFound.
-  ///
-  /// In zh, this message translates to:
-  /// **'插件市场中未找到 {name}'**
-  String marketLinkNotFound(String name);
 
   /// No description provided for @marketVerificationUnavailableTitle.
   ///
@@ -16408,246 +16036,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'无法获取 npm 校验信息，尚未开始安装。请检查网络后重试。'**
   String get marketVerificationUnavailableBody;
-
-  /// No description provided for @marketCombinedCount.
-  ///
-  /// In zh, this message translates to:
-  /// **'{count} 个插件'**
-  String marketCombinedCount(int count);
-
-  /// No description provided for @marketViewOfficial.
-  ///
-  /// In zh, this message translates to:
-  /// **'DSH Go 市场'**
-  String get marketViewOfficial;
-
-  /// No description provided for @marketViewCommunity.
-  ///
-  /// In zh, this message translates to:
-  /// **'社区目录'**
-  String get marketViewCommunity;
-
-  /// No description provided for @marketAllCategories.
-  ///
-  /// In zh, this message translates to:
-  /// **'全部分类'**
-  String get marketAllCategories;
-
-  /// No description provided for @marketResetFilters.
-  ///
-  /// In zh, this message translates to:
-  /// **'重置筛选'**
-  String get marketResetFilters;
-
-  /// No description provided for @marketNoFilteredPlugins.
-  ///
-  /// In zh, this message translates to:
-  /// **'没有符合筛选条件的插件'**
-  String get marketNoFilteredPlugins;
-
-  /// No description provided for @marketSourcePro.
-  ///
-  /// In zh, this message translates to:
-  /// **'DSH Market Pro'**
-  String get marketSourcePro;
-
-  /// No description provided for @marketSourceDshfind.
-  ///
-  /// In zh, this message translates to:
-  /// **'dshfind'**
-  String get marketSourceDshfind;
-
-  /// No description provided for @marketSwitchSource.
-  ///
-  /// In zh, this message translates to:
-  /// **'切换插件来源'**
-  String get marketSwitchSource;
-
-  /// No description provided for @marketSourceNotePro.
-  ///
-  /// In zh, this message translates to:
-  /// **'此社区目录由 Bruce Van 按 MIT 协议维护，不属于 DSH Go 官方服务。收录插件不代表通过安全审查。'**
-  String get marketSourceNotePro;
-
-  /// No description provided for @marketSourceNoteDshfind.
-  ///
-  /// In zh, this message translates to:
-  /// **'此社区目录由 dshfind 提供，不属于 DSH Go 官方服务。收录插件不代表通过安全审查。'**
-  String get marketSourceNoteDshfind;
-
-  /// No description provided for @marketOfficialEmpty.
-  ///
-  /// In zh, this message translates to:
-  /// **'官方目录暂无插件'**
-  String get marketOfficialEmpty;
-
-  /// No description provided for @marketTagsTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'标签'**
-  String get marketTagsTitle;
-
-  /// No description provided for @marketFeaturesTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'支持的功能'**
-  String get marketFeaturesTitle;
-
-  /// No description provided for @marketFeatureNativeSlots.
-  ///
-  /// In zh, this message translates to:
-  /// **'原生入口'**
-  String get marketFeatureNativeSlots;
-
-  /// No description provided for @marketFeatureNativeCards.
-  ///
-  /// In zh, this message translates to:
-  /// **'原生卡片'**
-  String get marketFeatureNativeCards;
-
-  /// No description provided for @marketFeatureMedia.
-  ///
-  /// In zh, this message translates to:
-  /// **'媒体生成'**
-  String get marketFeatureMedia;
-
-  /// No description provided for @marketFeatureSettingsPage.
-  ///
-  /// In zh, this message translates to:
-  /// **'原生设置页'**
-  String get marketFeatureSettingsPage;
-
-  /// No description provided for @marketGitBadge.
-  ///
-  /// In zh, this message translates to:
-  /// **'Git'**
-  String get marketGitBadge;
-
-  /// No description provided for @marketGitInstallNote.
-  ///
-  /// In zh, this message translates to:
-  /// **'此插件来自 Git 仓库，安装时需要连接 GitHub。'**
-  String get marketGitInstallNote;
-
-  /// No description provided for @marketSortLabel.
-  ///
-  /// In zh, this message translates to:
-  /// **'排序'**
-  String get marketSortLabel;
-
-  /// No description provided for @marketSortDefault.
-  ///
-  /// In zh, this message translates to:
-  /// **'默认'**
-  String get marketSortDefault;
-
-  /// No description provided for @marketSortTrending.
-  ///
-  /// In zh, this message translates to:
-  /// **'热门'**
-  String get marketSortTrending;
-
-  /// No description provided for @marketSortDownloads.
-  ///
-  /// In zh, this message translates to:
-  /// **'安装量最高'**
-  String get marketSortDownloads;
-
-  /// No description provided for @marketSortLikes.
-  ///
-  /// In zh, this message translates to:
-  /// **'获赞最多'**
-  String get marketSortLikes;
-
-  /// No description provided for @marketSortNewest.
-  ///
-  /// In zh, this message translates to:
-  /// **'最新'**
-  String get marketSortNewest;
-
-  /// No description provided for @marketStatsDownloads.
-  ///
-  /// In zh, this message translates to:
-  /// **'安装'**
-  String get marketStatsDownloads;
-
-  /// No description provided for @marketLikeAction.
-  ///
-  /// In zh, this message translates to:
-  /// **'赞'**
-  String get marketLikeAction;
-
-  /// No description provided for @marketLikedAction.
-  ///
-  /// In zh, this message translates to:
-  /// **'已赞'**
-  String get marketLikedAction;
-
-  /// No description provided for @marketLikeRateLimited.
-  ///
-  /// In zh, this message translates to:
-  /// **'操作太频繁，请稍后再试'**
-  String get marketLikeRateLimited;
-
-  /// No description provided for @marketLikeFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'未能保存，请稍后再试'**
-  String get marketLikeFailed;
-
-  /// No description provided for @marketReactionsTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'用户评价'**
-  String get marketReactionsTitle;
-
-  /// No description provided for @marketReactionsHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'最多选 2 项'**
-  String get marketReactionsHint;
-
-  /// No description provided for @marketReactionsLimitNotice.
-  ///
-  /// In zh, this message translates to:
-  /// **'最多选择 2 个评价标签'**
-  String get marketReactionsLimitNotice;
-
-  /// No description provided for @marketReactionStable.
-  ///
-  /// In zh, this message translates to:
-  /// **'稳定省心'**
-  String get marketReactionStable;
-
-  /// No description provided for @marketReactionAdapted.
-  ///
-  /// In zh, this message translates to:
-  /// **'适配极佳'**
-  String get marketReactionAdapted;
-
-  /// No description provided for @marketReactionUseful.
-  ///
-  /// In zh, this message translates to:
-  /// **'实用高效'**
-  String get marketReactionUseful;
-
-  /// No description provided for @marketReactionCute.
-  ///
-  /// In zh, this message translates to:
-  /// **'颜值在线'**
-  String get marketReactionCute;
-
-  /// No description provided for @marketReactionPolished.
-  ///
-  /// In zh, this message translates to:
-  /// **'细节精致'**
-  String get marketReactionPolished;
-
-  /// No description provided for @marketReactionFun.
-  ///
-  /// In zh, this message translates to:
-  /// **'好玩有趣'**
-  String get marketReactionFun;
 
   /// No description provided for @mcpAddTitle.
   ///
@@ -18496,12 +17884,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'切换选项、收发消息或完成任务时播放提示音。音量跟随媒体音量。'**
   String get setupSoundsHint;
-
-  /// No description provided for @setupSoundsHintIos.
-  ///
-  /// In zh, this message translates to:
-  /// **'切换选项、收发消息或完成任务时播放提示音。音量跟随铃声音量。'**
-  String get setupSoundsHintIos;
 
   /// No description provided for @performanceTitle.
   ///
@@ -22006,36 +21388,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'没能确认路线发出去了。App 没有自动重发，请回原对话查看。'**
   String get phoneSkillReplaySendUncertain;
-
-  /// No description provided for @phoneIosServiceTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'iOS 自动化服务'**
-  String get phoneIosServiceTitle;
-
-  /// No description provided for @phoneIosServiceHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'授权后按需启动；任务结束自动停服，系统的「Automation Running」提示随之消失。'**
-  String get phoneIosServiceHint;
-
-  /// No description provided for @phoneIosSetupHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'保持 LocalDevVPN 已连接，首次使用时允许 30 分钟操控。'**
-  String get phoneIosSetupHint;
-
-  /// No description provided for @phoneIosReturnHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'任务完成后回到当前对话，并停止手机操控服务。'**
-  String get phoneIosReturnHint;
-
-  /// No description provided for @phoneIosNeedsSetup.
-  ///
-  /// In zh, this message translates to:
-  /// **'运行器未就绪，请检查本机引擎和开发者环境配置。'**
-  String get phoneIosNeedsSetup;
 
   /// No description provided for @phoneTaskResultReady.
   ///

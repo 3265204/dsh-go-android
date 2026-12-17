@@ -74,7 +74,7 @@ class UpdateChannel {
 }
 
 /// A way to reach github.com release files. [prefix] null is GitHub itself;
-/// otherwise a "prefix + full URL" accelerator (`https://ghfast.top/https://github.com/…`).
+/// otherwise a "prefix + full URL" accelerator.
 /// With [releases] it is a copy of the release files instead:
 /// `…/releases/download/v<version>/<file>` → `<releases><version>/<file>`.
 class UpdateMirror {
@@ -82,7 +82,7 @@ class UpdateMirror {
 
   final String id;
 
-  /// Shown under the download progress ("经由 ghfast.top").
+  /// Shown under the download progress.
   final String label;
   final String? prefix;
 
@@ -121,20 +121,7 @@ class UpdateMirror {
   }
 }
 
-/// Public GitHub accelerators, tried in order after our copy and GitHub
-/// itself. They come and go (domains change every few months, and some answer
-/// 403 to whole networks); everything they serve is checked against the
-/// release's SHA-256 and, at install time, against the installed app's
-/// signing key.
-const publicMirrors = [
-  UpdateMirror(id: 'ghfast', label: 'ghfast.top', prefix: 'https://ghfast.top/'),
-  UpdateMirror(id: 'gh-proxy', label: 'gh-proxy.com', prefix: 'https://gh-proxy.com/'),
-];
-
 const _channelDefine = String.fromEnvironment('DSH_UPDATE_CHANNEL');
-
-/// Whether this build is pinned to the standalone `DSH Run` preview track.
-bool get isRunUpdateChannel => _channelDefine.trim().toLowerCase() == runUpdateChannel;
 
 /// The configuration the app ships with (see the library comment for overrides).
 UpdateSources defaultUpdateSources() => buildUpdateSources(
@@ -146,14 +133,14 @@ UpdateSources defaultUpdateSources() => buildUpdateSources(
 
 /// [defaultUpdateSources] from the defines' values: [mirror] is the origin of
 /// a copy of the release files ('' = none); [feed] another manifest to ask
-/// (null = the mirror's, '' = none); [accelerators] a comma list replacing
-/// [publicMirrors] (null = keep them); [updateChannel] `'run'` pins updates
+/// (null = the mirror's, '' = none); [accelerators] is a comma-separated
+/// list of explicitly enabled proxies. [updateChannel] 'run' pins updates
 /// strictly to `<mirror>/run/update.json` (no GitHub, no mirrors, no beta
 /// token); [channelToken] turns on the beta channel at [channelOrigin] ('' = off).
 UpdateSources buildUpdateSources({
   String mirror = updateDownloadOrigin,
   String? feed,
-  String? accelerators,
+  String accelerators = '',
   String updateChannel = '',
   String channelToken = '',
   String channelOrigin = updateMirrorOrigin,
@@ -169,17 +156,15 @@ UpdateSources buildUpdateSources({
     );
   }
   final own = origin.isEmpty ? null : UpdateMirror.selfHosted(origin);
-  final public = accelerators == null
-      ? publicMirrors
-      : [
-          for (final (i, prefix) in accelerators.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).indexed)
-            UpdateMirror(id: 'custom$i', label: Uri.tryParse(prefix)?.host ?? prefix, prefix: prefix),
-        ];
+  final custom = [
+    for (final (i, prefix) in accelerators.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).indexed)
+      UpdateMirror(id: 'custom$i', label: Uri.tryParse(prefix)?.host ?? prefix, prefix: prefix),
+  ];
   final feedUrl = feed ?? (origin.isEmpty ? '' : '$origin/$updateManifestName');
   return UpdateSources(
     channel: UpdateChannel.tryCreate(token: channelToken, origin: channelOrigin),
     feed: feedUrl.isEmpty ? null : Uri.tryParse(feedUrl),
-    mirrors: [?own, UpdateMirror.github, ...public],
+    mirrors: [?own, UpdateMirror.github, ...custom],
   );
 }
 

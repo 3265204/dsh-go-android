@@ -9,7 +9,6 @@ import '../ui/plugins/plugin_detail_sheet.dart' show showBundleSheet;
 import '../ui/plugins/plugins_screen.dart';
 import './link_router.dart';
 
-export './market_plugin_uri.dart' show marketPluginLink;
 
 // A plugin's page in the official market: `https://go.chimneys.ai/p/<name>`
 // (docs/design/plugin-seams.md). The page itself is the share host's;

@@ -148,9 +148,6 @@ internal object EdgeRim {
         }
     }
 
-    /** Drift speed of lump [i], dp per second of travel. */
-    fun driftDpPerS(i: Int): Double = (-22 + 44 * B[i]) * EdgeBeamSpec.CALM
-
     /**
      * The rim's thickness at [s] along a [perimeter] edge, as a share of [EdgeBeamSpec.WIDTH_DP]: the
      * lumps over a thin base, averaging about 1 (the shader's rimThickness, unevenness 1).
@@ -168,12 +165,6 @@ internal object EdgeRim {
 
     /** The lumps' thickness [raw] pulled towards 1 by [EdgeBeamSpec.UNEVEN]: one band all round, gently uneven. */
     fun even(raw: Float): Float = 1f + EdgeBeamSpec.UNEVEN * (raw - 1f)
-
-    /** The rim's opacity (0–1 of the preset's) [inset] px in from the edge where it is [thickness] thick, [widthPx] the average. */
-    fun hug(inset: Float, thickness: Float, widthPx: Float): Float {
-        val k = inset / (widthPx * thickness)
-        return exp(-k * k)
-    }
 
     private const val BASE = 0.08
     private const val NORM = 1.0498

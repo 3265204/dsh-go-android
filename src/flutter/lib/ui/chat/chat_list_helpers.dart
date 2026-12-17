@@ -505,18 +505,6 @@ class _TopBoundedScrollPosition extends ScrollPositionWithSingleContext {
   }
 }
 
-/// A tap on iOS's status bar: the framework's Scaffold asks the nearest primary scroll controller to
-/// go to 0, and this one hands that to the conversation, whose list has its own top.
-class StatusBarTop extends ScrollController {
-  VoidCallback? onTap;
-
-  @override
-  bool get hasClients => true;
-
-  @override
-  Future<void> animateTo(double offset, {required Duration duration, required Curve curve}) async => onTap?.call();
-}
-
 /// A theme pack's mark between two turns, in the middle of the gap above the
 /// turn's first message and as wide as the reading column's text.
 class _TurnDividerDecoration extends Decoration {

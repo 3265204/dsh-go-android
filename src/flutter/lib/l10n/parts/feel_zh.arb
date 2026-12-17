@@ -7,7 +7,6 @@
   "feelStreamHapticsCoarse": "此设备不支持连续的轻微振动，仍会在点按、切换和任务完成时提供振动反馈。",
   "feelSounds": "界面音效",
   "feelSoundsHint": "发送消息、收到回复、任务状态变化和操作界面时播放提示音。音量跟随媒体音量，手机静音或振动时不播放。",
-  "feelSoundsHintIos": "发送消息、回复结束、任务状态变化和操作界面时播放提示音。音量跟随铃声音量，静音时不播放。",
   "feelLaunchSound": "启动音",
   "feelLaunchSoundHint": "应用启动时播放短提示音",
   "searchKwFeelHaptics": "震动,振动,触感,触觉,马达,线性马达,haptic",

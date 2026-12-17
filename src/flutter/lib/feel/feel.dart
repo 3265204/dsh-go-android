@@ -14,15 +14,9 @@ export './feel_patterns.dart' show Haptic;
 
 // 声音与触感 (设置 → 界面): what the hand feels and the ear hears when something
 // happens. The haptics are a small grammar (feel_patterns.dart); the sounds
-// keep their beats (assets/sounds/, made by tool/make_feel_sounds.py).
-//
-// Android and iOS go through `dsh/feel` (android/.../feel/FeelPlugin.kt,
-// ios/Runner/FeelChannel.swift), which get every pattern once at startup and
-// play them as the phone's finest effects; without it (HarmonyOS, Android 9
-// and older, tests) each beat is Flutter's own HapticFeedback and there are no
-// sounds. Nothing is felt or heard with the app in the background. Android's
-// sounds play at the media volume (the volume keys set it in the app), iOS's
-// are system sounds at the ringer's; silent or vibrate keeps both quiet.
+// keep their beats (assets/sounds/). Android receives the patterns through
+// dsh/feel at startup. When native haptics are unavailable, Flutter plays
+// the strongest tap. Sounds use media volume and respect silent mode.
 
 /// The sounds: `assets/sounds/<file>.wav`.
 enum Cue {
@@ -31,8 +25,6 @@ enum Cue {
   approval('approval'),
   question('question'),
   error('error'),
-  micOn('mic_on'),
-  micOff('mic_off'),
   launch('launch'),
   modeWork('mode_work'),
   on('switch_on'),
@@ -213,10 +205,8 @@ abstract final class Feel {
       if (cue != Cue.launch) cue,
   ];
 
-  /// Precomputed FNV-1a digests for `assets/sounds/*.wav` (kept in sync by
-  /// `app/tool/make_feel_sounds.py` and verified by `test/feel/feel_test.dart`)
-  /// so cold starts can reuse cached WAV files without reading 3 MB from
-  /// [rootBundle] every time.
+  /// Precomputed FNV-1a digests let cold starts reuse cached WAV files
+  /// without reading every sound from [rootBundle].
   @visibleForTesting
   static const soundDigests = <Cue, String>{
     Cue.send: '2a8db7e4',
@@ -224,8 +214,6 @@ abstract final class Feel {
     Cue.approval: '991481f9',
     Cue.question: 'ea6b830a',
     Cue.error: '579be1ec',
-    Cue.micOn: '179df6b5',
-    Cue.micOff: '6b75ac6e',
     Cue.launch: 'e83317b',
     Cue.modeWork: '2650fcbc',
     Cue.on: '69555071',
@@ -264,7 +252,7 @@ abstract final class Feel {
   /// they are on (the launch sound first: it is the one wanted soonest).
   ///
   /// When [deferRest] is true, only [Cue.launch] loads immediately; call [loadRestSounds] once the
-  /// first frame / launch settles so the remaining 16 WAVs stay off the cold-start path.
+  /// first frame / launch settles so the remaining WAVs stay off the cold-start path.
   static Future<void> load({bool deferRest = false}) async {
     final prefsLoaded = _prefsLoaded = Completer<void>();
     _launchReady = Completer<void>();
@@ -301,7 +289,7 @@ abstract final class Feel {
     }
   }
 
-  /// Loads the 16 non-launch WAVs deferred by `load(deferRest: true)`. Safe to
+  /// Loads the non-launch WAVs deferred by `load(deferRest: true)`. Safe to
   /// call before or after [load] finishes probing.
   static Future<void> loadRestSounds() async {
     _restDeferred = false;
@@ -310,7 +298,6 @@ abstract final class Feel {
   }
 
   static Future<void> set(FeelPrefs value) async {
-    if (!value.haptics) _cancelTimedBeats();
     prefs.value = value;
     if (value.sounds) {
       _restDeferred = false;
@@ -352,9 +339,7 @@ abstract final class Feel {
     if (_asked == asked) haptic(kind);
   }
 
-  /// The motor plays faint, quick beats crisply: a linear one (Android's composition primitives or
-  /// the maker's tuned clicks, the iPhone's Taptic Engine). HarmonyOS's (Flutter's own feedback)
-  /// counts as one. On a rotor the [Haptic.isFine] ones are left out. Listenable: the probe may
+  /// Only linear motors play [Haptic.isFine] beats. The probe may
   /// answer after the settings rows are built.
   static ValueListenable<bool> get fineMotor => _fineMotor;
 
@@ -428,44 +413,8 @@ abstract final class Feel {
     ];
     // A swell alone is nothing Flutter's own can play.
     if (taps.isEmpty) return;
-    if (!_timedBeats) {
-      // One beat, the strongest: the rhythm needs timers that would outlive a test.
-      _flutterBeat(taps.reduce((a, b) => b.intensity > a.intensity ? b : a));
-      return;
-    }
-    for (final beat in taps) {
-      if (beat.at == 0) {
-        _flutterBeat(beat);
-      } else {
-        _watchPending();
-        final timers = _beatsToCome.putIfAbsent(kind, () => []);
-        late final Timer timer;
-        timer = Timer(Duration(milliseconds: beat.at), () {
-          timers.remove(timer);
-          if (_inFront && prefs.value.haptics) _flutterBeat(beat);
-        });
-        timers.add(timer);
-      }
-    }
+    _flutterBeat(taps.reduce((a, b) => b.intensity > a.intensity ? b : a));
   }
-
-  /// HarmonyOS has no `dsh/feel`: the beats are timed here.
-  static bool _timedBeats = Platform.operatingSystem == 'ohos';
-
-  /// The timed beats still to come, by haptic: [hush] cancels the launch's.
-  static final _beatsToCome = <Haptic, List<Timer>>{};
-
-  static void _cancelTimedBeats() {
-    for (final timers in _beatsToCome.values) {
-      for (final timer in timers) {
-        timer.cancel();
-      }
-    }
-    _beatsToCome.clear();
-  }
-
-  @visibleForTesting
-  static set debugTimedBeats(bool value) => _timedBeats = value;
 
   /// The nearest of Flutter's four.
   static void _flutterBeat(Beat beat) => unawaited(switch (beat.intensity) {
@@ -475,8 +424,7 @@ abstract final class Feel {
     _ => HapticFeedback.heavyImpact(),
   });
 
-  /// Plays [cue] when sounds are on and the app is in front. The ringer on silent (or the
-  /// iPhone's silent switch) keeps it quiet.
+  /// Plays [cue] when sounds are on and the app is in front.
   static void cue(Cue cue) {
     if (!prefs.value.sounds || !_nativeSounds || !_inFront) return;
     if (cue == Cue.launch && !prefs.value.launchSound) return;
@@ -524,16 +472,9 @@ abstract final class Feel {
     if (ready && _launchLoaded) cue(Cue.launch);
   }
 
-  /// Cuts [cue] short: on Android a sound still ringing stops (an iOS system sound plays out), and a
-  /// launch sound still waiting for its file doesn't start. The launch's haptic stops with it: the
-  /// native side stops the haptic of the same name, and HarmonyOS's timed beats are cancelled here.
+  /// Stops the native sound and haptic, including a launch not yet loaded.
   static void hush(Cue cue) {
-    if (cue == Cue.launch) {
-      _pendingLaunch = null;
-      for (final timer in _beatsToCome.remove(Haptic.launch) ?? const <Timer>[]) {
-        timer.cancel();
-      }
-    }
+    if (cue == Cue.launch) _pendingLaunch = null;
     if (!_nativeSounds && !_nativeHaptics) return;
     unawaited(_channel.invokeMethod<void>('stop', cue.file).catchError((Object _) {}));
   }
@@ -543,7 +484,6 @@ abstract final class Feel {
   }
 
   static void _stopPending() {
-    _cancelTimedBeats();
     if (_nativeSounds) unawaited(_channel.invokeMethod<void>('stopPending').catchError((Object _) {}));
   }
 
@@ -673,7 +613,5 @@ abstract final class Feel {
     _lifecycle?.dispose();
     _lifecycle = null;
     _prefsLoaded = null;
-    _timedBeats = Platform.operatingSystem == 'ohos';
-    _cancelTimedBeats();
   }
 }

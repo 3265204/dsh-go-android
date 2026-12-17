@@ -93,7 +93,7 @@ class AppIconPicker extends ConsumerWidget {
         : l10n.pluginsIconChangeFailed;
     final ok = await ref.read(appIconProvider.notifier).select(icon);
     if (ok) {
-      messenger?.showBriefNotice(wordsForIos ? l10n.iosIconChanged : l10n.pluginsIconChanged);
+      messenger?.showBriefNotice(l10n.pluginsIconChanged);
     } else {
       messenger
         ?..hideCurrentSnackBar()

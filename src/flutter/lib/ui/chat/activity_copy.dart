@@ -241,23 +241,15 @@ List<String> get androidTipPhrases => [
   appL10n.activityTipAndroidPhoneControl,
 ];
 
-/// iOS 专属技巧(仅在 `operatingSystem == 'ios'` 混入)。
-List<String> get iosTipPhrases => [
-  appL10n.activityTipIosLiveActivity,
-  appL10n.activityTipIosLinux,
-  appL10n.activityTipIosPhoneControl,
-];
-
 /// 鸿蒙专属技巧(仅在 `operatingSystem == 'ohos'` 混入)。
 List<String> get ohosTipPhrases => [
   appL10n.activityTipOhosSystemActions,
   appL10n.activityTipOhosLinux,
 ];
 
-/// 按系统返回可用的技巧池:未指定或其他平台只含通用技巧,三端各自混入专属项。
+/// 按系统返回可用的技巧池:未指定或其他平台只含通用技巧,其他情况加入对应平台的专属项。
 List<String> tipPhrasesFor(String? operatingSystem) => switch (operatingSystem) {
   'android' => [...universalTipPhrases, ...androidTipPhrases],
-  'ios' => [...universalTipPhrases, ...iosTipPhrases],
   'ohos' => [...universalTipPhrases, ...ohosTipPhrases],
   _ => universalTipPhrases,
 };
@@ -606,7 +598,7 @@ typedef ActivityFlavor = ({String text, FlavorSource source});
 ///
 /// 轮换的话和相邻窗口实际显示的那句不重复([_rotateAt]);同样的输入永远
 /// 同样的输出。去重不看时区(种子、窗口都按时间戳和经过的时间算);节日、
-/// 周末、深夜照旧按本地时间。[operatingSystem] 为 `'android'` / `'ios'` /
+/// 周末、深夜照旧按本地时间。[operatingSystem] 为 `'android'` /
 /// `'ohos'` 时会混入对应平台的专属技巧,缺省只用全平台通用技巧。
 ActivityFlavor? activityFlavor(RunActivity a, DateTime now, {String? operatingSystem}) {
   final hostNow = now.subtract(a.skew);

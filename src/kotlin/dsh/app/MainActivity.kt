@@ -95,13 +95,11 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onStart() {
-        startedCount++
         super.onStart()
         AndroidBackgroundProtection.get(this).setAppVisible(true)
     }
 
     override fun onStop() {
-        startedCount = (startedCount - 1).coerceAtLeast(0)
         AndroidBackgroundProtection.get(this).setAppVisible(false)
         super.onStop()
         PhoneControl.peek()?.onAppVisibilityChanged(resumed = false)
@@ -261,13 +259,6 @@ class MainActivity : FlutterActivity() {
 
         /** 设置 › 性能 › 刷新率; the Flutter side owns the stored choice. */
         private var refreshMode = "max"
-
-        /** Number of started [MainActivity] instances (between onStart and onStop). */
-        @Volatile var startedCount = 0
-            private set
-
-        /** The activity is started (visible even while a dialog pauses it). */
-        val isStarted: Boolean get() = startedCount > 0
 
         /** The app is on screen (resumed). */
         @Volatile var inForeground = false

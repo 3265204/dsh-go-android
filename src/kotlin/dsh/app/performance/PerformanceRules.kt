@@ -85,11 +85,6 @@ object PerformanceRules {
     fun autoStart(tier: DeviceTier, mode: String?, explicit: Boolean?, thermal: Boolean = false): Boolean =
         explicit ?: !lightweight(tier, mode, thermal)
 
-    /** 7b can consume this recommendation without coupling its lifecycle to this feature. */
-    fun keepEngineInBackground(tier: DeviceTier): Boolean = when (tier) {
-        DeviceTier.LOW, DeviceTier.MEDIUM, DeviceTier.HIGH -> false
-    }
-
     /** Old-space budget, not RSS: reserve most physical RAM for Android, Flutter and tools. */
     fun oldSpaceMiB(memoryBytes: Long?): Int {
         if (memoryBytes == null || memoryBytes <= 0) return 512

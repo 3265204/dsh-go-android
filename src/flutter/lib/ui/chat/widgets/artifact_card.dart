@@ -249,8 +249,6 @@ class _ArtifactTileState extends ConsumerState<ArtifactTile> {
       _Busy.saving =>
         ref.watch(operatingSystemProvider) == 'ohos'
             ? appL10n.harmonySaving
-            : wordsForIos
-            ? appL10n.iosSavingToFiles
             : appL10n.chatSavingToDownloads,
       null =>
         _note ??
@@ -449,8 +447,6 @@ enum ArtifactAction {
     ArtifactAction.save =>
       harmony
           ? appL10n.harmonySaveToFile
-          : wordsForIos
-          ? appL10n.iosSaveToFiles
           : appL10n.chatSaveToDownloads,
     ArtifactAction.copyPath => appL10n.chatCopyPath,
   };
@@ -460,8 +456,6 @@ enum ArtifactAction {
     ArtifactAction.save =>
       harmony
           ? appL10n.harmonySaveChooseLocation
-          : wordsForIos
-          ? appL10n.iosFilesFolderHint
           : appL10n.chatDownloadsFolderHint,
     _ => null,
   };

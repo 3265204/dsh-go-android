@@ -2,7 +2,6 @@ import './design_tokens.dart';
 
 import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -185,7 +184,7 @@ ThemeData _build(
   ThemePack? themePack,
   Map<String, String> loadedFonts = const {},
 ]) {
-  // iOS 式水平推入,上一页左移变暗;系统预测返回与边缘右滑都跟手
+  // 水平推入,上一页左移变暗;系统预测返回与边缘右滑都跟手
   // (见 page_transitions.dart)。全平台同一套,二级页的观感只此一处。
   final pages = instantPages
       ? const AppPageTransitionsBuilder.instant()
@@ -203,7 +202,7 @@ ThemeData _build(
   final onKnob = knobBlends ? scheme.onPrimary : lightKnob;
   final checkOn = knobBlends ? scheme.primary : (isDark ? scheme.inversePrimary : scheme.primary);
   final baseTextTheme = AppType.withGlyphLocale(
-    AppType.tracked(AppType.textTheme),
+    AppType.textTheme,
     glyphLocale,
   ).apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
   final textTheme = applyThemePackTypography(baseTextTheme, themePack, loadedFonts);
@@ -224,7 +223,6 @@ ThemeData _build(
 
   return ThemeData(
     useMaterial3: true,
-    adaptations: const [_SwitchAdaptation()],
     platform: themePlatformFor(Platform.operatingSystem),
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
@@ -234,10 +232,7 @@ ThemeData _build(
     pageTransitionsTheme: transitions,
     visualDensity: VisualDensity.standard,
     // 水波保留但更含蓄。
-    // iOS 的控件按下只变一层底色,没有水波。
-    splashFactory: fluid
-        ? AppInkGlow.splashFactory
-        : (defaultTargetPlatform == TargetPlatform.iOS ? NoSplash.splashFactory : null),
+    splashFactory: fluid ? AppInkGlow.splashFactory : null,
     splashColor: scheme.primary.withValues(alpha: 0.08),
     highlightColor: scheme.primary.withValues(alpha: 0.04),
     hoverColor: scheme.onSurface.withValues(alpha: 0.04),
@@ -558,7 +553,7 @@ ThemeData _build(
       unselectedLabelStyle: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w400),
     ),
 
-    // iOS 式开关:两态都是同一颗浅色圆钮;开 = 主色轨道,关 = 看得见的
+    // 开关:两态都是同一颗浅色圆钮;开 = 主色轨道,关 = 看得见的
     // 中性轨道。禁用不另起配色,整颗淡下去,和"关"一眼分开。
     switchTheme: SwitchThemeData(
       // 关态也给一颗透明图标:M3 只有带图标时才把关态圆钮画得和开态一样大。
@@ -613,19 +608,4 @@ ThemeData _build(
       crossAxisMargin: 2,
     ),
   );
-}
-
-/// `Switch.adaptive` on iOS draws the system's switch, in the app's colours and without Material's
-/// check mark. Other platforms keep the theme as it is.
-class _SwitchAdaptation extends Adaptation<SwitchThemeData> {
-  const _SwitchAdaptation();
-
-  @override
-  SwitchThemeData adapt(ThemeData theme, SwitchThemeData defaultValue) => theme.platform == TargetPlatform.iOS
-      ? SwitchThemeData(
-          thumbColor: defaultValue.thumbColor,
-          trackColor: defaultValue.trackColor,
-          trackOutlineColor: defaultValue.trackOutlineColor,
-        )
-      : defaultValue;
 }

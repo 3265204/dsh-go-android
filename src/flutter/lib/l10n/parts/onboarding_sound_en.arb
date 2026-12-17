@@ -1,5 +1,4 @@
 {
   "setupAppearanceSoundTitle": "Appearance and sound",
-  "setupSoundsHint": "Play sounds for switches, messages and completed tasks at the media volume.",
-  "setupSoundsHintIos": "Play sounds for switches, messages and completed tasks at the ringer volume."
+  "setupSoundsHint": "Play sounds for switches, messages and completed tasks at the media volume."
 }

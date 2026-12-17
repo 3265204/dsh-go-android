@@ -11,12 +11,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
-import android.hardware.display.DisplayManager
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
-import android.view.Display
-import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import dsh.app.phone.PhoneRegistry
 
@@ -48,25 +45,9 @@ class PhoneA11yService : AccessibilityService() {
     }
     private var overlay: ControlOverlay? = null
     private var driver: MainScreenDriver? = null
-    @Volatile internal var companionActivityAt = Long.MIN_VALUE
-        private set
 
     private var probe: A11yProbe? = null
-    private var overlayContext: Context? = null
     private var destroyed = false
-
-    /** A dedicated manager whose default token comes from the live accessibility connection. */
-    internal fun overlayWindowContext(): Context = overlayContext ?: run {
-        val context = if (Build.VERSION.SDK_INT >= 30) {
-            val display = getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
-            // AccessibilityService's display/window wrappers obtain getOverlayWindowToken(displayId).
-            // An application-derived window context cannot supply that accessibility token.
-            createDisplayContext(display).createWindowContext(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, null)
-        } else this
-        context.also { overlayContext = it }
-    }
-
-    internal fun invalidateOverlayWindowContext() { overlayContext = null }
 
     override fun onServiceConnected() {
         if (destroyed) return
@@ -79,7 +60,6 @@ class PhoneA11yService : AccessibilityService() {
             if (Build.VERSION.SDK_INT >= 33) focusInputMethod?.reconnect()
             focusInputRetired = false
         }
-        invalidateOverlayWindowContext()
         val o = ControlOverlay(this)
         val d = MainScreenDriver(this, o)
         overlay = o
@@ -95,9 +75,6 @@ class PhoneA11yService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event != null) eventTexts.record(event)
         clock.tick(event?.packageName, event?.eventType)
-        if (event != null && event.eventType in setOf(AccessibilityEvent.TYPE_VIEW_CLICKED,
-                AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED, AccessibilityEvent.TYPE_VIEW_SCROLLED,
-                AccessibilityEvent.TYPE_TOUCH_INTERACTION_START)) companionActivityAt = android.os.SystemClock.uptimeMillis()
         // A keyboard coming or going moves the control clear of it.
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) overlay?.onWindowsChanged()
         // Readable images need source/local revalidation; unreadable images retire on a window event.
@@ -148,7 +125,6 @@ class PhoneA11yService : AccessibilityService() {
         if (PhoneRegistry.mainDriver === d) PhoneRegistry.mainDriver = null
         if (PhoneRegistry.overlayGate === o) PhoneRegistry.overlayGate = null
         if (instance === this) instance = null
-        invalidateOverlayWindowContext()
         try {
             PhoneRegistry.controlListener?.onStopAllRequested(reason)
         } finally {

@@ -8,7 +8,6 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/content/artifacts.dart' show saveWindowDismissed;
 import '../common/app_sheet.dart';
-import '../common/display_image.dart';
 import '../common/pressable.dart';
 import '../common/scroll_edge_fade.dart';
 import '../common/segmented_pill.dart';
@@ -20,9 +19,8 @@ import './share_content.dart';
 import './share_export.dart';
 
 // 「图片」 (晒成果): the share card with its template and two toggles, then the
-// Android share sheet or the photo album. A page of the share panel (and of the
-// plugin share sheet), and the parts other share pages reuse: the card preview,
-// the toggle capsule, the two-button bar.
+// Android share sheet or the photo album. The share panel and other pages reuse
+// the card preview, toggle capsule and two-button bar.
 //
 //   ‹ 图片
 //   ( 浅色 │ 深色 │ 纸张 │ 玻璃 │ 卡片 )
@@ -229,15 +227,11 @@ class _ShareImagePageState extends ConsumerState<ShareImagePage> {
 /// Pictures on [content]'s card are in before it is captured.
 Future<void> settleShareCard(BuildContext context, ShareContent content) async {
   final pending = <Future<void>>[];
-  final dpr = MediaQuery.devicePixelRatioOf(context);
   for (final block in content.blocks) {
     if (block case ShareFile(:final image?)) {
       pending.add(
         precacheImage(ResizeImage(image, width: (ShareCard.width * 3).round(), policy: ResizeImagePolicy.fit), context),
       );
-    } else if (block case SharePlugin(:final icon?) when icon.startsWith('https://')) {
-      // The same provider PluginAvatar paints with, so this waits for the picture the card shows.
-      pending.add(precacheImage(imageForDisplay(NetworkImage(icon), width: 64, height: 64, pixelRatio: dpr), context));
     }
   }
   try {

@@ -65,8 +65,6 @@ class _SystemAccessPageState extends ConsumerState<SystemAccessPage> {
       subtitle: Text(
         os == 'ohos'
             ? l10n.harmonyAccessSubtitle
-            : os == 'ios'
-            ? l10n.iosAccessSubtitle
             : l10n.accessPageSubtitle,
       ),
       children: [

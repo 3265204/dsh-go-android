@@ -72,9 +72,7 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
   void _settingsFailed() => ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
       content: Text(
-        wordsForIos
-            ? appL10n.iosNotificationSettingsFailed
-            : _ohos
+        _ohos
             ? appL10n.harmonyNotificationSettingsFailed
             : appL10n.pluginsNotificationSettingsFailed,
       ),
@@ -204,8 +202,6 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
           footer: Text(
             ohos
                 ? l10n.harmonyLiveFooter
-                : wordsForIos
-                ? l10n.liveIosFooter
                 : l10n.liveSettingsFooter,
           ),
           children: [
@@ -214,8 +210,6 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
               title: ohos ? l10n.harmonyLiveSwitch : null,
               subtitle: ohos
                   ? l10n.harmonyLiveSubtitle
-                  : wordsForIos
-                  ? l10n.liveIosSubtitle
                   : l10n.liveSettingsSubtitle,
               value: prefs.live,
               onChanged: on ? (v) => unawaited(notifier.setLive(v)) : null,
@@ -231,8 +225,6 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
               spot: Spots.notifySystem,
               subtitle: ohos
                   ? l10n.harmonyEnableBanner
-                  : wordsForIos
-                  ? l10n.iosEnableBanners
                   : l10n.pluginsEnableFloatingNotifications,
               onTap: () => unawaited(_openSystem()),
             ),

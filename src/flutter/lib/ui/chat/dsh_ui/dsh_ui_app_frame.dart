@@ -31,8 +31,6 @@ class DshAppFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Stack(
     children: [
-      // Behind, not around: a WebView under Flutter paint costs an extra
-      // layer on iOS.
       const Positioned.fill(
         child: DshSurface(tier: SurfaceTier.card, borderRadius: AppShape.radiusLg),
       ),

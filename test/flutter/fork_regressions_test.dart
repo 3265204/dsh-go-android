@@ -17,6 +17,18 @@ void main() {
     expect(endpoints.every((e) => e.headers.isEmpty), isTrue);
   });
 
+  test('update proxies are opt-in for both metadata and downloads', () {
+    final apk = githubReleaseAsset('v1.0.1', 'app.apk');
+    final direct = buildUpdateSources(mirror: '');
+    expect(direct.metadataEndpoints().any((e) => e.isAccelerator), isFalse);
+    expect(direct.downloadUrls([apk]).single.url, apk);
+
+    const proxy = 'https://proxy.example.org/';
+    final custom = buildUpdateSources(mirror: '', accelerators: ' , $proxy , ');
+    expect(custom.metadataEndpoints().where((e) => e.isAccelerator).single.url.host, 'proxy.example.org');
+    expect(custom.downloadUrls([apk]).map((e) => e.url), [apk, Uri.parse('$proxy$apk')]);
+  });
+
   test('run builds stay on their own feed', () {
     final sources = buildUpdateSources(mirror: 'https://example.org/', updateChannel: 'run');
     expect(sources.metadataEndpoints().single.url.toString(), 'https://example.org/run/update.json');

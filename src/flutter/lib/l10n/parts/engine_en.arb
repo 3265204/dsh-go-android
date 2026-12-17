@@ -381,5 +381,7 @@
   "enginePersonaSuffix": "Persona suffix",
   "enginePersonaFooter": "Added at the very start and end of the system prompt, from the next turn. Double braces reference a variable; a misspelt one fails the turn.",
   "engineActionCards": "Personalized recommendations",
-  "engineActionCardsHint": "Cards below answers"
+  "engineActionCardsHint": "Cards below answers",
+  "engineRelocationOriginUnavailable": "Found older chats, but their original location is missing. Your data is safe, though they can't resume yet.",
+  "engineRelocationSessionIsolated": "Some chats couldn't migrate and were set aside with their files and error info. Export them in Diagnostics to report."
 }

@@ -1754,15 +1754,6 @@ class L10nEn extends L10n {
   String get activityTipAndroidPhoneControl => 'Phone Control lets AI tap for you';
 
   @override
-  String get activityTipIosLiveActivity => 'Track runs on Dynamic Island';
-
-  @override
-  String get activityTipIosLinux => 'Add Alpine Linux in Local Engine';
-
-  @override
-  String get activityTipIosPhoneControl => 'Phone Control uses local dev link';
-
-  @override
   String get activityTipOhosSystemActions => 'System Actions opens apps for you';
 
   @override
@@ -6611,6 +6602,14 @@ class L10nEn extends L10n {
   String get engineActionCardsHint => 'Cards below answers';
 
   @override
+  String get engineRelocationOriginUnavailable =>
+      'Found older chats, but their original location is missing. Your data is safe, though they can\'t resume yet.';
+
+  @override
+  String get engineRelocationSessionIsolated =>
+      'Some chats couldn\'t migrate and were set aside with their files and error info. Export them in Diagnostics to report.';
+
+  @override
   String get featuresCordisSubtitle => 'Dynamic plugins, Cleared when the engine restarts';
 
   @override
@@ -7940,10 +7939,6 @@ class L10nEn extends L10n {
       'Short sounds when you send, when a reply finishes or you stop it, when something waits for your OK, for questions, errors, switches, long presses and switching modes. They follow the media volume (the volume keys set it in the app) and stay quiet while the phone is on silent or vibrate';
 
   @override
-  String get feelSoundsHintIos =>
-      'Short sounds when you send, when a reply finishes or you stop it, when something waits for your OK, for questions, errors, switches, long presses and switching modes. They follow the ringer volume and stay quiet in silent mode';
-
-  @override
   String get feelLaunchSound => 'Launch sound';
 
   @override
@@ -8937,50 +8932,6 @@ class L10nEn extends L10n {
   String get hubQuickPanelItemsNone => 'Choose a shortcut to enable the panel';
 
   @override
-  String get iosSaveToFiles => 'Save to Files';
-
-  @override
-  String get iosFilesFolderHint => 'DSH Go folder in the Files app';
-
-  @override
-  String get iosSavingToFiles => 'Saving to Files…';
-
-  @override
-  String get iosCommandExportDescription => 'Export this chat’s full history as a ZIP to share or save to Files';
-
-  @override
-  String get iosEnableBanners => 'Turn on Banners in Settings if they don’t appear';
-
-  @override
-  String get iosNotificationSettingsFailed =>
-      'Couldn’t open system settings. Turn on notifications in Settings → DSH Go → Notifications.';
-
-  @override
-  String get iosPluginsPermissionLocalThirdParty =>
-      'Runs with DSH\'s permissions: can read/write files, run commands, and read API keys outside the sandbox.\n\nThird-party; not reviewed by DSH.';
-
-  @override
-  String get iosPluginsPermissionLocalTrusted =>
-      'Runs with DSH\'s permissions: can read/write files, run commands, and read API keys outside the sandbox.\n\nOnly install plugins you trust.';
-
-  @override
-  String get iosIconChanged => 'Icon changed';
-
-  @override
-  String get iosPhotosDenied => 'Couldn’t save. Photos access is off.';
-
-  @override
-  String get iosRelocationOriginUnavailable =>
-      'Found older chats, but their original location is missing. Your data is safe, though they can\'t resume yet.';
-
-  @override
-  String get iosRelocationSessionIsolated =>
-      'Some chats couldn\'t migrate and were set aside with their files and error info. Export them in Diagnostics to report.';
-
-  @override
-  String get iosAccessSubtitle => 'What each feature needs from iOS';
-
-  @override
   String get launchScreenTitle => 'Launch screen';
 
   @override
@@ -9122,13 +9073,6 @@ class L10nEn extends L10n {
       'Uses Android 16 Live Updates. Supported on Xiaomi HyperOS 3.1+, OPPO/OnePlus ColorOS 16, Honor MagicOS 10, and Pixel. vivo Atomic Island and Samsung Now Bar currently require vendor partnerships.';
 
   @override
-  String get liveIosSubtitle => 'Show progress and timer on the Dynamic Island and lock screen';
-
-  @override
-  String get liveIosFooter =>
-      'Requires iOS 16.2+ (Dynamic Island or lock screen; titles stay hidden on lock screen). iOS 17+ lets you stop a turn from the card; suspended apps show “Not updating”.';
-
-  @override
   String get localeTitle => 'Language';
 
   @override
@@ -9244,145 +9188,6 @@ class L10nEn extends L10n {
   String get marketInstallRefused => 'This engine can\'t install market plugins';
 
   @override
-  String get marketDisclaimerTitle => 'Plugin marketplace risks and disclaimer';
-
-  @override
-  String get marketDisclaimerBody =>
-      'Third-party plugins are submitted and maintained by their developers. Being listed or passing automated checks is not an official DSH Go endorsement or a guarantee of security, privacy, or compatibility. External links, promotions, and paid services within plugins are not official DSH Go services.\n\nPlugins may connect to the internet, load remote content, or read, change, and transmit data within the permissions they run with. Before installing or updating, check the developer, source, permissions, and privacy information. Do not share passwords, API keys, or other sensitive information with untrusted plugins, or sign in or pay through unfamiliar links.\n\nThird-party developers are responsible for their plugins and services as required by law. This disclaimer does not limit your legal rights or exclude any liability DSH Go has under applicable law. If something looks wrong, disable the plugin and report its name, version, and what happened through the project’s feedback channels. Do not include keys or unredacted logs.';
-
-  @override
-  String get marketDisclaimerLeave => 'Not now';
-
-  @override
-  String get marketDisclaimerAccept => 'I’ve read this. Continue';
-
-  @override
-  String get marketSectionOfficial => 'Official';
-
-  @override
-  String get marketSectionAdapted => 'Made for DSH Go';
-
-  @override
-  String get marketSectionAll => 'All';
-
-  @override
-  String get marketSectionFailed => 'The official catalogue didn\'t load';
-
-  @override
-  String get marketTierOfficial => 'Official';
-
-  @override
-  String get marketTierAdapted => 'Made for DSH Go';
-
-  @override
-  String get marketRiskMedium => 'Medium risk';
-
-  @override
-  String get marketRiskHigh => 'High risk';
-
-  @override
-  String get marketFlagInstallScripts => 'Runs install scripts';
-
-  @override
-  String get marketFlagInstallScriptsBody =>
-      'Runs the package\'s own scripts while installing (preinstall, install or postinstall)';
-
-  @override
-  String get marketFlagNativeCode => 'Native code';
-
-  @override
-  String get marketFlagNativeCodeBody =>
-      'Contains compiled native code (.node, binding.gyp or binaries) that can\'t be read as source';
-
-  @override
-  String get marketFlagShell => 'Runs commands';
-
-  @override
-  String get marketFlagShellBody => 'Its code runs system commands (child_process)';
-
-  @override
-  String get marketFlagNetwork => 'Network access';
-
-  @override
-  String get marketFlagNetworkBody => 'Its code makes network requests (fetch, http, WebSocket)';
-
-  @override
-  String get marketFlagFilesystem => 'Writes outside the workspace';
-
-  @override
-  String get marketFlagFilesystemBody => 'Writes to paths outside the workspace';
-
-  @override
-  String get marketFlagObfuscated => 'Hard to review';
-
-  @override
-  String get marketFlagObfuscatedBody => 'Has large minified or obfuscated files; hard to tell what they do';
-
-  @override
-  String get marketFlagNotAdapted => 'Not made for DSH Go';
-
-  @override
-  String get marketFlagNotAdaptedBody => 'Declares no DSH Go native protocol, so it has no native screens in the app';
-
-  @override
-  String get marketFlagOtherBody => 'Another trait the automatic checks reported';
-
-  @override
-  String get marketChecksTitle => 'Automatic checks';
-
-  @override
-  String get marketChecksClean => 'No risky traits found';
-
-  @override
-  String get marketChecksNote => 'Traits the automatic checks found; they don\'t mean the plugin is malicious';
-
-  @override
-  String marketCheckedOn(String date) {
-    return 'Checked $date';
-  }
-
-  @override
-  String marketScreenshot(int index) {
-    return 'Screenshot $index';
-  }
-
-  @override
-  String marketRiskConfirmTitle(String name) {
-    return '$name has risky traits';
-  }
-
-  @override
-  String get marketRiskConfirmAction => 'Install anyway';
-
-  @override
-  String get marketPinnedVersion => 'Pinned version';
-
-  @override
-  String get marketRequiresApp => 'Requires DSH Go';
-
-  @override
-  String marketNeedsApp(String version) {
-    return 'Needs DSH Go $version or later';
-  }
-
-  @override
-  String get marketUpdateAvailable => 'Update available';
-
-  @override
-  String get marketBlockedTitle => 'This version was withdrawn';
-
-  @override
-  String marketBlockedMessage(String version) {
-    return 'The installed $version was withdrawn from the plugin market. Uninstalling it is recommended.';
-  }
-
-  @override
-  String get marketBlockedRow => 'Withdrawn version: uninstall recommended';
-
-  @override
-  String get marketBlockedBadge => 'Withdrawn';
-
-  @override
   String get marketVerifying => 'Checking the version…';
 
   @override
@@ -9390,18 +9195,7 @@ class L10nEn extends L10n {
 
   @override
   String marketMismatchMessage(String version) {
-    return '$version on npm isn\'t the package the plugin market checked. Nothing was installed.';
-  }
-
-  @override
-  String get marketSubmit => 'Submit a plugin';
-
-  @override
-  String get marketSubmitHint => 'On GitHub; listed once the automatic checks pass';
-
-  @override
-  String marketLinkNotFound(String name) {
-    return '$name isn\'t in the plugin market';
+    return 'The npm checksum for $version didn’t match. Nothing was installed.';
   }
 
   @override
@@ -9410,131 +9204,6 @@ class L10nEn extends L10n {
   @override
   String get marketVerificationUnavailableBody =>
       'npm did not return integrity information. Installation has not started. Check your connection and try again.';
-
-  @override
-  String marketCombinedCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count plugins', one: '1 plugin');
-    return '$_temp0';
-  }
-
-  @override
-  String get marketViewOfficial => 'DSH Go Market';
-
-  @override
-  String get marketViewCommunity => 'Community';
-
-  @override
-  String get marketAllCategories => 'All categories';
-
-  @override
-  String get marketResetFilters => 'Reset filters';
-
-  @override
-  String get marketNoFilteredPlugins => 'No matching plugins';
-
-  @override
-  String get marketSourcePro => 'DSH Market Pro';
-
-  @override
-  String get marketSourceDshfind => 'dshfind';
-
-  @override
-  String get marketSwitchSource => 'Switch source';
-
-  @override
-  String get marketSourceNotePro =>
-      'Third-party community directory maintained by Bruce Van (MIT). Not an official DSH Go service; listing is not a security review.';
-
-  @override
-  String get marketSourceNoteDshfind =>
-      'Third-party community directory from dshfind. Not an official DSH Go service; listing is not a security review.';
-
-  @override
-  String get marketOfficialEmpty => 'No plugins in the official market yet';
-
-  @override
-  String get marketTagsTitle => 'Tags';
-
-  @override
-  String get marketFeaturesTitle => 'DSH Go features';
-
-  @override
-  String get marketFeatureNativeSlots => 'Native slots';
-
-  @override
-  String get marketFeatureNativeCards => 'Native cards';
-
-  @override
-  String get marketFeatureMedia => 'Media generation';
-
-  @override
-  String get marketFeatureSettingsPage => 'Native settings';
-
-  @override
-  String get marketGitBadge => 'Git';
-
-  @override
-  String get marketGitInstallNote => 'This plugin installs from a Git repository and requires access to GitHub.';
-
-  @override
-  String get marketSortLabel => 'Sort';
-
-  @override
-  String get marketSortDefault => 'Default';
-
-  @override
-  String get marketSortTrending => 'Trending';
-
-  @override
-  String get marketSortDownloads => 'Most installed';
-
-  @override
-  String get marketSortLikes => 'Most liked';
-
-  @override
-  String get marketSortNewest => 'Newest';
-
-  @override
-  String get marketStatsDownloads => 'Installs';
-
-  @override
-  String get marketLikeAction => 'Like';
-
-  @override
-  String get marketLikedAction => 'Liked';
-
-  @override
-  String get marketLikeRateLimited => 'Too many requests. Try again shortly.';
-
-  @override
-  String get marketLikeFailed => 'Couldn\'t save. Try again later.';
-
-  @override
-  String get marketReactionsTitle => 'Community impressions';
-
-  @override
-  String get marketReactionsHint => 'Pick up to 2';
-
-  @override
-  String get marketReactionsLimitNotice => 'You can choose up to 2 tags';
-
-  @override
-  String get marketReactionStable => 'Reliable';
-
-  @override
-  String get marketReactionAdapted => 'Well adapted';
-
-  @override
-  String get marketReactionUseful => 'Useful';
-
-  @override
-  String get marketReactionCute => 'Great look';
-
-  @override
-  String get marketReactionPolished => 'Polished';
-
-  @override
-  String get marketReactionFun => 'Fun';
 
   @override
   String get mcpAddTitle => 'Add MCP server';
@@ -10564,9 +10233,6 @@ class L10nEn extends L10n {
 
   @override
   String get setupSoundsHint => 'Play sounds for switches, messages and completed tasks at the media volume.';
-
-  @override
-  String get setupSoundsHintIos => 'Play sounds for switches, messages and completed tasks at the ringer volume.';
 
   @override
   String get performanceTitle => 'Performance';
@@ -12615,23 +12281,6 @@ class L10nEn extends L10n {
 
   @override
   String get phoneSkillReplaySendUncertain => 'Route delivery unconfirmed; not auto-replayed. Check the original chat.';
-
-  @override
-  String get phoneIosServiceTitle => 'iOS automation service';
-
-  @override
-  String get phoneIosServiceHint =>
-      'Starts on demand after approval and stops when done, clearing the system “Automation Running” banner.';
-
-  @override
-  String get phoneIosSetupHint => 'Keep LocalDevVPN connected. On first use, allow control for 30 minutes.';
-
-  @override
-  String get phoneIosReturnHint =>
-      'Return to this conversation when the task finishes, then stop the phone-control service.';
-
-  @override
-  String get phoneIosNeedsSetup => 'Runner not ready. Verify the local engine and developer setup.';
 
   @override
   String get phoneTaskResultReady => 'Task complete, View result';

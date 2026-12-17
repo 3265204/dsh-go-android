@@ -472,21 +472,3 @@ final pluginListViewProvider = Provider.autoDispose<ReadListView<CachedPlugins>>
     status: status,
   );
 });
-
-/// Install state of a market entry against the installed list.
-enum MarketInstallStatus { notInstalled, installed, updateAvailable }
-
-MarketInstallStatus marketInstallStatus(MarketPlugin plugin, List<PluginBundle>? bundles) {
-  if (bundles == null) return MarketInstallStatus.notInstalled;
-  for (final bundle in bundles) {
-    if (bundle.name != plugin.name || !(bundle.installed || bundle.availability == 'profile')) {
-      continue;
-    }
-    final installed = bundle.version;
-    if (installed != null && isExactSemver(installed) && compareSemver(plugin.latest.version, installed) > 0) {
-      return MarketInstallStatus.updateAvailable;
-    }
-    return MarketInstallStatus.installed;
-  }
-  return MarketInstallStatus.notInstalled;
-}

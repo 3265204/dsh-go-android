@@ -38,10 +38,4 @@ abstract final class AppInfo {
   static const officialRepoUrl = 'https://github.com/$officialRepo';
 
   static const deepseekPlatform = 'https://platform.deepseek.com/api_keys';
-  static const remoteConsole = 'https://dsh.r2049.cn/app';
-
-  /// DSH Remote's upstream, credited under the DSH Remote card as its GitHub
-  /// handle and name.
-  static const remoteProject = 'liguobao/ds-harness-remote';
-  static const remoteProjectUrl = 'https://github.com/$remoteProject';
 }

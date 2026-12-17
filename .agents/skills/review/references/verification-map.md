@@ -1,5 +1,5 @@
 # dsh-Go 验证映射
-先读当前 CONTRIBUTING.md 的「常用检查」、tooling 脚本与 .github/workflows；本表仅选择方法，漂移依仓库真源并记报告。
+先读当前 CONTRIBUTING.md 的「常用检查」、docs/development.md；本表仅选择方法，漂移依仓库真源并记报告。
 
 ## 禁止虚构
 只记实跑命令、退出码、SHA 与关键输出；不将应通过写成已通过。缺设备/依赖/引擎时写"未运行"及原因。
@@ -12,17 +12,10 @@
 |---|---|
 | src/flutter/lib 界面/状态/Riverpod | `(cd src/flutter && flutter analyze)` + 聚焦 `(cd src/flutter && flutter test ../../test/flutter/<相关>)` |
 | src/kotlin 原生代码 | `make test-android` |
-| app 界面文案 ARB | `python3 src/flutter/tool/l10n_merge.py --check` |
+| app 界面文案 ARB | `make test-i18n` |
 | src/packages/dsh_client 协议、API 与传输 | `(cd src/packages/dsh_client && dart analyze)` + `make test-flutter` |
-| runtime/bridge 路由与删除逻辑 | `node --test runtime/tests/*.test.mjs` |
-| runtime/patches | pins（含 `targetSets`）同步检查、`python3 -I runtime/tests/test_patch_dsh.py`、对应 node 测试 |
-| sdk/plugin-kit | `(cd sdk/plugin-kit && npm test)` + `node sdk/plugin-kit/scripts/sync-skill.mjs --check` |
 | src/flutter/assets/skills/dsh-go-guide 用户指南 | `(cd src/flutter && flutter test ../../test/flutter/guide_bundle_test.dart)` |
-| 文档入口、设计稿登记与注释链接 | `python3 tooling/check_docs_hygiene.py` |
-| iOS 平台通道与工程归属 | `python3 -B tooling/ios/test-channel-contract.py` |
-| 鸿蒙 ArkTS / 运行时门禁 | `tooling/ohos/check-arkts.sh --sdk <SDK> --hms-stubs` / `bash tooling/ohos/run-gates.sh` |
-| tooling/ 构建脚本 | `tooling/build-apk.sh`（环境允许时）或静态复核 |
-| .github/workflows、pr-intake | permissions、fork 信任、fail-open、路径过滤、动作版本 |
+| 文档入口、设计稿登记与注释链接 | `核对仓库内相对链接，执行 git diff --check` |
 | 维护技能 .agents/skills/ | frontmatter、相对引用、脚本 self-test |
 
 具体脚本名从当前包清单/贡献指南搜索，不按表猜。
