@@ -14,22 +14,8 @@ import '../shell/brand_mark.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 
-// The app's mark in a round glass key — [WebMarkButton] — and the handle of
-// 网页模式: the same key, seated where a web page has its back button
-// (WebViewPage.leading): inside DSH Web's header row beside the drawer button,
-// above the sidebar on a tablet. So it never sits on the page's own title,
-// actions, composer or scroll-to-bottom key; the geometry tests
-// (test/web/web_mode_test.dart) hold it to that in every layout.
-//
-// The handle opens the three things only the native app has: the native
-// interface itself, App 设置 (hosts, theme, phone control, background
-// running…) and the host switcher. A 网页版 page, which has no handle, seats
-// the same key as its way back (web_view_page.dart), so the app's one mark
-// stays in its one seat.
-
-/// The app's mark in a round glass key: the handle's face, and — on a page
-/// with no handle (网页版) — the marker in DSH Web's leading seat doing the
-/// page's way back. [size] matches the button whose seat it takes.
+/// Uses the web header's leading slot so native navigation never covers page controls.
+/// [size] matches the control it replaces.
 class WebMarkButton extends StatelessWidget {
   const WebMarkButton({super.key, required this.size, required this.tooltip, required this.label, required this.onTap});
 

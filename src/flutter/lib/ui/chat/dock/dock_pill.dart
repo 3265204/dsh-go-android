@@ -7,22 +7,7 @@ import '../../common/expand_reveal.dart';
 
 import '../../theme/theme.dart';
 
-// The shared make-up of the bars docked above the composer (todo, goal),
-// sized to stack with the activity strip.
-
-/// 停靠在输入条上方的一组条:和思考胶囊同高、同字号、同左右边,一根接一根
-/// 往上叠,间距都是 [gap]。
-///
-/// ```
-/// ( ☑  3/7，正在：跑测试                ▰▰▱  ˄ )   待办
-/// ( ⚑  目标  把登录迁到新接口…                ⋯ )   目标
-/// ( 🐋 跑  flutter test test/auth          0:19 )   思考胶囊
-/// [ ＋  给 DSH 发消息…                      🎤 ]    输入条
-/// ```
-///
-/// 胶囊两端的图形都放在 [glyph] 见方的格子里,格子离胶囊边 [edge]:
-/// 图形中心正好落在端盖圆心上(离边 [height] / 2),左右镜像。正文从
-/// [textStart] 起,和思考胶囊的正文左边对齐。
+/// 停靠条与思考条共用文字起点和高度。图标中心对齐两端圆心。
 abstract final class DockMetrics {
   /// 一根条的高度(= 思考胶囊)。
   static const height = 36.0;

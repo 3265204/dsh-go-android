@@ -458,22 +458,7 @@ Future<void> showModelSheet(
   );
 }
 
-/// ```
-///                    ───
-///   选择模型                               (×)
-///
-///   ((  DeepSeek  )   OpenRouter            )    渠道多于一个时
-///
-///   ╭─────────────────╮  ╭─────────────────╮
-///   │ V4 Pro       (✓)│  │ V41 Flash    ( )│
-///   │ 更强的推理与编码  │  │ 更快、更省        │
-///   ╰─────────────────╯  ╰─────────────────╯
-///
-///   思考深度
-///   (( 不思考 )  低      ( 高 )     最高   )
-/// ```
-///
-/// 渠道条只是筛选,不改当前选择;打开时停在当前模型所在的渠道。
+// 渠道只筛选列表，不改变已选模型。打开面板时定位到当前模型的渠道。
 class _ModelSheet extends ConsumerStatefulWidget {
   const _ModelSheet({required this.current, required this.onSelected, required this.confirmSelection});
 

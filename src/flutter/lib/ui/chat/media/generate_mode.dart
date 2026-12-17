@@ -6,21 +6,7 @@ import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import './media_format.dart';
 
-// Generation mode on the composer (docs/design/media-generation.md §4.2): the
-// mode capsule on the composer's top-left edge — where the permission pill
-// sits, and beside it (as a 34 round ⚠) when both show — and the 首帧 / 尾帧
-// labels on a video's reference pictures.
-//
-// ```
-//  ╭──────────────────────────╮
-//  │ ◧  视频，5 秒，720p  × │   34 high, 12 in on both sides
-//  ╰──────────────────────────╯
-//  ╭────────────────────────────────────╮
-//  │ (＋)  描述画面和镜头…          (↑) │
-//  ╰────────────────────────────────────╯
-// ```
-
-/// The capsule's measured geometry; `test/media/generate_mode_test.dart`.
+/// Shares the composer row with the permission indicator.
 abstract final class GenerateCapsuleMetrics {
   /// As high as the plugin capsules beside it.
   static const height = 34.0;

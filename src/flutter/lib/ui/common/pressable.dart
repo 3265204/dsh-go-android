@@ -7,26 +7,9 @@ import 'package:flutter/physics.dart';
 import '../../feel/feel.dart';
 import '../theme/motion.dart';
 
-/// Press feedback for anything tappable: settles to [AppMotion.pressScale]
-/// (0.97) while held and back to 1 on release, never past it, on a spring that
-/// turns around from wherever it is. In scrollable content the press waits
-/// [AppMotion.press] before it shows, so a scroll doesn't flash what it passes
-/// under the finger; once shown it stays that long, so a quick tap can be seen.
-///
-/// Two ways to use it:
-///
-/// - **Owns the tap**: pass [onTap] / [onLongPress]. Adds a light selection
-///   haptic on tap and button semantics.
-///   ```dart
-///   Pressable(onTap: openCard, child: SuggestionCard(...))
-///   ```
-/// - **Feedback only**: leave both null and wrap a child that already handles
-///   its own taps (an `InkWell`). It only listens to raw pointers, so it never
-///   competes in the gesture arena; a pointer that moves past the touch slop (a
-///   scroll) cancels the press. `DshSurface(onTap:)` has one inside already.
-///
-/// Reduced motion keeps the scale at 1. The fluid tier ([AppMotion.fluid]) lets
-/// the release pass 1 by a hair on its way back.
+/// Pass [onTap] or [onLongPress] to own the gesture. Without them, only observe
+/// pointers so the child's recognizer keeps control. Delay feedback in scrollable
+/// content to avoid flashing on drags; reduced motion disables scaling.
 class Pressable extends StatefulWidget {
   const Pressable({
     super.key,

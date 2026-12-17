@@ -20,30 +20,9 @@ import './dsh_ui_plugin_styles.dart';
 import './dsh_ui_style.dart';
 import './dsh_ui_card_context.dart' show DshUiNodeBuilder;
 
-// Full-screen viewing of a dsh-ui chart, function plot or table.
-//
-// Wiring (in `DshUiNodeView`): wrap the piece as drawn in the card.
-//
-//   DshUiExpandable(node: node, renderNode: renderNode, title: cardTitle, child: piece)
-//
-// It puts a small key just above [child]'s top-right corner (in a band of
-// [DshUiExpandable.band] it adds on top, so the key never sits on a chart's
-// legend or unit or a table's header) that opens the piece full screen; where
-// full screen adds nothing ([dshUiExpands]: small tables, donuts, gauges,
-// anything else) there is no key and no band. [child] stays at the same place
-// in the tree either way, so a live table that grows past the limit keeps its
-// scroll. The key takes a tap only: a drag that starts on it still reaches
-// the chart's readout.
-// [dshUiOpenFullscreen] opens a node from anywhere else (a menu, a test).
-//
-// Full screen the piece grows out of where it was in the card (reduced
-// motion: there at once) onto a page of the card's own colour, a close key
-// top left, save and share keys top right (a picture of the piece as the
-// card draws it, see `dsh_ui_actions_image.dart`). A plot can be zoomed and panned, its formulas sampled again for
-// what is shown ([DshUiPlotZoom]); a long category chart scrolls sideways
-// and pinches ([DshUiChartFull]); a table scrolls both ways under a pinned
-// header row and first column ([DshUiTableFull]). What is shown is the node
-// as it was when opened: a live card's edits do not reach the open page.
+// Keep the same child when the expand button appears so live tables retain their scroll position.
+// Reserve space above the content; the button handles taps only, leaving drags to the chart.
+// The full-screen page shows a snapshot, not subsequent edits to the live card.
 
 /// Whether [node] is worth a full-screen page: every plot (zoom is new
 /// there), charts but donuts and gauges (already whole in the card), tables

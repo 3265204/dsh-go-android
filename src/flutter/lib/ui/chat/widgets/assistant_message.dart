@@ -34,19 +34,8 @@ const _handOffRise = 3.0;
 /// 思考之后的第一段正文淡入。
 const _firstTextIn = Duration(milliseconds: 200);
 
-/// 助手消息:**无框裸排的全宽正文**,没有头像也没有署名。
-///
-/// ```
-/// (思考过程 ⌄)
-/// 正文 Markdown…▍
-/// ⚠ 响应已中断
-/// ⧉ ⇪ ⑂ ↻ ⋯        ← 一轮的最后一条才有(分叉视 DSH 是否支持;
-///                    ↻ 重新回答只给整个对话的最后一条)
-/// ```
-///
-/// ⇪ 和菜单里的「分享」打开同一个分享面板。⋯:消息菜单(复制 / 选择文字 / 引用 /
-/// 分享 / 重新回答 / 从这里分叉)。正文长按就地选字([MessageSelection]),选区上的
-/// 「更多」也打开这个菜单。
+/// 只在每轮最后一条消息显示操作栏，重新回答仅适用于最后一轮。
+/// 长按正文优先选字，选区和操作栏共用消息菜单。
 class AssistantMessage extends StatefulWidget {
   const AssistantMessage({
     super.key,

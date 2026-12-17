@@ -1,22 +1,6 @@
-/// Subscription sign-in through dsh-app's engine-side auth bridge
-/// (`@dsh-app/auth`, service `appAuth`).
-///
-/// DSH 0.2.1 already carries both sign-in flows: the built-in `llm-pi-ai`
-/// adapter registers one authorization flow per pi-ai provider that has a
-/// login (`llm-pi-ai/openai-codex`, `llm-pi-ai/anthropic`) and stores the
-/// grant in the local credential store. It does not expose "begin a sign-in"
-/// to clients, so the bridge does that and turns the flow's interaction into
-/// a small polled state machine:
-///
-/// ```
-/// beginLogin → attemptId
-/// pollLogin(attemptId) → starting → open | device | prompt → done | failed
-///                                    (answerLogin for prompt)  cancelled
-/// ```
-///
-/// Polling (not a stream) so it works the same over every carrier. Once an
-/// attempt is `done`, its route can serve models in the catalog.
-/// The legacy logins use `llm-pi-ai`; official ChatGPT has its own route.
+/// Subscription sign-in over the engine's appAuth bridge. The host stores the grant.
+/// Poll by attempt ID across carriers; only the prompt phase accepts an answer.
+/// The official ChatGPT route is separate from legacy llm-pi-ai logins.
 /// [DshSubscriptions.signOut] revokes access on the host.
 library;
 

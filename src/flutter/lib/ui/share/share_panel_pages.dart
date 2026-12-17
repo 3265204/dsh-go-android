@@ -307,18 +307,9 @@ class _FileTile extends StatelessWidget {
   );
 }
 
-// ── 链接 ───────────────────────────────────────────────────────────────────
+// 链接
 
-/// 「链接」: how long it lives, then the link and what to do with it.
-///
-/// ```
-/// ‹ 链接
-/// (  7 天  (( 30 天 ))  永久  )
-/// 🔒 端到端加密，服务器看不到内容
-/// ┌ 🔗 go.chimneys.ai/c/a1B2c3D4e5，11 月 24 日到期 ┐
-/// (复制链接) (分享) (停止分享)       or  [ 生成链接 ]
-///               我的分享链接
-/// ```
+/// Manages the current share link, including its expiry and revocation.
 class ShareLinkPage extends StatefulWidget {
   const ShareLinkPage({super.key});
 
@@ -518,7 +509,7 @@ class _ShareLinkPageState extends State<ShareLinkPage> {
   }
 }
 
-// ── 文件 ───────────────────────────────────────────────────────────────────
+// 文件
 
 /// 「文件」: a conversation as a dsh-go file, a web page or Markdown; a
 /// delivered file as itself. Then 「保存」 / 「分享」.

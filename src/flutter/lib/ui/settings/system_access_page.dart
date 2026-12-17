@@ -12,22 +12,7 @@ import '../access/system_access_route.dart';
 import '../shell/page_frame.dart';
 import './settings_widgets.dart';
 
-// 设置 › 系统权限: the list first run walks, all of it, by feature, with where
-// each item stands; a row that isn't on opens the same step first run shows.
-
-/// ```
-///   系统权限
-///   各项功能用到的系统权限
-///   读写手机里的文件
-///   ╭ ▢ 允许访问文件                已开启 ╮
-///   手机操控
-///   ╭ ▢ 打开无障碍                未开启 › ╮
-///   │ ▢ 允许通知                  已开启   │
-///   ╰ ▢ 允许后台弹出界面          已去设置 › ╯   (vivo, Xiaomi)
-///   …
-/// ```
-///
-/// An item two features need (通知) shows under both, with one state.
+/// Groups permissions by feature. Shared permissions use one state and the same setup flow as onboarding.
 class SystemAccessPage extends ConsumerStatefulWidget {
   const SystemAccessPage({super.key});
 

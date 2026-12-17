@@ -18,21 +18,7 @@ import '../run_info.dart';
 import './live_clock.dart';
 import './whale_tail.dart';
 
-// The live "what is happening now" pill above the composer while a turn runs
-// (layer 1 of the run information): live status, the model's `⏵` narration,
-// rotating copy and easter eggs (see activity_copy.dart), and the turn clock.
-
-/// 生成中,输入条正上方的一颗玻璃胶囊:鲸尾(游速 = 出字速度)+ 此刻在做
-/// 什么 + 一句自述或趣味文案 + 本轮用时,有待办时右端是进度。点一下看本轮
-/// 轨迹;长按几秒内换成这一步的用时和估算速度。
-///
-/// ```
-/// ( 🐋 跑  flutter test test/auth           0:19 │ 进度 3/5 ▰▰▰▱▱ )
-/// ( 🐋 思考中  脑子在冒烟                    0:07 )
-/// ```
-///
-/// 只订阅 [runActivityOf] 的结果(值相等不重建)和 [RunPulse](换档、压缩
-/// 开始结束时才通知);走秒和文案轮换只重建文字那一段。
+/// 本轮活动摘要。只监听 [runActivityOf] 和 [RunPulse] 的变化，计时和文案轮换只更新局部文字。
 class ActivityStripSlot extends ConsumerStatefulWidget {
   const ActivityStripSlot({super.key, required this.sessionId, this.onTap, this.todoProgress = true});
 
@@ -46,10 +32,7 @@ class ActivityStripSlot extends ConsumerStatefulWidget {
   ConsumerState<ActivityStripSlot> createState() => _ActivityStripSlotState();
 }
 
-/// 出现时胶囊从输入条背后升起,收起时沉回去:插槽高度跟着动画走(列表的
-/// 底边距随之变化),胶囊本身始终整颗画出、不裁不淡。露在插槽外的下半截
-/// 被后画的输入条盖住,隔着它的毛玻璃只看得到一团模糊,不会和后面的消息
-/// 文字叠在一起,也没有被裁出来的硬边。
+// 只调整插槽高度，让输入条覆盖溢出的部分，避免裁剪边缘。
 class _ActivityStripSlotState extends ConsumerState<ActivityStripSlot> with SingleTickerProviderStateMixin {
   late final AnimationController _rise = AnimationController(vsync: this, duration: AppMotion.standard)
     ..addStatusListener(_onStatus);

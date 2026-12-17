@@ -6,18 +6,8 @@ import '../../providers/provider_widgets.dart' show FormBottomBar;
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 
-// The bar under a plugin's configuration while edits wait for 保存: one
-// status line, centred, over two equal buttons that mirror each other.
-//
-// ```
-//            2 项更改，保存后重新载入插件
-// |16| [      放弃      ] |12| [      保存      ] |16|
-// ```
-//
-// Saving and reloading keep the line (with a quiet ring) and grey the
-// buttons; 已生效 stays a moment on its own; a failure says so in red and
-// offers 重试 beside 放弃 — or 恢复原设置 when the Host could not undo it.
-
+/// Disable both actions during save and reload. If rollback fails, offer to
+/// restore the previous settings rather than discarding the pending edits.
 class PluginConfigSaveBar extends StatelessWidget {
   const PluginConfigSaveBar({
     super.key,

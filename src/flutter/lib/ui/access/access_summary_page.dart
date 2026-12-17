@@ -11,18 +11,7 @@ import './access_text.dart';
 import './access_widgets.dart';
 import './system_access_route.dart';
 
-// First run, after the walk: where each item ended up, a way back to any
-// that is still off.
-
-/// ```
-///   ▣  还有 1 项没开
-///      随时可在「设置 › 系统权限」补开
-///   ╭──────────────────────────────────╮
-///   │ ▢ 允许通知               未开启 › │
-///   │ ▢ 允许后台高耗电          已去设置 › │
-///   ╰──────────────────────────────────╯
-///   (               继续               )
-/// ```
+/// Review unfinished permissions without treating a system grant as consent to agent access.
 class AccessSummaryPage extends ConsumerWidget {
   const AccessSummaryPage({super.key, required this.items, required this.onDone, this.beforeReview, this.onReviewed});
 

@@ -2,14 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-// How a batch of generated pictures sits in the reading column
-// (docs/design/media-generation.md §5.1): one at its own aspect, two side by
-// side (or stacked when wide), three as one large and two small (or stacked),
-// four as 2 × 2; 4 apart, the whole group under the height cap H and
-// left-aligned with the reply text. Pure geometry, measured in
-// `test/media/media_grid_test.dart`.
-
-/// The grid's constants.
+/// Wide batches stack vertically; the height limit also accounts for landscape windows.
 abstract final class MediaGridMetrics {
   /// Between cells.
   static const gap = 4.0;

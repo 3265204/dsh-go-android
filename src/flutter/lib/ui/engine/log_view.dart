@@ -69,15 +69,7 @@ class LogView extends StatelessWidget {
   }
 }
 
-/// A dark terminal card (dark in light mode too): a title row with a quiet
-/// count and copy / share, then the live [LogView].
-///
-/// ```
-/// ╭──────────────────────────────────────╮
-/// │ 日志  14 行                  ⧉   ⇪ │
-/// │ [gateway] listening on 127.0.0.1…   │
-/// ╰──────────────────────────────────────╯
-/// ```
+/// Keeps [LogView] on a dark surface in both themes.
 class TerminalCard extends StatelessWidget {
   const TerminalCard({
     super.key,

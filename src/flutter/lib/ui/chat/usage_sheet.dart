@@ -170,17 +170,7 @@ Future<void> showUsageSheet(BuildContext context, {required String sessionId, Mo
   );
 }
 
-/// ```
-///                    ───
-///   用量                                   (×)
-///     上下文
-///   ╭──────────────────────────────────────╮
-///   │ 6%                      61.8K / 1M │
-///   │ ▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱ │
-///   │ 系统 1.5K，工具 5.2K，消息 54.9K    │
-///   ╰──────────────────────────────────────╯
-///     本对话 …          DeepSeek 余额 …
-/// ```
+/// 显示当前对话的上下文占用和用量明细。
 class UsageSheet extends ConsumerWidget {
   const UsageSheet({super.key, required this.sessionId, this.model, this.speed});
 

@@ -17,18 +17,10 @@ import '../engine/connection_state.dart';
 import '../session/read_list_epoch.dart';
 export './account_api.dart';
 
-/// DeepSeek account sign-in for the on-device engine.
-///
-/// Flow (the Host owns PKCE, state, the code exchange and the stored grant):
-/// ```text
-/// signIn() ─► engine running? ─► account/startSignIn(callbackOrigin = http://127.0.0.1:<port>, web)
-///          ─► account/watch: initializing → waiting-browser(authorizeUrl) ─► open Custom Tab
-///             user approves on platform.deepseek.com ─► 302 to 127.0.0.1:<port>/oauth/callback
-///          ─► exchanging → committing → succeeded + credential-stored ─► profile, default model
-/// ```
-/// Signing in makes the `deepseek-account` model route usable without an API key.
+// The local engine owns PKCE, the loopback callback and token storage.
+// Open the browser only on the waiting signal; refresh account data after the grant is stored.
 
-// ── Dependencies (overridable in tests) ─────────────────────────────────────
+// Dependencies (overridable in tests)
 
 /// Account API of the on-device engine; null until it is running and connected.
 ///
@@ -84,7 +76,7 @@ final accountEngineStarterProvider = Provider<Future<void> Function()>((ref) {
   };
 });
 
-// ── State ────────────────────────────────────────────────────────────────────
+// State
 
 enum AccountPhase {
   /// Engine not connected yet, or its first account snapshot has not arrived.
@@ -258,7 +250,7 @@ class AccountState {
   );
 }
 
-// ── Controller ───────────────────────────────────────────────────────────────
+// Controller
 
 /// One `signIn()` call: its result, and the Host attempt it follows.
 class _Run {
@@ -336,7 +328,7 @@ class AccountController extends Notifier<AccountState> {
     return AccountState(connected: _connected);
   }
 
-  // ── Public API ──
+  // Public API
 
   /// Starts (or rejoins) a browser sign-in and resolves when it ends. The
   /// authorization page opens with Platform's `theme` matching [brightness].
@@ -460,7 +452,7 @@ class AccountController extends Notifier<AccountState> {
     }
   }
 
-  // ── Connection ──
+  // Connection
 
   void _attach(AccountApi? api) {
     if (identical(api, _api)) return;
@@ -609,7 +601,7 @@ class AccountController extends Notifier<AccountState> {
     return waiter.future.timeout(engineWait);
   }
 
-  // ── Sign-in ──
+  // Sign-in
 
   Future<void> _start(_Run run) async {
     // Nothing to wait 90 s for: say so at once. (The runtime's state lives

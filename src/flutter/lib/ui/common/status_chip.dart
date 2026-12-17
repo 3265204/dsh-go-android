@@ -22,15 +22,7 @@ class AnimatedStatusDot extends StatelessWidget {
   Widget build(BuildContext context) => StatusDot(tone: tone, size: size, animateColor: true);
 }
 
-/// 带色点的小胶囊:`( ● 运行中 )`。
-///
-/// - 底色是状态色的淡彩,文字是同色相的深色;[StatusTone.idle] 是中性灰;
-/// - 换状态时底色、点色、文字色一起渐变,文字交叉淡变,宽度平滑过渡;
-/// - 左右内边距相等(色点没有自带留白,不做光学补偿)。
-///
-/// ```dart
-/// StatusChip(tone: StatusTone.ok, label: '运行中')
-/// ```
+/// 状态标记的文字和颜色同步过渡，宽度随标签平滑变化。
 class StatusChip extends StatelessWidget {
   const StatusChip({super.key, required this.tone, required this.label, this.onTap});
 

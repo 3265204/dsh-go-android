@@ -162,13 +162,7 @@ class SheetIconButton extends StatelessWidget {
   }
 }
 
-/// 弹层里的分组小标题:**小而淡**,与页面、[SheetGroup] 的组标题同一种字
-/// ([groupTitleStyle]),比内容边再进 8,离下面的内容 8。
-///
-/// ```
-///   思考深度              ← inset + 8
-///   ((  不思考 ) 低  高  最高 )   ← inset
-/// ```
+/// 弹层分组标题与 [SheetGroup] 共用 [groupTitleStyle]。
 class SheetSectionLabel extends StatelessWidget {
   const SheetSectionLabel(this.text, {super.key, this.inset = SheetTitleBar.inset});
 

@@ -5,17 +5,7 @@ import '../../theme/app_icons.dart';
 import '../secret_mask.dart';
 import './mention_syntax.dart';
 
-// The inline reference chip (after DSH's `ReferenceChip`: file / folder /
-// conversation icon + label), shared by the composer and the sent bubble, and
-// the bubble's text with chips in it.
-
-/// 行内引用签:图标 + 名字,很淡的中性底,和一行文字同高。
-///
-/// ```
-/// 看看 ( ▤ main.dart ) 为什么报错
-/// ```
-///
-/// 图标是主色的小线性图标,名字是正文色;太长的名字截断。
+/// 输入框和已发送消息共用行内引用样式，长名称截断。
 class MentionChip extends StatelessWidget {
   const MentionChip({super.key, required this.kind, required this.label, this.style});
 

@@ -10,19 +10,7 @@ import '../turn_summary.dart';
 import './chat_card.dart';
 import '../../common/brief_notice.dart';
 
-/// 一轮结束时的**改动卡**:改了哪些文件、各自 +/−,是改动详情页的入口。
-///
-/// ```
-/// ┌──────────────────────────────────────┐
-/// │ ▤ 改动了 5 个文件              +31 −6 │  ChatCard 标题行
-/// │ ▢ login_controller.dart  app/l… +18 −4│  每行 40,行间不画线
-/// │ ▢ README.md  新建                  +6 │
-/// │ ▢ CHANGELOG.md                  +1 −1 │
-/// │ 查看改动            还有 2 个文件  ›  │  ChatCardFooter
-/// └──────────────────────────────────────┘
-/// ```
-///
-/// 最多列 [shownCount] 个文件;点文件直接打开那个文件,点底栏从第一个看起。
+/// 最多显示 [shownCount] 个文件。点击文件从该项打开差异，点击底栏则从首项开始。
 class ChangeCard extends StatelessWidget {
   const ChangeCard({super.key, required this.files});
 

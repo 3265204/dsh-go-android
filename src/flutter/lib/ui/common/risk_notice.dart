@@ -11,41 +11,12 @@ import '../theme/theme.dart';
 import './app_sheet.dart';
 import './ask_ai.dart';
 
-// Risk notices: what happens before an action that widens what AI may do on
-// its own, or hands it private data.
-//
-//   high    每次确认  every time; the main key in the danger colour, nothing
-//                     to silence it
-//   medium  首次确认  until confirmed with 「不再提示」 ticked — ticked by
-//                     default, so it shows once unless the person unticks it
-//
-// The third tier, 就地说明, is a line next to the control (a tile's subtitle,
-// a page footnote, `PluginTrustNote`) and needs nothing from here. Deletions
-// keep their centred confirm dialogs: an object with a name and one verb.
-//
-// Both tiers look the same: a locked sheet (`SheetDismissal.button`: × and
-// back mean no), the question as its title, the consequence in a sentence,
-// one main key that names the action, and 「✦ 不确定？问 AI」 under it where
-// the guide covers the topic.
-//
-// ```
-// ╭────────────────────────────────────────╮
-// │ 始终免确认？                        (×) │
-// │ 打开 App、点按、发送、删除都直接做，     │
-// │ 不再问你。                              │
-// │ ☑ 不再提示                (medium only) │
-// │ ┌────────────────────────────────────┐ │
-// │ │             始终免确认              │ │  48, 20 from both sides
-// │ └────────────────────────────────────┘ │
-// │            ✦ 不确定？问 AI              │  centred
-// ╰────────────────────────────────────────╯
-// ```
-
+/// Dismissing a prompt never grants consent, regardless of its risk level.
 enum RiskLevel {
-  /// 每次确认.
+  /// Always ask, without an opt-out.
   high,
 
-  /// 首次确认, with 「不再提示」.
+  /// Ask until the user confirms with the opt-out checked.
   medium,
 }
 

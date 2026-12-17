@@ -8,21 +8,7 @@ import '../../theme/theme.dart';
 import './mention_chip.dart';
 import './mention_controller.dart';
 
-/// 输入框上方的引用面板与指令面板共用浮层和行间距。
-///
-/// ```
-/// ╭──────────────────────────────────────╮
-/// │      文件                             │
-/// │ ▤    main.dart                     ↵ │   ← 打了字时,发送会选中第一行
-/// │      lib                             │
-/// │ ▢    ui/                           › │   ← 文件夹:点行选中,点 › 进入
-/// │      子代理 / 对话                    │
-/// │ ▭    修复登录问题                      │
-/// │      3小时                            │
-/// ╰──────────────────────────────────────╯
-/// ```
-///
-/// 分组标题与行文字左对齐;行首图标的中心和 ＋ 键的中心对齐。
+/// 输入引用时，发送键选中首项。点目录行选中目录，点箭头进入目录。
 class MentionPicker extends StatelessWidget {
   const MentionPicker({super.key, required this.controller});
 

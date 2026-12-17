@@ -5,21 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../feel/feel.dart';
 import '../theme/theme.dart';
 
-// 按住确认: the main key of 解除限制's confirmation page. A tap does nothing;
-// holding it for [HoldToConfirmButton.hold] fills it from the left and then
-// confirms. Letting go early drains it back.
-//
-// ```
-// ╭──────────────────────────────────────────╮
-// │████████████  我了解风险，开启              │  52, stadium, danger
-// ╰──────────────────────────────────────────╯
-// ```
-//
-// Raw pointers, not a gesture recogniser: there is no tap or long-press
-// semantics action to fire it with, so neither an accessibility action (the
-// phone agent's own service included) nor a stray tap can confirm. A screen
-// reader's double-tap-and-hold is a real hold and works.
-
+/// Requires a continuous pointer hold. Releasing early cancels confirmation.
+/// Do not expose tap or long-press actions that could approve without a hold.
+/// A screen reader's double-tap-and-hold still delivers pointer events.
 class HoldToConfirmButton extends StatefulWidget {
   const HoldToConfirmButton({
     super.key,

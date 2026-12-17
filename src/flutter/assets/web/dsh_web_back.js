@@ -1,31 +1,6 @@
-// System back inside DSH Web, one step at a time. Injected by dsh-app's
-// WebView page after every load (phone layout on or off); idempotent.
-//
-// The official client keeps where the person is in component state: no URL
-// changes and no history entries (0.2.1-rc.4 calls neither pushState nor
-// replaceState), so the WebView's own history can't take back. The app asks
-// window.__dshAppBack() first; it takes the topmost step there is and says
-// which:
-//
-//   'layer'   the top dialog or menu (settings included) got Escape, the key
-//             the official modal layer and menus close on
-//   'popup'   a popover that closes on a touch elsewhere (the composer's
-//             suggestions, pickers, the Cordis panel) got one
-//   'drawer'  the sidebar as a drawer closed: the app's (phone layout) or
-//             DSH Web's own (official layout, phone widths)
-//   'panel'   the right panel covering the conversation (files, terminal)
-//             folded away
-//   'page'    the main area went up a level: a plugin's page to the list, a
-//             subagent's conversation to its parent's
-//   'chat'    a full page (plugins, automations…) gave way to the
-//             conversation, through its row in the sidebar
-//   'none'    nothing left: the app goes back itself
-//
-// Only presses what a person could (the close key, a touch outside, the
-// official buttons); never changes official state itself. Nothing can hold
-// back forever: a dialog still open after Escape gets its own way out (its
-// backdrop, its close button), and after that the app takes back; a popover
-// that stays gets passed over.
+// DSH Web keeps navigation in component state, not browser history. After each load,
+// __dshAppBack handles one visible layer through normal controls; 'none' returns control to Android.
+// Limit dismissal attempts so a stuck dialog or popover cannot trap Back.
 (function () {
   if (window.__dshAppBack) return;
 

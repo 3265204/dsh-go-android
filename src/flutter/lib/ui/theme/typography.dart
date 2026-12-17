@@ -4,35 +4,8 @@ import 'package:material_ui/material_ui.dart';
 // SPDX-License-Identifier: MIT
 // See THIRD_PARTY_NOTICES.md.
 
-/// 字体规范:**系统无衬线负责一切文字,等宽只给代码**。
-///
-/// ## 为什么不打包中文字体、也不用衬线标题
-///
-/// - 思源黑体 / 宋体单字重 10–20 MB,APK 已经背着 Linux 运行时,不能再加;
-/// - 国产 ROM(MIUI/HyperOS、ColorOS、OriginOS、HarmonyOS)把系统字体换成了
-///   MiSans、OPPO Sans、vivo Sans、HarmonyOS Sans,质量都很好,而且自带配套的
-///   拉丁字形 —— 跟着系统走就是最协调的;
-/// - 这些 ROM 普遍**没有** Noto Serif CJK,衬线标题在它们上面会变成
-///   "拉丁是衬线、中文是黑体"的拼盘。所以标题用无衬线 + 字号 / 颜色分层。
-///
-/// ## 字重只用两档
-///
-/// AOSP / Pixel 只带 Noto Sans CJK **Regular** 一个字重,w500 会被就近映射回
-/// Regular,w600+ 走合成加粗。所以层级只靠 400 / 600 两档 + 字号 + 颜色,
-/// 不要指望 500 和 400 在中文上看得出区别。大号展示字用 300(在有多字重的
-/// 系统上更轻盈,没有时退回 400,不影响阅读)。
-///
-/// ## 等宽
-///
-/// JetBrains Mono(OFL,Regular + Medium + Bold 约 0.8 MB)。Android 的
-/// `monospace` 在不同机型上是 Droid Sans Mono / Cutive Mono,观感参差,代码
-/// 是这个 App 的主要内容之一,值得打包。缺失时回退系统等宽。
-///
-/// ## 汉字字形
-///
-/// 中日韩统一码同一个码位在不同地区字形不同(如「直」「写」)。务必在
-/// `MaterialApp` 里声明 `supportedLocales: [Locale('zh', 'CN'), ...]` 并接入
-/// `GlobalMaterialLocalizations`,否则在非中文系统语言下会取到日文字形。
+/// 界面使用系统字体，代码使用内置等宽字体。中文字体可能不区分 400 和 500，层级不能只靠这两档字重。
+/// 应用必须声明实际支持的语言，避免统一汉字选用错误的地区字形。
 abstract final class AppType {
   /// 无衬线族。`null` = 系统默认(Android:Roboto + 系统中文字体)。
   /// 将来若打包拉丁 UI 字体,只改这一处。
@@ -139,22 +112,7 @@ abstract final class AppType {
 
   static const _even = TextLeadingDistribution.even;
 
-  /// Material 3 字阶(颜色在 app_theme 里按方案统一 apply)。
-  ///
-  /// | 角色 | 字号 / 行高 | 用途 |
-  /// |---|---|---|
-  /// | displaySmall | 28 / 1.25 w300 | 欢迎语、安装完成大字 |
-  /// | headlineMedium | 22 / 1.3 w600 | 页面标题(设置、引擎) |
-  /// | headlineSmall | 20 / 1.35 w600 | 对话框标题 |
-  /// | titleLarge | 18 / 1.4 w600 | 弹层标题、顶栏会话名(展开态) |
-  /// | titleMedium | 16 / 1.45 w600 | 卡片 / 列表标题、正文小标题 |
-  /// | titleSmall | 14 / 1.45 w600 | 工具行名、分组名 |
-  /// | bodyLarge | 16 / 1.65 | 聊天正文 |
-  /// | bodyMedium | 14 / 1.55 | 界面正文 |
-  /// | bodySmall | 12 / 1.5 | 说明、元信息 |
-  /// | labelLarge | 14 / 1.4 w600 | 按钮 |
-  /// | labelMedium | 12 / 1.35 w600 | Chip、胶囊 |
-  /// | labelSmall | 11 / 1.35 | 时间戳、角标 |
+  /// 界面字阶只定义排版，文字颜色由主题按配色方案应用。
   static const textTheme = TextTheme(
     displayLarge: TextStyle(fontSize: 36, fontWeight: FontWeight.w300, height: 1.2, leadingDistribution: _even),
     displayMedium: TextStyle(fontSize: 32, fontWeight: FontWeight.w300, height: 1.2, leadingDistribution: _even),

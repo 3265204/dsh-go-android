@@ -10,24 +10,7 @@ import '../chat_rows.dart';
 import './stream_row.dart';
 import './tool_images.dart';
 
-// The whole-turn fold (DSH Web's foldCompletedTurns, dsh-TUI's settled groups)
-// for the native chat list.
-
-/// 一轮结束后收起的过程:一行安静的摘要,点开在下面按原样列出思考、
-/// 工具调用和中间消息,左边一道细线表示"属于这一轮"([StreamThread])。
-///
-/// ```
-/// ✓ 已完成，7 次工具调用，1 条消息  ⌄
-/// │ ⚛ 思考，先看 pubspec…
-/// │ ▣ 读取，lib/main.dart
-/// ```
-///
-/// 用时不写在这里:回答下面的回合脚注已经有了。
-///
-/// 打开会话时已有的行在列表里是"往上长"的(见 ChatList 的两段 sliver),
-/// 直接展开会把摘要行顶上去。这里自己驱动展开动画,每一帧在布局之前把
-/// 滚动位置补回长出来的高度:摘要行不动,内容向下展开。上面的内容不够
-/// 一屏时滚到顶就停(不留空白),摘要行只上移到顶上内容允许的位置。
+/// 历史消息向上排布。展开过程时逐帧补偿新增高度，保持摘要行位置，直到列表到顶。
 class TurnProcess extends StatefulWidget {
   const TurnProcess({
     super.key,

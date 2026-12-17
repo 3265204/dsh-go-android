@@ -27,21 +27,7 @@ import './chat_card.dart';
 // Local changes: the phone actions (share, save to Downloads, copy path),
 // thumbnails, and the "generated files" card for turns without deliverables.
 
-/// 一轮结束时的**产物卡**:这一轮交付(`present`)或生成的文件。
-///
-/// ```
-/// ┌──────────────────────────────────────┐
-/// │ ▣ 交付了 3 个文件                     │
-/// │ [▦] 季度销售报告.pdf               ⋯ │
-/// │     季度汇总                          │
-/// │ [▤] trend.png                      ⋯ │
-/// │     图片，PNG，84.2 KB              │
-/// │ 全部 6 个文件 ⌄                       │
-/// └──────────────────────────────────────┘
-/// ```
-///
-/// 点一行:图片 / Markdown / 文本在 App 里预览,其余交给手机上的应用打开;
-/// ⋯ 或长按:打开、用其他应用打开、分享、存到「下载」、复制路径。
+/// 展示本轮交付和生成的文件。支持的格式在应用内预览，其余交给系统打开。
 class ArtifactCard extends StatefulWidget {
   const ArtifactCard({super.key, required this.sessionId, required this.group});
 

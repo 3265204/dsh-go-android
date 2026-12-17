@@ -12,22 +12,7 @@ import '../../shell/brand_glyph.g.dart';
 import '../../theme/theme.dart';
 import '../../common/brief_notice.dart';
 
-// Picks the launcher icon (桌面图标), for the appearance page. The icons
-// themselves: android/app/src/main/res (ic_launcher_*).
-
-/// The four launcher icons in a row, drawn as the launcher draws them (the
-/// system's icon mask), the one on the phone ringed in the accent:
-///
-/// ```
-///   ╭───╮      ╭───╮      ╭───╮      ╭───╮
-///  ( ◖● )     │ ◖● │     │ ◖● │     │ ◖● │    a ring [ringGap] off the chosen
-///   ╰───╯      ╰───╯      ╰───╯      ╰───╯    icon, in the icon's own shape
-///   雾蓝        夜幕        霜白         墨
-/// ```
-///
-/// Equal columns [gap] apart, [padding] on every side; each icon is centred in
-/// a square of [extent] (icon + ring room on every side), so choosing moves
-/// nothing. Sits in a card (`SettingsSection`) or straight on a page.
+/// Use the launcher mask and reserve ring space for every icon so selection never shifts the row.
 class AppIconPicker extends ConsumerWidget {
   const AppIconPicker({super.key, this.padding = const EdgeInsets.all(16)});
 

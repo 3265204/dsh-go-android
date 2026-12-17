@@ -2,27 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/theme.dart';
 
-/// Header of a detail page (skeleton B): a graphic, the title (two lines at
-/// most), one line of status, and two or three figures underneath.
-///
-/// ```dart
-/// AppPage(
-///   title: '引擎',                       // shown in the bar once the hero is gone
-///   hero: PageHero(
-///     leading: EngineRing(...),
-///     title: '本机引擎',
-///     subtitle: const Text('运行中，DSH 0.2.1'),
-///     stats: const [('2 小时', '已运行'), ('34', '对话'), ('1.2 GB', '占用')],
-///   ),
-///   slivers: [...],
-/// )
-/// ```
-///
-/// Inside [AppPage.hero] it fades out as the page scrolls and the page title
-/// moves into the bar; on its own it is a plain header.
-///
-/// [stats] values are `(value, label)`. A value like `12 分钟` is split into the
-/// number (tabular figures) and a smaller, quieter unit.
+/// A detail header that yields to the title bar on scroll when used as [AppPage.hero].
+/// [stats] pairs each value with its label; numeric values can include a unit.
 class PageHero extends StatelessWidget {
   const PageHero({
     super.key,

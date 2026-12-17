@@ -23,22 +23,7 @@ import '../../theme/theme.dart';
 import '../settings_widgets.dart';
 import './app_icon_picker.dart';
 
-// 设置 › 主题 › 桌面图标 › 图片快捷方式: the user's own picture as a home-screen shortcut
-// that opens the app (lib/state/icon_shortcut_state.dart says why it's a shortcut and not the
-// icon). Pick a picture, place it in the launcher's own icon shape, name it, add it.
-//
-// ╭──────────────────────────────────────────╮
-// │ 图片快捷方式                          ×  │
-// │              ╭────────╮                   │  the picture in the launcher's mask,
-// │              │  ▒▒▒▒  │                   │  drag / pinch inside it
-// │              ╰────────╯                   │
-// │           拖动或双指缩放，换一张           │
-// │  名称  [ DSH Go                       ]   │
-// │  系统不允许…部分桌面会在它的角上加一个小标  │
-// │  [            添加到桌面               ]  │
-// ╰──────────────────────────────────────────╯
-
-/// The row under the launcher icons.
+/// Creates a launcher shortcut; custom images cannot replace the installed app icon.
 class IconShortcutTile extends StatelessWidget {
   const IconShortcutTile({super.key});
 

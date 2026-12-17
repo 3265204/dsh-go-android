@@ -4,18 +4,7 @@ import '../../common/bleed.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 
-// The one anatomy every "process" row of a turn shares (thinking, tool calls,
-// tool groups, the folded turn, slash commands, notices), so they line up on
-// the same two columns as the answer text.
-
-/// 过程行的几何:**左 24 图形列 + 8 间距 + 文字列**,和正文左缘对齐。
-///
-/// ```
-/// |▣ 运行，flutter test            ◌|   ← 图形贴正文左缘,行尾贴正文右缘
-/// |│ (展开的内容从 32 起)            |   ← 细线在图形中线 x=12
-/// ```
-///
-/// 点按高亮向两侧各溢出 [bleed](见 [Bleed]),内容本身不缩进。
+/// 过程行的连接线穿过图标中心；[bleed] 只扩大点击反馈，不改变正文缩进。
 abstract final class StreamRow {
   /// 图形列宽(工具图标块、思考图形、状态图标都放在这一格里居中)。
   static const lead = 24.0;

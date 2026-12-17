@@ -89,15 +89,7 @@ class FieldHeading extends StatelessWidget {
   }
 }
 
-/// One field row:
-///
-/// ```
-/// |16| (32) |12| 标题 [已修改] / 副标题 ……… 值 |4| › |12|
-/// |16| 标题 ………………………………………………… [ 开关 ] |12|
-/// |16| 标题 ………………………………………………………… 值 |16|
-/// ```
-///
-/// 52 tall with one line, 64 with two; the whole row is the tap target.
+/// The whole field row is a tap target, not just the trailing control.
 class EngineFieldRow extends StatelessWidget {
   const EngineFieldRow({
     super.key,

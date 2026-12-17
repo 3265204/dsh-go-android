@@ -40,18 +40,7 @@ class HeaderStatus {
   final String? spoken;
 }
 
-/// 聊天顶栏:**没有整条色带**,只有几枚浮动玻璃件;
-/// 内容滚到下面时才浮现一层页面色渐隐,与二级页面同一套做法。
-/// 打开着对话时最右是「新对话」圆键,与 ≡ 镜像。对话有进行中的自动化任务时,
-/// 标题胶囊的尾端是一颗与它同心的时钟键([HeaderScheduleCap])。
-///
-/// ```
-/// (≡) ( 修复登录重复提交 )   ( ✦ V4 Pro，高 ⌄ ) (+)
-///     ( ● 生成中          )
-///
-/// (≡) ( 每天的构建检查 (◷) )   ( ✦ V4 Pro ⌄ ) (+)
-///     ( ● 本机             )
-/// ```
+/// 聊天顶栏随内容滚动显示渐隐遮罩，避免遮挡标题和操作入口。
 class ChatHeader extends ConsumerStatefulWidget {
   const ChatHeader({
     super.key,

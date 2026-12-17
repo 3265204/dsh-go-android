@@ -8,38 +8,8 @@ import '../theme/theme.dart';
 import './pressable.dart';
 import './status_chip.dart';
 
-// The overview card at the top of hub pages (settings, phone control): the one
-// thing on the page that matters most, at a glance.
-
-/// 枢纽页的概览卡外壳。
-///
-/// ```
-/// ┌──────────────────────────────────────────────┐
-/// │ ( 52 )  标题                              ›  │  ← onTap(整块)
-/// │         副标题                               │
-/// │ ──────────────────────────────────────────── │  ← 细分隔(仅有 footer 时)
-/// │   ●     引擎，运行中，DSH 0.2.1          ›  │  ← footer,onFooterTap
-/// └──────────────────────────────────────────────┘
-/// ```
-///
-/// 几何(量过,改动时同步 `test/settings/settings_geometry_test.dart`):
-/// - 头像位 [avatarSize] 距卡片左、上、下都是 [inset];
-/// - 尾部(箭头字形 / 开关轨道)右缘距卡片右缘 [inset];
-/// - footer 的前导(色点)以头像位的中线为中心,footer 文字与标题左对齐;
-/// - 按下整卡缩到 0.97(共用的 `Pressable`,关闭动画时不缩)。
-///
-/// 用法:
-/// ```dart
-/// OverviewCard(
-///   leading: OverviewGlyph(AppIcons.phoneControl, tint: 6),
-///   title: const Text('手机操控'),
-///   subtitle: const Text('可以操作手机'),
-///   trailing: Switch.adaptive(value: on, onChanged: ...),   // 不传且有 onTap 时画箭头
-///   onTap: ...,
-///   footer: OverviewFooter(tone: StatusTone.ok, text: '无障碍已开启'),
-///   onFooterTap: ...,
-/// )
-/// ```
+/// 概览卡的主体和页脚分别响应 [onTap] 和 [onFooterTap]。
+/// 页脚图标对齐头像中心，文字对齐标题。
 class OverviewCard extends StatefulWidget {
   const OverviewCard({
     super.key,
@@ -234,12 +204,7 @@ class _OverviewCardState extends State<OverviewCard> {
   }
 }
 
-/// The footer line of an [OverviewCard]: a status dot centred under the avatar
-/// slot, then one line of text lined up with the title.
-///
-/// ```dart
-/// OverviewFooter(tone: StatusTone.ok, text: '引擎，运行中，DSH 0.2.1')
-/// ```
+/// Status line aligned with the parent [OverviewCard] title.
 class OverviewFooter extends StatelessWidget {
   const OverviewFooter({super.key, required this.tone, required this.text, this.leading});
 

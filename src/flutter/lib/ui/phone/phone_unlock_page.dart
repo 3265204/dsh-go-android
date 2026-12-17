@@ -17,27 +17,8 @@ import './app_rules_page.dart';
 import './hold_to_confirm.dart';
 import './phone_widgets.dart';
 
-// 设置 › 手机操控 › 解除限制: the hard rules a person may lift, one by one, at
-// their own risk (docs/guide 手机操控 › 解除限制). All off by default.
-// Turning one on goes through a full confirmation page — what AI may then do,
-// what can go wrong, the disclaimer — and a 1.5 s hold; turning it off is one
-// tap. Nothing can be turned on while a task runs: the agent driving the
-// phone must not be able to widen its own reach.
-//
-// ```
-//   解除限制
-//   让 AI 去做默认由你来做的事
-//   ╭──────────────────────────────────╮
-//   │ ⚙ 系统设置                   ( ●) │
-//   │   含权限页、安装器、安全中心、通知栏 │
-//   │ ⚿ 密码和验证码               ( ●) │
-//   │ ▭ DSH Go 自身                ( ●) │
-//   ╰──────────────────────────────────╯
-//   ╭──────────────────────────────────╮
-//   │ ☰ 银行、支付类 App               › │
-//   ╰──────────────────────────────────╯
-//   开启后的后果由你承担。…
-// ```
+// Restrictions are lifted individually and only after a sustained hold.
+// An active task must not grant itself new permissions. Revocation remains immediate.
 
 extension PhoneUnlockText on PhoneUnlock {
   String label(L10n l10n) => switch (this) {

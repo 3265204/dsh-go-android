@@ -6,10 +6,7 @@ import '../../feel/feel.dart';
 import '../theme/theme.dart';
 import './pressable.dart';
 
-// The two-column feature tiles of the hub pages.
-
-/// 磁贴网格:默认两列,列宽相等,同一行的磁贴等高(按较高的那块),
-/// 行距与列距相同([spacing])。最后一行不满时空位留白,列宽不变。
+/// 同行磁贴等高、等宽，末行不足时保留空位。
 class TileGrid extends StatelessWidget {
   const TileGrid({
     super.key,
@@ -48,22 +45,7 @@ class TileGrid extends StatelessWidget {
   }
 }
 
-/// 功能卡片:
-///
-/// ```
-/// ╭──────────────────────╮
-/// │ (◎)           [网页版] │  36 图形，右上角标或小圆钮,与图形同一中线
-/// │                      │
-/// │ 自动化任务             │  标题 15 / 600
-/// │ 定时提醒和周期任务       │  一行说明(大字号时最多两行)
-/// ╰──────────────────────╯
-/// ```
-///
-/// 图形:[art](功能磁贴 `FeatureTile`,36)或圆底图标 [icon]。圆底默认跟随
-/// 强调色;[tint] 改用 8 个 identity 色相之一。
-///
-/// 四周内边距相等(14);按下缩到 0.97。[enabled] 为 false 时整块淡到 45%,
-/// 不响应点击。
+/// 功能卡优先使用 [art]，否则用 [icon] 和可选的 [tint]。禁用时不响应点击。
 class FeatureCard extends StatelessWidget {
   const FeatureCard({
     super.key,

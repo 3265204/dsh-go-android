@@ -10,20 +10,7 @@ import '../theme/theme.dart';
 import './app_sheet.dart' show groupTitleStyle;
 import './overview_card.dart' show OverviewChevron;
 
-// The one row anatomy of the list pages (automation, background jobs, skills,
-// the phone app list and action log).
-
-/// 列表页的行:
-///
-/// ```
-/// │ ◌  主标题(一行)                 元信息 › │
-/// │    副标题(一行)                          │
-/// ```
-///
-/// - 左边 32 宽的图形位:默认 20 号线性图标、次要色,**不带底色**;也可以
-///   放状态点、头像这类自定义图形([leading]);
-/// - 单行最低 52、两行最低 64;左右可见内容离卡片边都是 16;
-/// - 右侧放元信息文字([meta])或任意组件([trailing]),最后是可选的 ›。
+/// 列表行可用 [leading] 替代图标，用 [trailing] 提供自定义尾部控件。
 class ListPageRow extends StatelessWidget {
   const ListPageRow({
     super.key,

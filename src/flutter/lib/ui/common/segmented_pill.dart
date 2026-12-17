@@ -18,17 +18,8 @@ class PillSegment<T> {
   final String label;
 }
 
-/// 胶囊分段控件:一条胶囊底槽,选中项是一颗会滑动的胶囊。
-///
-/// ```
-/// (( 跟随系统 )  浅色    深色  )
-/// ```
-///
-/// - 各段**等宽**,滑块与底槽四周留同样的 [inset],两端同心;
-/// - 文字永远一行,放不下时整体缩小,不会折成竖排;
-/// - 点一段直接选中;按住滑块左右拖,松手吸附到最近的一段;
-/// - [expand] 为 false 时按最长的一段算宽度(给行内放置用,见
-///   [SegmentedPill.naturalWidth])。
+/// 等宽分段选择器，支持点击和拖动吸附。
+/// [expand] 为 false 时，按最长选项计算每段宽度，避免文字换行。
 class SegmentedPill<T> extends StatefulWidget {
   const SegmentedPill({
     super.key,

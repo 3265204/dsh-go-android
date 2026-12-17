@@ -11,20 +11,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import './empty_state.dart' show ChatSuggestion;
 
-// The controls of the new-chat empty state.
-//
-// - Primary: at most one, and only when the screen has a way forward of its
-//   own (「重新连接」). A brand-filled pill.
-// - Secondary: the workspace chip and the new chat's options (folder, preset,
-//   permissions) — quiet chips of one size: a faint fill, no shadow, muted text.
-// - Suggestions: quiet cards with a tinted glyph, a title and one line of
-//   what they do; under them one tip line.
-//
-// The pill and the chips share the height, the side insets and the type
-// metrics, so a state change (connected ↔ failed) swaps them in place.
-
-/// The sizes every empty-state control shares (measured in
-/// `test/chat/empty_actions_test.dart`).
+/// Keep the reconnect action and workspace chips the same height so switching states does not move the layout.
 abstract final class EmptyActions {
   /// Height at 1× text; grows with the text, equally for both tiers.
   static const height = 36.0;
@@ -250,7 +237,7 @@ Color suggestionTintColor(BuildContext context, SuggestionTint tint) {
   };
 }
 
-/// Sizes of the suggestion cards (measured in `test/chat/empty_actions_test.dart`).
+/// Shared suggestion card dimensions.
 abstract final class SuggestionCardMetrics {
   /// Between cards, across and down.
   static const gap = 10.0;

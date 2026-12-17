@@ -8,12 +8,7 @@ import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 export './auto_approve_pill.dart' show AutoApprovePill;
 
-// The permission pill above the composer: the conversation is looser than 工作区内修改 — 「⚠ 完全权限 ›」 — and a tap
-// opens its permissions. Grown out of [AutoApprovePill], which still says
-// 「自动允许中 ×」 while this client allows everything itself. While a reply
-// generates, either one sits right of the activity strip ([StripRiskChip]).
-
-/// The pills' shared geometry; `test/chat/plus_panel_test.dart` measures it.
+/// Shared layout for the preset warning and active auto-approval indicator.
 abstract final class PermissionPillMetrics {
   /// As high as the plugin capsules they lead (`CapsuleMetrics.height`).
   static const height = 34.0;
@@ -23,8 +18,7 @@ abstract final class PermissionPillMetrics {
   static const icon = 16.0;
 }
 
-/// 「⚠ 完全权限 ›」: 34 high, an icon at each end, equal insets. [compact]
-/// (beside the generation mode capsule) is the 34 round ⚠ alone.
+/// Use [compact] when the generation control shares the same row.
 class PermissionPill extends StatelessWidget {
   const PermissionPill({super.key, required this.preset, required this.onTap, this.compact = false});
 

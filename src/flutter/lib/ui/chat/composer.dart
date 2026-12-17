@@ -772,15 +772,8 @@ class _ComposerGlass extends StatelessWidget {
   }
 }
 
-/// A phone's composer, between one row and two, as [open] goes from 0 to 1:
-///
-/// ```
-/// (+) text…          (key)      →      text…
-///                                      (+) (footer)      (key)
-/// ```
-///
-/// It lays out rather than rebuilds on every step, and the keys travel with the bottom
-/// edge, so they slide down as the text takes the width.
+// Interpolate the two row layouts without rebuilding on animation ticks.
+// Keep the keys on the lower edge as the text field expands.
 class _ComposerRows extends MultiChildRenderObjectWidget {
   _ComposerRows({
     required this.open,

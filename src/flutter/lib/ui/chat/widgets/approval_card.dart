@@ -22,23 +22,7 @@ typedef ApprovalResponder = Future<void> Function(ApprovalRequest request, Appro
 /// "本对话都允许":允许这一次,并让本对话之后的审批都自动放行。
 typedef ApprovalAllowAll = Future<void> Function(ApprovalRequest request);
 
-/// 审批卡:**屏幕上最显眼的东西,但不靠大红色**。
-///
-/// 本机没有 bash 沙箱,审批是最后一道闸。外壳与标题行是 [ChatCard] 的
-/// 「警示」语气:警示色盾牌 + 1px 警示细线,标题直接问「允许运行这条命令？」。
-///
-/// ```
-/// ┌──────────────────────────────────┐
-/// │ ⛉ 允许运行这条命令？             │
-/// │   运行登录相关测试               │  说明(次级)
-/// │ ┌──────────────────────────────┐ │
-/// │ │ $ flutter test test/auth     │ │  命令井
-/// │ └──────────────────────────────┘ │
-/// │   沙箱外运行:需要联网            │  理由(三级)
-/// │ [    拒绝    ]  [   允许本次   ] │  等宽两键,主色只给"允许本次"
-/// │           本对话都允许           │  更宽的授权降为文字按钮,避免误触
-/// └──────────────────────────────────┘
-/// ```
+/// 本机命令没有 bash 沙箱。单次批准与整段对话授权必须分开，后者需要额外确认。
 class ApprovalCard extends StatefulWidget {
   const ApprovalCard({
     super.key,

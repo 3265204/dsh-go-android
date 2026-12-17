@@ -75,30 +75,9 @@ part './chat_list_landing.dart';
 /// Sends [text] with [images] in conversation [sessionId] (a fork just made).
 typedef ResendPrompt = Future<void> Function(String sessionId, String text, List<DraftAttachment> images, {bool send});
 
-/// 消息列表:最新在底部,流式时跟随,用户上翻后不打扰。
-///
-/// ## 为什么是"居中锚定"的 CustomScrollView
-///
-/// 视口被切成两段 sliver,中心([center])在两段之间:
-///
-/// ```
-///   顶部留白 / 加载更早
-///   ┌ before:打开会话时已有的行,倒序向上长 ┐   ← 加载更早的历史接在这一段的
-///   └──────────────── center ───────────────┘      最上方,不改变任何现有偏移
-///   ┌ after:之后新来的行,向下长           ┐   ← 流式增长只发生在这一段,
-///   └ 底部留白(= 输入条高度)             ┘      上翻阅读时视口纹丝不动
-/// ```
-///
-/// - 头部插入历史、尾部流式增长都不移动用户正在看的内容(普通列表两者必有
-///   其一要做偏移补偿,而惰性列表的 `maxScrollExtent` 只是估算值)。
-/// - [CustomScrollView.anchor] 设为"输入条上沿"在视口里的比例:零偏移
-///   正好让 before 段的最后一行贴着输入条,打开会话不需要先跳一次。
-/// - 跟随 = 贴底时内容一变,**同一次布局**里就把位置挪到新的末尾
-///   ([_FollowPhysics]):新内容不会先藏在输入条后面一帧再跳上来,内容
-///   变矮时也不会先露一道缝再弹回去。离底较远时(刚发了消息)由帧后的
-///   `jumpTo(maxScrollExtent)` 追过去,追到底之后同样由它接手。
-/// - 列表的下沿由页面跟着输入条在同一帧里排好(见 ChatScreen),所以
-///   [bottomInset] 只是"伸到输入条下面多少",是个常量。
+/// 历史消息从中心锚点向上排，新消息向下排。加载历史或流式追加时，已上翻的视口不动。
+/// 零偏移对齐输入条上沿；贴底时由 [_FollowPhysics] 在布局内修正位置，避免滞后一帧。
+/// 远离底部时先在帧后跳至末尾。[bottomInset] 只表示列表与输入条的重叠量。
 class ChatList extends ConsumerStatefulWidget {
   const ChatList({
     super.key,
@@ -467,7 +446,6 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
 
   void _switchModel() => widget.onSwitchModel?.call();
 
-  // ---------------------------------------------------------------------------
   // 跟随与贴底
 
   bool _atBottom([double slop = 24]) {
@@ -676,7 +654,6 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     }
   }
 
-  // ---------------------------------------------------------------------------
   // 行与分界
 
   void _deriveRows(
@@ -1134,7 +1111,6 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     return 0;
   }
 
-  // ---------------------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
@@ -1512,7 +1488,6 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     }
   }
 
-  // ---------------------------------------------------------------------------
   // 显式分叉打开新对话；重答和编辑保留为同一对话的版本。
 
   /// This is the companion's conversation (伙伴小屋).

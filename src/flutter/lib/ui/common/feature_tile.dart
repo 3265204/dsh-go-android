@@ -9,23 +9,8 @@ import './feature_tile_shapes.g.dart';
 export '../../state/settings/tile_style_state.dart' show TileStyle;
 export './feature_tile_shapes.g.dart' show FeatureKind;
 
-// The big graphics of the nine headline features (全部功能, their empty states,
-// the phone page's overview) in two Material-friendly styles.
-//
-// - Flat duotone (the default) and minimal geometric are vectors: SVG masters in
-//   assets/tiles/<style>/, turned into paths by tool/make_feature_tiles.py
-//   (feature_tile_shapes.g.dart). Every colour is a tone of the theme's accent.
-
-/// One feature's graphic, [size] square, in the user's [TileStyle].
-///
-/// ```dart
-/// FeatureTile(FeatureKind.automation, size: FeatureTile.empty)
-/// ```
-///
-/// - Colours follow the accent and switch with light / dark; [tint] takes one of
-///   the 8 identity hues (`DshColors.identity`) instead.
-/// - [style] pins a style (the picker's previews); null follows the setting.
-/// - Decorative unless [semanticLabel] is given: a title always sits next to it.
+/// Uses the current tile style unless [style] overrides it for a preview.
+/// [tint] selects an identity color. Without [semanticLabel] the tile is decorative.
 class FeatureTile extends ConsumerWidget {
   const FeatureTile(this.kind, {super.key, this.size = 48, this.style, this.tint, this.semanticLabel});
 

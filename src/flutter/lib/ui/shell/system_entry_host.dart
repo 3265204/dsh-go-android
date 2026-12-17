@@ -16,27 +16,8 @@ import '../../state/session/sessions_state.dart';
 import '../access/system_access_route.dart';
 import '../common/discard_guard.dart';
 
-// The ways in from the rest of the phone, sent where they
-// belong —
-//
-//   share sheet        a lone `.dshgo` file or a share link → the share-code
-//                      importer (as if opened); a hosted conversation link →
-//                      its replay; anything
-//                      else → 新对话 with the text and attachments in the
-//                      composer, not sent
-//   launcher shortcut  新对话 → 新对话, a recent
-//                      conversation → that conversation, on its host
-//   Quick Settings     新对话
-//   a file opened with the app that no feature claims → 新对话 with it attached
-//
-// and keeps the launcher's recent conversations current. Bridges:
-// lib/links/share_intake.dart, lib/links/launcher_entries.dart; the composer
-// side: lib/state/compose_inbox.dart.
-//
-// Arrivals wait for this widget (the home shell): during the splash or
-// onboarding they are held, natively and in the bridges.
-
-/// Draws nothing. Put it once in the home shell's stack, next to [LinkHost].
+/// Mount once inside the home shell. Links and shares wait until onboarding finishes.
+/// Unclaimed files and ordinary shares populate a draft without sending it.
 class SystemEntryHost extends ConsumerStatefulWidget {
   const SystemEntryHost({super.key, this.onReveal});
 

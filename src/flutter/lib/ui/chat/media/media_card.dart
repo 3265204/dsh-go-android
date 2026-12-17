@@ -34,25 +34,7 @@ import './media_video_viewer.dart';
 export './media_item_io.dart' show mediaItemBytes, openMediaElsewhere, saveMediaItems, shareMediaItems;
 export './media_presentation.dart' show MediaCardActions, MediaOverlayLabel;
 
-// The card a generated batch gets in the chat (docs/design/media-generation.md
-// §5.1–§5.3): the pictures in their grid, 「AI 生成，模型，比例，约 ¥x」 under
-// them, then save，share，regenerate，⋯. The files are the host's; they are
-// read like reply images (in place on this phone's engine, downloaded once
-// from a remote host), drawn at their shown size, and saved and shared from
-// the original bytes.
-//
-// ```
-//  ╭────────────────────────────────────╮
-//  │               （图片）             │   H = min(480, 0.6 × window)
-//  ╰────────────────────────────────────╯
-//  AI 生成，Seedream 5.0，1:1，约 ¥0.30   8 below, 13, tertiary
-//  ⤓    ⇪    ↻    ⋯                          4 below, 20 icons 16 apart
-// ```
-//
-// Video uses a supplied or locally extracted poster and opens the native viewer.
-// A remote video is downloaded only after the user opens it, never for scrolling.
-
-/// The card's measured spacing; `test/media/media_card_test.dart` checks it.
+/// Shared spacing for generated media previews and actions.
 abstract final class MediaCardMetrics {
   /// Grid → metadata line.
   static const metaGap = 8.0;
@@ -66,7 +48,8 @@ abstract final class MediaCardMetrics {
   static const icon = 20.0;
 }
 
-/// A generated batch.
+/// Previews use display-sized images and video posters; exports use original bytes.
+/// Scrolling must not trigger a video download.
 class MediaCard extends ConsumerWidget {
   const MediaCard({super.key, required this.meta, this.sessionId});
 

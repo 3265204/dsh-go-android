@@ -8,13 +8,8 @@ import android.os.Build
 import android.util.Log
 
 /**
- * Debug builds only. Simulates activity gate edges on emulators and logs the state.
- *
- * ```
- * adb shell am broadcast -a dsh.app.MEDIA_PROBE --es cmd speech --es edge start|end
- * adb shell am broadcast -a dsh.app.MEDIA_PROBE --es cmd state
- * ```
- * Every command logs `DshMedia: probe {…}`.
+ * Debug-only activity gate simulator. Broadcast [ACTION] with cmd=speech and edge=start or end;
+ * cmd=state logs the current gate state without changing it.
  */
 internal object NativeMediaProbe {
     const val ACTION = "dsh.go.android.MEDIA_PROBE"

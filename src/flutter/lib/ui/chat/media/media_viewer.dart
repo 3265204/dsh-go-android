@@ -24,18 +24,7 @@ import './media_presentation.dart';
 import './media_format.dart';
 import './media_image_feedback.dart';
 
-// Generated pictures full screen (docs/design/media-generation.md §5.4), and a
-// plugin gallery's pictures (MediaViewerPage.pictures, plugin-ui-v3 §4.2): black
-// in both themes, the batch side by side (swipe; not while zoomed), pinch to
-// 8×, double-tap to 2.5×. Top: back and 「2 / 4」 (one picture: its name),
-// save and share mirrored on the right, 44 glass keys 12 from the edges. At
-// the bottom a glass capsule (52 high, 12 in, at most 400, centred) with the
-// actions that apply, all equally wide, and 「AI 生成」 8 above it. A tap on
-// the picture hides and shows all of it. Saving and sharing use the file's
-// own bytes. A plugin's pictures have no capsule: the plugin's name sits where
-// 「AI 生成」 does, and save / share appear only when the bytes are at hand.
-
-/// The viewer's measured geometry; `test/media/media_card_test.dart` (viewer).
+/// Shared controls for generated media and plugin galleries.
 abstract final class MediaViewerMetrics {
   /// Screen edges → keys and capsule.
   static const side = 12.0;

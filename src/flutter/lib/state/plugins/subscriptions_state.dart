@@ -170,14 +170,8 @@ final subscriptionProfileProvider = FutureProvider.autoDispose.family<ProviderPr
   return settings?.byRoute(subscription.wire);
 });
 
-/// One sign-in attempt, polled about once a second while its sheet is open.
-///
-/// ```
-/// start → begin → poll … open | device | prompt … → done | failed | cancelled
-/// ```
-///
-/// [close] stops polling and requests cancellation unless the engine has
-/// reported the attempt finished.
+/// Polls one sign-in attempt while the sheet is open. [close] requests cancellation
+/// unless the engine already reported a terminal state.
 class LoginSession extends ChangeNotifier {
   LoginSession(this.backend, this.subscription, {this.newAccount = false, this.interval = const Duration(seconds: 1)});
 

@@ -23,22 +23,7 @@ import '../../theme/theme.dart';
 import '../settings_widgets.dart';
 import './appearance_page.dart';
 
-// 设置 › 主题 › 启动画面: the default launch screen or the user's own picture, side by side as
-// two small phones; how the picture sits, the colour around it, replace it, preview the launch.
-//
-//          ╭──────╮    ╭──────╮
-//          │  ◖●  │    │ ▒▒▒▒ │      two phones the screen's shape, centred as a pair 12
-//          │DSH Go│    │ ▒▒▒▒ │      apart, each a third of the card's inner width; the one
-//          ╰──────╯    ╰──────╯      in use ringed in the accent
-//            默认         自定义
-//   适配方式                    ( 填满 | 居中 )     ┐
-//   调整位置                               ›     │
-//   背景色                        ◐ ● ○ ●         │ only while the custom one is in use
-//   播放声音 (a clip with sound only)          ◉     │
-//   更换图片或视频                         ›     ┘
-//   预览                                     ›
-
-/// The card's rows.
+/// Only custom launch media can be repositioned; sound requires an audio track.
 class LaunchScreenSection extends ConsumerStatefulWidget {
   const LaunchScreenSection({super.key});
 

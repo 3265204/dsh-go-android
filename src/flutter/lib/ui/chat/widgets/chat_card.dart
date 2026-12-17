@@ -3,10 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 
-// One shell for every card in the message stream (approval, question, changed
-// files, delivered files), so they read as one family (card radius 20, no
-// rules between rows, 4-grid).
-
 /// 卡片的语气:决定标题图标的颜色和外圈细线。
 enum ChatCardTone {
   /// 改动卡、产物卡:中性,标题图标次级色。
@@ -19,19 +15,7 @@ enum ChatCardTone {
   ask,
 }
 
-/// 消息流里的卡片:**同一套解剖**。
-///
-/// ```
-/// ┌──────────────────────────────────┐  card 玻璃,圆角 20
-/// │ ▢ 标题                      尾注 │  上 16,图标 20 + 8 + titleSmall
-/// │                                  │  标题下 8
-/// │ 内容(行之间不画线,靠行高)       │  左右 16
-/// │ 底栏 / 按钮                      │
-/// └──────────────────────────────────┘
-/// ```
-///
-/// [children] 自己管左右 16 与行高;整行可点的行(文件、产物、底栏)直接
-/// 用 `InkWell` 铺满卡宽,水波按卡片圆角裁剪。
+/// 审批、提问和文件卡共用的容器。[children] 自行设置内边距，让可点击行覆盖整行。
 class ChatCard extends StatelessWidget {
   const ChatCard({
     super.key,

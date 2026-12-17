@@ -2,25 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/theme.dart';
 
-/// The one designed shape for empty, loading-failed and "not yet" states: a
-/// soft round graphic, one line of title, an optional short message and at most
-/// one button. Centred; never fills the screen with a spinner.
-///
-/// ```dart
-/// EmptyView(
-///   icon: AppIcons.time,
-///   title: '还没有自动化任务',
-///   message: '定时让 DSH 帮你跑一遍',
-///   actionLabel: '新建',
-///   onAction: create,
-/// )
-/// ```
-///
-/// - [icon] draws the standard round glass badge; [art] replaces it with any
-///   widget (a brand mark, an illustration).
-/// - [actionLabel] + [onAction] build the standard button; [action] takes a
-///   ready-made widget instead (use one or the other).
-/// - [compact] is the tighter size for narrow places (the drawer, a card).
+/// Shows an empty or unavailable state with at most one action.
+/// [art] replaces [icon]; use either [action] or [actionLabel] with [onAction].
+/// Use [compact] inside cards and drawers.
 class EmptyView extends StatelessWidget {
   const EmptyView({
     super.key,

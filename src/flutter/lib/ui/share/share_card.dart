@@ -52,23 +52,7 @@ enum ShareTemplate {
   Brightness get brightness => this == dark ? Brightness.dark : Brightness.light;
 }
 
-/// A share card, [width] logical pixels wide and as tall as its full content.
-///
-/// ```
-/// ┌──────────────────────────────────────┐
-/// │ 修复登录按钮重复提交                    │  title, up to three lines
-/// │ (deepseek-v4-pro) (53 秒) (8 步)       │  meta capsules
-/// │ ⌕ 联网搜索 3   ▷ 运行命令 1             │  what the agent did
-/// │                        ▢▢ pictures    │
-/// │                  ╭─────────────────╮  │
-/// │                  │ 登录按钮连点…     │  │  the question
-/// │                  ╰─────────────────╯  │
-/// │ The answer, as Markdown, ▢ pictures…  │
-/// │ ───────────────────────────────────── │
-/// │ ◖● dsh-go                             │  brand lockup
-/// │    手机上的 DSH                         │
-/// └──────────────────────────────────────┘
-/// ```
+/// The export uses a fixed [width] in logical pixels and grows to fit the full content.
 class ShareCard extends StatelessWidget {
   const ShareCard({
     super.key,

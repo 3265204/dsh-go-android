@@ -20,24 +20,9 @@ import java.io.IOException
 import java.util.concurrent.Executors
 
 /**
- * Text, images and files shared to the app from other apps: MethodChannel `dsh/share`.
- *
- * [ShareActivity] (the share sheet's target) forwards every ACTION_SEND / ACTION_SEND_MULTIPLE
- * to MainActivity as [ACTION_SHARE]; this plugin takes it from the launch intent (cold start) or
- * onNewIntent, copies the shared files into `cache/share/<slot>/` off the main thread (photos
- * scaled to [ShareImages.MAX_SIDE], see there) and pushes one `share` call to Dart:
- *
- * ```
- * {text, subject,
- *  files:   [{path, name, mime, size}],              // readable with dart:io
- *  skipped: [{name, reason: too_large | unreadable | too_many}]}
- * ```
- *
- * Dart calls `ready` once its handler is set; shares that arrive before are held and delivered
- * in order on `ready` (the same contract as links/LinksPlugin).
- *
- * Only `content:` URIs of other apps are read: a `file:` URI or one of this app's own providers
- * would let any app have dsh-go attach its private files to a message.
+ * Queues cold and warm shares until Dart signals ready on dsh/share, preserving arrival order.
+ * Copy files off the main thread into per-share cache slots, reporting skipped items separately.
+ * Only accept external content URIs: a file URI or our own provider could expose private files.
  */
 class SharePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler, PluginRegistry.NewIntentListener {
 

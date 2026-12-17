@@ -8,23 +8,7 @@ import '../../common/feature_tile.dart';
 import '../../common/pressable.dart';
 import '../../theme/theme.dart';
 
-// Picks how the feature tiles are drawn (TileStyle), for the
-// appearance page.
-
-/// Three previews in a row, one per [TileStyle], the chosen one ringed in the
-/// accent:
-///
-/// ```
-/// ╭────────╮  ╭────────╮  ╭────────╮
-/// │ ▣   ◷  │  │ ▣   ◷  │  │ ▣   ◷  │   2 × 2 tiles, equal insets round them
-/// │ ✣   ▭  │  │ ✣   ▭  │  │ ✣   ▭  │
-/// ╰────────╯  ╰────────╯  ╰────────╯
-///  扁平双色     极简几何     玻璃渐变
-/// ```
-///
-/// Equal columns [gap] apart, [padding] on every side; each preview is square,
-/// its tiles [inset] × its side from every edge and [tileGap] × its side apart.
-/// Sits in a card (`SettingsSection`) or straight on a page.
+/// Preview each [TileStyle] without changing the active theme.
 class TileStylePicker extends ConsumerWidget {
   const TileStylePicker({super.key, this.padding = const EdgeInsets.all(16)});
 

@@ -59,21 +59,9 @@ mixin _Retick<T extends StatefulWidget> on State<T> {
   }
 }
 
-/// The title pill's trailing end: a clock key while the conversation has
-/// automation tasks, else the pill's own [padding].
-///
-/// ```
-/// ( 修复登录重复提交      )        ( 修复登录重复提交  (◷) )
-/// ( ● 本机                )   →    ( ● 本机               )
-///                       ↑ 16                    ↑ gap  ↑ inset
-/// ```
-///
-/// The key is a [size] circle with the same [insetFor] gap above, below and
-/// to the right, so it sits concentric with the pill's round end at any text
-/// size; its touch area is the pill's whole height from [gap] on. When the
-/// bar is too tight to keep the title's floor beside it, the header leaves
-/// it out (unpainted, untouchable, not read out) rather than shorten the
-/// title further; the tasks stay one tap away on 自动化任务.
+/// The optional task button replaces the title's trailing padding.
+/// Keep the hit target as tall as the pill. When space is tight, hide it
+/// from layout, hit testing and semantics together rather than clip the title.
 class HeaderScheduleCap extends ConsumerStatefulWidget {
   const HeaderScheduleCap({super.key, required this.pillHeight});
 
@@ -325,20 +313,7 @@ class _ScheduleTaskSheetListState extends ConsumerState<ScheduleTaskSheetList> w
   }
 }
 
-/// One task: its rule, its next runs on this phone's clock (the first with
-/// how far off it is), 「立即运行」 and 「管理」.
-///
-/// ```
-///   日报提醒                         (×)
-///   每天 21:30
-///     接下来
-///   ┌────────────────────────────────┐
-///   │ 今天 21:30            6 小时后 │
-///   │ 明天 21:30                     │
-///   │ 周一 21:30                     │
-///   └────────────────────────────────┘
-///   [  立即运行  ]  [     管理     ]
-/// ```
+/// Previews upcoming runs in the device's local time.
 class ScheduleTaskSheetPage extends ConsumerStatefulWidget {
   const ScheduleTaskSheetPage({super.key, required this.sessionId, required this.initial, required this.onManage});
 

@@ -5,17 +5,9 @@ import dsh.app.phone.runtime.RuntimeDriverResult
 import dsh.app.phone.runtime.RuntimeFrame
 import dsh.app.phone.runtime.RuntimeWait
 
-// The contract between the phone-control modules.
-// Each module owns its side:
-//
-//   PhoneBridge (MCP over a unix socket) ── SafetyGate ──┬── main screen:  PhoneA11yService  (accessibility)
-//                                                        └── background:   BackgroundDisplay (virtual display
-//                                                                          via Shizuku or self-ADB)
-//   UserGate: who asks the person (overlay on the main screen, heads-up notification otherwise).
-//
-// Everything here is plain Kotlin with blocking calls: the bridge runs every
-// action on its own single worker thread (no coroutines in this app), and each
-// call has a timeout of its own.
+// PhoneBridge routes actions through SafetyGate to the main or background driver.
+// UserGate handles approval outside the driver. Calls block the bridge worker,
+// so each call needs its own timeout.
 
 /** Which screen a snapshot or action belongs to; the prefix of every screen id. */
 enum class PhoneScreen(val prefix: Char) {

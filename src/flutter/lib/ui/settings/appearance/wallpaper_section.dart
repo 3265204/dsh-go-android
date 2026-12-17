@@ -26,32 +26,8 @@ import '../settings_widgets.dart';
 import './appearance_page.dart' show PickerGrid;
 import './launch_screen_section.dart' show LaunchScreenPicker;
 
-// 设置 › 主题 › 壁纸: the default backdrop or the user's own picture, side by side as two small
-// phones (the launch screen's card, same grid); where the picture sits, how soft and how calm,
-// replace it, preview it.
-//
-//          ╭──────╮    ╭──────╮
-//          │ ◖══◗ │    │▒◖══◗▒│      two phones the screen's shape, centred as a pair 12
-//          │  ▭▭  │    │▒ ▭▭ ▒│      apart, each a third of the card's inner width, a sketch
-//          ╰──────╯    ╰──────╯      of the chat on each; the one in use ringed in the accent
-//            默认         自定义
-//   调整位置                                 ›     ┐
-//   模糊                                   30%     │
-//   ━━━━━━━━━●──────────────────────────────       │ only while the custom one is in use
-//   提亮 (light) / 压暗 (dark)              20%     │
-//   ━━━━━━●─────────────────────────────────       │
-//   自动保证文字清晰                          ◉     │
-//   播放动图 / 播放视频 (an animation or a clip) ◉   │
-//   视频声音 (a clip with sound)              0%     │
-//   ━●──────────────────────────────────────       │
-//   更换图片 / 更换图片或视频                  ›     ┘
-//   预览                                     ›
-//
-// The custom phone shows the real bake (small), redone as a slider moves; the backdrop behind
-// the app is baked again once the slider is let go. An animated picture's phone stays on its
-// first frame.
-
-/// The card's rows.
+/// Update only the thumbnail during a drag and regenerate the full backdrop on release.
+/// Animated wallpaper previews use the first frame.
 class WallpaperSection extends ConsumerStatefulWidget {
   const WallpaperSection({super.key});
 

@@ -6,16 +6,7 @@ import './design_tokens.dart';
 // SPDX-License-Identifier: MIT
 // See THIRD_PARTY_NOTICES.md.
 
-/// 圆角词汇：与 `MaterialTokens` 共用同一套 Material You 约束。
-///
-/// | 档 | 半径 | 用途 |
-/// |---|---|---|
-/// | xs | 4 | 行内标记、极小标签 |
-/// | sm | 6 | 行内代码、角标、进度条端头、小按钮 |
-/// | md | 8 | 卡片、代码井、输入框、菜单、主按钮 |
-/// | lg | 12 | 抽屉、用户气泡、审批卡、设置分组 |
-/// | xl | 24 | 底部弹层、对话框、输入条 |
-/// | pill | — | 顶栏胶囊、模型胶囊、发送键、思考胶囊（StadiumBorder） |
+/// 与 [MaterialTokens] 共享组件圆角；胶囊使用随高度变化的半圆端头。
 abstract final class AppShape {
   static const xs = 4.0;
   static const sm = MaterialTokens.innerRadius;

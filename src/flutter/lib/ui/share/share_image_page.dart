@@ -18,18 +18,7 @@ import './share_card.dart';
 import './share_content.dart';
 import './share_export.dart';
 
-// 「图片」 (晒成果): the share card with its template and two toggles, then the
-// Android share sheet or the photo album. The share panel and other pages reuse
-// the card preview, toggle capsule and two-button bar.
-//
-//   ‹ 图片
-//   ( 浅色 │ 深色 │ 纸张 │ 玻璃 │ 卡片 )
-//   (✓ 提问) (✓ 模型与过程)
-//   [ card ]
-//   [ 保存图片 ] [ 分享 ]
-
-/// How a card is drawn: the template and what it shows besides the answer.
-/// Shared by the panel's preview and its image page.
+/// Shared preview and export settings for a conversation image.
 class ShareCardStyle extends ChangeNotifier {
   ShareCardStyle({this._template});
 

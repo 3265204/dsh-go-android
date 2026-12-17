@@ -18,27 +18,8 @@ import './dsh_ui_fullscreen.dart';
 import './dsh_ui_model.dart';
 import './dsh_ui_card_context.dart' show DshUiNodeBuilder;
 
-// Long-press on a dsh-ui card: a small sheet of what can be done with it.
-//
-//   card     保存图片，分享图片，复制文字 (its one-line summary)
-//   piece    全屏查看 (where full screen adds something)，保存图片 ·
-//            分享图片，复制数据 (CSV, charts and tables)，复制文字 (model cards)
-//
-// A piece is a chart, plot or table ([DshUiPieceActions], wrapped round it by
-// `DshUiNodeView`), in a model card or a plugin view alike: a plugin view
-// gets full screen this way without the key's band changing its layout.
-// Its pictures are of the piece alone (a wide table whole), under the card's
-// title; the card's are of the card as it is shown.
-//
-// Who gets the press. A piece always: its touch readout or sideways scroll
-// gives way once the finger has rested. The rest of a model card only where
-// nothing under the finger takes touches of its own (an option, a slider, a
-// stepper, a link: a Listener, a hand cursor or a tappable span on the
-// hit-test path): there the press never joins the gesture arena at all,
-// so resting on a slider and then dragging works as before. Inside a card
-// the press wins over the message's text selection (it joined the arena
-// first, from deeper down, so its timer runs out first); outside the card
-// the message's own long-press (select text, its menu) is unchanged.
+// Charts and tables own their long press, including in plugin views. Export the whole piece, not just its viewport.
+// Card actions must yield to embedded controls and links, but take precedence over message text selection.
 
 /// What a card's or piece's long-press sheet offers, in its order.
 enum DshUiCardAction {

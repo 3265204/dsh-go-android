@@ -84,19 +84,7 @@ final class PaletteHint extends PaletteContent {
   final SlashCommand command;
 }
 
-/// 指令面板与输入条等宽，位于输入条上方 6dp。
-///
-/// ```
-/// ╭──────────────────────────────────────╮
-/// │ ⊞  压缩  /compact                  ↵ │   ← 打了半个名字时,发送会选中第一行
-/// │    压缩以上对话内容,腾出上下文         │
-/// │ ⛉  权限  /permission <预设名>          │
-/// │    切换权限预设(沙箱模式与审批策略)     │
-/// ╰──────────────────────────────────────╯
-/// ```
-///
-/// 行首图标的中心与输入条里 ＋ 键的中心对齐;图标是 20 号线性图标、次要色,
-/// 不带底色。
+/// 补全指令时，发送键选中首项。面板与引用选择器共用输入条对齐方式。
 class SlashPalette extends StatelessWidget {
   const SlashPalette({super.key, required this.content, required this.onPick});
 

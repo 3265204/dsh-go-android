@@ -184,16 +184,7 @@ class BotMentionController extends ChangeNotifier {
   }
 }
 
-/// The glass popover over the composer, like the chat's own `@` panel.
-///
-/// ```
-/// ╭──────────────────────────────────╮
-/// │  成员                            │
-/// │  ◉  Chief            管理员      │
-/// │  ◉  Writer                       │
-/// │  ◎  所有人                       │
-/// ╰──────────────────────────────────╯
-/// ```
+/// Selects a group member or the entire group for a mention.
 class BotMentionPicker extends StatelessWidget {
   const BotMentionPicker({super.key, required this.controller});
 

@@ -33,15 +33,7 @@ import './tool_images.dart';
 
 const _kDetailMaxHeight = 280.0;
 
-/// 一次工具调用:**32dp 单行**,点开在下方长出代码井详情。
-///
-/// ```
-/// ▣ 运行，flutter test test/auth          ◌
-/// ▣ 编辑，lib/auth/login_controller.dart   +18 −4
-/// ```
-///
-/// 几何见 [StreamRow]:图标块贴正文左缘,行尾贴正文右缘。
-/// Opens the subagent conversation [id]; false when it isn't known yet.
+/// Returns false when the subagent conversation is not yet available.
 typedef SubagentOpener = bool Function(String id);
 
 final _startedSubagent = RegExp(r'started subagent ([\w:.-]+)');
@@ -64,6 +56,7 @@ String? subagentIdOf(ToolChatItem item, [ToolView? view]) {
   }
 }
 
+/// 工具调用行与 [StreamRow] 对齐，展开后显示执行详情。
 class ToolRow extends StatefulWidget {
   const ToolRow({
     super.key,
@@ -479,7 +472,7 @@ class ToolDetail extends StatelessWidget {
           prompt: prompt,
         );
 
-    // —— 参数 ——
+    // 参数
     if (view.command case final command?) {
       section(
         l10n.chatCommand,
@@ -523,7 +516,7 @@ class ToolDetail extends StatelessWidget {
       section(l10n.chatParameters, textWell(l10n.chatParameters, view.prettyArguments));
     }
 
-    // —— 结果 ——
+    // 结果
     var imagesShown = false;
     final resultTitle = view.isTerminal ? l10n.chatOutput : l10n.chatResult;
     if (view.sandboxBlocked) {

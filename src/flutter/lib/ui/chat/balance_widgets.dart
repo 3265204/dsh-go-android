@@ -140,16 +140,7 @@ Future<void> showBalanceSheet(BuildContext context) {
   );
 }
 
-/// 余额卡片:金额、构成、去充值、低余额提醒线。用量弹层和余额弹层共用。
-///
-/// ```
-///     DeepSeek 余额
-///   ╭──────────────────────────────────╮
-///   │ ¥110.00                 去充值 ↗ │
-///   │ 充值 ¥100.00，赠送 ¥10.00         │
-///   │ 低余额提醒               低于 ¥5 ⇕ │
-///   ╰──────────────────────────────────╯
-/// ```
+/// 用量和余额面板共用的余额卡，包含充值入口和提醒阈值。
 class BalanceCard extends ConsumerStatefulWidget {
   const BalanceCard({super.key, this.title, this.margin = const EdgeInsets.symmetric(horizontal: AppSpace.gutter)});
 
@@ -336,12 +327,7 @@ class _TopUpButton extends StatelessWidget {
   );
 }
 
-/// 输入条上方的低余额提示:一颗安静的玻璃胶囊(和输入条上方的活动胶囊同一族),钱包图标
-/// 与金额用警示色;右端「去充值」和关闭(本次运行不再出现)。
-///
-/// ```
-/// ( ▣ 余额仅剩 ¥3.20，低于 ¥5            去充值  × )
-/// ```
+/// 关闭低余额提示只对本次运行生效。
 class LowBalanceBanner extends ConsumerWidget {
   const LowBalanceBanner({super.key});
 

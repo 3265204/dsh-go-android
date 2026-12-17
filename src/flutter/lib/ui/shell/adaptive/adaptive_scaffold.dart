@@ -49,28 +49,9 @@ class AdaptiveChrome extends InheritedWidget {
   bool updateShouldNotify(AdaptiveChrome oldWidget) => oldWidget.layout != layout;
 }
 
-/// Lays out the home screen by [layout]:
-///
-/// ```
-/// compact / medium   ┌──────────── body ────────────┐
-///
-/// expanded           ┌ rail ┬──── body ────┬ panel ┐   (panel shown)
-///                    ┌── sidebar ──┬──── body ────┐    (room for the list)
-/// ```
-///
-/// - Columns move on one curve when the person folds or unfolds one (the
-///   chat's edges travel with the sidebar's and the panel's); a new window
-///   size or class snaps instead.
-/// - Each column sees itself as the window ([MediaQuery] size and insets):
-///   the system insets belong to the rail, the sidebar and the panel at
-///   their edge; the chat is set in from them instead (the larger side inset
-///   on both sides on a phone, see [sideInsetFor]) and sees none, and
-///   [BackdropFrame] tells its veils where the column sits in the one page
-///   backdrop painted behind all of them.
-/// - The body keeps its element across every change (rotation, unfolding),
-///   so the chat keeps its scroll position and draft.
-/// - The panel is a flat column on the page (not a card), set off from the
-///   chat by a hairline. The sidebar keeps the drawer's own glass.
+/// Keeps the body mounted across rotation and folding to preserve drafts and scroll position.
+/// Columns own their edge insets and share one backdrop via [BackdropFrame].
+/// Animate explicit panel changes together; snap directly on window resizes.
 class AdaptiveScaffold extends StatefulWidget {
   const AdaptiveScaffold({
     super.key,

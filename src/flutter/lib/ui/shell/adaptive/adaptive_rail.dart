@@ -11,23 +11,7 @@ import '../../theme/app_icons.dart';
 import '../page_frame.dart' show DshIconButton;
 import './adaptive_layout.dart';
 
-// The folded conversation list of a wide window: a
-// column of round keys, like DSH Web's 56px sidebar rail.
-
-/// The rail: ≡ (the whole list) and search on top, level with the chat
-/// header's keys; the host, 网页版 and 设置 at the bottom, level with the
-/// composer's lower edge — the same three the drawer's identity bar holds.
-///
-/// ```
-///  (≡)  ( 修复登录重复提交 )
-///  (⌕)
-///
-///  (▢)
-///  (◎)
-///  (⚙)  ( 输入消息…        )
-/// ```
-///
-/// No strip behind the keys: they float on the page like the header's.
+/// Aligns navigation with the chat header and composer instead of reserving a second bar.
 class AdaptiveRail extends ConsumerWidget {
   const AdaptiveRail({
     super.key,

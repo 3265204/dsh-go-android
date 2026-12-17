@@ -33,15 +33,9 @@ import './bots_page.dart' show BotTag;
 // view, a model to pick). Messages draw with the chat's own widgets
 // (`MarkdownBody`, `UserBubble`).
 
-// ── Header ───────────────────────────────────────────────────────────────────
+// Header
 
-/// Three floating chrome-glass pieces, like the chat's own header: back, a
-/// title pill (the face, the name, one line of status), details.
-///
-/// ```
-/// (‹) ( ◉ Chief           )             (ⓘ)
-///     (   ● 正在运行命令  )
-/// ```
+/// Bot identity and status in the conversation header.
 class BotChatHeader extends StatelessWidget {
   const BotChatHeader({
     super.key,
@@ -227,7 +221,7 @@ class _RoundKey extends StatelessWidget {
   );
 }
 
-// ── Frame ────────────────────────────────────────────────────────────────────
+// Frame
 
 /// The page: the transcript fills the space between the header (floating
 /// over it) and the bottom column (cards, error, composer).
@@ -323,7 +317,7 @@ class BotErrorSlot extends StatelessWidget {
   );
 }
 
-// ── Transcript ───────────────────────────────────────────────────────────────
+// Transcript
 
 /// One row of a transcript, newest last.
 sealed class BotRow {
@@ -587,14 +581,7 @@ class BotReplyText extends StatelessWidget {
   }
 }
 
-/// One message in a group: the speaker's face and name on the first of a
-/// run, then the text beside the face's column.
-///
-/// ```
-/// ◉  Chief  管理员  14:05
-///    @Writer 写个初稿
-///    第二句接着同一个人
-/// ```
+/// Only the first message in a run shows the sender's name and avatar.
 class GroupMessage extends StatelessWidget {
   const GroupMessage({
     super.key,
@@ -740,7 +727,7 @@ class BotUserMessage extends StatelessWidget {
   }
 }
 
-// ── Cards ────────────────────────────────────────────────────────────────────
+// Cards
 
 /// A question card from `ask_user`: the options as capsules (one or several),
 /// an own answer when the Bot allows it, 「发送」.
