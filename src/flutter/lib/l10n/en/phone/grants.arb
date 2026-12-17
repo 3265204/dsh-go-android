@@ -1,8 +1,4 @@
 {
-  "phoneModeTitle": "Action confirmation",
-  "phoneModeMessage": "Change confirmation mode or the app blocklist in Settings → Phone control.",
-  "phoneModeAutoNoteTitle": "Default protections",
-  "phoneModeAutoNote": "Banking and payment apps are blocked by default. Handle system settings, passwords and verification codes yourself.",
   "phoneYoursTitle": "Manual control required",
   "phoneYoursSystem": "System settings and permission pages",
   "phoneYoursSecrets": "Passwords and verification codes",

@@ -13,18 +13,15 @@ import '../../../state/chat/chat_state.dart';
 import '../../../state/engine/connection_state.dart';
 import '../../../state/plugins/features_state.dart';
 import '../../../state/engine/hosts_state.dart';
-import '../../../state/phone/phone_state.dart';
 import '../../../state/session/session_modes.dart';
 import '../../../state/settings/settings_state.dart';
 import '../../../state/phone/system_actions_state.dart';
 import '../../common/app_sheet.dart';
 import '../../common/list_page_row.dart';
-import '../../common/risk_notice.dart';
 import '../../common/sheet_navigator.dart';
 import '../../common/sheet_title_bar.dart';
 import '../../features/feature_format.dart';
 import '../../features/permission_page.dart' show confirmPermission, writePermissionDefault;
-import '../../phone/phone_confirm_mode_text.dart';
 import '../../phone/system_actions_page.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
@@ -102,7 +99,6 @@ class _PlusRoot extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final sessionId = this.sessionId;
-    final phoneOn = ref.watch(phoneProvider.select((s) => s.status.enabled));
     final tiles = [
       (AttachChoice(AttachSource.gallery), AppIcons.gallery, l10n.chatGallery, 0),
       (AttachChoice(AttachSource.camera), AppIcons.camera, l10n.chatTakePhoto, 2),
@@ -127,7 +123,6 @@ class _PlusRoot extends ConsumerWidget {
         ),
         const _PluginTools(),
         if (sessionId != null) ...[const SizedBox(height: 16), _ThisChatCard(sessionId: sessionId)],
-        if (phoneOn) ...[const SizedBox(height: 24), const _PhoneCard()],
         if (ref.watch(operatingSystemProvider) == 'ohos' &&
             ref.watch(systemActionsProvider.select((s) => s.enabled))) ...[
           const SizedBox(height: 24),
@@ -296,27 +291,6 @@ class _PlanModeRowState extends ConsumerState<PlanModeRow> {
   }
 }
 
-class _PhoneCard extends ConsumerWidget {
-  const _PhoneCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final mode = ref.watch(phoneProvider.select((s) => s.policies?.confirmMode));
-    return ListPageCard(
-      title: l10n.phoneControlTitle,
-      margin: const EdgeInsets.symmetric(horizontal: PlusPanelMetrics.side),
-      children: [
-        ListPageRow(
-          title: l10n.phoneConfirmTitle,
-          value: mode?.label,
-          onTap: mode == null ? null : () => SheetNavigator.of(context).push((_) => const _ConfirmModePage()),
-        ),
-      ],
-    );
-  }
-}
-
 // System actions inherit session permissions and have no separate confirmation mode.
 class _SystemActionsCard extends StatelessWidget {
   const _SystemActionsCard();
@@ -473,62 +447,6 @@ class _SessionPermissionPageState extends ConsumerState<SessionPermissionPage> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [SheetTitleBar(l10n.nearbyPermissionTitle), body, const SizedBox(height: 16)],
-    );
-  }
-}
-
-// Selecting the no-confirmation mode still requires explicit consent.
-class _ConfirmModePage extends ConsumerWidget {
-  const _ConfirmModePage();
-
-  Future<void> _pick(BuildContext context, WidgetRef ref, PhoneConfirmMode next, PhoneConfirmMode? current) async {
-    if (next == current) return;
-    final sheet = SheetNavigator.of(context);
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    final failed = context.l10n.phoneConfirmSaveFailed;
-    if (next == PhoneConfirmMode.always) {
-      final ok = await confirmRisk(context, RiskNotices.phoneConfirmAlways);
-      if (!ok || !context.mounted) return;
-    }
-    final done = await ref.read(phoneProvider.notifier).setConfirmMode(next);
-    if (!done) {
-      messenger?.showSnackBar(SnackBar(content: Text(failed)));
-      return;
-    }
-    if (sheet.mounted && sheet.canPop) sheet.pop();
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final current = ref.watch(phoneProvider.select((s) => s.policies?.confirmMode));
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SheetTitleBar(l10n.phoneConfirmTitle),
-        SheetGroup(
-          children: [
-            for (final mode in PhoneConfirmMode.values)
-              Semantics(
-                selected: mode == current,
-                inMutuallyExclusiveGroup: true,
-                child: ListPageRow(
-                  icon: mode.icon,
-                  title: mode.label,
-                  subtitle: mode.detail,
-                  subtitleMaxLines: 8,
-                  chevron: false,
-                  trailing: mode == current
-                      ? Icon(AppIcons.selected, size: 22, color: Theme.of(context).colorScheme.primary)
-                      : const SizedBox.square(dimension: 22),
-                  onTap: () => unawaited(_pick(context, ref, mode, current)),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-      ],
     );
   }
 }

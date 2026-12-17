@@ -242,7 +242,8 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     val core = PhoneCore(this, tasks, log, skillTrace = skillTrace,
         onExecution = { owner -> selectExecution(tasks, owner) })
     val notificationGate = NotificationGate(app) { text, ifCurrent -> setStatusLine(text, ifCurrent) }
-    val prompts: PhonePrompts = PhonePrompts(app, tasks, ::isEnabled, ::isLocked, notificationGate, ::reopen, displaySelection, skillTrace::userIntervened) { id, session ->
+    val prompts: PhonePrompts = PhonePrompts(app, tasks, ::isEnabled, ::isLocked, notificationGate, ::reopen, displaySelection,
+        skillTrace::userIntervened, ::foregroundTakeover) { id, session ->
         sessions.task(id)?.takeIf { it.sessionId == null || it.sessionId == session }?.tasks
     }
     private val sessions: PhoneTaskSessions = PhoneTaskSessions(SystemClock::elapsedRealtime, taskIds::incrementAndGet, ::createSessionCore, tasks, core, ::emitStatus,
@@ -561,9 +562,17 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     /** Off stops control tasks after any in-flight keeper settings write; diagnostics keeps its transport.
      * On needs an engine restart (the UI does it); the rebind gap never holds this switch.
      */
-    fun setEnabled(enabled: Boolean): Boolean {
+    fun setEnabled(enabled: Boolean, useRoutineDefault: Boolean = false): Boolean {
         synchronized(keeperSwitchLock) {
-            prefs.edit().putBoolean(K_ENABLED, enabled).apply()
+            val edit = prefs.edit().putBoolean(K_ENABLED, enabled)
+            if (enabled) {
+                initialPhoneConfirmMode(useRoutineDefault, prefs.contains(K_ENABLED) || prefs.contains(K_POLICIES))?.let { mode ->
+                    // Publish the choice before exposing the switch to admission; persist both together.
+                    policiesCache = policiesCache.copy(confirmMode = mode)
+                    edit.putString(K_POLICIES, Json.write(policiesCache.toMap()))
+                }
+            }
+            edit.apply()
         }
         if (!enabled) {
             // l10n:keep agent stop reason
@@ -1382,7 +1391,16 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     // ── ControlListener (the overlay's 暂停 / 停止 / 插话, the service's own stops) ──
 
     override fun shownControls(): TaskControls? =
-        displaySelection.controls(::setOwnerPaused, ::stopOwner)
+        displaySelection.controls(::setOwnerPaused, ::stopOwner, ::foregroundTakeover)
+
+    private fun foregroundTakeover(task: PhoneTasks, owner: PhoneTasks.Owner): (() -> Boolean)? {
+        val record = sessions.task(owner.taskId)?.takeIf { it.tasks === task } ?: return null
+        if (!sessions.canTakeOverForeground(record, owner)) return null
+        return {
+            isEnabled() && !isLocked() && sessions.takeOverForeground(record, owner,
+                "用户已接管主屏，停止本次手机操控") // l10n:keep agent stop reason
+        }
+    }
 
     override fun onStopAllRequested(reason: String, source: PhoneTasks.StopSource) {
         stopSelfChecks()
@@ -1614,3 +1632,7 @@ internal fun capacityStatusForDelivery(status: Map<String, Any?>, configuredLimi
     if (sampled == configuredLimit) return status
     return status + ("background" to (background - "parallelism"))
 }
+
+/** Never infer expanded consent from a saved toggle or phone policy. */
+internal fun initialPhoneConfirmMode(useRoutineDefault: Boolean, hasStoredState: Boolean): ConfirmMode? =
+    ConfirmMode.ALWAYS.takeIf { useRoutineDefault && !hasStoredState }

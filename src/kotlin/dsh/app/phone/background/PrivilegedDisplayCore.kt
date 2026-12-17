@@ -1309,7 +1309,7 @@ class PrivilegedDisplayCore internal constructor(
             return
         }
         val pkg = shown.packageName
-        val scopeNow = coordinateScope(shown.identity)
+        val scopeNow = coordinateScope(shown)
         response.putString(Proto.FG_PKG, pkg)
         response.putBoolean(Proto.PORTRAIT, height >= width)
         val captureResult = runCatching { tracePhase("dsh.bg.capture") { capture(localVisual || coordinates || coordinatePost != null) } }
@@ -2054,7 +2054,7 @@ class PrivilegedDisplayCore internal constructor(
             val bounds = Rect().also { node.getBoundsInScreen(it) }
             val fields = listOf(node.text, node.contentDescription, node.hintText, node.viewIdResourceName,
                 node.className, node.packageName).map { it?.toString() }
-            val metadata = intArrayOf(parentIndex, if (actionClick) 1 else 0, indent, node.childCount, bounds.left, bounds.top, bounds.right, bounds.bottom,
+            val metadata = intArrayOf(parentIndex, if (actionClick) 1 else 0, indent, node.childCount, bounds.left, bounds.top, bounds.right, bounds.bottom, node.windowId,
                 node.inputType, if (node.isVisibleToUser) 1 else 0, if (node.isEnabled) 1 else 0,
                 if (node.isClickable) 1 else 0, if (node.isLongClickable) 1 else 0, if (node.isEditable) 1 else 0,
                 if (node.isScrollable) 1 else 0, if (node.isPassword) 1 else 0, if (node.isShowingHintText) 1 else 0,
@@ -2331,10 +2331,11 @@ class PrivilegedDisplayCore internal constructor(
         }
     }
 
-    private fun coordinateScope(shown: PhoneAppIdentity?): BackgroundCoordinateObservation.Scope? {
+    private fun coordinateScope(shown: Shown?): BackgroundCoordinateObservation.Scope? {
         val vd = display ?: return null
         val ownerId = owner ?: return null
-        return BackgroundCoordinateObservation.Scope(vd, ownerId, shown ?: return null)
+        val target = shown?.identity ?: return null
+        return BackgroundCoordinateObservation.Scope(vd, ownerId, target, shown.uidFromTask)
     }
 
     private fun coordinateReceipt(observation: BackgroundCoordinateObservation, response: Bundle) {
@@ -2359,7 +2360,7 @@ class PrivilegedDisplayCore internal constructor(
         requireShown(pkg, uid)
         val tree = readTree(displayId(), pkg, scanOtherWindows = true, inspectVisual = true, coordinates = true)
         // The scope is the app the observation was taken from; another app on top fails its match below.
-        val scope = coordinateScope(shownApp()?.identity) ?: throw Fault("foregroundChanged", foregroundPackage())
+        val scope = coordinateScope(shownApp()) ?: throw Fault("foregroundChanged", foregroundPackage())
         if (!tree.complete || tree.hasSecrets ||
             !observed.matches(scope, tree.visualWindow, tree.coordinateContext(), geometry, SystemClock.uptimeMillis(),
                 action, tree.coordinateSnapshot()))
@@ -2374,7 +2375,9 @@ class PrivilegedDisplayCore internal constructor(
             putBoolean(Proto.FRAME_NOT_READY, false)
         }
         // The complete tree transaction has already unregistered. Recheck the real target before dispatch.
-        requireShown(pkg, null)
+        if (observed.scope.uidFromTask)
+            requireShown(pkg, observed.scope.target.uid, beforeInputReply = response, requireUid = true)
+        else requireShown(pkg, null)
         if (!observed.image.isFresh(SystemClock.uptimeMillis())) throw Fault("staleSnapshot")
         actionDeadline?.check()
         coordinateObservation = null

@@ -26,17 +26,21 @@ internal fun mainCoordinateSafetyTarget(screenId: String, elements: List<ScreenE
 }
 
 /** Plain bounded evidence from the same captured tree as the image. No native nodes escape. */
-internal class MainVisualEvidence(window: UiWindow, screen: Box, complete: Boolean, private val occlusions: List<Box>) {
+internal class MainVisualEvidence(window: UiWindow, screen: Box, complete: Boolean, private val occlusions: List<Box>,
+                                  nativeInWindow: (Int) -> Boolean) {
     private val nodes = ArrayList<VisualNode>()
     private val eligible: List<Int>
     init {
         var oversized = false
+        val owned = HashSet<Int>()
         fun visit(node: UiNode, parent: Int) {
             if (nodes.size > 600 || oversized) return
             if (listOf(node.text, node.desc, node.hint, node.viewId).any { (it?.length ?: 0) > 4096 }) {
                 oversized = true; return // Unknown, never truncate a raw field into an ordinary label.
             }
             val index = nodes.size
+            if (node.packageName != null && node.packageName == window.packageName && nativeInWindow(node.ref))
+                owned += index
             nodes += VisualNode(parent, node.className, node.bounds.visual(), true, node.enabled,
                 node.clickable, node.actionClick, node.rawChildCount, node.editable, node.checkable,
                 node.password, node.longClickable, node.scrollable, node.text, node.desc, node.hint, node.viewId)
@@ -44,6 +48,7 @@ internal class MainVisualEvidence(window: UiWindow, screen: Box, complete: Boole
         }
         window.root?.let { visit(it, -1) }
         eligible = VisualTargets.eligible(nodes, window.bounds.intersect(screen).visual(), complete && !oversized)
+            .filter(owned::contains)
     }
     fun target(x: Int, y: Int): VisualNode? = eligible.map { nodes[it] }.singleOrNull { node ->
         node.bounds.contains(x, y) && occlusions.none { it.visual().overlaps(node.bounds) }

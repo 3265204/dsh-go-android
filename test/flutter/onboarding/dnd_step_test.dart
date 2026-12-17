@@ -7,6 +7,7 @@ import 'package:dsh_app/state/phone/access_state.dart';
 import 'package:dsh_app/state/phone/phone_state.dart';
 import 'package:dsh_app/ui/onboarding/access_step.dart';
 import 'package:dsh_app/ui/phone/dnd_mode_page.dart';
+import 'package:dsh_app/ui/phone/phone_disclosure_sheet.dart';
 import 'package:dsh_app/ui/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,7 +31,8 @@ class _Driver implements AccessDriver {
 }
 
 class _Phone extends PhoneController {
-  _Phone(this.bg);
+  _Phone(this.bg, {this.disclosed = true});
+  final bool disclosed;
   PhoneBackgroundStatus bg;
   final calls = <String>[];
   bool grant = false;
@@ -41,7 +43,7 @@ class _Phone extends PhoneController {
       PhoneStatus(enabled: enabled, a11y: const PhoneA11yStatus(enabled: true, serviceConnected: true), background: bg);
 
   @override
-  PhoneState build() => PhoneState(loaded: true, disclosureAccepted: true, status: _status(enabled));
+  PhoneState build() => PhoneState(loaded: true, disclosureAccepted: disclosed, status: _status(enabled));
 
   @override
   Future<bool> chooseConfirmMode(PhoneConfirmMode mode) async {
@@ -94,6 +96,7 @@ void main() {
   const running = PhoneBackgroundStatus(androidOk: true, shizuku: ShizukuStatus(installed: true, running: true));
   late bool finished;
   late _Phone phone;
+  PhoneConfirmMode? resumedMode;
   late _AccessibilityChannel accessibility;
   Finder key(String name) => find.byKey(ValueKey(name));
   Future<void> tap(WidgetTester tester, Finder target) async {
@@ -113,10 +116,13 @@ void main() {
     bool allowPhone = true,
     bool resume = false,
     bool granted = true,
+    bool disclosed = true,
+    PhoneConfirmMode? legacyMode,
   }) async {
     finished = false;
     accessibility = _AccessibilityChannel();
-    phone = _Phone(bg)
+    resumedMode = legacyMode;
+    phone = _Phone(bg, disclosed: disclosed)
       ..allowPhone = allowPhone
       ..enabled = resume;
     if (!resume) {
@@ -124,6 +130,7 @@ void main() {
         AccessSetupController.prefsKey: jsonEncode({
           'features': ['phone'],
           'reviewAll': true,
+          if (legacyMode != null) 'phoneMode': legacyMode.name,
           'skipped': ['notifications'],
         }),
       });
@@ -153,8 +160,12 @@ void main() {
 
   Future<void> approve(WidgetTester tester, {bool granted = true}) async {
     await tap(tester, granted ? find.text(appL10n.accessUseExisting) : key('access-primary'));
-    await tap(tester, key('phone-mode-ask'));
-    await tap(tester, key('phone-mode-confirm'));
+    if (!phone.disclosed) {
+      expect(find.byType(PhoneDisclosureSheet), findsOneWidget);
+      await tap(tester, find.text(appL10n.phoneDisclosureAgreeContinue));
+      expect(find.byType(PhoneDisclosureSheet), findsNothing);
+      expect(find.text(appL10n.phoneConfirmAsk), findsNothing);
+    }
     if (!granted) {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -164,10 +175,10 @@ void main() {
     expect(key('access-summary-card'), findsOneWidget);
     expect(phone.calls, isEmpty);
     await tap(tester, key('access-summary-done'));
-    expect(phone.calls, ['ask', 'enable:true']);
+    expect(phone.calls, [if (resumedMode case final mode?) mode.name, 'enable:true']);
   }
 
-  testWidgets('permission review, Shizuku grant and mode selection are separate choices', (tester) async {
+  testWidgets('permission review, Shizuku grant and background mode are separate choices', (tester) async {
     await render(tester);
     await approve(tester);
     expect(finished, isFalse);
@@ -178,13 +189,13 @@ void main() {
     await tap(tester, key('access-summary-done'));
     await tap(tester, find.text(appL10n.accessDndSetUp));
     expect(find.byType(PhoneDndPage), findsOneWidget);
-    expect(phone.calls, ['ask', 'enable:true']);
+    expect(phone.calls, ['enable:true']);
     await tap(tester, find.text(appL10n.phoneDndGrantShizuku));
     expect(phone.calls.last, 'grant:shizuku');
     expect(find.text(appL10n.phoneDndShizukuPermissionFailed), findsOneWidget);
     phone.grant = true;
     await tap(tester, find.text(appL10n.phoneDndGrantShizuku));
-    expect(phone.calls, ['ask', 'enable:true', 'grant:shizuku', 'grant:shizuku']);
+    expect(phone.calls, ['enable:true', 'grant:shizuku', 'grant:shizuku']);
     await tap(tester, find.text(appL10n.phoneDndEnableWith('shizuku')));
     expect(phone.calls.last, 'use:shizuku');
     await back(tester);
@@ -193,8 +204,14 @@ void main() {
     expect(finished, isTrue);
   });
 
+  testWidgets('an explicit confirmation mode from older setup is kept on resume', (tester) async {
+    await render(tester, legacyMode: PhoneConfirmMode.ask);
+    await approve(tester);
+    expect(phone.calls, ['ask', 'enable:true']);
+  });
+
   testWidgets('a new grant survives process restart without repeating consent or opening Shizuku', (tester) async {
-    await render(tester, granted: false);
+    await render(tester, granted: false, disclosed: false);
     await approve(tester, granted: false);
     await tap(tester, key('access-primary'));
     expect(find.byType(PhoneDndPage), findsOneWidget);
@@ -214,7 +231,7 @@ void main() {
       await approve(tester);
       await tap(tester, key('access-primary'));
       await tap(tester, find.text(appL10n.phoneDndGrantShizuku));
-      expect(phone.calls, ['ask', 'enable:true', 'grant:shizuku']);
+      expect(phone.calls, ['enable:true', 'grant:shizuku']);
 
       // The combined status is still stale while the accessibility-only
       // reading distinguishes an enabled switch from a disconnected service.
@@ -227,7 +244,7 @@ void main() {
       await back(tester);
       expect(find.text(appL10n.phoneA11yRepairReconnect), findsOneWidget);
       await tap(tester, find.text(appL10n.phoneRestrictedOpenAccessibility));
-      expect(phone.calls, ['ask', 'enable:true', 'grant:shizuku', 'open:accessibility']);
+      expect(phone.calls, ['enable:true', 'grant:shizuku', 'open:accessibility']);
 
       accessibility.reading = const PhoneA11yStatus(enabled: true, serviceConnected: true);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -235,7 +252,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(appL10n.accessDndSetUp), findsOneWidget);
       expect(find.byType(PhoneDndPage), findsNothing);
-      expect(phone.calls, ['ask', 'enable:true', 'grant:shizuku', 'open:accessibility']);
+      expect(phone.calls, ['enable:true', 'grant:shizuku', 'open:accessibility']);
     },
   );
 
@@ -247,7 +264,7 @@ void main() {
     await back(tester);
     await tap(tester, key('access-secondary-0'));
     expect(finished, isTrue);
-    expect(phone.calls, ['ask', 'enable:true']);
+    expect(phone.calls, ['enable:true']);
   });
 
   testWidgets('skipping an existing accessibility grant does not offer non-disruptive mode', (tester) async {

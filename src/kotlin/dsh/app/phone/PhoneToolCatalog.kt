@@ -201,7 +201,7 @@ object PhoneToolCatalog {
         Tool(
             TAP,
             // l10n:keep agent tool catalog
-            "点一个元素，返回新屏幕。敏感按钮或首次操作该 App 会先请用户确认。",
+            "优先用此工具按编号或明确文字点当前屏幕的元素，返回新屏幕。是否确认由用户设置和操作风险决定。",
             // l10n:keep agent tool catalog
             linkedMapOf("screen" to SCREEN_ID, "id" to int("元素编号"), "long" to bool("长按"), "text" to TARGET_TEXT),
             emptyList(),
@@ -247,7 +247,7 @@ object PhoneToolCatalog {
         Tool(
             TAP_XY,
             // l10n:keep agent tool catalog
-            "按本任务最近一次实际返回截图的像素坐标操作，只在元素里找不到目标时用。action 默认为 tap；long 长按；swipe 从 (x,y) 滑到 (x2,y2)。主屏用 s 号、后台屏用 b 号；原图有可读原生控件树时图龄上限为 90 秒，否则为 30 秒，均从原截图采集时刻起算；超期或上下文核对失败要重读（带截图）。每张图只供一次坐标手势；需通过安全检查与所需用户确认，长按和滑动仍逐次确认。结果可报告画面变化，但不表示目标业务成功；结果未知或未变化先读屏，不自动重试。",
+            "先在当前 screen 结果中找目标。有元素编号或明确的元素文字时用 tap，不要估算坐标。只在找不到元素时，用最近一次实际返回截图的像素位置。action 默认为 tap；long 长按；swipe 从 (x,y) 滑到 (x2,y2)。主屏用 s 号、后台屏用 b 号；原图有可读原生控件树时图龄上限为 90 秒，否则为 30 秒，均从原截图采集时刻起算；超期或目标有变化要重读（带截图）。每张图只供一次坐标手势；无法核实的目标、长按和滑动仍需确认。画面变化不代表任务成功；结果未知或未变化先读屏，不自动重试。",
             linkedMapOf(
                 // l10n:keep agent tool catalog
                 "observation" to str("本任务最近一次实际返回截图的屏幕号（主屏 s 号或后台屏 b 号）"),

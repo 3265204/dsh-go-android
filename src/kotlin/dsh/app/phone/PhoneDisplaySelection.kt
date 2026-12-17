@@ -33,6 +33,7 @@ class PhoneDisplaySelection {
     fun controls(
         setOwnerPaused: (PhoneTasks, PhoneTasks.Owner, Boolean) -> Boolean,
         stopOwner: (PhoneTasks, PhoneTasks.Owner, String) -> Boolean,
+        foregroundTakeover: (PhoneTasks, PhoneTasks.Owner) -> (() -> Boolean)?,
     ): TaskControls? {
         val ticket = ticket() ?: return null
         val task = ticket.task
@@ -54,6 +55,7 @@ class PhoneDisplaySelection {
             }
             override fun setPaused(paused: Boolean) = setOwnerPaused(task, owner, paused)
             override fun stop(reason: String) = stopOwner(task, owner, reason)
+            override fun foregroundTakeover(): (() -> Boolean)? = foregroundTakeover(task, owner)
             override fun interject(text: String) = task.interjectIfCurrent(owner, text)
         }
     }

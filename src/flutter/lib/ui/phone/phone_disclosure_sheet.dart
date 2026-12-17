@@ -13,13 +13,13 @@ import '../theme/theme.dart';
 /// How the disclosure was left (null: dragged away).
 enum PhoneDisclosureAnswer { agree, notNow, ask }
 
-/// Only explicit agreement authorizes the next step. Setup has no active chat
-/// and must finish dismissing this sheet before it asks for a confirmation mode.
+/// Only explicit agreement authorizes the next step. Let the disclosure close
+/// before a caller opens system settings or enables control.
 Future<bool> showPhoneDisclosure(BuildContext context, {bool harmony = false, bool onboarding = false}) async {
   final answer = await showAppSheet<PhoneDisclosureAnswer>(
     context,
     isScrollControlled: true,
-    waitUntilClosed: onboarding,
+    waitUntilClosed: true,
     builder: (_) => PhoneDisclosureSheet(harmony: harmony, onboarding: onboarding),
   );
   if (answer == PhoneDisclosureAnswer.ask && context.mounted) {

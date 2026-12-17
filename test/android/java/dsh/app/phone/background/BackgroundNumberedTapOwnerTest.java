@@ -1,6 +1,7 @@
 package dsh.app.phone.background;
 
 import dsh.app.phone.ConfirmMode;
+import dsh.app.phone.PhoneAction;
 import dsh.app.phone.PhoneAppIdentity;
 import dsh.app.phone.PhonePolicies;
 import dsh.app.phone.PhoneScreen;
@@ -9,11 +10,18 @@ import dsh.app.phone.PhoneUiText;
 import dsh.app.phone.PhoneUnlocks;
 import dsh.app.phone.SafetyGate;
 import dsh.app.phone.TargetInfo;
+import dsh.app.phone.VisualBounds;
+import dsh.app.phone.VisualScope;
+import dsh.app.phone.VisualTarget;
 import dsh.app.phone.WriteKind;
+import dsh.app.phone.a11y.ImageGeometry;
+import dsh.app.phone.a11y.ImageObservation;
+import dsh.app.phone.a11y.VisualFrame;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import kotlin.Unit;
 import org.junit.Test;
 
 import static org.junit.Assert.*;
@@ -141,5 +149,61 @@ public final class BackgroundNumberedTapOwnerTest {
             assertFalse(BackgroundElements.INSTANCE.canProveTapOwner(APP, WINDOW, APP, 7,
                     Proto.FLAG_CLICKABLE | flag, BOUNDS));
         }
+    }
+
+    @Test public void acceptedImageAndProvenNativeNodePermitOnlyThisRoutineTap() {
+        Map<String, Object> response = wire(nodeFlags(APP, WINDOW.getId(), Proto.FLAG_CLICKABLE),
+                nodeFlags("foreign.widget", WINDOW.getId(), Proto.FLAG_CLICKABLE));
+        BackgroundCoordinateImage image = new BackgroundCoordinateImage();
+        image.publishScope("b1", true, "owned-display", OWNER);
+        var receipt = new BackgroundCoordinateImage.Receipt("observation", 100, 200);
+        image.candidate("b1", receipt, Map.of(1, new VisualBounds(5, 8, 39, 20),
+                2, new VisualBounds(45, 8, 70, 20)), List.of(), List.of());
+        assertNull(image.targetAt("b1", 15, 12));
+        image.accept("b1");
+        assertNull(image.acceptedScope("b2"));
+        assertNull(image.targetAt("b1", 80, 12));
+        var scope = (VisualScope.Background) image.acceptedScope("b1");
+        assertNotNull(scope);
+        TargetInfo next = target(response, image.targetAt("b1", 15, 12) - 1, scope.getTarget());
+        PhoneTasks tasks = new PhoneTasks();
+        tasks.begin(null);
+        PhonePolicies policy = new PhonePolicies(List.of(), List.of(), ConfirmMode.ALWAYS, new PhoneUnlocks(),
+                false, List.of(), false);
+        SafetyGate gate = new SafetyGate(() -> policy, tasks, () -> null, "dsh.go.android",
+                PhoneUiText.Companion.getDEFAULT(), "dsh.go.android");
+        var tap = new PhoneAction.TapXY("b1", 15, 12, PhoneAction.CoordinateGesture.TAP, null, null, 400L, null);
+        var proved = new VisualTarget(scope, next, false);
+        assertSame(SafetyGate.Verdict.Allow.INSTANCE, gate.checkWrite(WriteKind.TAP_XY, next, next.getPackageName(),
+                next.getAppLabel(), null, false, null, tap, PhoneScreen.BACKGROUND, proved, false, null));
+        assertSame(SafetyGate.Verdict.Allow.INSTANCE, gate.checkVisual(tap, proved, tasks.activeOwner(null)));
+
+        TargetInfo foreign = target(response, image.targetAt("b1", 50, 12) - 1, scope.getTarget());
+        var foreignTap = new PhoneAction.TapXY("b1", 50, 12, PhoneAction.CoordinateGesture.TAP, null, null, 400L, null);
+        assertTrue(gate.checkVisual(foreignTap, new VisualTarget(scope, foreign, false), tasks.activeOwner(null))
+                instanceof SafetyGate.Verdict.Confirm);
+        assertNotNull(image.take("b1", ignored -> true));
+        assertNull(image.acceptedScope("b1"));
+        assertNull(image.targetAt("b1", 15, 12));
+    }
+
+    @Test public void acceptedCoordinateStillRequiresTheSameLiveWindowUidAndImage() {
+        Object display = new Object();
+        var scope = new BackgroundCoordinateObservation.Scope(display, "owned-display", OWNER, true);
+        ImageGeometry geometry = new ImageGeometry(0, 0, 1f, 1f, 100, 200);
+        var frame = VisualFrame.Companion.capture(1, 1, (line, pixels) -> Unit.INSTANCE);
+        var image = new ImageObservation(geometry, 100L, frame, List.of(), true);
+        var observation = BackgroundCoordinateObservation.Companion.create("receipt", scope, WINDOW, "tree",
+                image, true, false, 101L, null);
+        assertNotNull(observation);
+        assertTrue(observation.matches(scope, WINDOW, "tree", geometry, 101L, null, null));
+        assertFalse(observation.matches(scope, new BackgroundVisualObservation.Window(8, 0, 0, 100, 200),
+                "tree", geometry, 101L, null, null));
+        assertFalse(observation.matches(new BackgroundCoordinateObservation.Scope(display, "owned-display", OWNER, false),
+                WINDOW, "tree", geometry, 101L, null, null));
+        assertFalse(observation.matches(new BackgroundCoordinateObservation.Scope(display, "owned-display",
+                        new PhoneAppIdentity(APP, UID + 1), true), WINDOW, "tree", geometry, 101L, null, null));
+        assertFalse(observation.matches(scope, WINDOW, "changed", geometry, 101L, null, null));
+        assertFalse(observation.matches(scope, WINDOW, "tree", geometry, 90_101L, null, null));
     }
 }

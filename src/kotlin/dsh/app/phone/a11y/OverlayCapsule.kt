@@ -37,6 +37,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import dsh.app.R
+import dsh.app.phone.ForegroundTakeoverButton
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -67,6 +68,8 @@ internal data class CapsuleState(
     val icon: android.graphics.drawable.Drawable? = null,
     /** What DSH thinks now: its latest words in the chat (the card shows the tail); null: nothing yet. */
     val thought: String? = null,
+    /** Present only for the task on the main screen and tied to that task's lifetime. */
+    val takeover: Pair<Pair<Long, Long>, () -> Boolean>? = null,
 )
 
 /**
@@ -254,6 +257,10 @@ internal class OverlayCapsule(
     }
 
     private val keyGap = View(ctx)
+    private val takeoverWidth = ctx.dp(96)
+    private val takeover = ForegroundTakeoverButton(ctx, dark = true, compact = true).apply {
+        visibility = View.GONE
+    }
 
     private val header = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -264,6 +271,7 @@ internal class OverlayCapsule(
         addView(pause, LinearLayout.LayoutParams(key, key))
         addView(keyGap, LinearLayout.LayoutParams(ctx.dp(CapsuleMetrics.KEY_GAP_DP), 1))
         addView(back, LinearLayout.LayoutParams(key, key))
+        addView(takeover, LinearLayout.LayoutParams(takeoverWidth, key).apply { marginEnd = ctx.dp(6) })
     }
 
     // ---- card body ----------------------------------------------------------------------------------
@@ -790,7 +798,7 @@ internal class OverlayCapsule(
                 downX = e.rawX
                 downY = e.rawY
                 dragging = false
-                dragFrom = !editing && on(header, e) && !on(pause, e) && !on(back, e)
+                dragFrom = !editing && on(header, e) && !on(pause, e) && !on(back, e) && !on(takeover, e)
                 tracker?.recycle()
                 tracker = if (dragFrom) VelocityTracker.obtain().also { track(it, e) } else null
             }
@@ -912,6 +920,7 @@ internal class OverlayCapsule(
         pause.visibility = keys
         keyGap.visibility = keys
         back.visibility = keys
+        takeover.bind(s.takeover?.first, s.takeover?.second)
         pause.setGlyph(if (s.paused) Glyph.PLAY else Glyph.PAUSE, anim)
         pause.disc = if (s.paused) c.accentSoft else c.tonal
         pause.ink = if (s.paused) c.accent else c.ink
@@ -923,7 +932,7 @@ internal class OverlayCapsule(
         // The width: a state change (stopped) at once; a new line grows now, shrinks later.
         val wanted = wantedWidth(s)
         val changed = if (old == null || old.stopped != s.stopped || old.unlocked != s.unlocked || old.expandable != s.expandable ||
-            (old.sub == null) != (s.sub == null)) width.force(wanted)
+            (old.sub == null) != (s.sub == null) || (old.takeover == null) != (s.takeover == null)) width.force(wanted)
         else width.offer(wanted, now)
         if (shape == Shape.CAPSULE && changed && morph == null) resize(anim)
         if (shape == Shape.CARD && morph == null) refitCard(anim)
@@ -938,7 +947,8 @@ internal class OverlayCapsule(
         val subPx = s.sub?.let { sub.paint.measureText(subText(it, Elapsed.WIDEST)) } ?: 0f
         val textPx = maxOf(text.paint.measureText(s.line), subPx)
         val content = CapsuleMetrics.contentDp(textPx / density, s.unlocked && !s.stopped, s.stopped, s.expandable || shape == Shape.CARD) * density
-        return CapsuleMetrics.widthPx(content, screenW, density)
+        val takeoverSpace = if (s.takeover != null) takeoverWidth + ctx.dp(6) else 0
+        return CapsuleMetrics.widthPx(content + takeoverSpace, screenW, density)
     }
 
     /**

@@ -388,6 +388,7 @@ class AccessSetup {
   /// Picked, and being walked; null before the pick (or after a skip).
   final Set<AccessFeature>? features;
 
+  /// Kept for reviews resumed from the older confirmation picker.
   final PhoneConfirmMode? phoneMode;
 
   /// Items passed over with 「跳过」.
@@ -482,10 +483,9 @@ class AccessSetupController extends Notifier<AccessSetup> {
     } catch (_) {}
   }
 
-  /// Keep the choice across a trip to Settings. Don't apply a phone policy
-  /// until accessibility has actually been enabled.
-  Future<void> choose(Set<AccessFeature> features, {PhoneConfirmMode? phoneMode}) async {
-    state = AccessSetup(loaded: true, features: {...features}, phoneMode: phoneMode);
+  /// Keep the choice across a trip to Settings.
+  Future<void> choose(Set<AccessFeature> features) async {
+    state = AccessSetup(loaded: true, features: {...features});
     await _save();
   }
 
@@ -495,11 +495,6 @@ class AccessSetupController extends Notifier<AccessSetup> {
       features: accessFeaturesFor(ref.read(operatingSystemProvider)).toSet(),
       reviewAll: true,
     );
-    await _save();
-  }
-
-  Future<void> recordPhoneMode(PhoneConfirmMode mode) async {
-    _record(phoneMode: mode);
     await _save();
   }
 
@@ -513,16 +508,11 @@ class AccessSetupController extends Notifier<AccessSetup> {
     await _save();
   }
 
-  void _record({
-    PhoneConfirmMode? phoneMode,
-    Set<AccessItem>? reviewed,
-    Set<AccessItem>? skipped,
-    bool pendingDnd = false,
-  }) {
+  void _record({Set<AccessItem>? reviewed, Set<AccessItem>? skipped, bool pendingDnd = false}) {
     state = AccessSetup(
       loaded: true,
       features: state.features,
-      phoneMode: phoneMode ?? state.phoneMode,
+      phoneMode: state.phoneMode,
       skipped: skipped ?? state.skipped,
       reviewAll: state.reviewAll,
       reviewed: reviewed ?? state.reviewed,
@@ -586,7 +576,8 @@ class AccessSetupController extends Notifier<AccessSetup> {
         ref.read(phoneProvider).disclosureAccepted) {
       final phone = ref.read(phoneProvider.notifier);
       if (state.phoneMode case final mode?) {
-        await attempt(() => phone.chooseConfirmMode(mode));
+        // Do not enable with a different mode if the earlier choice cannot be saved.
+        if (!await phone.chooseConfirmMode(mode)) throw StateError('Phone confirmation mode was not saved');
       }
       if (!ref.read(phoneProvider).status.enabled) {
         restarting = (await attempt(() => phone.setEnabled(true)))?.restarting ?? false;

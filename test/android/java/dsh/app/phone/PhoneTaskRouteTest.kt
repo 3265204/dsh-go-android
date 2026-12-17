@@ -156,6 +156,37 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
         assertEquals(listOf(BACKGROUND), reads)
     }
 
+    @Test fun foregroundTakeoverStopsTheExactOwnerAndRejectsItsQueuedAndNewCalls() {
+        ready = false
+        assertFalse(call("screen").isError)
+        val owner = checkNotNull(legacy.tasks.activeOwner())
+        val record = checkNotNull(sessions.task(owner.taskId))
+        val queued = sessions.admit(null)
+        assertTrue(sessions.canTakeOverForeground(record, owner))
+        val stale = PhoneTasks.Owner(owner.taskId, owner.lifecycle - 1L, true)
+        assertFalse(sessions.takeOverForeground(record, stale, "stale"))
+        assertTrue(sessions.takeOverForeground(record, owner, "take over"))
+        assertFalse(sessions.canTakeOverForeground(record, owner))
+        assertFalse(sessions.takeOverForeground(record, owner, "repeat"))
+        assertEquals(PhoneTasks.StopSource.USER, legacy.tasks.snapshot().stopSource)
+        assertTrue(sessions.run(queued, "screen", emptyMap()).isError)
+        assertTrue(call("screen").isError)
+        assertEquals(listOf(MAIN), reads)
+    }
+
+    @Test fun aBackgroundPromptBorrowingMainDoesNotProvideForegroundTakeover() {
+        assertFalse(call("screen").isError)
+        val owner = checkNotNull(resource)
+        val record = checkNotNull(sessions.task(owner.taskId))
+        onPrompt = {
+            assertFalse(sessions.canTakeOverForeground(record, owner))
+            assertFalse(sessions.takeOverForeground(record, owner, "keep background"))
+        }
+        assertFalse(call("handoff", handoffArgs).isError)
+        assertTrue(legacy.tasks.isCurrent(owner))
+        assertEquals(listOf(BACKGROUND, BACKGROUND), reads)
+    }
+
     @Test fun ordinaryForegroundStillWorks() {
         ready = false
         assertFalse(call("screen").isError)

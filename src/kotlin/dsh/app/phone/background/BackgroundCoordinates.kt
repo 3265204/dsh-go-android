@@ -51,9 +51,9 @@ internal class BackgroundCoordinateObservation private constructor(
     val context: String, val image: ImageObservation,
     private val nativeContext: BackgroundCoordinateContext?,
 ) {
-    data class Scope(val display: Any, val owner: String, val target: PhoneAppIdentity)
+    data class Scope(val display: Any, val owner: String, val target: PhoneAppIdentity, val uidFromTask: Boolean)
     private fun sameScope(current: Scope?): Boolean = current != null && scope.display === current.display &&
-        scope.owner == current.owner && scope.target == current.target
+        scope.owner == current.owner && scope.target == current.target && (!scope.uidFromTask || current.uidFromTask)
     fun matches(current: Scope, window: BackgroundVisualObservation.Window?, context: String?,
                 geometry: ImageGeometry, now: Long, action: BackgroundCoordinateRequest? = null,
                 nativeContext: BackgroundCoordinateContext? = null): Boolean =
@@ -128,7 +128,7 @@ internal class BackgroundCoordinateImage {
             ?: VisualScope.Background(owner, target, Any()))
     }
     @Synchronized fun scope(screenId: String): VisualScope? = scope.takeIf { scopeScreen == screenId }
-    @Synchronized fun acceptedScope(screenId: String): VisualScope? =
+    @Synchronized fun acceptedScope(screenId: String): VisualScope.Background? =
         scope.takeIf { accepted && receipt != null && screen == screenId && scopeScreen == screenId }
     @Synchronized fun invalidateScope() { scopeScreen = null; scope = null }
     @Synchronized fun targetAt(screenId: String, x: Int, y: Int): Int? =

@@ -494,7 +494,8 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
                     control.background.cancelRootSelection()
                 }
                 if (enabled) {
-                    async(result) { control.background.preparePhoneEnable() && control.setEnabled(true) }
+                    val useRoutineDefault = call.argument<Boolean>("useRoutineDefault") == true
+                    async(result) { control.background.preparePhoneEnable() && control.setEnabled(true, useRoutineDefault) }
                 } else {
                     dispatchPhoneDisable(controlIo, io, { control.setEnabled(false) }, {
                         control.background.setBackgroundMode("off")["ok"] == true

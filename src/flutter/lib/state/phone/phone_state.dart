@@ -79,13 +79,15 @@ class PhoneToggleResult {
 
 class PhoneController extends Notifier<PhoneState> {
   static const disclosureKey = 'phone_disclosure_v1';
+  static const routineDisclosureKey = 'phone_disclosure_routine_v2';
 
-  /// First run's 关键步骤先问我 / 全程自动 until the native side has it.
+  /// An explicit choice from the previous setup flow, pending the native write.
   static const confirmPendingKey = 'phone_confirm_pending';
 
   StreamSubscription<PhoneStatus>? _sub;
   Future<bool>? _applying;
   int? _statusRevision;
+  bool _routineDisclosureAccepted = false;
 
   PhoneChannel get _channel => ref.read(phoneChannelProvider);
 
@@ -100,8 +102,9 @@ class PhoneController extends Notifier<PhoneState> {
   Future<void> _loadDisclosure() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final accepted = prefs.getBool(disclosureKey) ?? false;
-      if (ref.mounted && accepted) {
+      if (!ref.mounted) return;
+      _routineDisclosureAccepted |= prefs.getBool(routineDisclosureKey) == true;
+      if (_routineDisclosureAccepted || prefs.getBool(disclosureKey) == true) {
         state = state.copyWith(disclosureAccepted: true);
       }
     } catch (_) {
@@ -180,11 +183,14 @@ class PhoneController extends Notifier<PhoneState> {
     state = state.copyWith(log: List.unmodifiable(sorted));
   }
 
+  /// The current disclosure also explains the initial routine-confirmation mode.
   Future<void> acceptDisclosure() async {
+    if (state.disclosureAccepted) return;
+    _routineDisclosureAccepted = true;
     state = state.copyWith(disclosureAccepted: true);
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(disclosureKey, true);
+      await prefs.setBool(routineDisclosureKey, true);
     } catch (_) {}
   }
 
@@ -194,15 +200,22 @@ class PhoneController extends Notifier<PhoneState> {
   Future<PhoneToggleResult> setEnabled(bool enabled) async {
     if (state.toggling) return const PhoneToggleResult(ok: false);
     final runtime = ref.read(localRuntimeProvider).status;
-    if (enabled && runtime.inSafeMode) {
+    if (enabled && (runtime.inSafeMode || !state.disclosureAccepted)) {
       return const PhoneToggleResult(ok: false);
     }
     state = state.copyWith(toggling: true);
     var restarting = false;
     try {
-      final ok = await _channel.setEnabled(enabled);
-      if (!ref.mounted) return PhoneToggleResult(ok: ok);
-      if (!ok) return const PhoneToggleResult(ok: false);
+      // A saved first-run choice must land before the switch admits work.
+      final pending = enabled ? await _pendingConfirmMode() : null;
+      if (!ref.mounted) return const PhoneToggleResult(ok: false);
+      final policyReady = pending == null || await applyPendingConfirmMode();
+      if (!policyReady || !ref.mounted) return const PhoneToggleResult(ok: false);
+      final useRoutineDefault = enabled && _routineDisclosureAccepted && pending == null;
+      final ok = await _channel.setEnabled(enabled, useRoutineDefault: useRoutineDefault);
+      if (!ok || !ref.mounted) return PhoneToggleResult(ok: ok);
+      if (useRoutineDefault) await refreshPolicies();
+      if (!ref.mounted) return const PhoneToggleResult(ok: true);
       state = state.copyWith(status: state.status.copyWith(enabled: enabled));
       final now = ref.read(localRuntimeProvider).status;
       if (!now.inSafeMode && (now.phase == RuntimePhase.running || now.phase == RuntimePhase.starting)) {
@@ -393,11 +406,7 @@ class PhoneController extends Notifier<PhoneState> {
     return ok && readback?.pauseBackgroundOnScreenOff == enabled;
   }
 
-  /// First run's 关键步骤先问我 / 全程自动, through the same `setPolicies` as
-  /// 设置 › 手机操控 › 确认方式. Kept (`phone_confirm_pending`) until written:
-  /// with the native side not answering yet, or a write that failed, it goes
-  /// in on the next read of the policies (the summary's 继续, the app's next
-  /// start, opening 设置 › 手机操控). True once written.
+  /// Preserves an explicit confirmation mode from setup on an older build.
   Future<bool> chooseConfirmMode(PhoneConfirmMode mode) async {
     try {
       final prefs = await SharedPreferences.getInstance();

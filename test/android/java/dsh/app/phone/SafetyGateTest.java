@@ -60,6 +60,24 @@ public final class SafetyGateTest {
                 instanceof SafetyGate.Verdict.Refuse);
     }
 
+    @Test public void onlyProvenMainWindowTapsInheritTheExplicitOptIn() {
+        tasks.begin(null);
+        PhoneTasks.Owner owner = tasks.activeOwner(null);
+        var scope = new VisualScope.Main(new Object(), new Object(), 7, APP);
+        var click = new PhoneAction.TapXY("screen", 5, 6, PhoneAction.CoordinateGesture.TAP, null, null, 400L, null);
+        var proved = new VisualTarget(scope, target(APP, "Next"), false);
+        assertSame(SafetyGate.Verdict.Allow.INSTANCE, gate.checkVisual(click, proved, owner));
+        requireOnce(gate.checkVisual(click, new VisualTarget(null, target(APP, "Next"), false), owner), "tap_xy");
+        requireOnce(gate.checkVisual(click, new VisualTarget(scope, target(APP, "发送"), false), owner), "tap_xy");
+        requireOnce(gate.checkVisual(click, new VisualTarget(scope, target(APP, "Next"), true), owner), "tap_xy");
+        var stale = new PhoneAction.TapXY("other-screen", 5, 6, PhoneAction.CoordinateGesture.TAP, null, null, 400L, null);
+        requireOnce(gate.checkVisual(stale, proved, owner), "tap_xy");
+        var hold = new PhoneAction.TapXY("screen", 5, 6, PhoneAction.CoordinateGesture.LONG, null, null, 400L, null);
+        requireOnce(gate.checkVisual(hold, proved, owner), "tap_xy");
+        var denied = new VisualTarget(new VisualScope.Main(new Object(), new Object(), 8, BANK), target(BANK, "Next"), false);
+        assertTrue(gate.checkVisual(click, denied, owner) instanceof SafetyGate.Verdict.Refuse);
+    }
+
     @Test public void migrationAndModeChangesKeepListsAndTaskScope() {
         PhonePolicies saved = PhonePolicies.Companion.fromMap(policy.toMap(), new PhonePolicies());
         assertEquals(policy, saved);

@@ -7,7 +7,7 @@ Let DSH read the screen, tap and type to get things done on your phone. Pause or
 <!-- nav: commonSettings,hubSettingsPhoneControl -->
 `Settings › Phone control`  [Open](dshgo://open/phone)
 
-1. Turn on the switch at the top. The first time, you'll see what's read and where it goes; tap **Agree**. Turning it on or off restarts a running engine, interrupting any reply in progress.
+1. Turn on the switch at the top. The first time, review how screen data is used and which actions need approval, then tap **Agree and enable**. Turning it on or off restarts a running engine, interrupting any reply in progress.
 2. Open **Accessibility service** and follow the illustrated guide to turn on DSH Phone Control in Android settings. If Android reports restricted settings, use the instructions for your phone on that same page. Onboarding and System permissions open the same guide.
 3. Tap **Turn on** next to **Notifications** and allow notifications in App info. Approvals and the stop button need them.
 4. Tap **Read current screen** to see what DSH can read. This reading isn't sent to the model.
@@ -86,9 +86,11 @@ A stop affects this turn only: the rest of this turn's phone actions don't run, 
 <!-- nav: commonSettings,hubSettingsPhoneControl,phoneConfirmTitle -->
 `Settings › Phone control › Confirmation`  [Open](dshgo://open/phone-confirm)
 
-- **Confirm key actions** (default): asks before entering a new app or taking a sensitive action.
+Your first agreement and activation uses **Skip routine prompts** if you have no previous setting. Any existing confirmation mode stays unchanged.
+
+- **Confirm key actions**: asks before entering a new app or taking a sensitive action.
 - **Confirm per task**: choose the task approval shown on the card. It applies only to the scope listed and does not carry over to the next task.
-- **Skip routine confirmations**: skips routine prompts only in recognized apps not subject to restrictions. Sensitive actions, non-search submissions, unverified targets, retries, and apps set to require step-by-step confirmation still need approval. System safeguards do not change.
+- **Skip routine prompts**: skips routine prompts only in recognized apps not subject to restrictions. Sensitive actions, non-search submissions, unverified targets, retries, and apps set to require step-by-step confirmation still need approval. System safeguards do not change.
 
 **Allow once** covers only this action. Task approvals cover only the scope shown. Canceling or letting the prompt expire leaves the action unperformed. To prevent ongoing access to an app, add it to the **App blocklist** instead.
 

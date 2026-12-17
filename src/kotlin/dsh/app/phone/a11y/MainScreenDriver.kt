@@ -221,7 +221,7 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         mainCoordinateSafetyTarget(snap.id, snap.coordinateElements, point.first, point.second, snap.ocrScreen)?.let {
             return VisualTarget(null, it.copy(packageName = pkg, appLabel = label(pkg)), unreadable = unreadable)
         }
-        if (action.gesture == PhoneAction.CoordinateGesture.TAP) {
+        if (action.gesture == PhoneAction.CoordinateGesture.TAP && snap.ocrOnlyEpoch == null) {
             val scope = visual.scope(snap.id)
             val node = snap.visualEvidence?.target(point.first, point.second)
             if (scope != null && node != null) return VisualTarget(scope, TargetInfo(snap.id, 0, "按钮",
@@ -388,7 +388,7 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
                         snap.ocrOnlyEpoch = null
                         snap.image = shot.observation
                         // l10n:keep agent screen result
-                        text.append("\n截图上的数字是元素编号；tap_xy 用截图像素（${shot.geometry!!.width}×${shot.geometry.height}）。")
+                        text.append("\n截图上的数字是元素编号，已有编号时用 tap；没有元素时才用 tap_xy（${shot.geometry!!.width}×${shot.geometry.height} 像素）。")
                         // l10n:keep agent screen result
                         shot.takenAtMillis?.let { text.append("\n截图时间：${shotClock.format(Date(it))}（系统截图时间戳，设备时钟）。") }
                     // l10n:keep agent screen result
@@ -1792,6 +1792,8 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         val originalTarget = if (a.gesture == PhoneAction.CoordinateGesture.TAP && snap.ocrOnlyEpoch == null &&
             a.originalMainScope != null && a.originalMainScope === visual.scope(snap.id))
             originalPoint?.let { snap.visualEvidence?.target(it.first, it.second) } else null
+        if (a.originalMainScope != null && originalTarget == null)
+            return ActionResult(false, "原目标已变化，没有点击。请重新看屏幕。", observeQuiet()).beforeWrite() // l10n:keep agent result
         // l10n:keep agent screen result
         if (!image.isFresh(SystemClock.uptimeMillis()) && originalTarget == null) return ActionResult(false, "截图已超过 ${image.ttlMs / 1_000} 秒，没有点击。请重新 screen 加 image 再点。", observeQuiet())
         val swipe = a.gesture == PhoneAction.CoordinateGesture.SWIPE
@@ -1812,6 +1814,9 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
             geometry.toScreen(a.x2 ?: -1, a.y2 ?: -1)
                 ?: return ActionResult(false, "滑动终点不在截图内。") // l10n:keep
         } else null
+        fun sameOrdinaryTarget(cap: Capture): Boolean = a.originalMainScope == null ||
+            a.originalMainScope === visual.currentScope() &&
+                visualEvidence(cap)?.target(point.first, point.second) == originalTarget
         val beforeImage: ImageObservation
         var dispatchObservation: ScreenObservation
         var nativeSecretPath: Boolean
@@ -1831,7 +1836,8 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
             val current = observation(cap)
             nativeSecretPath = current.secretFieldsOnPath(snap.observation, point.first, point.second,
                 end?.first ?: point.first, end?.second ?: point.second)
-            if (!coordinatePageAllowed(cap) || !current.reusableCoordinates(snap.observation, point, end, lifted.secretFields)) {
+            if (!sameOrdinaryTarget(cap) || !coordinatePageAllowed(cap) ||
+                !current.reusableCoordinates(snap.observation, point, end, lifted.secretFields)) {
                 val reason = if (nativeSecretPath && !lifted.secretFields)
                     "坐标手势经过密码 / 验证码 / 支付框，或秘密框范围不明，不代操作。请 handoff 交给用户。" // l10n:keep agent safety result
                 else "截图目标附近或当前应用已变化，没有点击。请重新看屏幕。" // l10n:keep agent screen result
@@ -1843,8 +1849,7 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
             if (cancelled(gen)) throw InterruptedException()
             // Only this existing verification image may continue the same ordinary native tap.
             // Preparing it never changes the old image's time, publication or source policy.
-            if (originalTarget != null && a.originalMainScope === visual.currentScope() &&
-                visualEvidence(cap)?.target(point.first, point.second) == originalTarget &&
+            if (originalTarget != null &&
                 cap.imageTransitions == visual.transitions() && renewalEvents == clock.count &&
                 shot?.viewport?.contains(point.first, point.second) == true)
                 renewalSources = ImageReadSources.knownPackages(cap, shot, ownPackage)
@@ -1891,16 +1896,16 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
                             nativeSecretPath = current.secretFieldsOnPath(snap.observation, point.first, point.second,
                                 end?.first ?: point.first, end?.second ?: point.second)
                             val currentSources = fresh.windows.mapNotNull { it.packageName }.toSet()
+                            val sameTarget = sameOrdinaryTarget(fresh)
                             renewalSources?.let { packages ->
                                 val currentPackages = verificationShot?.let { ImageReadSources.knownPackages(fresh, it, ownPackage) }
-                                if (a.originalMainScope !== visual.currentScope() ||
-                                    visualEvidence(fresh)?.target(point.first, point.second) != originalTarget ||
+                                if (!sameTarget ||
                                     currentPackages == null || !packages.containsAll(currentPackages) ||
                                     freshEvents != clock.count) renewalSources = null
                                 else renewalEvents = freshEvents
                             }
                             if (ProtectedPages.ownNotificationAt(fresh.windows, ownPackage, point.first, point.second,
-                                    end?.first ?: point.first, end?.second ?: point.second) || !coordinatePageAllowed(fresh) ||
+                                    end?.first ?: point.first, end?.second ?: point.second) || !sameTarget || !coordinatePageAllowed(fresh) ||
                                 !current.reusableCoordinates(snap.observation, point, end, lifted.secretFields) ||
                                 !actionSourcesAllowed(currentSources)) false
                             else {
@@ -1930,6 +1935,7 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
                 val now = SystemClock.uptimeMillis()
                 val originalFresh = image.isFresh(now)
                 published() && abortGen == gen && !overlay.editing && coordinateEpochCurrent(snap) &&
+                    (a.originalMainScope == null || a.originalMainScope === visual.currentScope()) &&
                     (originalFresh || renewedImageCurrent(now) && renewalEvents == clock.count) &&
                     clock.coordinateRevision == coordinateRevision &&
                     (!(secretPath || nativeSecretPath) || lifted.secretFields) &&
@@ -2349,8 +2355,10 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         }
     }
 
-    private fun visualEvidence(cap: Capture): MainVisualEvidence? = cap.windows.singleOrNull()?.let {
-        MainVisualEvidence(it, cap.screen, cap.visualComplete, cap.visualOcclusions)
+    private fun visualEvidence(cap: Capture): MainVisualEvidence? = cap.windows.singleOrNull()?.let { window ->
+        MainVisualEvidence(window, cap.screen, cap.visualComplete, cap.visualOcclusions) { ref ->
+            cap.native(ref)?.let { it.windowId == window.id && it.packageName?.toString() == window.packageName } == true
+        }
     }
 
     private fun ocrNativeTargets(snap: Snapshot): List<LocalOcrVisual.NativeTarget> =

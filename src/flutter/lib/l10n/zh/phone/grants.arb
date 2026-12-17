@@ -1,8 +1,4 @@
 {
-  "phoneModeTitle": "选择确认方式",
-  "phoneModeMessage": "可在「设置 → 手机操控」中调整确认方式和应用黑名单。",
-  "phoneModeAutoNoteTitle": "默认保护",
-  "phoneModeAutoNote": "默认禁止操作银行和支付类应用。系统设置、密码和验证码需手动处理。",
   "phoneYoursTitle": "需手动操作",
   "phoneYoursSystem": "系统设置和权限页面",
   "phoneYoursSecrets": "密码和验证码",

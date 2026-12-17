@@ -469,8 +469,16 @@ class BackgroundDisplay internal constructor(
             return VisualTarget(scope, it.target(action.screenId, scope.packageName))
         }
         val index = coordinateImage.targetAt(action.screenId, action.x, action.y) ?: return null
-        val target = target(action.screenId, index) ?: return null
-        return VisualTarget(scope, target)
+        val native = nativeScreen(action.screenId) ?: return null
+        val element = native.elements.getOrNull(index - 1)?.takeIf { it.id == index } ?: return null
+        // The accepted image identifies this exact native row. Independently require that row's
+        // same-capture package/window proof; neither the app on top nor image geometry can supply it.
+        val owner = scope.target.takeIf {
+            it == native.target && it == currentTarget && scope.resourceOwner == ownerToken &&
+                resourceIo.peer() != null
+        }
+        return VisualTarget(scope,
+            BackgroundElements.target(action.screenId, element, owner, native.frame.snapshot.appLabel))
     }
 
     /** A failed read is not an empty snapshot; old element numbers are no longer actionable. */

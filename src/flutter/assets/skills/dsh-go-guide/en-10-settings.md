@@ -78,4 +78,5 @@ At the top of Settings, open [Account](dshgo://open/account) to manage your Deep
 - **Current chat**: shown when a chat is open; changes that chat only.
 - **Default for new chats**: **Read only**, **Workspace write** or **Full access**. Selecting **Full access** asks **Turn on Full access?** first; on the local engine, native new chats and automations run commands and edit files without asking (Web mode, Safe mode and existing chats aren't affected). Switching back leaves already-created chats unchanged.
 - **Access phone files** (local engine only): grants storage access so phone files appear under `/sdcard` in Linux for the AI to read and write. Toggling restarts a running engine and interrupts active replies.
-- **Phone control confirmation**: opens **Confirmation** on the Phone control page; see [Phone control](04-phone-control.md).
+
+Manage phone control confirmations and app rules in [Settings › Phone control](dshgo://open/phone).

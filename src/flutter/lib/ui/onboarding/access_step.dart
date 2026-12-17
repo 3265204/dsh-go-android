@@ -11,7 +11,6 @@ import '../access/access_pick_page.dart';
 import '../access/access_summary_page.dart';
 import '../access/access_walk.dart';
 import '../access/access_widgets.dart';
-import '../access/phone_mode_sheet.dart';
 import '../access/system_access_route.dart';
 import '../common/risk_notice.dart';
 import '../common/step_transition.dart';
@@ -133,8 +132,9 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
     if (_finishing || !a11y.ok || !ref.read(accessDndDeviceReadyProvider)) return;
     _finishing = true;
     try {
-      await Navigator.of(context)
-          .push<void>(MaterialPageRoute(builder: (_) => const ScaffoldMessenger(child: PhoneDndPage(expandShizuku: true))));
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(builder: (_) => const ScaffoldMessenger(child: PhoneDndPage(expandShizuku: true))),
+      );
     } finally {
       _finishing = false;
       if (mounted) ref.invalidate(phoneAccessibilityReadingProvider);
@@ -210,18 +210,10 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
       return confirmRisk(context, RiskNotices.phoneFilesFirstRun, onboarding: true);
     }
     if (item != AccessItem.accessibility) return true;
-    final needsDisclosure = !ref.read(phoneProvider).disclosureAccepted;
-    if (needsDisclosure && !await showPhoneDisclosure(context, onboarding: true)) return false;
-    if (!mounted) return false;
-    final mode = await showPhoneModeSheet(context);
-    if (!mounted || mode == null) return false;
-    if (needsDisclosure) {
+    if (!ref.read(phoneProvider).disclosureAccepted) {
+      if (!await showPhoneDisclosure(context, onboarding: true) || !mounted) return false;
       await ref.read(phoneProvider.notifier).acceptDisclosure();
-      if (!mounted) return false;
     }
-    final notifier = ref.read(accessSetupProvider.notifier);
-    if (ref.read(accessSetupProvider).features == null) await notifier.startReview();
-    await notifier.recordPhoneMode(mode);
     return mounted;
   }
 
@@ -309,8 +301,8 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
             )
           : AccessPickPage(
               key: const ValueKey('pick'),
-              onPicked: (picked, phoneMode) {
-                unawaited(ref.read(accessSetupProvider.notifier).choose(picked, phoneMode: phoneMode));
+              onPicked: (picked) {
+                unawaited(ref.read(accessSetupProvider.notifier).choose(picked));
                 setState(() => _intro = false);
               },
               onSkip: () => unawaited(_skipReview()),

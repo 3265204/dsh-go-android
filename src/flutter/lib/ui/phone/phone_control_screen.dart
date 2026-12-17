@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
@@ -70,7 +69,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
   bool _ocrSaving = false;
   bool _dismissSaving = false;
   bool _interruptionBusy = false;
-  bool _backgroundGuideShown = false;
+  bool _switchPending = false;
 
   PhoneController get _phone => ref.read(phoneProvider.notifier);
 
@@ -203,10 +202,21 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
   void _push(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
   Future<void> _onToggle(bool next) async {
+    if (_switchPending) return;
+    _switchPending = true;
+    try {
+      await _changeEnabled(next);
+    } finally {
+      _switchPending = false;
+    }
+  }
+
+  Future<void> _changeEnabled(bool next) async {
     if (next && !ref.read(phoneProvider).disclosureAccepted) {
       final ok = await showPhoneDisclosure(context);
       if (!ok || !mounted) return;
       await _phone.acceptDisclosure();
+      if (!mounted) return;
     }
     final result = await _phone.setEnabled(next);
     if (!mounted) return;
@@ -223,27 +233,12 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     } else {
       done = next ? context.l10n.phoneEnabled : context.l10n.phoneDisabled;
     }
-    // A confirmation: brief. The failure above keeps the default four seconds.
     showBriefNotice(context, done);
-    if (next) await _offerBackgroundGuide();
   }
 
   Future<void> _showBackgroundGuide() async {
     final open = await showPhoneBackgroundGuide(context, ref.read(phoneProvider).status.device);
     if (mounted && open) await _openAppDetails();
-  }
-
-  Future<void> _offerBackgroundGuide() async {
-    if (_backgroundGuideShown) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      if (!mounted || !ref.read(phoneProvider).status.enabled || prefs.get(phoneBackgroundGuideSeenKey) == true) return;
-      _backgroundGuideShown = true;
-      await _showBackgroundGuide();
-      await prefs.setBool(phoneBackgroundGuideSeenKey, true);
-    } catch (_) {
-      // The same guide remains available on this settings page.
-    }
   }
 
   Future<void> _openA11y() async {

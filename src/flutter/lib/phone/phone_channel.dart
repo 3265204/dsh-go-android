@@ -1461,7 +1461,8 @@ class PhoneChannel {
     return null;
   }
 
-  Future<bool> setEnabled(bool enabled) => _bool('setEnabled', {'enabled': enabled});
+  Future<bool> setEnabled(bool enabled, {bool useRoutineDefault = false}) =>
+      _bool('setEnabled', {'enabled': enabled, if (useRoutineDefault) 'useRoutineDefault': true});
 
   /// Explicit preference only; native snapshots it when a new background driver is created.
   Future<PhoneResult> setBackgroundViewport(PhoneBackgroundViewport preset) =>

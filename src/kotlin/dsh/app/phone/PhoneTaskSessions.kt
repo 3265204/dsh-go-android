@@ -1115,18 +1115,33 @@ class PhoneTaskSessions(
     fun stop(task: Task, owner: PhoneTasks.Owner, reason: String): Boolean =
         stopCommitted(task) { task.tasks.stopForOwner(owner, reason) }
 
+    internal fun canTakeOverForeground(task: Task, owner: PhoneTasks.Owner): Boolean = synchronized(lock) {
+        registered(task) && !blocked(task) && ownsForeground(task, owner) && task.tasks.isCurrent(owner)
+    }
+
+    internal fun takeOverForeground(task: Task, owner: PhoneTasks.Owner, reason: String): Boolean =
+        stopCommitted(task, releaseIdleScreens = false) {
+            // Check the original route with the stop commit. A borrowed MAIN slot
+            // for a backend confirmation is not permission to take over that task.
+            if (blocked(task) || !ownsForeground(task, owner)) null else task.tasks.stopForOwner(owner, reason)
+        }
+
+    private fun ownsForeground(task: Task, owner: PhoneTasks.Owner): Boolean =
+        mainHolder === task && task !in backgroundHolders && task.resourceTaskId == owner.taskId
+
     fun stop(task: Task, expected: PhoneTasks.Snapshot, reason: String): Boolean =
         stopCommitted(task) { task.tasks.stopForSnapshot(expected, reason) }
 
     fun stop(task: Task, reason: String): Boolean = stop(task, task.tasks.snapshot(), reason)
 
-    private fun stopCommitted(task: Task, commit: () -> PhoneTasks.Change?): Boolean {
+    private fun stopCommitted(task: Task, releaseIdleScreens: Boolean = true, commit: () -> PhoneTasks.Change?): Boolean {
         val (change, oldScreens) = synchronized(lock) {
             if (!registered(task) || task.cancelling) return false
             val committed = commit() ?: return false
             task.parkEpoch = null
             claimCancellation(task, committed.snapshot)
-            committed to parked.values.filter { it.launch == callerLaunch && it.session == task.sessionId }
+            committed to if (!releaseIdleScreens) emptyList()
+                else parked.values.filter { it.launch == callerLaunch && it.session == task.sessionId }
         }
         try {
             cancelScope(task, change.snapshot)

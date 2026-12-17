@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
-import '../../links/page_links.dart' show appPageResolverProvider;
 import '../../runtime/runtime_state.dart';
 import '../../state/core/android_features.dart';
 import '../../state/engine/connection_state.dart';
@@ -17,11 +16,9 @@ import '../../state/phone/system_actions_state.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../state/engine/engine_control.dart';
 import '../../state/engine/hosts_state.dart';
-import '../../state/phone/phone_state.dart';
 import '../common/ask_ai.dart';
 import '../common/list_page_row.dart';
 import '../common/risk_notice.dart';
-import '../phone/phone_confirm_mode_text.dart';
 import '../settings/index/spots.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -29,12 +26,7 @@ import '../theme/theme.dart';
 import './feature_format.dart';
 import './feature_widgets.dart';
 
-// 设置 › AI 操作权限: the native mirror of the official permission surfaces
-// (`dsh-client-ui-permission-presets`) — the current session's preset (the
-// `/permission` popup) and the default for new sessions, where 完全权限 on
-// this phone is the app's own switch (it was 「自动执行命令」) — and what AI may
-// do on the phone: its files, and how phone control confirms.
-
+// Conversation presets and local file access are independent of Phone Control.
 /// Writes [value] as the preset new conversations start with (the risk
 /// notice, if any, was shown already). On the phone outside safe mode full
 /// access is the app's 「自动执行命令」 switch; any other default turns it
@@ -187,39 +179,6 @@ class _PermissionPageState extends ConsumerState<PermissionPage> {
 
     final phoneFiles = ref.watch(settingsProvider.select((s) => s.phoneStorage));
     final android = ref.watch(androidSystemFeaturesProvider);
-    final confirm = android ? ref.watch(phoneProvider.select((s) => s.policies?.confirmMode)) : null;
-    final phone = ListPageCard(
-      title: l10n.hubPermissionPhone,
-      children: [
-        // The phone's storage is this phone's engine's to mount.
-        if (ref.watch(activeHostProvider).isLocal)
-          MergeSemantics(
-            child: ListPageRow(
-              spot: Spots.phoneFiles,
-              subtitle: l10n.hubSettingsPhoneFilesHint,
-              onTap: () {
-                Feel.toggle(!phoneFiles);
-                unawaited(_onPhoneFiles(!phoneFiles));
-              },
-              trailing: Switch.adaptive(value: phoneFiles, onChanged: feelToggle((v) => unawaited(_onPhoneFiles(v)))),
-            ),
-          ),
-        // The control itself stays on 手机操控: this opens it at that row.
-        ListPageRow(
-          spot: Spots.permissionPhoneConfirm,
-          value: confirm?.label,
-          onTap: () {
-            final link = Spots.phoneConfirm.link;
-            if (link == null) return;
-            final page = ref.read(appPageResolverProvider)(link, null);
-            if (page != null) {
-              unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page)));
-            }
-          },
-        ),
-      ],
-    );
-
     return AppPage.list(
       title: l10n.hubSettingsAiPermissions,
       subtitle: Text(l10n.featuresPermissionsSubtitle),
@@ -265,10 +224,28 @@ class _PermissionPageState extends ConsumerState<PermissionPage> {
               ),
             ),
         ],
-        if (android) ...[
+        if (android && ref.watch(activeHostProvider).isLocal) ...[
           const SizedBox(height: 24),
-          phone,
-        ] else if (ref.watch(systemActionsProvider.select((s) => s.enabled)))
+          ListPageCard(
+            title: l10n.hubPermissionPhone,
+            children: [
+              MergeSemantics(
+                child: ListPageRow(
+                  spot: Spots.phoneFiles,
+                  subtitle: l10n.hubSettingsPhoneFilesHint,
+                  onTap: () {
+                    Feel.toggle(!phoneFiles);
+                    unawaited(_onPhoneFiles(!phoneFiles));
+                  },
+                  trailing: Switch.adaptive(
+                    value: phoneFiles,
+                    onChanged: feelToggle((v) => unawaited(_onPhoneFiles(v))),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ] else if (!android && ref.watch(systemActionsProvider.select((s) => s.enabled)))
           FeatureNote(l10n.systemActionsPermissionNote),
       ],
     );

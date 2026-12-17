@@ -22,6 +22,7 @@ class PhonePrompts(
     private val reopen: (String?, String?) -> Boolean,
     private val displaySelection: PhoneDisplaySelection,
     private val onUserIntervened: (PhoneTasks.Owner) -> Unit = {},
+    private val foregroundTakeover: (PhoneTasks, PhoneTasks.Owner) -> (() -> Boolean)? = { _, _ -> null },
     private val resolveTask: (Long, String?) -> PhoneTasks? = { id, _ -> tasks.takeIf { it.snapshot().id == id } },
 ) : UserGate {
     private val main = Handler(Looper.getMainLooper())
@@ -47,7 +48,8 @@ class PhonePrompts(
         val taskOwner = if (request.taskId == null) bound.beforeTaskOwner() else bound.activeOwner(request.taskId)
         if (taskOwner == null || locked()) { reply(unavailable("stale")); return }
         val ticket = arbiter.begin(request.requestId, owner,
-            PromptContent(request.kind, request.text, sessionId = request.sessionId, host = request.host), 30_000,
+            PromptContent(request.kind, request.text, sessionId = request.sessionId, host = request.host,
+                foregroundTakeover = foregroundTakeover(bound, taskOwner)), 30_000,
             { sourceCurrent() && enabled() && !locked() && bound.isCurrent(taskOwner) })
         if (ticket == null) { reply(unavailable("busy")); return }
         ticket.onFinished {
@@ -79,7 +81,8 @@ class PhonePrompts(
         val action = if (request.appPackages.isEmpty()) request.sentence.take(4096) else request.sentence
         val text = labelled(sessionId, taskOwner, action) + (request.cause?.let { "\n" + PhonePromptUi.reason(app, it) } ?: "")
         val ticket = arbiter.begin(null, task,
-            PromptContent(PromptKind.NATIVE_CONFIRM, text, request, sessionId = sessionId), request.timeoutMs.coerceIn(1, 120_000),
+            PromptContent(PromptKind.NATIVE_CONFIRM, text, request, sessionId = sessionId,
+                foregroundTakeover = foregroundTakeover(task, taskOwner)), request.timeoutMs.coerceIn(1, 120_000),
             { enabled() && !locked() && task.isCurrent(taskOwner) }) ?: return Decision.UNAVAILABLE
         schedule(ticket)
         val result = ticket.await()
@@ -114,7 +117,7 @@ class PhonePrompts(
         val taskOwner = owner ?: return HandoffResult.UNAVAILABLE
         if (!task.isCurrent(taskOwner)) return HandoffResult.UNAVAILABLE
         val ticket = arbiter.begin(null, task, PromptContent(PromptKind.HANDOFF, labelled(sessionId, taskOwner, reason.take(4096)), cause = cause, sessionId = sessionId,
-                takeover = PhoneControl.peek()?.takeOverCandidate(takeover)),
+                takeover = PhoneControl.peek()?.takeOverCandidate(takeover), foregroundTakeover = foregroundTakeover(task, taskOwner)),
             timeoutMs.coerceIn(1, 600_000), { enabled() && !locked() && task.isCurrent(taskOwner) }) ?: return HandoffResult.UNAVAILABLE
         schedule(ticket)
         val result = ticket.await()
