@@ -7,7 +7,7 @@
   "phoneDiagnosticsShareHint": "请先检查，再选择分享位置",
   "phoneDiagnosticsSave": "保存日志 ZIP",
   "phoneDiagnosticsSaveHint": "仅在本机存进 下载/DSH-Go",
-  "phoneDiagnosticsNote": "包含版本、设备、近期日志和崩溃记录。仅在本机打包，不会自动发送；分享前请检查。",
+  "phoneDiagnosticsNote": "按模型、手机连接、引擎和应用分类记录。仅在本机打包，不含对话正文或密钥。分享前请先检查。",
   "phoneDiagnosticsExport": "导出日志（ZIP）",
   "phoneSafeMode": "安全模式",
   "phoneEngineStartingSafeEllipsis": "正在以安全模式启动…",

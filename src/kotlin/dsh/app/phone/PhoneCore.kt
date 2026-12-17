@@ -254,7 +254,7 @@ class PhoneCore(
         val routed = preferBackground(name, args)
         if (routed !== args) {
             PhoneDiagnosticsLog.event("route.preferred_background", linkedMapOf(
-                "tool" to name, "taskId" to owner.taskId))
+                "tool" to diagnosticTool(name)))
         }
         val result = try { ownedPlanPreparation(name, owner) {
             prepare(name, Args(routed.toMap()), owner, completion = completion, exactOpenPackage = exactOpenPackage)
@@ -309,7 +309,7 @@ class PhoneCore(
         val effective = preferBackground(name, args)
         if (effective !== args) {
             PhoneDiagnosticsLog.event("route.preferred_background", linkedMapOf(
-                "tool" to name, "taskId" to owner.get()?.taskId))
+                "tool" to diagnosticTool(name)))
         }
         try {
             return runCall(name, Args(effective), owner)
@@ -362,35 +362,22 @@ class PhoneCore(
 
 
 
+    private fun diagnosticTool(name: String): String =
+        if (name in PhoneToolCatalog.names || name == FOCUS_TEXT) name else "unknown"
+
     private fun runCall(name: String, args: Args, callOwner: AtomicReference<PhoneTasks.Owner?>, prepared: PreparedCall? = null,
                         executionWorker: SerialWorker = worker, remainingMs: () -> Long = { MAX_TOTAL_MS },
                         deadlineReached: () -> Boolean? = { null }, deadlineElapsedMs: Long? = null): ToolOutput {
-        PhoneDiagnosticsLog.event("tool.start", linkedMapOf(
-            "tool" to name,
-            "taskId" to callOwner.get()?.taskId,
-            "screen" to args.str("screen"),
-            "background" to args.strictBool("background"),
-            "observation" to args.str("observation"),
-            "argKeys" to args.map.keys.sorted(),
-            "dndReady" to env.backgroundReady(),
-        ))
+        // Logging must not trigger its own status IPC or copy tool arguments or screen content.
+        val tool = diagnosticTool(name)
+        PhoneDiagnosticsLog.event("tool.start", mapOf("tool" to tool))
         try {
             val result = runCallInternal(name, args, callOwner, prepared, executionWorker,
                 remainingMs, deadlineReached, deadlineElapsedMs)
-            PhoneDiagnosticsLog.event("tool.result", linkedMapOf(
-                "tool" to name,
-                "taskId" to callOwner.get()?.taskId,
-                "error" to result.isError,
-                "text" to result.text.take(8000),
-            ))
+            PhoneDiagnosticsLog.event("tool.result", mapOf("tool" to tool, "error" to result.isError))
             return result
         } catch (error: Throwable) {
-            PhoneDiagnosticsLog.event("tool.exception", linkedMapOf(
-                "tool" to name,
-                "taskId" to callOwner.get()?.taskId,
-                "error" to error.javaClass.name,
-                "message" to error.message,
-            ))
+            PhoneDiagnosticsLog.event("tool.exception", mapOf("tool" to tool, "error" to error.javaClass.simpleName))
             throw error
         }
     }
@@ -2145,7 +2132,7 @@ class PhoneCore(
         }
         if (!av.ok) {
             PhoneDiagnosticsLog.event("screen.availability.fail", linkedMapOf(
-                "screen" to screen.name, "reason" to av.reason))
+                "screen" to screen.name))
             if (screen == PhoneScreen.MAIN) env.notifyFix("a11y")
             return Either.Left(av.reason ?: unavailable(screen))
         }

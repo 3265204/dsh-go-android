@@ -1,8 +1,14 @@
 package dsh.app.phone.background;
 
+import android.os.IBinder;
+import java.lang.reflect.Proxy;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import kotlin.Unit;
 import org.junit.Test;
 import static dsh.app.phone.background.BackgroundGateStateKt.checkSelectedChannel;
 import static org.junit.Assert.*;
@@ -49,5 +55,140 @@ public final class ShizukuConnectionTest {
         }
         assertEquals("serviceRejected", ShizukuStarterKt.shizukuFailure("bindFailed",
             new RuntimeException(new SecurityException())));
+    }
+
+    // No Binder IPC/Android runtime on the JVM. Also fail if the lifecycle lock starts pinging again.
+    private static IBinder binder() {
+        return (IBinder) Proxy.newProxyInstance(IBinder.class.getClassLoader(), new Class<?>[]{IBinder.class},
+            (proxy, method, args) -> {
+                if (method.getName().equals("isBinderAlive")) return true;
+                throw new AssertionError(method.getName());
+            });
+    }
+
+    private final AtomicReference<IBinder> server = new AtomicReference<>(binder());
+    private final AtomicBoolean wanted = new AtomicBoolean(true);
+    private final AtomicInteger losses = new AtomicInteger();
+    private final AtomicReference<PrivilegedChannel> reported = new AtomicReference<>();
+    private final AtomicReference<String> reasonCode = new AtomicReference<>();
+
+    private ShizukuBinding start() {
+        var owner = new ShizukuBinding(this, server.get(), server::get, wanted::get,
+            (binding, peer, reason) -> {
+                reported.set(peer);
+                reasonCode.set(reason);
+                losses.incrementAndGet();
+                return Unit.INSTANCE;
+            });
+        assertTrue(owner.begin());
+        return owner;
+    }
+
+    private static PrivilegedChannel peer() {
+        return (PrivilegedChannel) Proxy.newProxyInstance(PrivilegedChannel.class.getClassLoader(),
+            new Class<?>[]{PrivilegedChannel.class}, (proxy, method, args) -> {
+                if (method.getName().equals("close")) return null;
+                throw new AssertionError(method.getName());
+            });
+    }
+
+    @Test public void exchangeLossReportsOnceWithoutMaskingLaterSdkCleanup() {
+        var owner = start();
+        var live = peer();
+        owner.setChannel(live);
+        assertFalse(owner.claimExchangeLoss(peer()));
+        assertTrue(owner.claimExchangeLoss(live));
+        assertFalse(owner.claimExchangeLoss(live));
+        owner.onServiceDisconnected(null);
+        assertNull(reported.get());
+        assertNull(owner.getChannel());
+        assertEquals(1, losses.get());
+        assertFalse(owner.claimExchangeLoss(live));
+    }
+
+    @Test public void sdkFirstReportsTheCurrentChannelButAnIntentionalCloseDoesNot() {
+        var owner = start();
+        var live = peer();
+        owner.setChannel(live);
+        server.set(binder());
+        owner.serverChanged();
+        assertSame(live, reported.get());
+        assertEquals("serverChanged", reasonCode.get());
+        assertFalse(owner.claimExchangeLoss(live));
+        var cancelled = start();
+        cancelled.setChannel(live);
+        cancelled.close("cancelled");
+        cancelled.onServiceDisconnected(null);
+        assertFalse(cancelled.claimExchangeLoss(live));
+        assertEquals(1, losses.get());
+    }
+
+    @Test public void lateServerDeathDoesNotCancelReplacement() {
+        var first = start();
+        server.set(null);
+        first.serverChanged();
+        server.set(binder());
+        var second = start();
+        var remote = binder();
+        second.onServiceConnected(null, remote);
+        second.serverChanged(); // delayed SDK death callback reads the new owner and live server
+        first.onServiceDisconnected(null);
+        first.onServiceConnected(null, binder());
+        assertNull(first.getService());
+        assertEquals("binderDied", first.blocked());
+        assertSame(remote, second.getService());
+        assertNull(second.blocked());
+        assertEquals(1, losses.get());
+    }
+
+    @Test public void replacementWithoutDeathInvalidatesOnlyPriorOwner() {
+        var first = start();
+        first.onServiceConnected(null, binder());
+        server.set(binder()); // replacement while a PROBE is in flight
+        assertEquals("binderDied", first.blocked()); // even before the queued receipt callback
+        first.serverChanged();
+        first.serverChanged();
+        assertEquals(1, losses.get());
+        assertNull(start().blocked());
+    }
+
+    @Test(timeout = 2000) public void lostServiceWakesWaiterWithoutInterruptingRetry() {
+        var owner = start();
+        owner.onBindingDied(null);
+        assertTrue(owner.await());
+        assertFalse(Thread.currentThread().isInterrupted());
+        assertEquals("binderDied", owner.blocked());
+        assertEquals(1, losses.get());
+    }
+
+    @Test public void cancellationAndNullBindingAreTerminalForThatRequest() {
+        var cancelled = start();
+        wanted.set(false);
+        assertEquals("cancelled", cancelled.blocked());
+        cancelled.close("cancelled");
+        wanted.set(true);
+        cancelled.onServiceConnected(null, binder());
+        assertNull(cancelled.getService());
+        assertEquals("cancelled", cancelled.blocked());
+        var empty = start();
+        empty.onNullBinding(null);
+        empty.onServiceConnected(null, binder());
+        assertTrue(empty.await());
+        assertNull(empty.getService());
+        assertEquals("noBinder", empty.blocked());
+    }
+
+    @Test public void cleanupIsPerAttemptAndFailureStillAttemptsRemoval() {
+        var first = new ShizukuCleanup();
+        var second = new ShizukuCleanup();
+        var removals = new AtomicInteger();
+        first.complete(ShizukuBindingKt.shizukuUnbind(
+            () -> { throw new IllegalStateException(); },
+            () -> { removals.incrementAndGet(); return Unit.INSTANCE; }));
+        assertEquals(1, removals.get());
+        assertEquals("unbindFailed", first.await(0, TimeUnit.MILLISECONDS));
+        assertEquals("unbindTimeout", second.await(0, TimeUnit.MILLISECONDS));
+        second.complete(null);
+        assertNull(second.await(0, TimeUnit.MILLISECONDS));
     }
 }

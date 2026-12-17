@@ -5,7 +5,7 @@ import 'dart:typed_data';
 // The smallest ZIP writer the diagnostics bundle needs
 // (deflated or stored entries, UTF-8 names, no ZIP64, no encryption).
 
-/// One file of a [buildZip] archive.
+/// One file of a [buildZip] archive. Parent directories are added by the writer.
 class ZipEntry {
   const ZipEntry(this.name, this.bytes);
 
@@ -21,9 +21,10 @@ Uint8List buildZip(List<ZipEntry> entries, {required DateTime modified}) {
   final central = BytesBuilder(copy: false);
   final time = _dosTime(modified);
   final date = _dosDate(modified);
-  for (final entry in entries) {
-    final name = utf8.encode(entry.name);
-    final data = entry.bytes is Uint8List ? entry.bytes as Uint8List : Uint8List.fromList(entry.bytes);
+  var count = 0;
+  void write(String path, List<int> bytes, {bool directory = false}) {
+    final name = utf8.encode(path);
+    final data = bytes is Uint8List ? bytes : Uint8List.fromList(bytes);
     final crc = crc32(data);
     final deflated = data.isEmpty ? data : Uint8List.fromList(ZLibEncoder(raw: true, level: 6).convert(data));
     final stored = deflated.length >= data.length;
@@ -65,11 +66,25 @@ Uint8List buildZip(List<ZipEntry> entries, {required DateTime modified}) {
         (0, 2), // comment
         (0, 2), // disk
         (0, 2), // internal attributes
-        (0, 4), // external attributes
+        (directory ? 0x10 : 0, 4), // MS-DOS directory attribute
         (offset, 4),
       ]),
     );
     central.add(name);
+    count++;
+  }
+
+  // File managers that use explicit directory entries should show the same
+  // structure as extractors that infer it from slash-separated file names.
+  final directories = <String>{};
+  for (final entry in entries) {
+    var slash = entry.name.indexOf('/');
+    while (slash >= 0) {
+      final parent = entry.name.substring(0, slash + 1);
+      if (directories.add(parent)) write(parent, const [], directory: true);
+      slash = entry.name.indexOf('/', slash + 1);
+    }
+    write(entry.name, entry.bytes);
   }
   final directoryOffset = out.length;
   final directory = central.takeBytes();
@@ -79,8 +94,8 @@ Uint8List buildZip(List<ZipEntry> entries, {required DateTime modified}) {
       _header(0x06054b50, [
         (0, 2), // this disk
         (0, 2), // directory disk
-        (entries.length, 2),
-        (entries.length, 2),
+        (count, 2),
+        (count, 2),
         (directory.length, 4),
         (directoryOffset, 4),
         (0, 2), // comment

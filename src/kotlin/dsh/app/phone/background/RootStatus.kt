@@ -29,11 +29,13 @@ internal class RootState {
         value = value.copy(checked = true, starting = true, connected = false, reasonCode = null)
         return generation
     }
-    @Synchronized fun finish(ticket: Long, reason: String?): Boolean {
-        if (ticket != generation || !value.starting) return false
-        value = RootStatus(checked = true, available = reason == null,
-            connected = reason == null, reasonCode = reason)
-        return true
+    /** True only when this exact attempt can publish a live connection. */
+    @Synchronized fun finish(ticket: Long, reason: String?, alive: Boolean): Boolean {
+        if (!current(ticket)) return false
+        val connected = reason == null && alive
+        value = RootStatus(checked = true, available = reason == null, connected = connected,
+            reasonCode = reason ?: if (alive) null else "rootDisconnected")
+        return connected
     }
     @Synchronized fun disconnect() {
         generation++

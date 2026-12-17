@@ -4,7 +4,9 @@ import android.os.Bundle
 import java.io.Closeable
 import java.io.IOException
 import java.util.concurrent.Callable
+import java.util.concurrent.CancellationException
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
@@ -15,14 +17,20 @@ internal class RootProcess private constructor(private val process: Process) : C
     private val closed = AtomicBoolean(false)
     private val io = Executors.newSingleThreadExecutor { task -> Thread(task, "dsh-root-pipe").apply { isDaemon = true } }
     private var synced = false
-    private val muxGuard = Any()
+    private val guard = Any()
+    private var pending: Future<*>? = null
     @Volatile private var mux: FramedMuxSession<Bundle>? = null
 
-    fun installMux(peer: String, retired: () -> Unit) = synchronized(muxGuard) {
-        check(!closed.get() && synced && mux == null)
+    val deadlineExpired: Boolean get() = mux?.deadlineExpired == true
+
+    fun installMux(peer: String, retired: () -> Unit) = synchronized(guard) {
+        check(!closed.get() && synced && mux == null && pending == null)
+        io.shutdown() // The mux now owns the pipes. Do not keep an idle handshake worker.
         FramedMuxSession(process.inputStream, process.outputStream,
             { MuxProtocol.unwrap(Bundles.unmarshal(it), peer) },
-            { retired(); close() }, FramedMuxSession.REQUEST_DEADLINE_MS).also { mux = it; it.start() }
+            {
+                if (!closed.get()) try { retired() } finally { close() }
+            }, FramedMuxSession.REQUEST_DEADLINE_MS).also { mux = it; it.start() }
     }
 
     fun exchangeMux(request: Bundle, peer: String): Bundle =
@@ -49,22 +57,31 @@ internal class RootProcess private constructor(private val process: Process) : C
 
     // The deadline is the caller's: a pending authorization blocks the read until the person answers.
     private fun <T> bounded(timeoutMs: Long, action: () -> T): T {
-        if (closed.get()) throw IOException("rootDisconnected")
-        val task = io.submit(Callable { action() })
+        // Closing the process alone cannot wake a caller waiting on an uninterruptible pipe.
+        val task = synchronized(guard) {
+            if (closed.get()) throw IOException("rootDisconnected")
+            check(pending == null && mux == null)
+            io.submit(Callable { action() }).also { pending = it }
+        }
         try {
             return task.get(timeoutMs.coerceAtLeast(1), TimeUnit.MILLISECONDS)
         } catch (_: TimeoutException) {
-            task.cancel(true); close(); throw IOException("rootTimeout")
+            close(); throw IOException("rootTimeout")
         } catch (_: InterruptedException) {
-            task.cancel(true); close(); Thread.currentThread().interrupt(); throw IOException("rootCancelled")
+            close(); Thread.currentThread().interrupt(); throw IOException("rootCancelled")
+        } catch (_: CancellationException) {
+            throw IOException("rootCancelled")
         } catch (_: Exception) {
             close(); throw IOException("rootStartFailed")
+        } finally {
+            synchronized(guard) { pending = null }
         }
     }
 
     override fun close() {
-        val current = synchronized(muxGuard) {
+        val current = synchronized(guard) {
             if (!closed.compareAndSet(false, true)) return
+            pending?.cancel(true)
             mux
         }
         current?.close()

@@ -9221,6 +9221,126 @@ abstract class L10n {
   /// **'{month}月{day}日'**
   String commonMonthDay(String month, int day);
 
+  /// No description provided for @diagnosticIndexTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'DSH Go 诊断摘要'**
+  String get diagnosticIndexTitle;
+
+  /// No description provided for @diagnosticIndexModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型请求与重试'**
+  String get diagnosticIndexModels;
+
+  /// No description provided for @diagnosticIndexPhone.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机授权与连接'**
+  String get diagnosticIndexPhone;
+
+  /// No description provided for @diagnosticIndexRuntime.
+  ///
+  /// In zh, this message translates to:
+  /// **'引擎状态、启停与异常退出'**
+  String get diagnosticIndexRuntime;
+
+  /// No description provided for @diagnosticIndexApp.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本、设备、设置与应用异常'**
+  String get diagnosticIndexApp;
+
+  /// No description provided for @diagnosticIndexEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'未捕获事件，不代表未发生故障。'**
+  String get diagnosticIndexEmpty;
+
+  /// No description provided for @diagnosticIndexMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能读取完整记录。'**
+  String get diagnosticIndexMissing;
+
+  /// No description provided for @diagnosticIndexFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'内置引擎仅支持按策略重试当前模型，不会自动切换备用模型。重试计划不等于已经执行。'**
+  String get diagnosticIndexFallback;
+
+  /// No description provided for @diagnosticIndexTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'事件时间以 UTC 显示，JSON 中的 at 为 Unix 毫秒时间戳。'**
+  String get diagnosticIndexTime;
+
+  /// No description provided for @diagnosticIndexUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'未收到可识别的错误码，无法判断故障来源。'**
+  String get diagnosticIndexUnknown;
+
+  /// No description provided for @diagnosticIndexNoReplay.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求结果未确认，为避免重复执行，未自动重发。'**
+  String get diagnosticIndexNoReplay;
+
+  /// No description provided for @diagnosticIndexRetryScheduled.
+  ///
+  /// In zh, this message translates to:
+  /// **'引擎已安排重试'**
+  String get diagnosticIndexRetryScheduled;
+
+  /// No description provided for @diagnosticIndexRetryStarted.
+  ///
+  /// In zh, this message translates to:
+  /// **'引擎已开始重试'**
+  String get diagnosticIndexRetryStarted;
+
+  /// No description provided for @diagnosticIndexRecovered.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试后本轮已完成'**
+  String get diagnosticIndexRecovered;
+
+  /// No description provided for @diagnosticIndexEnded.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试后本轮已停止'**
+  String get diagnosticIndexEnded;
+
+  /// No description provided for @diagnosticIndexSwitchConfirmed.
+  ///
+  /// In zh, this message translates to:
+  /// **'引擎已确认模型切换'**
+  String get diagnosticIndexSwitchConfirmed;
+
+  /// No description provided for @diagnosticIndexContinueAccepted.
+  ///
+  /// In zh, this message translates to:
+  /// **'引擎已接受手动重试请求'**
+  String get diagnosticIndexContinueAccepted;
+
+  /// No description provided for @diagnosticIndexContinueFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动重试请求未成功'**
+  String get diagnosticIndexContinueFailed;
+
+  /// No description provided for @diagnosticIndexNoAccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'未配置模型凭据，请检查模型设置。'**
+  String get diagnosticIndexNoAccess;
+
+  /// No description provided for @chatModelRecoveryHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换模型不会自动重发本轮请求。请先核对已执行的操作。'**
+  String get chatModelRecoveryHint;
+
   /// No description provided for @engineNewChatDefaultsLast.
   ///
   /// In zh, this message translates to:
@@ -18128,7 +18248,7 @@ abstract class L10n {
   /// No description provided for @phoneDiagnosticsNote.
   ///
   /// In zh, this message translates to:
-  /// **'包含版本、设备、近期日志和崩溃记录。仅在本机打包，不会自动发送；分享前请检查。'**
+  /// **'按模型、手机连接、引擎和应用分类记录。仅在本机打包，不含对话正文或密钥。分享前请先检查。'**
   String get phoneDiagnosticsNote;
 
   /// No description provided for @phoneDiagnosticsExport.

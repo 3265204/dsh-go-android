@@ -2,6 +2,9 @@ package dsh.app.phone.background
 
 import dsh.app.i18n.AppStrings
 import dsh.app.R
+import dsh.app.MainActivity
+import dsh.app.diagnostics.ConnectionEvidence
+import dsh.app.diagnostics.DiagnosticsEvidence
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -140,7 +143,7 @@ class BackgroundControl private constructor(context: Context) {
     private val shizukuLazy = lazy {
         ShizukuStarter(app, {
             synchronized(keepGuard) { if (mode == "shizuku" || mode == "sui") gate.reset() }
-        }) { transportChanged("sharedApi") }
+        }, ::sharedChannelLost) { transportChanged("sharedApi") }
     }
     private val shizuku: ShizukuStarter by shizukuLazy
     private val adbLazy = lazy { AdbStarter(app) { transportChanged("adb") } }
@@ -230,7 +233,7 @@ class BackgroundControl private constructor(context: Context) {
     private var interruptStopping = false
 
     /** Disconnect a failed settings or self-check channel after its exclusive use. */
-    internal fun discardPeer(peer: PrivilegedChannel) {
+    internal fun discardPeer(peer: PrivilegedChannel, reason: String = "selfCheckCleanup") {
         var withdrawn = false
         val changed = synchronized(this) {
             for (record in taskResource.evict(peer)) {
@@ -239,6 +242,7 @@ class BackgroundControl private constructor(context: Context) {
             }
             synchronized(keepGuard) { channel === peer && replaceChannel(null) }
         }
+        if (changed && peer.backgroundLimit > 0) evidence(mode, "disconnect", reason, "closed")
         if (changed || withdrawn) onPreviewChanged()
         if (shizukuLazy.isInitialized()) shizuku.disconnectIfCurrent(peer)
         if (adbLazy.isInitialized()) adb.disconnectIfCurrent(peer)
@@ -248,6 +252,15 @@ class BackgroundControl private constructor(context: Context) {
     }
 
     private fun notifyChanged() = runCatching { onStatusChanged() }
+
+    private fun evidence(selected: String, phase: String, code: String?, outcome: String) {
+        runCatching {
+            val reason = ConnectionEvidence.reason(code, if (phase == "display") "displayOpenFailed" else "unavailable")
+            DiagnosticsEvidence.record(app, "connectionEvents", mapOf(
+                "mode" to selected, "phase" to phase, "reason" to reason, "outcome" to outcome,
+            ))
+        }
+    }
 
     private fun androidOk(): Boolean = Build.VERSION.SDK_INT >= BackgroundPolicy.MIN_SDK
 
@@ -392,7 +405,8 @@ class BackgroundControl private constructor(context: Context) {
                 return mapOf("ok" to false, "reason" to AppStrings.get(app, R.string.background_sui_not_provider))
             }
             if (selected != "off" && !androidOk()) return mapOf("ok" to false, "reason" to AppStrings.get(app, R.string.background_requires_android))
-            val changing = selected != mode || selected == "off"
+            val previousMode = mode
+            val changing = selected != previousMode || selected == "off"
             synchronized(this) {
                 synchronized(keepGuard) {
                     if (selectingResource || interruptRequested || selfCheckBorrow != null ||
@@ -415,7 +429,10 @@ class BackgroundControl private constructor(context: Context) {
                         Triple(keep.selectionTicket(), owner?.let { it to leaving }, changed)
                     }
                 }
-                if (previewChanged) onPreviewChanged()
+                if (previewChanged) {
+                    evidence(previousMode, "disconnect", if (selected == "off") "disabled" else "modeChanged", "closed")
+                    onPreviewChanged()
+                }
                 if (transition != null) {
                     try {
                         // Retire the old family before admitting new borrowers; no long IPC under keepGuard.
@@ -723,6 +740,9 @@ class BackgroundControl private constructor(context: Context) {
                         localOcr = ocr,
                         localOcrAllowed = { target -> localOcrAllowed(target) },
                         onResourceReady = { publishPreviewTarget(record, it) },
+                        onDisplayEvent = { created, reason ->
+                            evidence(selection.mode, "display", reason, if (created) "ok" else "failed")
+                        },
                     )
                 } ?: return null
                 record
@@ -831,7 +851,10 @@ class BackgroundControl private constructor(context: Context) {
             // Starter guards may call this; the predicate must not acquire controller locks.
             val allowed = { mayStart() && !interruptRequested && selectionChange == null && keep.selectionCurrent(selection) }
             val selected = selection.mode
-            if ((selected == "shizuku" || selected == "sui") && shizuku.status().provider != selected) return null
+            if ((selected == "shizuku" || selected == "sui") && shizuku.status().provider != selected) {
+                if (!explicit) evidence(selected, "connect", "providerChanged", "failed")
+                return null
+            }
             val observed = gate.snapshot
             if (bound != null && cached !== bound) return null
             if (cached?.alive() == true) return synchronized(this) {
@@ -864,7 +887,12 @@ class BackgroundControl private constructor(context: Context) {
                 "root" -> root.connect()
                 "adb" -> adb.connect(mayStart = allowed)
                 else -> null
-            } ?: return null
+            }
+            if (!explicit && (selected == "shizuku" || selected == "sui")) {
+                if (connected == null) evidence(selected, "connect", shizuku.connectReasonCode, "failed")
+                else if (allowed()) evidence(selected, "connect", "connected", "ok")
+            }
+            if (connected == null) return null
             return synchronized(this) {
                 synchronized(keepGuard) {
                     if (!allowed()) null else {
@@ -888,7 +916,10 @@ class BackgroundControl private constructor(context: Context) {
 
     private fun disconnectAll(closes: (String) -> Boolean = { true }) {
         val changed = synchronized(this) { synchronized(keepGuard) { replaceChannel(null) } }
-        if (changed) onPreviewChanged()
+        if (changed) {
+            if (closes(mode)) evidence(mode, "disconnect", "screenOff", "closed")
+            onPreviewChanged()
+        }
         disconnectTransports(closes)
     }
 
@@ -905,20 +936,30 @@ class BackgroundControl private constructor(context: Context) {
      * Success means the channel is published and just answered.
      */
     private fun connectAndCheck(selection: PrivilegedKeepState.Ticket, mayStart: () -> Boolean): String? {
-        when (mode) {
-            "shizuku", "sui" -> shizuku.reason()
+        val shared = selection.mode == "shizuku" || selection.mode == "sui"
+        val facts = if (shared) shizuku.status() else null
+        when (selection.mode) {
+            "shizuku", "sui" -> shizuku.reason(checkNotNull(facts))
             "root" -> rootReason()
             "adb" -> adb.reason()
             else -> AppStrings.get(app, R.string.background_off)
-        }?.let { return it }
-        val shared = selection.mode == "shizuku" || selection.mode == "sui"
+        }?.let {
+            val code = when {
+                facts != null -> if (facts.running) "permissionDenied" else "serviceUnavailable"
+                selection.mode == "root" -> root.status().reasonCode
+                else -> "unavailable"
+            }
+            evidence(selection.mode, "connect", code, "failed")
+            return it
+        }
         val failure = checkSelectedChannel(shared, mayRetry = {
             mayStart() && (!shared || settingsActive())
         }) {
             val peer = connectSelected(selection, mayStart)
             val code = if (peer == null) {
                 if (shared) shizuku.connectReasonCode ?: "unavailable" else "unavailable"
-            } else probeFailure(peer, shared)?.also { discardPeer(peer) }
+            } else probeFailure(peer, shared)?.also { discardPeer(peer, "checkFailed") }
+            evidence(selection.mode, "connect", code ?: "connected", if (code == null) "ok" else "failed")
             if (shared && code != null) PhoneDiagnosticsLog.event("background.shizuku.connect_failed", mapOf("reasonCode" to code))
             code
         }
@@ -1024,13 +1065,17 @@ class BackgroundControl private constructor(context: Context) {
         }))
 
     /** Foreground/start/BOOT hook; existing explicit keep consent only. */
-    fun restoreKeptChannel(): Future<PrivilegedChannel?>? {
+    fun restoreKeptChannel(): Future<PrivilegedChannel?>? = restoreKeptChannel(null, null)
+
+    private fun restoreKeptChannel(lost: PrivilegedChannel?, selection: PrivilegedKeepState.Ticket?): Future<PrivilegedChannel?>? {
         if (interruptRequested || !PhoneControl.switchedOn(app) || !androidOk() || !keep.enabled) return null
-        updateKeepListeners()
+        if (lost == null) updateKeepListeners()
         synchronized(this) {
             synchronized(keepGuard) {
                 if (interruptRequested || selectingResource || selectionChange != null || selfCheckBorrow != null ||
                     transportUsers != 0) return null
+                if (lost != null && (channel !== lost || selection == null || !keep.current(selection) ||
+                        taskResource.occupied || !MainActivity.inForeground)) return null
                 restoring?.let {
                     if (restoringTicket?.let(keep::current) != true) restoreAgain = true
                     return it
@@ -1039,7 +1084,7 @@ class BackgroundControl private constructor(context: Context) {
                 // The same monitor protects both this reservation and future slot publication.
                 // A queued restore retains this exact peer even if its last record later clears.
                 val original = taskResource.boundPeer
-                val task = FutureTask { restore(ticket, original) }
+                val task = FutureTask { restore(ticket, original, foregroundOnly = lost != null) }
                 restoring = task
                 restoringTicket = ticket
                 recovery.execute {
@@ -1060,15 +1105,17 @@ class BackgroundControl private constructor(context: Context) {
         }
     }
 
-    private fun restore(ticket: PrivilegedKeepState.Ticket, original: PrivilegedChannel?): PrivilegedChannel? {
+    private fun restore(ticket: PrivilegedKeepState.Ticket, original: PrivilegedChannel?,
+                        foregroundOnly: Boolean): PrivilegedChannel? {
         val observed = gate.snapshot
         var failure: String? = "connectFailed"
         var waiting = false
         var value: PrivilegedChannel? = null
         var previewChanged = false
-        fun allowed() = !interruptRequested && !selectingResource && keep.current(ticket)
+        fun allowed() = !interruptRequested && !selectingResource && keep.current(ticket) &&
+            (!foregroundOnly || MainActivity.inForeground)
         try {
-            if (!allowed()) return null
+            if (!allowed() || foregroundOnly && !settingsActive()) { failure = "cancelled"; return null }
             value = if (original != null) {
                 // No fallback start/connect, even when this original is now dead or unknown.
                 original.takeIf { it.alive() }
@@ -1085,8 +1132,11 @@ class BackgroundControl private constructor(context: Context) {
                         else -> null
                     }
                     if (failure != null) { waiting = true; null }
-                    else shizuku.connect(whenAvailable = { recoveryAvailable(ticket) }, mayStart = { allowed() })
-                        .also { if (it == null) failure = "connectFailed" }
+                    else shizuku.connect(
+                        whenAvailable = if (foregroundOnly) null else ({ recoveryAvailable(ticket) }),
+                        settingsActive = if (foregroundOnly) ::settingsActive else null,
+                        mayStart = { allowed() },
+                    ).also { if (it == null) failure = "connectFailed" }
                 }
                 "adb" -> {
                     val facts = adb.status()
@@ -1117,8 +1167,17 @@ class BackgroundControl private constructor(context: Context) {
             return null
         } finally {
             if (previewChanged) onPreviewChanged()
-            val alive = value?.alive() == true
+            val alive = value?.let { channel === it && it.alive() } == true
             synchronized(keepGuard) { keep.complete(ticket, alive, failure, waiting, SystemClock.elapsedRealtime()) }
+            if (keep.current(ticket) && (!alive || previewChanged)) {
+                val code = when {
+                    alive -> "connected"
+                    original != null -> "taskBound"
+                    failure == "connectFailed" && ticket.mode in setOf("shizuku", "sui") -> shizuku.connectReasonCode ?: failure
+                    else -> failure
+                }
+                evidence(ticket.mode, "recover", code, if (alive) "ok" else if (waiting) "skipped" else "failed")
+            }
             notifyChanged()
         }
     }
@@ -1133,17 +1192,36 @@ class BackgroundControl private constructor(context: Context) {
         if (run) restoreKeptChannel()
     }
 
+    private fun sharedChannelLost(peer: PrivilegedChannel, reason: String) {
+        val selection = keep.selectionTicket()
+        if (channel !== peer || selection.mode !in setOf("shizuku", "sui")) return
+        evidence(selection.mode, "disconnect", reason, "closed")
+        // SDK death already calls transportChanged. Exchange failures previously closed silently.
+        if (reason == "serverChanged" || reason == "serviceDisconnected") return
+        recovery.execute {
+            if (channel !== peer || !keep.selectionCurrent(selection)) return@execute
+            pruneDeadPreviews()
+            notifyChanged()
+            val skip = exchangeRecoveryBlock(reason, keep.current(selection), taskResource.occupied,
+                MainActivity.inForeground, ::settingsActive)
+            if (skip != null) evidence(selection.mode, "recover", skip, "skipped")
+            else if (restoreKeptChannel(peer, selection) == null) evidence(selection.mode, "recover", "restoreBusy", "skipped")
+        }
+    }
+
+    private fun pruneDeadPreviews() {
+        // Platform liveness checks stay outside the preview/controller monitors.
+        val dead = previewTargets.values.filter { !it.channel.alive() }
+        val removed = synchronized(previewGuard) {
+            val ids = dead.filter { previewTargets[it.taskId] === it }.map { it.taskId }
+            if (ids.isEmpty()) false else { previewTargets = previewTargets - ids.toSet(); true }
+        }
+        if (removed) onPreviewChanged()
+    }
+
     private fun transportChanged(source: String) {
         if (mode == source || source == "sharedApi" && mode in setOf("sui", "shizuku")) {
-            recovery.execute {
-                // Platform liveness checks stay outside the preview/controller monitors.
-                val dead = previewTargets.values.filter { !it.channel.alive() }
-                val removed = synchronized(previewGuard) {
-                    val ids = dead.filter { previewTargets[it.taskId] === it }.map { it.taskId }
-                    if (ids.isEmpty()) false else { previewTargets = previewTargets - ids.toSet(); true }
-                }
-                if (removed) onPreviewChanged()
-            }
+            recovery.execute { pruneDeadPreviews() }
         }
         notifyChanged()
         if (keep.enabled && (mode == source || source == "sharedApi" && mode in setOf("sui", "shizuku")))

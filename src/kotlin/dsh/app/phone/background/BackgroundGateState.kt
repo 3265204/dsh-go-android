@@ -28,3 +28,14 @@ internal fun checkSelectedChannel(shared: Boolean, mayRetry: () -> Boolean, atte
     if (!transient || Thread.currentThread().isInterrupted || !mayRetry()) return failure
     return attempt()
 }
+
+/** A failed operation is never replayed. Only an idle, opted-in channel may reconnect. */
+internal fun exchangeRecoveryBlock(reason: String, kept: Boolean, taskBound: Boolean,
+                                   foreground: Boolean, active: () -> Boolean): String? = when {
+    !kept -> "keepDisabled"
+    reason != "binderDied" && reason != "exchangeFailed" -> reason
+    taskBound -> "taskBound"
+    !foreground -> "notForeground"
+    !active() -> "inactive"
+    else -> null
+}

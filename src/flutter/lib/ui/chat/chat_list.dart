@@ -1724,7 +1724,10 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     final s = ref.read(chatProvider(widget.sessionId));
     if (s.running) return null;
     final code = notice.failure?.code ?? '';
-    final refused = notice.kind == 'error' && (modelRefusalCodes.contains(code) || code == 'CONTEXT_WINDOW_EXCEEDED');
+    final refused = notice.kind == 'error' &&
+        (modelRefusalCodes.contains(code) ||
+         const {'CONTEXT_WINDOW_EXCEEDED', 'AUTH', 'INVALID_CREDENTIAL', 'QUOTA',
+           'ACCOUNT_QUOTA', 'HTTP_401', 'HTTP_403'}.contains(code));
     final repeatable = switch (notice.kind) {
       // 换个说法、再发一次都没用的:Key、余额、账号额度、模型本身用不了。
       'error' =>
@@ -1792,6 +1795,18 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       return (label: appL10n.commonRetry, onPressed: () => chat.send(text));
     }
     return (label: appL10n.commonContinue, onPressed: () => chat.send(appL10n.commonContinue));
+  }
+
+  Widget _noticeWidget(NoticeChatItem notice) {
+    final action = _noticeAction(notice);
+    final code = notice.failure?.code;
+    // Do not replace the user's explicit Retry/Continue control with a replay.
+    // Switching is a separate choice, on the last failed turn only.
+    final canSwitch = widget.onSwitchModel != null &&
+        notice.kind == 'error' && action != null &&
+        (const {'RATE_LIMIT', 'SERVER', 'TRANSPORT', 'TIMEOUT', 'EMPTY_RESPONSE', 'HTTP_408', 'HTTP_429'}.contains(code)
+         || (code != null && RegExp(r'^HTTP_5[0-9]{2}$').hasMatch(code)));
+    return NoticeRow(item: notice, action: action, onSwitchModel: canSwitch ? _switchModel : null);
   }
 
   Widget _rowWidget(ChatRow row) {
@@ -1894,7 +1909,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
         buildRow: _rowWidget,
         gapBefore: (r, prev) => _gapBefore(r, prev, _builtShapes),
       ),
-      NoticeRowData(:final item) => NoticeRow(item: item, action: _noticeAction(item)),
+      NoticeRowData(:final item) => _noticeWidget(item),
       ChangeCardRow(:final files) => ChangeCard(files: files),
       ArtifactCardRow(:final group) => ArtifactCard(sessionId: widget.sessionId, group: group),
       CommandNoticeRow(:final notice) => CommandRow(notice: notice),

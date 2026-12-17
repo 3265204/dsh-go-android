@@ -45,10 +45,11 @@ typedef NoticeAction = ({String label, VoidCallback onPressed});
 /// 出错时图形是 danger 浅底的小方块、文字 danger 色;其余只是一行三级文字,
 /// 不打断阅读。带错误详情的点一下,下面展开原始的错误码和消息。
 class NoticeRow extends StatefulWidget {
-  const NoticeRow({super.key, required this.item, this.action});
+  const NoticeRow({super.key, required this.item, this.action, this.onSwitchModel});
 
   final NoticeChatItem item;
   final NoticeAction? action;
+  final VoidCallback? onSwitchModel;
 
   @override
   State<NoticeRow> createState() => _NoticeRowState();
@@ -177,7 +178,16 @@ class _NoticeRowState extends State<NoticeRow> {
           open: _expanded,
           child: Padding(
             padding: const EdgeInsets.only(left: StreamRow.indent, bottom: 8),
-            child: SelectableText(details ?? '', style: StreamRow.detail(context)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (widget.onSwitchModel != null && lapsed == null) ...[
+                  Text(l10n.chatModelRecoveryHint, style: StreamRow.detail(context)),
+                  TextButton(onPressed: widget.onSwitchModel, child: Text(l10n.chatSwitchModel)),
+                ],
+                SelectableText(details ?? '', style: StreamRow.detail(context)),
+              ],
+            ),
           ),
         ),
       ],

@@ -11,6 +11,8 @@ import '../state/account/app_info.dart';
 import '../state/settings/settings_state.dart';
 import '../state/phone/phone_state.dart' show phoneChannelProvider;
 import './diagnostics_channel.dart';
+import './diagnostic_index.dart';
+import './model_events.dart';
 import './diagnostic_runtime_log.dart';
 import './app_error_log.dart';
 import './redact.dart';
@@ -20,16 +22,8 @@ import './zip_writer.dart';
 // bug report. Gathered into a [DiagnosticsSnapshot] first, so the archive
 // itself is built by pure functions (and tested as such).
 //
-//   dsh-go-diagnostics-20261024-153012.zip
-//   ├── summary.json       app and DSH versions, device, Android, runtime
-//   │                      manifest, engine state, connection kind
-//   ├── settings.json      app settings, secrets reduced to "set or not"
-//   ├── crash.json         the last crash classification (when there is one)
-//   ├── app-evidence.json  bounded failure evidence the native side kept
-//   ├── engine.log         recent runtime lifecycle events
-//   ├── failure.log        runtime events around the last failure, when available
-//   └── app-errors.json    the app's own error log (when there are errors)
-//
+// README.txt indexes app/, runtime/, model/ and phone/. Each event belongs
+// to exactly one section; summaries never embed the same evidence again.
 // Export structured events and metadata only; raw engine payloads stay on the device.
 
 /// Most engine log lines a bundle carries (the native in-memory log's size).
@@ -47,6 +41,7 @@ class DiagnosticsSnapshot {
     this.engineLog = const [],
     this.failureLog = const [],
     this.appErrors = const [],
+    this.recentModelEvents = const [],
   });
 
   final DateTime at;
@@ -61,6 +56,7 @@ class DiagnosticsSnapshot {
   final List<String> engineLog;
   final List<String> failureLog;
   final List<AppErrorRecord> appErrors;
+  final List<Map<String, Object?>> recentModelEvents;
 }
 
 abstract final class DiagnosticsBundle {
@@ -75,25 +71,36 @@ abstract final class DiagnosticsBundle {
   }
 
   static Map<String, Object?> summary(DiagnosticsSnapshot s) {
-    final status = s.status;
     return {
       'generatedAt': s.at.toUtc().toIso8601String(),
       'timeZoneOffsetMinutes': s.at.timeZoneOffset.inMinutes,
-      'app': {'version': AppInfo.version, ...s.native.app},
-      'device': s.native.device,
-      'runtime': runtimeFacts(status),
-      'manifest': s.native.manifest,
-      'phone': {
-        'available': s.phone.ready,
-        if (s.phone.ready) ...{
-          'enabled': s.phone.enabled,
-          'bridgeListening': s.phone.bridgeListening,
-          'a11y': {'enabled': s.phone.a11y.enabled, 'serviceConnected': s.phone.a11y.serviceConnected},
-        },
+      'app': {
+        'version': s.native.app['versionName'] ?? AppInfo.version,
+        ...s.native.app,
       },
-      'connection': status.isRunning ? 'local_ready' : 'not_ready',
+      'device': s.native.device,
       'performance': s.performance,
-      'evidence': diagnosticEvidenceFacts(s.native.evidence),
+    };
+  }
+
+  static Map<String, Object?> phoneFacts(PhoneStatus phone) {
+    if (!phone.ready) return {'available': false};
+    final background = phone.background;
+    final shizuku = background.shizuku;
+    return {
+      'available': true,
+      'enabled': phone.enabled,
+      'bridgeListening': phone.bridgeListening,
+      'a11y': {'enabled': phone.a11y.enabled, 'serviceConnected': phone.a11y.serviceConnected},
+      'background': {
+        'mode': background.effectiveMode.name,
+        'ready': background.effectiveReady,
+        'shizuku': {'running': shizuku.running, 'granted': shizuku.granted},
+        if (background.privileged != null)
+          'keep': {'enabled': background.keep.enabled, 'phase': background.keep.phase.name},
+        if (background.parallelism case final slots?)
+          'slots': {'held': slots.heldSlots, 'limit': slots.effectiveLimit},
+      },
     };
   }
 
@@ -167,15 +174,58 @@ abstract final class DiagnosticsBundle {
     }
 
     final crash = DiagnosticsBundle.crash(s.status);
+    final evidence = diagnosticEvidenceFacts(s.native.evidence);
+    final available = evidence['availability'] as Map<String, Object?>;
+    final nativeModels = evidence['modelEvents'] as List<Map<String, Object?>>;
+    final recent = diagnosticModelEvents(s.recentModelEvents);
+    final useMemory = (available['modelEvents'] != 'available' || nativeModels.isEmpty) && recent.isNotEmpty;
+    final models = useMemory ? recent : nativeModels;
+    // A scheduled retry can be cancelled. Only a recorded start supports
+    // describing a later turn completion as following an actual retry.
+    final started = <int>{};
+    for (final event in models) {
+      if (event['group'] case final int group) {
+        if (event['outcome'] == 'started') started.add(group);
+        if (event['stage'] == 'turn' && started.remove(group)) event['retryStarted'] = true;
+      }
+    }
+    final connections = evidence['connectionEvents'] as List<Map<String, Object?>>;
+    final index = diagnosticIndex(
+      at: s.at, models: models, connections: connections, availability: available,
+      phoneAvailable: s.phone.ready, phase: s.status.phase.name,
+    );
     return [
-      jsonFile('summary.json', summary(s)),
-      jsonFile('settings.json', settingsSummary(s.settings)),
-      if (crash != null) jsonFile('crash.json', crash),
-      if (s.native.evidence.isNotEmpty) jsonFile('app-evidence.json', diagnosticEvidenceFacts(s.native.evidence)),
-      if (s.engineLog.isNotEmpty) text('engine.log', log(s.engineLog)),
-      if (s.failureLog.isNotEmpty) text('failure.log', log(s.failureLog)),
+      text('README.txt', redactDiagnostics(index)),
+      jsonFile('model/events.json', {
+        'availability': available['modelEvents'],
+        'source': useMemory ? 'process' : 'native',
+        'automaticModelSwitch': 'notSupportedByClient',
+        'events': [for (final row in models) {...row, 'detail': modelEventDetail(row)}],
+      }),
+      jsonFile('phone/status.json', phoneFacts(s.phone)),
+      jsonFile('phone/connections.json', {
+        'availability': available['connectionEvents'],
+        'events': connections,
+      }),
+      jsonFile('app/summary.json', summary(s)),
+      jsonFile('app/settings.json', settingsSummary(s.settings)),
+      if (s.native.evidence.isNotEmpty)
+        jsonFile('app/evidence.json', {
+          'appErrors': evidence['appErrors'],
+          'processExits': evidence['processExits'],
+          'availability': {'appErrors': available['appErrors'], 'processExits': available['processExits']},
+          'limits': evidence['limits'],
+        }),
       if (s.appErrors.isNotEmpty)
-        jsonFile('app-errors.json', s.appErrors.map((error) => error.toDiagnosticJson()).toList()),
+        jsonFile('app/errors.json', s.appErrors.map((error) => error.toDiagnosticJson()).toList()),
+      jsonFile('runtime/status.json', {
+        'runtime': runtimeFacts(s.status),
+        'manifest': s.native.manifest,
+        'connection': s.status.isRunning ? 'local_ready' : 'not_ready',
+      }),
+      if (crash != null) jsonFile('runtime/crash.json', crash),
+      if (s.engineLog.isNotEmpty) text('runtime/engine.log', log(s.engineLog)),
+      if (s.failureLog.isNotEmpty) text('runtime/failure.log', log(s.failureLog)),
     ];
   }
 
@@ -224,5 +274,6 @@ Future<DiagnosticsSnapshot> collectDiagnostics(Ref ref, DateTime at) async {
     engineLog: engineLog,
     failureLog: failureLog,
     appErrors: appErrorLog.snapshot(),
+    recentModelEvents: modelEventLog.snapshot(),
   );
 }

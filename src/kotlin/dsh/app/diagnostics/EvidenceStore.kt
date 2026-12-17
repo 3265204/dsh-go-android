@@ -45,7 +45,7 @@ internal class EvidenceStore(private val directory: File) {
     }
 
     private fun file(kind: String): File {
-        require(kind == "appErrors")
+        require(kind == "appErrors" || kind == "modelEvents" || kind == "connectionEvents")
         return File(directory, "$kind.json")
     }
 
@@ -63,6 +63,8 @@ internal class EvidenceStore(private val directory: File) {
         fun sanitize(kind: String, fields: Map<*, *>, at: Long): Map<String, Any?>? {
             if (at < 0) return null
             return when (kind) {
+                "modelEvents" -> ModelEvidence.sanitize(fields, at)
+                "connectionEvents" -> ConnectionEvidence.sanitize(fields, at)
                 "appErrors" -> {
                     val source = (fields["source"] as? String)?.takeIf { it.length <= 16 }
                     if (source !in setOf("flutter", "platform", "session")) return null

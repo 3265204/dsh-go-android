@@ -1,0 +1,22 @@
+{
+  "diagnosticIndexTitle": "DSH Go diagnostics",
+  "diagnosticIndexModels": "Model requests and retries",
+  "diagnosticIndexPhone": "Phone permissions and connections",
+  "diagnosticIndexRuntime": "Engine state, startup and unexpected exits",
+  "diagnosticIndexApp": "Version, device, settings and app errors",
+  "diagnosticIndexEmpty": "No events captured. This does not rule out a failure.",
+  "diagnosticIndexMissing": "Some records could not be read.",
+  "diagnosticIndexFallback": "The bundled engine can retry the current model according to policy. It cannot switch models automatically. Scheduled retries may not have started.",
+  "diagnosticIndexTime": "Event times use UTC. JSON at values are Unix milliseconds.",
+  "diagnosticIndexUnknown": "No recognized error code. The source of the failure is unknown.",
+  "diagnosticIndexNoReplay": "The result is unknown. Nothing was resent automatically to avoid duplicate operations.",
+  "diagnosticIndexRetryScheduled": "Engine scheduled a retry",
+  "diagnosticIndexRetryStarted": "Engine started a retry",
+  "diagnosticIndexRecovered": "Turn completed after a retry",
+  "diagnosticIndexEnded": "Turn stopped after a retry",
+  "diagnosticIndexSwitchConfirmed": "Engine confirmed the model change",
+  "diagnosticIndexContinueAccepted": "Engine accepted a manual retry",
+  "diagnosticIndexContinueFailed": "Manual retry request failed",
+  "diagnosticIndexNoAccess": "No model credentials configured. Check model settings.",
+  "chatModelRecoveryHint": "Switching models does not resend this request. Check which actions have already run before retrying."
+}

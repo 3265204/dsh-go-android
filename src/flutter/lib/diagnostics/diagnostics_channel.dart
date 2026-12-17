@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import './connection_events.dart';
+import './model_events.dart';
+
 // The Android side of the diagnostics bundle
 // (`diagnostics/DiagnosticsPlugin.kt`).
 
@@ -27,7 +30,7 @@ final _evidenceLocation = RegExp(r'^package:(?:dsh_app|flutter)/[A-Za-z0-9_/.-]{
 
 /// Never accept exception bodies, audio, traces or arbitrary native strings.
 Map<String, Object?> diagnosticEvidenceFacts(Object? raw) {
-  const kinds = ['appErrors', 'processExits'];
+  const kinds = ['appErrors', 'processExits', 'connectionEvents', 'modelEvents'];
   final input = raw is Map ? raw : const {};
   final states = input['availability'];
   final availability = <String, Object?>{
@@ -76,7 +79,10 @@ Map<String, Object?> diagnosticEvidenceFacts(Object? raw) {
   }
 
   return {
-    for (final kind in kinds) kind: rows(kind),
+    'appErrors': rows('appErrors'),
+    'processExits': rows('processExits'),
+    'connectionEvents': diagnosticConnectionEvents(input['connectionEvents']),
+    'modelEvents': diagnosticModelEvents(input['modelEvents']),
     'availability': availability,
     'limits': const {'maxEntries': 40, 'maxBytes': 64 * 1024},
   };
@@ -127,6 +133,8 @@ class DiagnosticsChannel {
   Future<void> recordAppError({required String source, required String errorType, required String stack}) =>
       _record('recordAppError', {'source': source, 'errorType': errorType, 'stack': stack});
 
+  Future<void> recordModelEvent(Map<String, Object?> fields) => _record('recordModelEvent', fields);
+
   Future<void> _record(String method, Map<String, Object?> fields) async {
     try {
       await channel.invokeMethod<void>(method, fields);
@@ -158,3 +166,5 @@ class DiagnosticsChannel {
 }
 
 final diagnosticsChannelProvider = Provider<DiagnosticsChannel>((ref) => const DiagnosticsChannel());
+
+final modelEventLog = ModelEventLog(const DiagnosticsChannel().recordModelEvent);

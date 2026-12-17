@@ -7,6 +7,8 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../diagnostics/app_error_log.dart';
+import '../../diagnostics/diagnostics_channel.dart' show modelEventLog;
+import '../../diagnostics/model_events.dart';
 import '../../l10n/l10n.dart';
 import './attachments.dart';
 import './chat_error_text.dart';
@@ -64,6 +66,7 @@ class ChatController extends Notifier<ChatState> {
   Timer? _stopTimeout;
   _ChatOperation? _stoppingOperation;
   bool _dirty = false;
+  final _modelEvents = ModelTurnEvents(modelEventLog.record);
   ModelSelection? _model;
   Object? _modelChange;
   bool _defaultModelSaveFailed = false;
@@ -181,6 +184,7 @@ class ChatController extends Notifier<ChatState> {
       // Retire only the local cards; do not answer or cancel the old Host's work.
       _retireHostRequests();
       _approvalHost = host;
+      _model = null;
       _defaultModelSaveFailed = false;
       _approvalScope = Object();
       _autoApprove = false;
@@ -479,6 +483,7 @@ class ChatController extends Notifier<ChatState> {
             }
             _trackClock(event);
             pulse.observe(event, skew: _sameClock ? Duration.zero : _skew);
+            _modelEvents.observe(event, cursor: _transcript.cursor, selection: _model);
             _trackModel(event);
             _trackCommands(event);
             final reconcile =
@@ -1251,6 +1256,8 @@ class ChatController extends Notifier<ChatState> {
   void _recordSendFailure(_ChatOperation operation, Object error, {required bool unknown}) {
     final cause = error is _UploadFailed ? error.cause : error;
     final stage = error is _UploadFailed ? 'attachment_upload' : 'prompt';
+    _modelEvents.failure(error is _UploadFailed ? 'attachment' : 'prompt', cause,
+        unknown: error is! _UploadFailed && unknown);
     final connection = ref.read(activeConnectionProvider).value;
     final host = connection != null && identical(connection.client, operation.client)
         ? connection.kind.name
@@ -1335,9 +1342,8 @@ class ChatController extends Notifier<ChatState> {
         identical(_client, client) &&
         identical(client.mux.generation, generation) &&
         identical(_modelChange, attempt);
-    final previous = _model;
-    _model = selection;
-    state = state.copyWith(model: selection);
+    // The sheet previews taps. Only a host acknowledgement can change this
+    // state; a rejected C must not restore an unconfirmed B after A → B → C.
     try {
       if (!current()) return false;
       final result = await client.setModelResult(
@@ -1348,6 +1354,7 @@ class ChatController extends Notifier<ChatState> {
       );
       if (!current()) return false;
       _model = result.selected;
+      _modelEvents.selected(result);
       switch (result.defaultSave?.status) {
         case ModelDefaultSaveStatus.failed:
           _defaultModelSaveFailed = true;
@@ -1363,37 +1370,9 @@ class ChatController extends Notifier<ChatState> {
       return current();
     } catch (e) {
       if (!current()) return false;
-      _model = previous;
+      _modelEvents.failure('selection', e);
       final failure = chatError(e, action: appL10n.stateChatModelSwitchFailed);
-      state = ChatState(
-        items: state.items,
-        running: state.running,
-        streamLost: state.streamLost,
-        syncing: state.syncing,
-        resyncing: state.resyncing,
-        stopping: state.stopping,
-        title: state.title,
-        approvals: state.approvals,
-        questions: state.questions,
-        hasMoreHistory: state.hasMoreHistory,
-        loading: state.loading,
-        loadingOlder: state.loadingOlder,
-        error: failure.text,
-        errorDetail: failure.detail,
-        syncError: state.syncError,
-        defaultModelSaveFailed: _defaultModelSaveFailed,
-        connection: state.connection,
-        model: previous,
-        pending: state.pending,
-        autoApprove: state.autoApprove,
-        autoAnswered: state.autoAnswered,
-        commands: state.commands,
-        turns: state.turns,
-        todos: state.todos,
-        goal: state.goal,
-        conversationContinuation: state.conversationContinuation,
-        clockSkew: state.clockSkew,
-      );
+      state = state.copyWith(model: _model, error: failure.text, errorDetail: failure.detail);
       return false;
     } finally {
       if (identical(_modelChange, attempt)) _modelChange = null;
@@ -1563,9 +1542,11 @@ class ChatController extends Notifier<ChatState> {
     _continuing = true;
     try {
       await client.continueConversation(sessionId);
+      _modelEvents.continued();
       return true;
     } catch (e) {
       if (ref.mounted && identical(client, _client)) {
+        _modelEvents.failure('manualRetry', e);
         _showError(chatError(e, action: appL10n.stateSendFailed));
       }
       return false;

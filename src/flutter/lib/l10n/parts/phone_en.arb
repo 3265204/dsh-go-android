@@ -7,7 +7,7 @@
   "phoneDiagnosticsShareHint": "Review before choosing where to share",
   "phoneDiagnosticsSave": "Save log ZIP",
   "phoneDiagnosticsSaveHint": "Save locally to Downloads/DSH-Go",
-  "phoneDiagnosticsNote": "Contains versions, device info, recent logs and crash records. Packed on this device, never sent automatically. Review before sharing.",
+  "phoneDiagnosticsNote": "Logs are grouped by model, phone connection, engine and app. The ZIP is created locally, without chat content or keys. Review before sharing.",
   "phoneDiagnosticsExport": "Export logs (ZIP)",
   "phoneSafeMode": "Safe mode",
   "phoneEngineStartingSafeEllipsis": "Starting in Safe mode…",

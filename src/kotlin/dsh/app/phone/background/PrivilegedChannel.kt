@@ -23,7 +23,8 @@ interface PrivilegedChannel {
 }
 
 class ShizukuChannel(private val remote: IPrivilegedDisplay, private val peer: String?,
-                     @Volatile private var supportedBackgroundLimit: Int) : PrivilegedChannel {
+                     @Volatile private var supportedBackgroundLimit: Int,
+                     private val onLoss: (PrivilegedChannel, String) -> Unit) : PrivilegedChannel {
     private val calls = PrivilegedCalls(if (peer == null) 1 else 3)
     override val backgroundLimit: Int get() = if (calls.alive()) supportedBackgroundLimit else 0
     private val ids = java.util.concurrent.atomic.AtomicLong(1)
@@ -44,7 +45,18 @@ class ShizukuChannel(private val remote: IPrivilegedDisplay, private val peer: S
         if (request.get(Proto.OP) == Proto.OP_PROBE)
             supportedBackgroundLimit = backgroundRequestLimit(response.get(Proto.OK), peer != null)
         response
-    } catch (error: Exception) { close(); throw error }
+    } catch (error: Exception) {
+        close()
+        // A negative service reply is not a transport loss. Never replay a failed transaction.
+        val reason = when {
+            error is android.os.TransactionTooLargeException -> "transactionTooLarge"
+            error is InterruptedException -> "interrupted"
+            error is java.io.IOException && error.message == "identityChanged" -> "identityChanged"
+            else -> shizukuFailure("exchangeFailed", error)
+        }
+        runCatching { onLoss(this, reason) }
+        throw error
+    }
 }
 
 /** Same candidate owns its streams from plain PROBE through the complete mux handshake. */

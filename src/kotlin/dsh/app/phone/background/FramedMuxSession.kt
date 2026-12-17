@@ -30,6 +30,9 @@ internal class FramedMuxSession<R>(
     private val pending = mutableMapOf<Long, CompletableFuture<R>>()
     private var nextId = 1L
     private var closed = false
+    /** Once retired, all observers see the same cause, even on an idle-reader callback. */
+    @Volatile var deadlineExpired = false
+        private set
     private val reader = Thread({ readReplies() }, "dsh-mux-reader").apply { isDaemon = true }
 
     fun start() { reader.start() }
@@ -88,6 +91,7 @@ internal class FramedMuxSession<R>(
         val abandoned = synchronized(lock) {
             if (closed || expectedId != null && expectedId !in pending) return
             closed = true
+            deadlineExpired = expectedId != null
             timedOut()
             pending.values.toList().also { pending.clear() }
         }

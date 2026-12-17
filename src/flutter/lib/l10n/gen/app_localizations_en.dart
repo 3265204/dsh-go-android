@@ -5332,6 +5332,69 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get diagnosticIndexTitle => 'DSH Go diagnostics';
+
+  @override
+  String get diagnosticIndexModels => 'Model requests and retries';
+
+  @override
+  String get diagnosticIndexPhone => 'Phone permissions and connections';
+
+  @override
+  String get diagnosticIndexRuntime => 'Engine state, startup and unexpected exits';
+
+  @override
+  String get diagnosticIndexApp => 'Version, device, settings and app errors';
+
+  @override
+  String get diagnosticIndexEmpty => 'No events captured. This does not rule out a failure.';
+
+  @override
+  String get diagnosticIndexMissing => 'Some records could not be read.';
+
+  @override
+  String get diagnosticIndexFallback =>
+      'The bundled engine can retry the current model according to policy. It cannot switch models automatically. Scheduled retries may not have started.';
+
+  @override
+  String get diagnosticIndexTime => 'Event times use UTC. JSON at values are Unix milliseconds.';
+
+  @override
+  String get diagnosticIndexUnknown => 'No recognized error code. The source of the failure is unknown.';
+
+  @override
+  String get diagnosticIndexNoReplay =>
+      'The result is unknown. Nothing was resent automatically to avoid duplicate operations.';
+
+  @override
+  String get diagnosticIndexRetryScheduled => 'Engine scheduled a retry';
+
+  @override
+  String get diagnosticIndexRetryStarted => 'Engine started a retry';
+
+  @override
+  String get diagnosticIndexRecovered => 'Turn completed after a retry';
+
+  @override
+  String get diagnosticIndexEnded => 'Turn stopped after a retry';
+
+  @override
+  String get diagnosticIndexSwitchConfirmed => 'Engine confirmed the model change';
+
+  @override
+  String get diagnosticIndexContinueAccepted => 'Engine accepted a manual retry';
+
+  @override
+  String get diagnosticIndexContinueFailed => 'Manual retry request failed';
+
+  @override
+  String get diagnosticIndexNoAccess => 'No model credentials configured. Check model settings.';
+
+  @override
+  String get chatModelRecoveryHint =>
+      'Switching models does not resend this request. Check which actions have already run before retrying.';
+
+  @override
   String get engineNewChatDefaultsLast => 'New chat defaults (last choice)';
 
   @override
@@ -10359,7 +10422,7 @@ class L10nEn extends L10n {
 
   @override
   String get phoneDiagnosticsNote =>
-      'Contains versions, device info, recent logs and crash records. Packed on this device, never sent automatically. Review before sharing.';
+      'Logs are grouped by model, phone connection, engine and app. The ZIP is created locally, without chat content or keys. Review before sharing.';
 
   @override
   String get phoneDiagnosticsExport => 'Export logs (ZIP)';

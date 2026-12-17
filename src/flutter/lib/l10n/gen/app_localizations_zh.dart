@@ -5008,6 +5008,66 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get diagnosticIndexTitle => 'DSH Go 诊断摘要';
+
+  @override
+  String get diagnosticIndexModels => '模型请求与重试';
+
+  @override
+  String get diagnosticIndexPhone => '手机授权与连接';
+
+  @override
+  String get diagnosticIndexRuntime => '引擎状态、启停与异常退出';
+
+  @override
+  String get diagnosticIndexApp => '版本、设备、设置与应用异常';
+
+  @override
+  String get diagnosticIndexEmpty => '未捕获事件，不代表未发生故障。';
+
+  @override
+  String get diagnosticIndexMissing => '未能读取完整记录。';
+
+  @override
+  String get diagnosticIndexFallback => '内置引擎仅支持按策略重试当前模型，不会自动切换备用模型。重试计划不等于已经执行。';
+
+  @override
+  String get diagnosticIndexTime => '事件时间以 UTC 显示，JSON 中的 at 为 Unix 毫秒时间戳。';
+
+  @override
+  String get diagnosticIndexUnknown => '未收到可识别的错误码，无法判断故障来源。';
+
+  @override
+  String get diagnosticIndexNoReplay => '请求结果未确认，为避免重复执行，未自动重发。';
+
+  @override
+  String get diagnosticIndexRetryScheduled => '引擎已安排重试';
+
+  @override
+  String get diagnosticIndexRetryStarted => '引擎已开始重试';
+
+  @override
+  String get diagnosticIndexRecovered => '重试后本轮已完成';
+
+  @override
+  String get diagnosticIndexEnded => '重试后本轮已停止';
+
+  @override
+  String get diagnosticIndexSwitchConfirmed => '引擎已确认模型切换';
+
+  @override
+  String get diagnosticIndexContinueAccepted => '引擎已接受手动重试请求';
+
+  @override
+  String get diagnosticIndexContinueFailed => '手动重试请求未成功';
+
+  @override
+  String get diagnosticIndexNoAccess => '未配置模型凭据，请检查模型设置。';
+
+  @override
+  String get chatModelRecoveryHint => '切换模型不会自动重发本轮请求。请先核对已执行的操作。';
+
+  @override
   String get engineNewChatDefaultsLast => '新对话默认（上次选择）';
 
   @override
@@ -9807,7 +9867,7 @@ class L10nZh extends L10n {
   String get phoneDiagnosticsSaveHint => '仅在本机存进 下载/DSH-Go';
 
   @override
-  String get phoneDiagnosticsNote => '包含版本、设备、近期日志和崩溃记录。仅在本机打包，不会自动发送；分享前请检查。';
+  String get phoneDiagnosticsNote => '按模型、手机连接、引擎和应用分类记录。仅在本机打包，不含对话正文或密钥。分享前请先检查。';
 
   @override
   String get phoneDiagnosticsExport => '导出日志（ZIP）';

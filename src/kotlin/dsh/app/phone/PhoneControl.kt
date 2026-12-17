@@ -1434,20 +1434,10 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             val driver = background.driverForTask(owner, { task.isCurrent(owner) }) { commit ->
                 task.runIfCurrent(owner, commit)
             }
-            val status = runCatching { backgroundStatus() }.getOrNull()
-            PhoneDiagnosticsLog.event(if (driver == null) "background.driver.unavailable" else "background.driver.acquired", linkedMapOf(
-                "taskId" to owner.taskId,
-                "mode" to status?.get("mode"),
-                "ready" to status?.get("ready"),
-                "reason" to status?.get("reason"),
-            ))
+            PhoneDiagnosticsLog.event(if (driver == null) "background.driver.unavailable" else "background.driver.acquired")
             driver
         } catch (error: Throwable) {
-            PhoneDiagnosticsLog.event("background.driver.exception", linkedMapOf(
-                "taskId" to owner.taskId,
-                "error" to error.javaClass.name,
-                "message" to error.message,
-            ))
+            PhoneDiagnosticsLog.event("background.driver.exception", mapOf("error" to error.javaClass.simpleName))
             null
         }
     }
@@ -1466,7 +1456,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
 
     override fun backgroundUnavailable(): String {
         val reason = (backgroundStatus()["reason"] as? String)?.let { "（$it）" } ?: ""
-        PhoneDiagnosticsLog.event("background.unavailable", linkedMapOf("reason" to reason))
+        PhoneDiagnosticsLog.event("background.unavailable")
         // l10n:keep agent stop reason
         return "不打扰模式（后台屏）用不了$reason。只能在主屏操作；要用后台屏请用户到 设置 → 手机操控 → 不打扰模式 开通。"
     }

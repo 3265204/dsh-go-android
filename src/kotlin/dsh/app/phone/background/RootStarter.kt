@@ -52,11 +52,16 @@ class RootStarter(private val context: Context, private val onChanged: () -> Uni
             } else true
         }
         if (!stillAccepted) { onChanged(); return@start null }
-        val info = context.applicationInfo
         val process = try {
+            val info = context.applicationInfo
             RootProcess.launch(RootCommands.appProcess(info.sourceDir, info.splitSourceDirs?.toList().orEmpty()))
         } catch (error: Exception) {
-            synchronized(guard) { if (state.current(ticket)) { pendingAllowed = null; state.finish(ticket, reason(error)) } }
+            synchronized(guard) {
+                if (state.current(ticket)) {
+                    pendingAllowed = null
+                    state.finish(ticket, reason(error), alive = false)
+                }
+            }
             onChanged()
             return@start null
         }
@@ -64,7 +69,7 @@ class RootStarter(private val context: Context, private val onChanged: () -> Uni
         val registered = synchronized(guard) {
             if (state.current(ticket)) { pending = process; true } else false
         }
-        if (!registered) process.close()
+        if (!registered) { process.close(); return@start null }
         val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(START_TIMEOUT_MS)
         fun remaining(): Long = java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime()).also {
             if (it <= 0) throw IOException("rootTimeout")
@@ -93,16 +98,17 @@ class RootStarter(private val context: Context, private val onChanged: () -> Uni
         }
         val candidate = if (failure == null) try {
             RootChannel(process, negotiated, backgroundLimit) { channelFailed(process, it) }
-        } catch (_: Exception) { process.close(); null } else null
+        } catch (_: Exception) { null } else null
         val result = synchronized(guard) {
             if (state.current(ticket) && !mayStart()) state.disconnect()
             pending = null
             pendingAllowed = null
-            if (state.finish(ticket, failure ?: if (candidate == null) "rootStartFailed" else null) && candidate != null) {
-                candidate.also { channel = it }
-            } else null
+            // The mux reader can hit EOF immediately after a successful handshake.
+            val reason = failure ?: if (candidate == null) "rootStartFailed" else null
+            if (state.finish(ticket, reason, candidate?.alive() == true)) candidate.also { channel = it }
+            else null
         }
-        if (result == null) process.close()
+        if (result == null) candidate?.close() ?: process.close()
         onChanged()
         result
     }
@@ -188,7 +194,12 @@ private class RootChannel(
     private val onFailure: (String) -> Unit,
 ) : PrivilegedChannel {
     private val calls = PrivilegedCalls(if (peer == null) 1 else 3)
-    init { peer?.let { process.installMux(it, calls::retire) } }
+    init {
+        if (peer != null) process.installMux(peer) {
+            calls.retire()
+            onFailure(if (process.deadlineExpired) "rootTimeout" else "rootDisconnected")
+        }
+    }
     override val backgroundLimit: Int get() = if (calls.alive()) supportedBackgroundLimit else 0
     override val resourcesGone: Boolean get() = calls.destroyConfirmed
     override fun alive(): Boolean = calls.alive() && process.alive()
@@ -206,7 +217,8 @@ private class RootChannel(
     } catch (error: Exception) {
         val timeout = error is IOException && error.message == "rootTimeout"
         close()
-        onFailure(if (timeout) "rootTimeout" else "rootDisconnected")
+        // The connection timed out, but only the expired request gets a timeout response.
+        onFailure(if (timeout || process.deadlineExpired) "rootTimeout" else "rootDisconnected")
         Bundle().apply {
             putBoolean(Proto.OK, false)
             putString(Proto.ERROR, if (timeout) "timeout" else "deviceUnavailable")

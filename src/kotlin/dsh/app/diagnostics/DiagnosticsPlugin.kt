@@ -29,7 +29,7 @@ import kotlin.concurrent.thread
  *
  * - `info.evidence` contains bounded persisted app errors and this app's
  *   system exit metadata, with per-source availability. No exception bodies or exit traces.
- * - `recordAppError` validates fixed fields and acknowledge after
+ * - `recordAppError` and `recordModelEvent` validate fixed fields and acknowledge after
  *   background durable storage; invalid_evidence / evidence_unavailable do not affect app handlers.
  */
 class DiagnosticsPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
@@ -52,6 +52,7 @@ class DiagnosticsPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         when (call.method) {
             "info" -> background(result) { mapOf("app" to app(), "device" to device(), "manifest" to manifest(), "evidence" to DiagnosticsEvidence.snapshot(context)) }
             "recordAppError" -> DiagnosticsEvidence.record(context, "appErrors", call.arguments, result)
+            "recordModelEvent" -> DiagnosticsEvidence.record(context, "modelEvents", call.arguments, result)
             "engineLog" -> {
                 val maxBytes = (call.argument<Int>("maxBytes") ?: DEFAULT_LOG_BYTES).coerceIn(1024, MAX_LOG_BYTES)
                 background(result) { engineLog(maxBytes) }

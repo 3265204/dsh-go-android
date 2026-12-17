@@ -12,15 +12,15 @@ import '../engine/engine_error_text.dart';
 /// copy into a report. Null [detail]: the wording already says it all.
 typedef ChatError = ({String text, String? detail});
 
-/// [chatErrorText] with the raw error kept as [ChatError.detail]. The error
-/// is turned into text once, for both the log and the detail.
+/// Keep backend details in the local banner only. Host messages may include
+/// credentials, request data and workspace paths, even when no error is thrown.
 ChatError chatError(Object error, {required String action}) {
   final detail = switch (error) {
     DshRemoteException(:final code, :final message, :final details) =>
       details.isEmpty ? '$code\n$message' : '$code\n$message\n${jsonEncode(details)}',
     _ => '$error',
   };
-  debugPrint('$action: $detail');
+  debugPrint('chat_error category=${chatFailureCategory(error)}');
   final reason = switch (error) {
     DshRemoteException(:final code, :final details) => switch (code) {
       'session/agent-busy' => appL10n.stateChatAgentBusy,
@@ -54,7 +54,7 @@ ChatError chatError(Object error, {required String action}) {
 }
 
 /// 「[action]：原因」, or just [action] when the reason means nothing to a
-/// person. The raw error goes to the log; [chatError] also keeps it for the
+/// person. [chatError] keeps the raw detail only for the
 /// banner.
 String chatErrorText(Object error, {required String action}) => chatError(error, action: action).text;
 

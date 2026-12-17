@@ -35,6 +35,19 @@ flowchart LR
 
 Android `namespace` 为 `dsh.app`，正式安装的 `applicationId` 为 `dsh.go.android`；不要为了目录整理而改包标识。Gradle 有意将 `targetSdk` 设为 28，为应用私有目录中的 Linux 可执行文件保留兼容性；当前配置不面向 Google Play。改运行时或 SDK 前应在两个 ABI 验证编译，再上真机验证安装、启动和升级，不能只看 Flutter 测试。
 
+## 诊断包
+
+诊断 ZIP 在本机生成。先读 `README.txt`，按目录定位问题：
+
+| 目录 | 查什么 |
+| --- | --- |
+| `model/` | 普通对话的模型请求失败、引擎重试及结果。重试同一模型不等于切换备用模型。 |
+| `phone/` | 手机操控和无障碍状态、后台连接事件。已授权不代表通道已连通。 |
+| `runtime/` | 本机引擎状态（`status.json`）、启动与退出诊断、安全模式和有限的运行日志。 |
+| `app/` | 应用与设备摘要、诊断所需的设置和应用异常。 |
+
+没有记录的项目可以省略。日志只保存排查所需的有限事件，不保存聊天内容、API 密钥、原始服务响应或截图，也不自动上传。普通对话的模型调用由内置 DSH 引擎执行；客户端不能把同模型重试当成模型回退，也不应在收到错误后擅自重发整轮。
+
 ## 测试
 
 单元与组件测试跟目录放在 [test/flutter](../test/flutter/)，原生 JVM 测试放在 [test/android/java](../test/android/java/)。算法、状态机和通道数据先用本地测试；权限对话框、Shizuku 和后台屏行为应另用目标 Android 版本真机检查。命令见[开发环境与验证](development.md)。

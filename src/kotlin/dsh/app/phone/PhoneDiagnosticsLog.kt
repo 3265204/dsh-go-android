@@ -1,12 +1,10 @@
 package dsh.app.phone
 
-import android.util.Log
 import java.io.File
 
 /** Persistent local record for phone-control routing and background-screen failures.
  * Never uploads anything; keeps the newest records in bounded rotating files. */
 object PhoneDiagnosticsLog {
-    private const val TAG = "DshPhoneEvent"
     private const val MAX_BYTES = 2L * 1024 * 1024
     private const val BACKUPS = 2
     @Volatile private var file: File? = null
@@ -17,10 +15,10 @@ object PhoneDiagnosticsLog {
     }
 
     fun event(event: String, fields: Map<String, Any?> = emptyMap()) {
+        if (file == null) return
         val record = linkedMapOf<String, Any?>("time" to System.currentTimeMillis(), "event" to event)
         record.putAll(fields)
         val line = try { Json.write(record) } catch (_: Exception) { return }
-        Log.i(TAG, line)
         synchronized(lock) {
             val current = file ?: return
             try {

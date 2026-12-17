@@ -48,6 +48,7 @@ class BackgroundDisplay internal constructor(
     private val admitUse: ((() -> Unit) -> Boolean),
     private val viewport: BackgroundPolicy.Viewport = BackgroundPolicy.Viewport.PORTRAIT,
     private val onResourceReady: (PrivilegedChannel) -> Unit = {},
+    private val onDisplayEvent: (Boolean, String) -> Unit = { _, _ -> },
     private val localOcr: MlKitLocalOcr? = null,
     private val localOcrAllowed: (PhoneAppIdentity) -> Boolean = { false },
     private val installedPackage: String = SafetyRules.OWN_PACKAGE,
@@ -57,6 +58,7 @@ class BackgroundDisplay internal constructor(
     private val resourceIo = BackgroundDisplayIo<PrivilegedChannel>()
     internal val ownerToken: String get() = resourceIo.owner
     @Volatile private var displayObserved = false
+    private val releaseFailureReported = java.util.concurrent.atomic.AtomicBoolean()
 
     private fun recordDisplay(reply: Bundle): Bundle {
         // CREATE writes this ID immediately after allocation, even if launching the app later fails.
@@ -305,7 +307,12 @@ class BackgroundDisplay internal constructor(
                     runtimeWaitSupported = BackgroundRuntime.supported(probe.get(Proto.RUNTIME_WAIT))
                     check(mayUse() && !resourceIo.previewClosed()) { Reasons.of("deviceUnavailable") }
                     // The first request creates the screen and pins this peer before any transport write.
-                    OwnerScopeProtocol.first(resourceIo, active, request, onScopedReply = { recordDisplay(it) }) { commit ->
+                    OwnerScopeProtocol.first(resourceIo, active, request, onScopedReply = { reply ->
+                        recordDisplay(reply)
+                        if (displayObserved) onDisplayEvent(true, "displayCreated")
+                        if (!displayObserved || reply.get(Proto.OK) != true)
+                            onDisplayEvent(false, reply.get(Proto.ERROR) as? String ?: "displayOpenFailed")
+                    }) { commit ->
                         admitUse {
                             if (!allowed()) throw NotAdmitted()
                             commit()
@@ -1133,6 +1140,7 @@ class BackgroundDisplay internal constructor(
         clearSnapshot()
         currentTarget = null
         openedTarget = null
+        if (!acknowledged && releaseFailureReported.compareAndSet(false, true)) onDisplayEvent(false, "releaseUnconfirmed")
         return acknowledged
     }
 
