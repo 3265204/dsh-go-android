@@ -22,7 +22,7 @@ class PhonePrompts(
     private val reopen: (String?, String?) -> Boolean,
     private val displaySelection: PhoneDisplaySelection,
     private val onUserIntervened: (PhoneTasks.Owner) -> Unit = {},
-    private val foregroundTakeover: (PhoneTasks, PhoneTasks.Owner) -> (() -> Boolean)? = { _, _ -> null },
+    private val foregroundPause: (PhoneTasks, PhoneTasks.Owner) -> (() -> Boolean)? = { _, _ -> null },
     private val resolveTask: (Long, String?) -> PhoneTasks? = { id, _ -> tasks.takeIf { it.snapshot().id == id } },
 ) : UserGate {
     private val main = Handler(Looper.getMainLooper())
@@ -45,12 +45,14 @@ class PhonePrompts(
         if (!enabled()) { reply(unavailable("disabled")); return }
         val bound = request.taskId?.let { resolveTask(it, request.sessionId) } ?: if (request.taskId == null) tasks else null
         if (bound == null) { reply(unavailable("stale")); return }
+        val promptEpoch = bound.admissionEpoch()
+        if (bound.pausedByForegroundUser()) { reply(unavailable("stale")); return }
         val taskOwner = if (request.taskId == null) bound.beforeTaskOwner() else bound.activeOwner(request.taskId)
         if (taskOwner == null || locked()) { reply(unavailable("stale")); return }
         val ticket = arbiter.begin(request.requestId, owner,
             PromptContent(request.kind, request.text, sessionId = request.sessionId, host = request.host,
-                foregroundTakeover = foregroundTakeover(bound, taskOwner)), 30_000,
-            { sourceCurrent() && enabled() && !locked() && bound.isCurrent(taskOwner) })
+                foregroundPause = foregroundPause(bound, taskOwner)), 30_000,
+            { sourceCurrent() && enabled() && !locked() && bound.admissionEpoch() == promptEpoch && !bound.pausedByForegroundUser() && bound.isCurrent(taskOwner) })
         if (ticket == null) { reply(unavailable("busy")); return }
         ticket.onFinished {
             onMain {
@@ -75,15 +77,17 @@ class PhonePrompts(
     private fun confirmFor(task: PhoneTasks, sessionId: String?, request: ConfirmRequest,
                            enabled: () -> Boolean = this.enabled): Decision {
         if (Looper.myLooper() == Looper.getMainLooper()) return Decision.UNAVAILABLE
+        val promptEpoch = task.admissionEpoch()
         val taskOwner = request.owner ?: task.activeOwner() ?: return Decision.STOP
         if (!task.isCurrent(taskOwner)) return Decision.STOP
+        if (task.pausedByForegroundUser()) return Decision.UNAVAILABLE
         // A plan grant must show every package it will approve. A chat ID is for routing only.
         val action = if (request.appPackages.isEmpty()) request.sentence.take(4096) else request.sentence
         val text = labelled(sessionId, taskOwner, action) + (request.cause?.let { "\n" + PhonePromptUi.reason(app, it) } ?: "")
         val ticket = arbiter.begin(null, task,
             PromptContent(PromptKind.NATIVE_CONFIRM, text, request, sessionId = sessionId,
-                foregroundTakeover = foregroundTakeover(task, taskOwner)), request.timeoutMs.coerceIn(1, 120_000),
-            { enabled() && !locked() && task.isCurrent(taskOwner) }) ?: return Decision.UNAVAILABLE
+                foregroundPause = foregroundPause(task, taskOwner)), request.timeoutMs.coerceIn(1, 120_000),
+            { enabled() && !locked() && task.admissionEpoch() == promptEpoch && !task.pausedByForegroundUser() && task.isCurrent(taskOwner) }) ?: return Decision.UNAVAILABLE
         schedule(ticket)
         val result = ticket.await()
         // Revocation/lock is not a user STOP. Reuse the worker interruption path.
@@ -114,11 +118,12 @@ class PhonePrompts(
     private fun handoffFor(task: PhoneTasks, sessionId: String?, reason: String, timeoutMs: Long, cause: HandoffCause?, owner: PhoneTasks.Owner?,
                            enabled: () -> Boolean = this.enabled, takeover: HandoffTakeover? = null): HandoffResult {
         if (Looper.myLooper() == Looper.getMainLooper()) return HandoffResult.UNAVAILABLE
+        val promptEpoch = task.admissionEpoch()
         val taskOwner = owner ?: return HandoffResult.UNAVAILABLE
-        if (!task.isCurrent(taskOwner)) return HandoffResult.UNAVAILABLE
+        if (!task.isCurrent(taskOwner) || task.pausedByForegroundUser()) return HandoffResult.UNAVAILABLE
         val ticket = arbiter.begin(null, task, PromptContent(PromptKind.HANDOFF, labelled(sessionId, taskOwner, reason.take(4096)), cause = cause, sessionId = sessionId,
-                takeover = PhoneControl.peek()?.takeOverCandidate(takeover), foregroundTakeover = foregroundTakeover(task, taskOwner)),
-            timeoutMs.coerceIn(1, 600_000), { enabled() && !locked() && task.isCurrent(taskOwner) }) ?: return HandoffResult.UNAVAILABLE
+                takeover = PhoneControl.peek()?.takeOverCandidate(takeover), foregroundPause = foregroundPause(task, taskOwner)),
+            timeoutMs.coerceIn(1, 600_000), { enabled() && !locked() && task.admissionEpoch() == promptEpoch && !task.pausedByForegroundUser() && task.isCurrent(taskOwner) }) ?: return HandoffResult.UNAVAILABLE
         schedule(ticket)
         val result = ticket.await()
         // Revocation/lock is not a user STOP. Reuse the worker interruption path.

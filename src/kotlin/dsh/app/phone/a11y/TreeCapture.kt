@@ -71,6 +71,8 @@ internal class Capture(
     val mayOmitTargetWindows: Boolean = !targetComplete,
     /** IDs from the unfiltered window enumeration, including windows currently outside the display. */
     val allWindowIds: IntArray? = null,
+    /** Relevant foreground input events delivered before this enumeration. Never identifies a human touch. */
+    val inputRevision: Long? = null,
 ) {
     val imagePackages: Set<String>? = if (imageWindows.any { it.packageName.isNullOrBlank() }) null
         else imageWindows.mapNotNull { it.packageName }.toSet() + windows.mapNotNull { it.packageName }
@@ -85,6 +87,9 @@ internal class Capture(
     fun native(ref: Int): AccessibilityNodeInfo? = natives.getOrNull(ref)
 
     fun windowBounds(id: Int): Box? = windows.firstOrNull { it.id == id }?.bounds
+
+    fun inputCurrent(generation: Long, windows: Long, interaction: Long): Boolean =
+        generation == driverGeneration && windows == imageTransitions && interaction == inputRevision
 
     @Suppress("DEPRECATION")
     fun recycle() {
@@ -121,7 +126,8 @@ internal object TreeCapture {
     }
 
     fun capture(service: AccessibilityService, screen: Box, ownPackage: String, budgetMs: Long, typedTransitions: Long? = null,
-                typedEvents: Long? = null, imageTransitions: Long? = null, driverGeneration: Long? = null): Capture {
+                typedEvents: Long? = null, imageTransitions: Long? = null, driverGeneration: Long? = null,
+                inputRevision: Long? = null): Capture {
         val st = State(SystemClock.uptimeMillis() + budgetMs, typedTransitions, typedEvents, (service as? PhoneA11yService)?.eventTexts)
         val all = try { service.windows } catch (_: Throwable) { null }
         val allWindowIds = all?.let { windows -> IntArray(windows.size) { windows[it].id } }
@@ -250,6 +256,7 @@ internal object TreeCapture {
                 !st.truncated && !st.partial && hidden == null && unreadable == null,
             mayOmitTargetWindows = !allTargetWindowsRead,
             allWindowIds = allWindowIds,
+            inputRevision = inputRevision,
         )
     }
 

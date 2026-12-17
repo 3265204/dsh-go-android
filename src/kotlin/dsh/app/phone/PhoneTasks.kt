@@ -128,6 +128,7 @@ class PhoneTasks(
     private var lifecycle = 0L
     private var admissionEpoch = 0L
     private var active = false
+    private var foregroundUserPause = false
     private var lastCallAt = 0L
     private var stoppedUntil = 0L
     private var stopReason: String? = null
@@ -148,7 +149,10 @@ class PhoneTasks(
     private var paused = false
         set(value) {
             field = value
-            if (!value) screenOffPause = false
+            if (!value) {
+                screenOffPause = false
+                foregroundUserPause = false
+            }
         }
     private val interjections = ArrayList<String>()
     private var inFlight = 0
@@ -528,6 +532,21 @@ class PhoneTasks(
     }
 
     internal fun pausedByScreenOff(): Boolean = synchronized(lock) { screenOffPause }
+    internal fun pausedByForegroundUser(): Boolean = synchronized(lock) { paused && foregroundUserPause }
+
+    /** Called under the original MAIN reservation. No listeners or device work under either lock. */
+    internal fun foregroundPauseChange(owner: Owner, value: Boolean): Change? = synchronized(lock) {
+        if (!owner.active || !currentLocked(owner) || screenOffPause || value == foregroundUserPause) return null
+        paused = value
+        foregroundUserPause = value
+        admissionEpoch++
+        if (value) {
+            visualScopes.clear()
+            visualGrants.clear()
+        } else lastCallAt = clock()
+        lock.notifyAll()
+        Change(snapshotLocked(clock()))
+    }
 
     /** Only the registry's revalidated user action can release a screen-off pause. */
     internal fun resumeRetained(owner: Owner): Change? = synchronized(lock) {
@@ -540,7 +559,7 @@ class PhoneTasks(
 
     fun setPaused(value: Boolean) {
         synchronized(lock) {
-            if (screenOffPause || paused == value) return
+            if (screenOffPause || foregroundUserPause || paused == value) return
             paused = value
             // Resuming restarts the idle clock: the pause itself never counts as idle.
             if (!value && active) lastCallAt = clock()
@@ -553,7 +572,7 @@ class PhoneTasks(
     fun setPausedIfCurrent(owner: Owner, value: Boolean): Boolean {
         var changed = false
         synchronized(lock) {
-            if (!owner.active || !currentLocked(owner) || !value && screenOffPause) return false
+            if (!owner.active || !currentLocked(owner) || !value && (screenOffPause || foregroundUserPause)) return false
             if (paused != value) {
                 paused = value
                 if (!value) lastCallAt = clock()

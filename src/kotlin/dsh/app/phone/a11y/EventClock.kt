@@ -21,6 +21,10 @@ internal class EventClock(private val uptimeMillis: () -> Long = SystemClock::up
     @Volatile var coordinateRevision = 0L
         private set
 
+    /** Foreground edits and scrolls already reported by Android; origin is deliberately unknown. */
+    @Volatile var inputRevision = 0L
+        private set
+
     @Volatile var lastAt = 0L
         private set
 
@@ -33,9 +37,13 @@ internal class EventClock(private val uptimeMillis: () -> Long = SystemClock::up
     fun tick(packageName: CharSequence?, eventType: Int?) {
         val content = eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED ||
             eventType == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED
+        val interaction = eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED ||
+            eventType == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED ||
+            eventType == AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED
         synchronized(lock) {
             count++
-            if (content || eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) coordinateRevision = count
+            if (interaction) inputRevision = count
+            if (content || interaction) coordinateRevision = count
             lastAt = uptimeMillis()
             if (packageName != null) {
                 val pkg = packageName.toString()

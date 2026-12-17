@@ -25,6 +25,7 @@ import dsh.app.MainActivity
 import dsh.app.R
 import dsh.app.notify.LiveActivity
 import dsh.app.phone.a11y.A11yKeeper
+import dsh.app.phone.a11y.ControlOverlay
 import dsh.app.phone.a11y.MlKitLocalOcr
 import dsh.app.phone.a11y.PhoneA11yService
 import dsh.app.phone.background.HandoffMoveState
@@ -243,7 +244,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         onExecution = { owner -> selectExecution(tasks, owner) })
     val notificationGate = NotificationGate(app) { text, ifCurrent -> setStatusLine(text, ifCurrent) }
     val prompts: PhonePrompts = PhonePrompts(app, tasks, ::isEnabled, ::isLocked, notificationGate, ::reopen, displaySelection,
-        skillTrace::userIntervened, ::foregroundTakeover) { id, session ->
+        skillTrace::userIntervened, ::foregroundPause) { id, session ->
         sessions.task(id)?.takeIf { it.sessionId == null || it.sessionId == session }?.tasks
     }
     private val sessions: PhoneTaskSessions = PhoneTaskSessions(SystemClock::elapsedRealtime, taskIds::incrementAndGet, ::createSessionCore, tasks, core, ::emitStatus,
@@ -803,11 +804,19 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
 
     /** Flutter, notifications and the overlay all use the same exact-owner resume gate. */
     private fun setOwnerPaused(task: PhoneTasks, owner: PhoneTasks.Owner, paused: Boolean): Boolean {
-        if (paused) return task.setPausedIfCurrent(owner, true)
+        if (paused) {
+            foregroundPause(task, owner)?.let { return it() }
+            return task.setPausedIfCurrent(owner, true)
+        }
         if (!isEnabled() || isLocked()) return false
+        val record = sessions.task(owner.taskId)?.takeIf { it.tasks === task }
+        if (task.pausedByForegroundUser()) {
+            if (record == null || !sessions.resumeForeground(record, owner)) return false
+            refreshForegroundPause(owner)
+            return true
+        }
         if (!task.pausedByScreenOff()) return task.setPausedIfCurrent(owner, false)
-        val record = sessions.task(owner.taskId)?.takeIf { it.tasks === task } ?: return false
-        if (existingBackground()?.preparePausedResume(owner) != true || isLocked()) return false
+        if (record == null || existingBackground()?.preparePausedResume(owner) != true || isLocked()) return false
         return sessions.resumeRetained(record, owner)
     }
     /** Local Flutter control. The reply describes the move as soon as it can be checked.
@@ -1391,15 +1400,25 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     // ── ControlListener (the overlay's 暂停 / 停止 / 插话, the service's own stops) ──
 
     override fun shownControls(): TaskControls? =
-        displaySelection.controls(::setOwnerPaused, ::stopOwner, ::foregroundTakeover)
-
-    private fun foregroundTakeover(task: PhoneTasks, owner: PhoneTasks.Owner): (() -> Boolean)? {
-        val record = sessions.task(owner.taskId)?.takeIf { it.tasks === task } ?: return null
-        if (!sessions.canTakeOverForeground(record, owner)) return null
-        return {
-            isEnabled() && !isLocked() && sessions.takeOverForeground(record, owner,
-                "用户已接管主屏，停止本次手机操控") // l10n:keep agent stop reason
+        displaySelection.controls(::setOwnerPaused, ::stopOwner) { task, owner ->
+            sessions.task(owner.taskId)?.takeIf { it.tasks === task }
+                ?.let { sessions.canPauseForeground(it, owner) } == true
         }
+
+    private fun foregroundPause(task: PhoneTasks, owner: PhoneTasks.Owner): (() -> Boolean)? {
+        val record = sessions.task(owner.taskId)?.takeIf { it.tasks === task } ?: return null
+        if (!sessions.canPauseForeground(record, owner) || task.pausedByForegroundUser()) return null
+        return {
+            (isEnabled() && !isLocked() && sessions.pauseForeground(record, owner))
+                .also { if (it) {
+                    skillTrace.userIntervened(owner)
+                    refreshForegroundPause(owner)
+                } }
+        }
+    }
+
+    private fun refreshForegroundPause(owner: PhoneTasks.Owner) {
+        (PhoneRegistry.overlayGate as? ControlOverlay)?.refreshPause(owner.taskId, owner.lifecycle)
     }
 
     override fun onStopAllRequested(reason: String, source: PhoneTasks.StopSource) {

@@ -206,7 +206,7 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
     private var idleOpacity = OverlayPrefs.from(overlayPrefs).idleOpacity
     private var edgeGlow = OverlayPrefs.from(overlayPrefs).edgeGlow
     private var systemIsland = OverlayPrefs.from(overlayPrefs).systemIsland
-    private var foregroundTakeoverShown = false
+    private var foregroundControlPinned = false
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == OverlayPrefs.K_OPACITY || key == OverlayPrefs.K_AUTO_FOLD || key == OverlayPrefs.K_EDGE_GLOW ||
             key == OverlayPrefs.K_SYSTEM_ISLAND) {
@@ -629,7 +629,7 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
      * and 「用系统灵动岛显示」 is on: the capsule and the ball stay away (§14). The edge glow, the
      * confirm card and the handoff card are still this overlay's.
      */
-    private fun islandMode(): Boolean = !foregroundTakeoverShown && systemIsland && LiveActivity.islandShows(service)
+    private fun islandMode(): Boolean = !foregroundControlPinned && systemIsland && LiveActivity.islandShows(service)
 
     /** The background-screen window instead of the capsule and the ball (§13). Kept through 已停止 once shown. */
     private fun screenMode(): Boolean {
@@ -712,13 +712,12 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
     private fun renderPill(animated: Boolean = true) {
         val p = pill ?: return
         val base = line ?: return
-        val controls = statusOwnership.controls
-        val takeover = controls?.foregroundTakeover()?.takeUnless { stoppedNote }
-        val takeoverChanged = foregroundTakeoverShown != (takeover != null)
-        foregroundTakeoverShown = takeover != null
-        if (takeoverChanged) {
-            fold.setAutoFold(!foregroundTakeoverShown && OverlayPrefs.from(overlayPrefs).autoFold, now())
-            if (foregroundTakeoverShown && fold.unfold(now())) unfoldPill(animated = false)
+        val foreground = !stoppedNote && statusOwnership.controls?.isForeground() == true
+        val foregroundChanged = foregroundControlPinned != foreground
+        foregroundControlPinned = foreground
+        if (foregroundChanged) {
+            fold.setAutoFold(!foregroundControlPinned && OverlayPrefs.from(overlayPrefs).autoFold, now())
+            if (foregroundControlPinned && fold.unfold(now())) unfoldPill(animated = false)
             scheduleFold()
         }
         val u = unlocks()
@@ -761,22 +760,6 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
             startedAt = if (stoppedNote) null else taskStartedAt,
             icon = icon,
             thought = thought,
-            takeover = if (controls == null || takeover == null) null else (controls.taskId to controls.lifecycle) to {
-                // Even if another task became current during the tap, never stop it
-                // or remove its UI on behalf of the gesture started in this capsule.
-                if (!controls.isCurrentDisplay() || !takeover()) false else {
-                    val shown = statusOwnership.controls
-                    if (shown?.taskId == controls.taskId && shown.lifecycle == controls.lifecycle) {
-                        statusOwnership.clear()
-                        statusText = null
-                        line = null
-                        steps.clear()
-                        paused = false
-                        removePill(animated = false, preservePrompts = true)
-                    }
-                    true
-                }
-            },
         )
         p.render(state, animated && p.root.isShown && !ballShown, now())
         val switched = syncScreen()
@@ -799,7 +782,7 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
         )
         // Window visibility is only re-laid when the screen window came or went: mid-morph the
         // capsule may be up, transparent, while the ball still shows.
-        if (switched || takeoverChanged) syncWindows() else { syncPreview(); syncBeam() }
+        if (switched || foregroundChanged) syncWindows() else { syncPreview(); syncBeam() }
     }
 
     /**
@@ -870,7 +853,7 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
         lift = null
         beam.detach(animated && animationsOn())
         fold.reset()
-        foregroundTakeoverShown = false
+        foregroundControlPinned = false
         fold.setAutoFold(OverlayPrefs.from(overlayPrefs).autoFold, now())
         if (preservePrompts) {
             if (waiting()) fold.hold(FoldClock.Hold.CONFIRM, now())
@@ -1183,11 +1166,21 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
         }
     }
 
+    /** A card or settings may pause the same foreground task instead of the capsule. */
+    internal fun refreshPause(taskId: Long, lifecycle: Long) {
+        main.post {
+            val controls = statusOwnership.controls ?: return@post
+            if (controls.taskId != taskId || controls.lifecycle != lifecycle || !controls.isCurrentDisplay()) return@post
+            paused = controls.isPaused()
+            renderPill()
+        }
+    }
+
     private fun togglePause() {
         if (stoppedNote) return
         val controls = statusOwnership.controls ?: return
         val next = !controls.isPaused()
-        if (!controls.setPaused(next)) {
+        if (!controls.isCurrentDisplay() || injectGuard.active() || !controls.setPaused(next)) {
             announce(s(R.string.overlay_control_rejected))
             return
         }
@@ -1692,7 +1685,7 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
             systemIsland = p.systemIsland
             if (pill != null) syncWindows()
         }
-        fold.setAutoFold(!foregroundTakeoverShown && p.autoFold, now())
+        fold.setAutoFold(!foregroundControlPinned && p.autoFold, now())
         // 屏幕边缘光效 turned off fades the glow out at once; turned on, it fades in for a live task.
         if (p.edgeGlow != edgeGlow) {
             edgeGlow = p.edgeGlow

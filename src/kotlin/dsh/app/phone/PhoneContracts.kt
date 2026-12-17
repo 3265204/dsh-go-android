@@ -472,8 +472,8 @@ interface TaskControls {
     /** [reason] is Chinese (for the agent). */
     fun stop(reason: String): Boolean
 
-    /** Short local control, outside the status publication lock. Never follows a new owner. */
-    fun foregroundTakeover(): (() -> Boolean)? = null
+    /** A main-screen task keeps its Pause control reachable (outside status publication locks). */
+    fun isForeground(): Boolean = false
 
     /** Text the person typed into 插话 and sent; meant for the agent as a user message. */
     fun interject(text: String): Boolean

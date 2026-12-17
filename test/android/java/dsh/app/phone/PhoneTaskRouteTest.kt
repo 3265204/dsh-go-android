@@ -156,31 +156,50 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
         assertEquals(listOf(BACKGROUND), reads)
     }
 
-    @Test fun foregroundTakeoverStopsTheExactOwnerAndRejectsItsQueuedAndNewCalls() {
+    @Test fun foregroundPauseKeepsTheOwnerAndFencesAllOldOrPausedCalls() {
         ready = false
         assertFalse(call("screen").isError)
         val owner = checkNotNull(legacy.tasks.activeOwner())
         val record = checkNotNull(sessions.task(owner.taskId))
         val queued = sessions.admit(null)
-        assertTrue(sessions.canTakeOverForeground(record, owner))
+        assertTrue(sessions.canPauseForeground(record, owner))
         val stale = PhoneTasks.Owner(owner.taskId, owner.lifecycle - 1L, true)
-        assertFalse(sessions.takeOverForeground(record, stale, "stale"))
-        assertTrue(sessions.takeOverForeground(record, owner, "take over"))
-        assertFalse(sessions.canTakeOverForeground(record, owner))
-        assertFalse(sessions.takeOverForeground(record, owner, "repeat"))
-        assertEquals(PhoneTasks.StopSource.USER, legacy.tasks.snapshot().stopSource)
+        assertFalse(sessions.pauseForeground(record, stale))
+        assertTrue(sessions.pauseForeground(record, owner))
+        assertTrue(legacy.tasks.isCurrent(owner))
+        assertTrue(legacy.tasks.snapshot().paused)
+        assertFalse(legacy.tasks.snapshot().stopped)
+        assertFalse(legacy.tasks.setPausedIfCurrent(owner, false))
         assertTrue(sessions.run(queued, "screen", emptyMap()).isError)
+        val whilePaused = sessions.admit(null)
         assertTrue(call("screen").isError)
         assertEquals(listOf(MAIN), reads)
+        assertTrue(sessions.resumeForeground(record, owner))
+        assertTrue(sessions.run(whilePaused, "screen", emptyMap()).isError)
+        assertFalse(legacy.tasks.snapshot().paused)
+        assertTrue(call("key", mapOf("key" to "back")).text.contains("先读取主屏"))
+        assertTrue(call("screen", mapOf("background" to true)).isError)
+        available = false
+        assertTrue(call("screen").isError)
+        assertTrue(call("key", mapOf("key" to "back")).text.contains("先读取主屏"))
+        available = true
+        // A changed default must not start a new background screen on resume.
+        ready = true
+        val beforeFreshRead = sessions.admit(null)
+        assertFalse(call("screen").isError)
+        assertTrue(sessions.run(beforeFreshRead, "screen", emptyMap()).isError)
+        assertEquals(listOf(MAIN, MAIN), reads)
+        assertFalse(call("handoff", handoffArgs).isError)
+        assertEquals(listOf(MAIN, MAIN, MAIN), reads)
     }
 
-    @Test fun aBackgroundPromptBorrowingMainDoesNotProvideForegroundTakeover() {
+    @Test fun aBackgroundPromptBorrowingMainDoesNotProvideForegroundPause() {
         assertFalse(call("screen").isError)
         val owner = checkNotNull(resource)
         val record = checkNotNull(sessions.task(owner.taskId))
         onPrompt = {
-            assertFalse(sessions.canTakeOverForeground(record, owner))
-            assertFalse(sessions.takeOverForeground(record, owner, "keep background"))
+            assertFalse(sessions.canPauseForeground(record, owner))
+            assertFalse(sessions.pauseForeground(record, owner))
         }
         assertFalse(call("handoff", handoffArgs).isError)
         assertTrue(legacy.tasks.isCurrent(owner))

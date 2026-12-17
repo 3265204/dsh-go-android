@@ -26,6 +26,5 @@
     <string name="phone_prompt_result_text">查看结果</string>
     <string name="phone_skill_draft_title">DSH 已生成技能草稿：%1$s</string>
     <string name="phone_skill_draft_open">点按打开对话，查看技能草稿。</string>
-    <string name="phone_prompt_takeover">接管</string>
-    <string name="phone_prompt_takeover_hint">接管，停止本次手机操控。</string>
+    <string name="phone_prompt_pause">暂停</string>
 </resources>

@@ -80,13 +80,6 @@ internal object PhonePromptUi {
             textSize = 14f; setTextColor(ink); typeface = Typeface.DEFAULT_BOLD
             setPadding(0, 0, 0, dp(ctx, 8))
         })
-        p.ticket.content.foregroundTakeover?.let { takeover ->
-            // Keep the way out reachable even if the prompt body has to scroll.
-            card.addView(ForegroundTakeoverButton(ctx, android.graphics.Color.luminance(bg) < 0.18f).apply {
-                bind(p) { p.live && p.shown && takeover() }
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(ctx, 8) })
-        }
         // Keep attribution outside the scroll area, including short landscape windows/large text.
         val content = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         content.addView(TextView(ctx).apply {
@@ -117,6 +110,18 @@ internal object PhonePromptUi {
                     setColor(if (primary) accent else bg)
                     if (!primary) setStroke(dp(ctx, 1), ink)
                 }, null)
+        }
+        p.ticket.content.foregroundPause?.let { pause ->
+            // Same Pause action as the capsule. Keep it reachable above the scroll area.
+            card.addView(PromptButton(ctx, armedAt = 0L) { p.live && p.shown }.apply {
+                text = AppStrings.get(ctx, R.string.phone_prompt_pause)
+                contentDescription = AppStrings.get(ctx, R.string.overlay_pause_description)
+                style(this, false)
+                setOnClickListener {
+                    if (!pause()) announceForAccessibility(AppStrings.get(ctx, R.string.overlay_control_rejected))
+                }
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(ctx, 8) })
         }
         p.ticket.content.takeover?.let { takeover ->
             content.addView(takeOverButton(ctx, p, takeover, armedAt, main) { style(it, false) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
@@ -210,7 +215,7 @@ internal object PhonePromptUi {
     private fun dp(ctx: Context, value: Int) = (ctx.resources.displayMetrics.density * value).toInt()
 
     /** Same injected/obscured-input boundary as ControlOverlay, also used by the Activity fallback. */
-    internal open class PromptButton(ctx: Context, private val armedAt: Long, private val live: () -> Boolean) : TextView(ctx) {
+    internal class PromptButton(ctx: Context, private val armedAt: Long, private val live: () -> Boolean) : TextView(ctx) {
         private val a11y = ctx.getSystemService(AccessibilityManager::class.java)
         private var rejected = false
         init { filterTouchesWhenObscured = true; isClickable = true; isFocusable = true; gravity = Gravity.CENTER }

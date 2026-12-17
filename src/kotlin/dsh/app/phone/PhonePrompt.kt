@@ -60,8 +60,8 @@ data class PromptContent(
     val cause: HandoffCause? = null,
     /** [PromptKind.HANDOFF] only: the task whose app is kept on the background screen and may be taken over. */
     val takeover: HandoffTakeover? = null,
-    /** Local revocation only, tied to the task owner that caused this card. */
-    internal val foregroundTakeover: (() -> Boolean)? = null,
+    /** The same Pause control as the foreground capsule, bound to this card's owner. */
+    internal val foregroundPause: (() -> Boolean)? = null,
 ) {
     /** Exact permitted actions. Neither engine kind can inherit native task/app waivers. */
     val choices: List<PromptChoice> get() = when (kind) {

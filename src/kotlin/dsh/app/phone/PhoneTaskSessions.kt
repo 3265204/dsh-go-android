@@ -55,6 +55,8 @@ class PhoneTaskSessions(
         internal var pending = 0
         internal var running = false
         internal var runningAdmission: Admission? = null
+        internal var pendingMainRead: PhoneTasks.Owner? = null
+        internal var foregroundPausePublishing = false
         @Volatile internal var activeWorker: SerialWorker? = null
         internal var backgroundWorker: SerialWorker? = null
         internal var closing = false
@@ -289,6 +291,9 @@ class PhoneTaskSessions(
                 val tasks = PhoneTasks(clock = clock, idleMs = Long.MAX_VALUE, idSource = idSource)
                 Task(caller!!.sessionId, caller.runId, tasks, create(tasks, caller.sessionId))
             }
+            if (task.foregroundPausePublishing || task.tasks.pausedByForegroundUser())
+                return Admission(null, epoch, FOREGROUND_PAUSED_MESSAGE,
+                    startedAt = startedAt, caller = attribution, parentDeadlineMs = parentDeadlineMs)
             if (task.tasks.pausedByScreenOff())
                 return Admission(null, epoch, PhoneTasks.SCREEN_OFF_PAUSED_MESSAGE,
                     startedAt = startedAt, caller = attribution, parentDeadlineMs = parentDeadlineMs)
@@ -442,6 +447,7 @@ class PhoneTaskSessions(
                 }
                 if (remainingMs(admission) <= 0) return deadlineOutput()
                 if (!live(admission) || blocked(task) || task.closing) return stopped()
+                if (task.tasks.pausedByForegroundUser()) return refusalOutput(FOREGROUND_PAUSED_MESSAGE, admission)
                 task.running = true
                 task.runningAdmission = admission
                 running = true
@@ -513,6 +519,7 @@ class PhoneTaskSessions(
                 }
             }
             if (remainingMs(admission) <= 0) return deadlineOutput()
+            if (task.tasks.pausedByForegroundUser()) return refusalOutput(FOREGROUND_PAUSED_MESSAGE, admission)
             if (task.tasks.isPaused && userOwner == null) {
                 val resumed = task.tasks.awaitResumeForCall(minOf(PhoneCore.PAUSE_WAIT_MS, remainingMs(admission)))
                 synchronized(lock) {
@@ -523,12 +530,17 @@ class PhoneTaskSessions(
                 }
             }
             if (remainingMs(admission) <= 0) return deadlineOutput()
+            val freshMain = synchronized(lock) { task.pendingMainRead?.let(task.tasks::isCurrent) == true }
+            if (freshMain && (name != PhoneToolCatalog.SCREEN || args["background"] == true))
+                return refusalOutput(FOREGROUND_REFRESH_MESSAGE, admission)
+            // An out-of-band change to the default screen must not move this resumed task.
+            val readArgs = if (freshMain) args + ("background" to false) else args
             val preparation = if (userOwner != null) {
                 check(name == PhoneToolCatalog.HANDOFF)
                 Either.Right(PhoneCore.PreparedCall(name, Args(args), owner, listOf(PhoneScreen.MAIN, PhoneScreen.BACKGROUND))
                     .also { it.userTakeover = admission.moveForUser })
             } else if (replay == null)
-                task.core.prepareCall(name, args, owner, exactOpenPackage = exactOpenPackage) { remainingMs(admission) }
+                task.core.prepareCall(name, readArgs, owner, exactOpenPackage = exactOpenPackage) { remainingMs(admission) }
                 else task.core.prepareReplayCall(replay, checkNotNull(selections), checkNotNull(outcomes), owner)
             val call = when (val result = preparation) {
                 is Either.Left -> return result.value
@@ -582,6 +594,14 @@ class PhoneTaskSessions(
                 deadlineReached = { admission.expiredAt?.let { it >= deadlineMs(admission) } },
                 deadlineElapsedMs = deadlineMs(admission))
                 .also { result ->
+                    if (freshMain && !result.isError && call.screens == listOf(PhoneScreen.MAIN)) synchronized(lock) {
+                        if (live(admission) && task.tasks.isCurrent(owner) && !task.tasks.isPaused) {
+                            task.pendingMainRead = null
+                            // The caller must send a new step, not one queued before this receipt.
+                            task.takeoverGeneration++
+                            lock.notifyAll()
+                        }
+                    }
                     directRetry?.let {
                         val action = call.runtimePlan?.steps?.singleOrNull()?.action?.name
                             ?.takeIf { step -> step == PhoneToolCatalog.TAP || step == PhoneToolCatalog.TYPE } ?: name
@@ -658,6 +678,10 @@ class PhoneTaskSessions(
     private fun live(a: Admission) = a.epoch == epoch && a.task?.let { entries[Key(it.sessionId, it.runId)] === it && a.takeoverGeneration == it.takeoverGeneration } == true
     private fun blocked(task: Task) = task.sessionClosed || task.journalFailed || task.cancelling || task.retired != null || task.cleanupFailed || task.endRequested || task.sessionId != null && (task.stopped || task.sessionId in stoppedSessions)
     private fun stopped(admission: Admission? = null) = refusalOutput(PhoneTasks.STOPPED_MESSAGE + "。", admission)
+
+    // l10n:keep agent pause result
+    private val FOREGROUND_PAUSED_MESSAGE = "用户已暂停主屏操控，本次操作没有执行。请等待用户继续，不要重试。"
+    private val FOREGROUND_REFRESH_MESSAGE = "用户已操作主屏。请先读取主屏，核对当前画面后再执行新的操作。" // l10n:keep agent recovery result
 
     private fun appBlockers(task: Task, known: Set<PhoneAppIdentity>, unknown: Boolean): List<Task> =
         appHolders.filter { holder -> holder !== task && (unknown ||
@@ -977,6 +1001,7 @@ class PhoneTaskSessions(
         if (!retained) settleResources(taskId) // Original owner only; may block in platform IPC.
         val retiredWorker = synchronized(lock) {
             task.resourcesReleased = true
+            task.pendingMainRead = null
             if (mainHolder === task) mainHolder = null
             backgroundHolders.remove(task)
             task.backgroundOwner = null
@@ -1115,16 +1140,46 @@ class PhoneTaskSessions(
     fun stop(task: Task, owner: PhoneTasks.Owner, reason: String): Boolean =
         stopCommitted(task) { task.tasks.stopForOwner(owner, reason) }
 
-    internal fun canTakeOverForeground(task: Task, owner: PhoneTasks.Owner): Boolean = synchronized(lock) {
+    internal fun canPauseForeground(task: Task, owner: PhoneTasks.Owner): Boolean = synchronized(lock) {
         registered(task) && !blocked(task) && ownsForeground(task, owner) && task.tasks.isCurrent(owner)
     }
 
-    internal fun takeOverForeground(task: Task, owner: PhoneTasks.Owner, reason: String): Boolean =
-        stopCommitted(task, releaseIdleScreens = false) {
-            // Check the original route with the stop commit. A borrowed MAIN slot
-            // for a backend confirmation is not permission to take over that task.
-            if (blocked(task) || !ownsForeground(task, owner)) null else task.tasks.stopForOwner(owner, reason)
+    internal fun pauseForeground(task: Task, owner: PhoneTasks.Owner): Boolean {
+        val (change, worker) = synchronized(lock) {
+            if (!canPauseForeground(task, owner)) return false
+            val change = task.tasks.foregroundPauseChange(owner, true) ?: return false
+            task.pendingMainRead = owner
+            task.foregroundPausePublishing = true
+            // Retire the running admission and every queued admission, but keep
+            // MAIN reserved so another run cannot take the screen from the user.
+            task.takeoverGeneration++
+            lock.notifyAll()
+            change to task.activeWorker
         }
+        try { worker?.interruptCurrent(task.tasks) }
+        finally {
+            try { task.tasks.publish(change) } finally {
+                synchronized(lock) { task.foregroundPausePublishing = false; lock.notifyAll() }
+            }
+        }
+        return true
+    }
+
+    internal fun resumeForeground(task: Task, owner: PhoneTasks.Owner): Boolean {
+        val change = synchronized(lock) {
+            if (!canPauseForeground(task, owner) || !task.tasks.pausedByForegroundUser() ||
+                task.running || task.foregroundPausePublishing) return false
+            // The old body has drained. Clear its caches and observation ledger
+            // before a new call can be admitted to MAIN, without reading the device.
+            task.core.forgetMainBeforeResume(owner)
+            val accepted = task.tasks.foregroundPauseChange(owner, false) ?: return false
+            task.takeoverGeneration++
+            lock.notifyAll()
+            accepted
+        }
+        task.tasks.publish(change)
+        return true
+    }
 
     private fun ownsForeground(task: Task, owner: PhoneTasks.Owner): Boolean =
         mainHolder === task && task !in backgroundHolders && task.resourceTaskId == owner.taskId
@@ -1134,14 +1189,13 @@ class PhoneTaskSessions(
 
     fun stop(task: Task, reason: String): Boolean = stop(task, task.tasks.snapshot(), reason)
 
-    private fun stopCommitted(task: Task, releaseIdleScreens: Boolean = true, commit: () -> PhoneTasks.Change?): Boolean {
+    private fun stopCommitted(task: Task, commit: () -> PhoneTasks.Change?): Boolean {
         val (change, oldScreens) = synchronized(lock) {
             if (!registered(task) || task.cancelling) return false
             val committed = commit() ?: return false
             task.parkEpoch = null
             claimCancellation(task, committed.snapshot)
-            committed to if (!releaseIdleScreens) emptyList()
-                else parked.values.filter { it.launch == callerLaunch && it.session == task.sessionId }
+            committed to parked.values.filter { it.launch == callerLaunch && it.session == task.sessionId }
         }
         try {
             cancelScope(task, change.snapshot)

@@ -104,6 +104,9 @@ class PhoneCore(
         return true
     }
 
+    /** The original MAIN lane is drained and still reserved. Clear only its old evidence. */
+    internal fun forgetMainBeforeResume(owner: PhoneTasks.Owner) = forgetFrames(owner, PhoneScreen.MAIN)
+
     private fun routeRefusal(name: String, owner: PhoneTasks.Owner, screens: List<PhoneScreen>): Out? {
         if (screens.isEmpty() || name == PhoneToolCatalog.HANDOFF) return null
         // A background open borrows MAIN only to check whether the app must be moved.

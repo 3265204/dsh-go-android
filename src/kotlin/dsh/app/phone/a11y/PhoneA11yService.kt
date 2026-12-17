@@ -94,6 +94,7 @@ class PhoneA11yService : AccessibilityService() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        driver?.windowChanged()
         overlay?.onConfigurationChanged()
     }
 

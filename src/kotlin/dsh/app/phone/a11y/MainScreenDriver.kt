@@ -1176,18 +1176,20 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
                     }
                     val before = clock.count
                     val out = actuator.scroll(node, el.scroll, el.horizontal, list.bounds, cap.screen, direction, dispatchDeadline) { native ->
-                        if (!notificationScrollAllowed(list.bounds, native, overlapsOwnRow) || cancelled(gen) || !allowed()) false
+                        if (!foregroundInputCurrent(cap, gen) ||
+                            !notificationScrollAllowed(list.bounds, native, overlapsOwnRow) || !allowed()) false
                         else if (!canRead(source) || !scrollSourcesAllowed(scrollSources)) {
                             sourceDenied = true
                             false
-                        } else true
+                        } else foregroundInputCurrent(cap, gen)
                     }
                     // l10n:keep agent screen result
                     if (!out.accepted) {
                         if (dispatchDeadline.blocked) {
                             callScope?.recordStop(WAIT_DEADLINE_STOP)
                             stop = ACTION_DEADLINE
-                        } else stop = "系统没有接受滚动，无法确认是否到底" // l10n:keep
+                        } else if (!out.attempted) stop = "本次没有滚动，请先查看当前画面" // l10n:keep agent result
+                        else stop = "系统没有接受滚动，无法确认是否到底" // l10n:keep
                         break
                     }
                     val wait = CollectionWaitPolicy(misses > 0)
@@ -1332,6 +1334,14 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
     private fun ownNotification(cap: Capture, bounds: Box): Boolean =
         ProtectedPages.ownNotificationAt(cap.windows, ownPackage, bounds.centerX, bounds.centerY)
 
+    /** Never grab human input. Retire only our not-yet-dispatched operation when its UI changed. */
+    private fun foregroundInputCurrent(cap: Capture, gen: Long): Boolean =
+        published() && !cancelled(gen) && power.isInteractive && !keyguard.isKeyguardLocked &&
+            cap.inputCurrent(gen, visual.transitions(), clock.inputRevision)
+
+    private fun undispatchedScroll() =
+        ActionResult(false, "本次没有发出滚动。请先查看当前画面，再决定下一步。").beforeWrite() // l10n:keep agent result
+
     private fun refuseWrite(r: Resolved, nativeSecret: Boolean = false): ActionResult? {
         if (ownNotification(r.cap, r.found.bounds)) return ActionResult(false, OWN_NOTIFICATION)
         refuseRuntimeSensitive(r.cap)?.let { return it }
@@ -1353,6 +1363,8 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         val res = resolve(a.screenId, a.elementId, typedNavigation = !a.long)
         val r = res as? Resolved ?: return (res as ActionResult).beforeWrite()
         try {
+            if (r.cap.packageName != r.snap.packageName || r.snap.screen.element(a.elementId)?.windowId != r.el.windowId)
+                return undispatchedMainTap(a.long, null)
             refuseWrite(r, nativeSecret = r.node.isPassword || r.node.isEditable && isSecretField(r.node))?.let { return it.beforeWrite() }
             if (r.el.kind == ElementKind.LIST && !(if (a.long) r.node.isLongClickable else r.node.isClickable)) {
                 // l10n:keep agent screen result
@@ -1386,22 +1398,25 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
                 allowed = { currentSources -> !cancelled(gen) && allowed() && actionSourcesAllowed(currentSources) },
             )
             val out = actuator.click(r.node, r.el.bounds, r.cap.screen, a.long, deadline) { native ->
+                if (!foregroundInputCurrent(r.cap, gen)) return@click false
                 val admitted = admission.permits(native)
                 if (admitted && admittedTap == null) admittedTap = dispatchObservation
                 if (!typedCurrent(r.cap)) navigation = null
                 if (!admitted || localDismiss || native != null && native.packageName?.toString() != ProtectedPages.SYSTEM_UI &&
-                    r.el.packageName != ProtectedPages.SYSTEM_UI) admitted
+                    r.el.packageName != ProtectedPages.SYSTEM_UI) admitted && foregroundInputCurrent(r.cap, gen)
                 else {
                     val fresh = capture()
                     try {
-                        val bounds = if (native == null) r.el.bounds.intersect(r.cap.screen)
-                            else {
-                                val hit = locate(fresh, r.el) ?: return@click false
-                                if (fresh.native(hit.ref) != r.node) return@click false
-                                hit.bounds
-                            }
-                        !ownNotification(fresh, bounds) && !cancelled(gen) && allowed() &&
-                            actionSourcesAllowed(fresh.windows.mapNotNull { it.packageName }.toSet())
+                        val hit = locate(fresh, r.el) ?: return@click false
+                        if (fresh.native(hit.ref) != r.node) return@click false
+                        val bounds = if (native != null) hit.bounds else r.el.bounds.intersect(r.cap.screen)
+                        if (native == null && (bounds.isEmpty || fresh.screen != r.cap.screen ||
+                                hit.bounds.intersect(fresh.screen) != bounds || !coordinatePageAllowed(fresh) ||
+                                !observation(fresh).reusableCoordinates(observation(r.cap), bounds.centerX, bounds.centerY,
+                                    bounds.centerX, bounds.centerY, lifted.secretFields))) return@click false
+                        !ownNotification(fresh, bounds) && allowed() &&
+                            actionSourcesAllowed(fresh.windows.mapNotNull { it.packageName }.toSet()) &&
+                            foregroundInputCurrent(r.cap, gen) && foregroundInputCurrent(fresh, gen)
                     } finally { fresh.recycle() }
                 }
             }
@@ -1717,8 +1732,10 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
                 val before = clock.count
                 val out = actuator.scroll(null, 0, a.direction == PhoneAction.Direction.LEFT || a.direction == PhoneAction.Direction.RIGHT,
                     area, screen, a.direction, deadline) {
-                    notificationScrollAllowed(area) && !cancelled(gen) && allowed() && actionSourcesAllowed(sources)
+                    foregroundInputCurrent(cap, gen) && notificationScrollAllowed(area) &&
+                        allowed() && actionSourcesAllowed(sources) && foregroundInputCurrent(cap, gen)
                 }
+                if (!out.attempted && !deadline.blocked) return undispatchedScroll()
                 // l10n:keep agent screen result
                 if (!out.accepted) return after(before, snap, gen,
                     "系统未确认滑动完成，可能已有部分效果；请先核对新屏幕，不要直接重试。", scrolled = true, ok = false, beforeDispatch = current, dispatchDeadline = deadline)
@@ -1729,6 +1746,8 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         val res = resolve(a.screenId, targetId, scrollToList = true)
         val r = res as? Resolved ?: return res as ActionResult
         try {
+            if (r.cap.packageName != r.snap.packageName || r.snap.screen.element(targetId)?.windowId != r.el.windowId)
+                return undispatchedScroll()
             refuseRuntimeSensitive(r.cap)?.let { return it }
             // l10n:keep agent screen result
             if ((r.el.packageName == ownPackage || r.cap.ownAppInFront) && !lifted.ownApp) return ActionResult(false, "这是 DSH 自己的界面，不操作。")
@@ -1741,8 +1760,10 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
             val dispatchObservation = beforeRuntimeDispatch(r.cap, observeDispatch = true)
             val before = clock.count
             val out = actuator.scroll(r.node, r.el.scroll, r.el.horizontal, r.el.bounds, r.cap.screen, a.direction, deadline) { native ->
-                notificationScrollAllowed(r.el.bounds, native, overlapsOwnRow) && !cancelled(gen) && allowed() && actionSourcesAllowed(sources)
+                foregroundInputCurrent(r.cap, gen) && notificationScrollAllowed(r.el.bounds, native, overlapsOwnRow) &&
+                    allowed() && actionSourcesAllowed(sources) && foregroundInputCurrent(r.cap, gen)
             }
+            if (!out.attempted && !deadline.blocked) return undispatchedScroll()
             // l10n:keep agent screen result
             if (!out.accepted) return after(before, r.snap, gen,
                 "系统未确认${dirWord}滚动完成，无法确认是否到底；可能已有部分效果，不要直接重试。", scrolled = true, ok = false, beforeDispatch = dispatchObservation, dispatchDeadline = deadline)
@@ -2324,13 +2345,15 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
     private fun capture(timeoutMs: Long = CAPTURE_MS, typed: Boolean = false, onCacheStatus: ((Boolean) -> Unit)? = null): Capture {
         val generation = abortGen
         val imageTransitions = visual.transitions()
+        val inputRevision = clock.inputRevision
         val transitions = imageTransitions.takeIf { typed }
         val events = if (typed) clock.count else null
         // Cache invalidation is a qualification input, not an assertion of an atomic WMS snapshot.
         val fresh = Build.VERSION.SDK_INT in 34..37 && runCatching { service.clearCache() }.getOrDefault(false)
         onCacheStatus?.invoke(fresh)
         try {
-            return TreeCapture.capture(service, screenBox(), ownPackage, timeoutMs, transitions.takeIf { fresh }, events.takeIf { fresh }, imageTransitions, generation).also { cap ->
+            return TreeCapture.capture(service, screenBox(), ownPackage, timeoutMs, transitions.takeIf { fresh },
+                events.takeIf { fresh }, imageTransitions, generation, inputRevision).also { cap ->
                 runtimeWaits.current()?.recordNodes(cap.visitedNodes.toLong())
                 val window = cap.windows.singleOrNull()
                 val titles = cap.windows.mapNotNull { it.title } + ProtectedPages.titleTexts(window?.root, cap.screen.height)
