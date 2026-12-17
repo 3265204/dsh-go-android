@@ -1,0 +1,135 @@
+{
+  "viewUiReplyChoice": "选择：{value}",
+  "@viewUiReplyChoice": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiReplyConfirm": "确认：{value}",
+  "@viewUiReplyConfirm": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiReplyCancel": "取消：{value}",
+  "@viewUiReplyCancel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiReplyOther": "其他：{value}",
+  "@viewUiReplyOther": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiFreeTextHint": "其他（自己填）",
+  "viewUiChosenOther": "已填写：{value}",
+  "@viewUiChosenOther": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiChosen": "已选择：{value}",
+  "@viewUiChosen": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiConfirmed": "已确认",
+  "viewUiConfirmedValue": "已确认：{value}",
+  "@viewUiConfirmedValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiCancelledValue": "已取消：{value}",
+  "@viewUiCancelledValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiReplied": "已回复",
+  "viewUiGenerating": "正在生成视图",
+  "viewUiReplyAfterEnd": "回复结束后可选",
+  "viewUiExpired": "已失效",
+  "viewUiNotStarted": "未开始",
+  "viewUiMultiple": "可多选",
+  "viewUiQuizAnswer": "answer 要指向一个选项：从 0 数的序号，或选项原文",
+  "viewUiReplyForm": "提交：{value}",
+  "@viewUiReplyForm": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiSubmitted": "已提交",
+  "viewUiSubmittedValue": "已提交：{value}",
+  "@viewUiSubmittedValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiSubmitAfterEnd": "回复结束后可以提交",
+  "viewUiQuizCorrect": "答对了",
+  "viewUiQuizWrong": "再想想",
+  "viewUiQuizAnswerIs": "正确答案：{value}",
+  "@viewUiQuizAnswerIs": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiQuizCheck": "核对答案",
+  "viewUiQuizRetry": "再试一次",
+  "viewUiQuizPickAll": "选出所有正确的",
+  "viewUiChecklistFirst": "只显示前 {limit} 项",
+  "@viewUiChecklistFirst": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiChecklistProgress": "{done}/{total}",
+  "@viewUiChecklistProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiChecklistAllDone": "全部完成",
+  "viewUiChecklistClear": "清空勾选",
+  "viewUiSummaryChecklist": "清单：{value}",
+  "@viewUiSummaryChecklist": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  }
+}

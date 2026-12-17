@@ -1,0 +1,64 @@
+{
+  "featuresJobElapsed": "已运行 {span}",
+  "@featuresJobElapsed": {
+    "placeholders": {
+      "span": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresJobDuration": "用时 {span}",
+  "@featuresJobDuration": {
+    "placeholders": {
+      "span": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresHostUnreachable": "连不上「{name}」",
+  "@featuresHostUnreachable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresHostConnecting": "正在连接「{name}」…",
+  "@featuresHostConnecting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresJobs": "后台任务",
+  "featuresJobsSubtitle": "引擎重启后清空",
+  "featuresJobsReadFailed": "无法读取后台任务，请重试。",
+  "featuresJobsEmpty": "当前没有后台任务。",
+  "featuresJobsEmptyHint": "开发服务器这类命令会在这里",
+  "featuresJobsEndedCount": "已结束，{count}",
+  "@featuresJobsEndedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "featuresJobStopTitle": "停止这个任务？",
+  "featuresJobAlreadyEnded": "任务已经结束了",
+  "featuresJobStopFailed": "无法停止",
+  "featuresJobOutput": "任务输出",
+  "featuresOutput": "输出",
+  "featuresJobRecentLines": "最近 {count} 行",
+  "@featuresJobRecentLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "featuresJobOutputSubject": "DSH 任务输出",
+  "featuresJobOutputReadFailed": "无法读取输出，请重试。",
+  "featuresJobOutputWaiting": "等待输出…",
+  "featuresJobOutputEmpty": "此任务尚未产生输出。"
+}

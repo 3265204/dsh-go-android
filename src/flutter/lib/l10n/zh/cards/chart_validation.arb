@@ -1,0 +1,184 @@
+{
+  "viewUiUnknownChart": "未知图表 {value}，按柱状图画；可用：bar, hbar, line, donut",
+  "@viewUiUnknownChart": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiExpectedCategories": "应该是非空的标签数组",
+  "viewUiCategoryLimit": "{first} 个类别，超过上限 {second}",
+  "@viewUiCategoryLimit": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiFirstPoints": "只显示前 {limit} 个点",
+  "@viewUiFirstPoints": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiExpectedSeries": "应该是非空的数组，每项是 {shape}",
+  "viewUiSkippedSeries": "应该是数字数组，这组已跳过",
+  "viewUiValuesCategories": "{first} 个值对 {second} 个类别，多的截掉、缺的留空",
+  "@viewUiValuesCategories": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiNonFiniteValues": "{count} 个值不是有限的数，已留空",
+  "@viewUiNonFiniteValues": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiNoSeries": "没有一组能画的数据",
+  "viewUiDonutSeries": "环形图只画一组数据，其余 {count} 组已忽略",
+  "@viewUiDonutSeries": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiFirstSeries": "只画第一组数据",
+  "viewUiSeriesLimit": "{first} 组数据，超过上限 {second}",
+  "@viewUiSeriesLimit": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiFirstSeriesCount": "只显示前 {limit} 组数据",
+  "@viewUiFirstSeriesCount": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiNoFiniteValues": "没有一个有限的数值",
+  "viewUiTruncated": "已截断：{value}",
+  "@viewUiTruncated": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewUiExpectedSeries": {
+    "placeholders": {
+      "shape": {
+        "type": "String"
+      }
+    }
+  },
+  "viewChartUnknownKind": "未知图表类型 {value}，已改用柱状图。支持：bar, hbar, line, area, donut, scatter, radar, gauge, heatmap, gantt, funnel, waterfall, boxplot, candlestick",
+  "@viewChartUnknownKind": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewChartRadarAxes": "雷达图需要 3–12 个轴（categories），当前有 {count} 个，已改用柱状图",
+  "@viewChartRadarAxes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewChartStackedKinds": "仅 bar、hbar 和 area 支持堆叠，已忽略 stacked",
+  "viewChartSkippedPoints": "数据应为点数组，每个点必须包含 x 和 y。已跳过此组。",
+  "viewChartBadPoints": "{count} 个点的 x 或 y 缺失或不是有限数值，已跳过",
+  "@viewChartBadPoints": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewChartPointLimit": "{first} 个点，超过上限 {second}",
+  "@viewChartPointLimit": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      }
+    }
+  },
+  "viewChartGaugeRange": "max 必须大于 min，范围已调整为 {low} 到 {high}",
+  "@viewChartGaugeRange": {
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "viewChartBadBands": "bands 中有 {count} 项缺少 to 或 tone，已忽略",
+  "@viewChartBadBands": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewChartExpectedMatrix": "请提供二维数组，每行包含一组数值",
+  "viewChartHeatLimit": "热力图最多支持 {maxRows} 行、{maxColumns} 列，共 {max} 格。当前仅显示前 {rows} 行、{columns} 列。",
+  "@viewChartHeatLimit": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "maxRows": {
+        "type": "int"
+      },
+      "maxColumns": {
+        "type": "int"
+      },
+      "rows": {
+        "type": "int"
+      },
+      "columns": {
+        "type": "int"
+      }
+    }
+  },
+  "viewChartFirstCells": "仅显示前 {rows} 行 × {columns} 列",
+  "@viewChartFirstCells": {
+    "placeholders": {
+      "rows": {
+        "type": "int"
+      },
+      "columns": {
+        "type": "int"
+      }
+    }
+  }
+}

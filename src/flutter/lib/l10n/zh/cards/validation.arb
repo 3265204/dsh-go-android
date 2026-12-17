@@ -1,0 +1,140 @@
+{
+  "viewUiIncomplete": "视图没有生成完",
+  "viewUiInvalid": "这个视图格式有误",
+  "viewUiResend": "让它重发",
+  "viewUiResendMessage": "上一个 dsh-ui 视图无法显示：{value}。请修正后重发。",
+  "@viewUiResendMessage": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "viewUiBytesLimit": "视图有 {first} 字节，超过上限 {second} 字节",
+  "@viewUiBytesLimit": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiEmptyCode": "代码块是空的",
+  "viewUiInvalidJson": "不是合法的 JSON（{message}）",
+  "@viewUiInvalidJson": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiJsonRepaired": "含注释或尾逗号，已忽略",
+  "viewUiExpectedObject": "应该是一个组件对象",
+  "viewUiDepthLimit": "第 {first} 层，超过上限 {second} 层",
+  "@viewUiDepthLimit": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiMissingType": "缺少 type",
+  "viewUiUnknownComponent": "未知组件 {value}",
+  "@viewUiUnknownComponent": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiAvailableTypes": "{first}；可用：{second}",
+  "@viewUiAvailableTypes": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiExpectedChildren": "应该是 1 到 {limit} 个组件的数组",
+  "@viewUiExpectedChildren": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiHiddenItems": "已截断：还有 {count} 项没有显示",
+  "@viewUiHiddenItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiNodeLimit": "超过 {first} 个组件，后 {second} 项已截断",
+  "@viewUiNodeLimit": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiChildLimit": "超过 {first} 项，后 {second} 项已截断",
+  "@viewUiChildLimit": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiExpectedString": "应该是字符串",
+  "viewUiTextLimit": "{first} 个字符，超过上限 {second}",
+  "@viewUiTextLimit": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiTextTruncated": "已截断：文字过长",
+  "viewUiExpectedFinite": "应该是有限的数",
+  "viewUiYes": "是",
+  "viewUiNo": "否",
+  "viewUiExpectedStringNumber": "应该是字符串或数字",
+  "viewUiUnknownTone": "未知 tone {value}，已忽略；可用：good, warn, bad",
+  "@viewUiUnknownTone": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiInvalidJsonOffset": "不是合法的 JSON（{message}，第 {offset} 个字符附近）",
+  "@viewUiInvalidJsonOffset": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      },
+      "offset": {
+        "type": "int"
+      }
+    }
+  }
+}

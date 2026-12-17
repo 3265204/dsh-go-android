@@ -1,0 +1,41 @@
+{
+  "phoneScreenReadFailed": "Couldn’t read the screen",
+  "phoneScreenUnknownReason": "Unknown reason",
+  "phoneScreenReadFailedHint": "Check that accessibility is on. Android blocks reading password and payment screens.",
+  "phoneScreenCurrent": "Current screen",
+  "phoneScreenEmpty": "(No readable text on screen)",
+  "phoneScreenReadNote": "This is what the model would see. This read wasn’t sent to the model.",
+  "phonePreviewTitle": "Live background preview",
+  "phonePreviewDescription": "Captures frames only while visible, stays on-device, and is view-only.",
+  "phonePreviewConnectFirst": "Connect the background screen before opening its preview.",
+  "phonePreviewNoTask": "No task is using the background screen. You can open the preview here once a task starts.",
+  "phonePreviewOpen": "View background screen",
+  "phonePreviewTask": "Preview task {taskId}",
+  "@phonePreviewTask": {
+    "placeholders": {
+      "taskId": {
+        "type": "String"
+      }
+    }
+  },
+  "phonePreviewInUse": "Another task is being previewed",
+  "phonePreviewOff": "The task ended or preview is off",
+  "phonePreviewUnavailable": "Preview is unavailable or the screen is protected",
+  "phonePreviewWaiting": "Waiting for a new background frame",
+  "phoneViewportTitle": "Background viewport",
+  "phoneViewportDescription": "Applies to the next new background screen (including after handoff); the current one stays unchanged. Does not force apps to rotate.",
+  "phoneViewportPortrait": "Portrait",
+  "phoneViewportLandscape": "Landscape",
+  "phoneOperatorModelTitle": "Use a separate model for phone actions",
+  "phoneOperatorModelHint": "Your main model understands the task. The other model decides what to tap or type next. If your main model is fast enough, leave this off to avoid an extra wait.",
+  "phoneOperatorModelOff": "Off",
+  "phoneOperatorModelOffDetail": "The chat model operates the phone itself",
+  "phoneLocalOcrSummary": "On-device recognition; results may go to your model. The SDK collects usage statistics.",
+  "phoneLocalOcrPrivacyDetails": "Privacy details",
+  "phoneLocalOcrTitle": "Text recognition",
+  "phoneAutoDismissTitle": "Close pop-ups automatically",
+  "phoneAutoDismissSummary": "Auto-taps buttons like “Skip”, “Not now”, or “Got it” while waiting for pages—no model call needed.",
+  "phoneLocalOcrUnknown": "This setting could not be read. Refresh and try again.",
+  "phoneLocalOcrDisclosure": "Runs on-device—screenshots and text never go to Google. Google’s SDK collects usage stats like device model, app version, and latency.",
+  "phoneLocalOcrDetails": "On by default. When off, OCR won’t load or initialize the SDK or start new runs (in-flight work may still finish).\n\nScreenshots and recognized text may go to your configured model. Turning this off doesn’t uninstall the SDK or guarantee clearing or halting previously collected SDK stats."
+}

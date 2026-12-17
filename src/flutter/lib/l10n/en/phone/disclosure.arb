@@ -1,0 +1,16 @@
+{
+  "phoneDisclosureWhatTitle": "Screen access",
+  "phoneDisclosureWhatBody": "AI reads on-screen text only for phone tasks you request. Models that support images may also receive screenshots.",
+  "phoneDisclosureWhoTitle": "Data sharing",
+  "phoneDisclosureWhoBody": "The selected model processes the screen content. If you use a cloud model, its provider receives this data.",
+  "phoneDisclosureNeverTitle": "Default restrictions",
+  "phoneDisclosureNeverBody": "You handle passwords, verification codes and system settings. AI does not operate banking or payment apps by default.",
+  "phoneDisclosureStopTitle": "Task controls",
+  "phoneDisclosureStopBody": "Use the control bar to pause, stop or add instructions. Keep the phone awake and unlocked for tasks on the main screen.",
+  "phoneDisclosureTitle": "Phone control access",
+  "phoneDisclosureIntro": "AI can tap, swipe and enter text on your behalf.",
+  "phoneDisclosureRestartNote": "Enabling phone control restarts the engine and interrupts any reply in progress.",
+  "phoneDisclosureNotNow": "Not now",
+  "phoneDisclosureAgreeContinue": "Agree and continue",
+  "phoneDisclosureAgreeEnable": "Agree and enable"
+}

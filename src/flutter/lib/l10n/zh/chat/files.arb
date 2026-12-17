@@ -1,0 +1,122 @@
+{
+  "chatSaveToDownloads": "存到「下载」",
+  "chatCopyPath": "复制路径",
+  "chatOpenInDefaultApp": "用默认应用打开",
+  "chatDownloadsFolderHint": "下载/DSH-Go 文件夹",
+  "chatSavedToDownloadsPath": "已存到 下载/{path}",
+  "@chatSavedToDownloadsPath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSavedToPath": "已存到 {path}",
+  "@chatSavedToPath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDeliveredFiles": "交付了 {count} 个文件",
+  "@chatDeliveredFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatGeneratedFiles": "生成了 {count} 个文件",
+  "@chatGeneratedFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatAllFiles": "全部 {count} 个文件",
+  "@chatAllFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatCollapseFileList": "收起文件列表",
+  "chatExpandAllFiles": "展开全部 {count} 个文件",
+  "@chatExpandAllFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatDownloading": "正在下载…",
+  "chatDownloadingPercent": "正在下载… {percent}%",
+  "@chatDownloadingPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "chatOpening": "正在打开…",
+  "chatSavingToDownloads": "正在存到「下载」…",
+  "chatOpenInPhoneApp": "用手机上的应用打开",
+  "chatMoreActions": "更多操作",
+  "chatAlreadyInDownloads": "已在手机的「下载」里",
+  "chatArtifactCopyPathOnly": "当前连接不能读取文件内容，只能复制文件路径。",
+  "chatViewMoreChanges": "查看改动，还有 {count} 个文件",
+  "@chatViewMoreChanges": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatViewChanges": "查看改动",
+  "chatChangedFiles": "改动了 {count} 个文件",
+  "@chatChangedFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatMoreFiles": "还有 {count} 个文件",
+  "@chatMoreFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatFileChangeSemantics": "{path}，新增 {added} 行，删除 {removed} 行",
+  "@chatFileChangeSemantics": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      },
+      "added": {
+        "type": "int"
+      },
+      "removed": {
+        "type": "int"
+      }
+    }
+  },
+  "chatNewFileSuffix": "  新建",
+  "chatPathCopied": "已复制路径",
+  "chatArtifactSemantics": "{name}，{description}",
+  "@chatArtifactSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "description": {
+        "type": "String"
+      }
+    }
+  }
+}

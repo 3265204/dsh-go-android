@@ -1,0 +1,50 @@
+{
+  "stateProviderOpenAi": "OpenAI 兼容",
+  "stateProviderAnthropic": "Anthropic 兼容",
+  "stateProviderUrlRequired": "填写 Base URL",
+  "stateProviderUrlInvalid": "以 http:// 或 https:// 开头的完整地址",
+  "stateProviderUrlSuffix": "去掉 ? 或 # 之后的部分",
+  "stateProviderKeyRequired": "填写 API Key",
+  "stateProviderKeyOnly": "只粘贴 Key 本身，不带变量名",
+  "stateProviderKeyQuotes": "去掉两边的引号",
+  "stateProviderKeyInvalid": "Key 含有无效字符",
+  "stateProviderModelRequired": "填写模型 ID",
+  "stateProviderModelSpaces": "模型 ID 不能有空格",
+  "stateProviderAlreadyAdded": "已经添加过",
+  "stateProviderConflict": "渠道刚被改过，返回后重试",
+  "stateProviderUnsupported": "当前引擎版本不支持这个操作",
+  "stateProviderKeyRejected": "API Key 无效或没有权限",
+  "stateProviderModelsMissing": "未找到模型列表。请检查 Base URL，若服务不提供列表可手动添加",
+  "stateProviderRateLimited": "请求太频繁，稍后再试",
+  "stateProviderResponseTooLarge": "返回的内容过大",
+  "stateProviderUnreachable": "连不上这个地址，检查 Base URL 和网络",
+  "stateProviderModelsUnreadable": "没有读到模型列表，检查 Base URL",
+  "stateProviderManualModels": "这个协议不能获取模型，请手动添加",
+  "stateProviderConfigRejected": "引擎拒绝了这个配置，检查协议和模型",
+  "stateProviderOffline": "没有连上引擎",
+  "stateProviderServiceUnavailable": "服务暂时不可用（{status}）",
+  "@stateProviderServiceUnavailable": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "stateProviderServiceStatus": "服务返回了 {status}",
+  "@stateProviderServiceStatus": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "stateProviderKeySaveFailed": "渠道已保存，Key 没有存上：{reason}",
+  "@stateProviderKeySaveFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "stateProviderTokenCountInvalid": "填写数字，如 128K"
+}

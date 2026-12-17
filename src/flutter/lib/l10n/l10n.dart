@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-import './gen/app_localizations.dart';
-export './gen/app_localizations.dart';
+import 'package:dsh_l10n/app_localizations.dart';
+export 'package:dsh_l10n/app_localizations.dart';
 
 // The one import for UI text: `import '../../l10n/l10n.dart';`
 //
@@ -9,8 +9,8 @@ export './gen/app_localizations.dart';
 //  - Without a BuildContext (state, services, error mapping): `appL10n.xxx`,
 //    which always follows the language the app is showing.
 //
-// Strings live in lib/l10n/parts/<area>_{zh,en}.arb; tool/l10n_merge.py
-// merges them and regenerates lib/l10n/gen/.
+// Strings live in lib/l10n/{zh,en}/<feature>/<topic>.arb; tool/l10n_merge.py
+// generates the dsh_l10n package in build/l10n/.
 
 /// The language the app shows: what [AppLocale.resolve] picked from the
 /// user's choice and the system languages.

@@ -1,0 +1,22 @@
+{
+  "botsYourPreview": "You: {preview}",
+  "botsEventWorking": "{name} started working",
+  "botsEventApproval": "{name} needs your approval",
+  "botsEventDone": "{name} finished working",
+  "botsEventStopped": "You stopped {name}’s work",
+  "botsEventFailed": "{name} couldn’t answer",
+  "botsEventMissed": "{name} didn’t respond in time",
+  "botsEventLookup": "{name} looked through its chats",
+  "botsEventLookupQuery": "{name} searched its chats for “{query}”",
+  "botsEventResumed": "{name} resumed after restarting",
+  "botsEventCut": "{name} stopped after another restart interrupted it",
+  "botsAutomation": "Automation",
+  "botsAutomationText": "Automation: {text}",
+  "botsOtherBot": "Another bot",
+  "botsMessageFrom": "Message from {name}",
+  "botsEventReplied": "{name} replied",
+  "botsGroupReplied": "A reply in the group",
+  "botsNamedGroupReplied": "A reply in “{name}”",
+  "botsEventCalledStop": "{name} stopped the work",
+  "botsSenderPreview": "{name}: {preview}"
+}

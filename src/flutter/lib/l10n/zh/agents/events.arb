@@ -1,0 +1,147 @@
+{
+  "botsYourPreview": "你：{preview}",
+  "@botsYourPreview": {
+    "placeholders": {
+      "preview": {
+        "type": "String"
+      }
+    }
+  },
+  "botsEventWorking": "{name} 开始执行任务",
+  "@botsEventWorking": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsEventApproval": "{name} 正在等待你的批准",
+  "@botsEventApproval": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsEventDone": "{name} 已完成任务",
+  "@botsEventDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsEventStopped": "你已停止 {name} 的任务",
+  "@botsEventStopped": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsEventFailed": "{name} 回复失败",
+  "@botsEventFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsEventMissed": "{name} 回复超时",
+  "@botsEventMissed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsEventLookup": "{name} 查看了自己的对话记录",
+  "@botsEventLookup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsEventLookupQuery": "{name} 在自己的对话中搜索了「{query}」",
+  "@botsEventLookupQuery": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "botsEventResumed": "{name} 在重启后继续执行任务",
+  "@botsEventResumed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsEventCut": "又一次重启中断了 {name} 的任务，任务已停止",
+  "@botsEventCut": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsAutomation": "定时任务",
+  "botsAutomationText": "定时任务：{text}",
+  "@botsAutomationText": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "botsOtherBot": "其他 Bot",
+  "botsMessageFrom": "来自 {name} 的消息",
+  "@botsMessageFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsEventReplied": "{name} 回复了",
+  "@botsEventReplied": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsGroupReplied": "群聊有新回复",
+  "botsNamedGroupReplied": "「{name}」有新回复",
+  "@botsNamedGroupReplied": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsEventCalledStop": "{name} 已停止任务",
+  "@botsEventCalledStop": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsSenderPreview": "{name}：{preview}",
+  "@botsSenderPreview": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "preview": {
+        "type": "String"
+      }
+    }
+  }
+}

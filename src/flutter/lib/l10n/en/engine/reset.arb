@@ -1,0 +1,18 @@
+{
+  "phoneEngineResetFailed": "Couldn’t reset",
+  "phoneEngineReset": "Reset runtime",
+  "phoneEngineResetHint": "Delete chats and files, then extract again",
+  "phoneEngineResetTitle": "Reset the runtime?",
+  "phoneResetAlsoDeletes": "Everything else in /root is deleted too—workspace files, AGENTS.md, and plugin data (such as memories).",
+  "phoneEngineKeepUiSkills": "Keep interface settings and skills",
+  "phoneEngineKeepPluginsSettings": "Keep installed plugins and settings",
+  "phoneEngineDeleteReset": "Delete and reset",
+  "phoneResetDeletesChatsWorkspaces": "chats and workspaces",
+  "phoneResetBodyChatsWorkspaces": "This will delete chats and workspaces, then reinstall the runtime.",
+  "phoneResetDeletesWithPlugins": "chats, workspaces, plugins and settings",
+  "phoneResetBodyWithPlugins": "This will delete chats, workspaces, plugins and settings, then reinstall the runtime.",
+  "phoneResetDeletesWithUi": "chats, workspaces, interface settings and skills",
+  "phoneResetBodyWithUi": "This will delete chats, workspaces, interface settings and skills, then reinstall the runtime.",
+  "phoneResetDeletesEverything": "chats, workspaces, plugins, settings, interface settings and skills",
+  "phoneResetBodyEverything": "This will delete chats, workspaces, plugins, settings, interface settings and skills, then reinstall the runtime."
+}

@@ -1,0 +1,70 @@
+{
+  "botsTeamReadFailed": "无法加载团队信息",
+  "botsNoTeamOnHost": "当前主机没有智能体团队",
+  "botsTeamNotEnabled": "智能体团队未开启",
+  "botsTeamDescription": "多个智能体可分工处理任务，在同一块任务板上更新进度。",
+  "botsTeamEnabling": "正在开启…",
+  "botsTeamEnable": "开启团队",
+  "botsMembersWorking": "{count} 位成员在工作",
+  "@botsMembersWorking": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsTeamStandby": "所有成员均空闲",
+  "botsMembers": "成员",
+  "botsTasks": "任务",
+  "botsTeamRecordUnreadable": "有一条团队记录无法读取",
+  "botsMessages": "消息",
+  "botsOwner": "负责人",
+  "botsTeamCreateHint": "在对话中让 AI 组建团队",
+  "botsCurrent": "当前",
+  "botsNoTasks": "还没有任务",
+  "botsTodo": "待办",
+  "botsUnassigned": "未分配",
+  "botsTaskWaitingFor": "等待 {dependencies}",
+  "@botsTaskWaitingFor": {
+    "placeholders": {
+      "dependencies": {
+        "type": "String"
+      }
+    }
+  },
+  "botsWriteOverlap": "写入范围有重叠",
+  "botsWaitingDependencies": "等待前置任务",
+  "botsReadyToStart": "可开始",
+  "botsTaskId": "编号",
+  "botsDependencies": "前置任务",
+  "botsWriteScopes": "写入范围",
+  "botsMessagesReadFailed": "无法加载消息",
+  "botsNoMemberMessages": "暂无成员间的消息",
+  "botsMessagesIncomplete": "部分成员的消息加载失败，点按重试",
+  "botsDateTime": "{date} {time}",
+  "@botsDateTime": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "botsViewDetails": "查看详情",
+  "botsAdmin": "管理员",
+  "botsFullTextChanged": "当前对话已更改",
+  "botsFullTextReopen": "请重新打开这条消息",
+  "botsFullTextReadFailed": "无法加载完整内容",
+  "botsShowAll": "显示全部",
+  "botsTeamLoadFailed": "无法加载 Bot 团队",
+  "botsTeamModeOff": "当前对话未开启团队模式",
+  "botsTeamModeHint": "开启后，主智能体可以邀请其他智能体分工，并共用任务板。",
+  "botsTeamModeKept": "之前的成员和任务仍会保留。",
+  "botsTeamModeOn": "开启团队模式",
+  "botsTeamModeTurnOff": "关闭团队模式",
+  "botsTeamModeOffDone": "已关闭团队模式，原有成员和任务均已保留",
+  "botsTeamModeFailed": "切换失败，请重试",
+  "botsTeamModeUnsupported": "当前连接不支持切换团队模式"
+}

@@ -1,0 +1,61 @@
+{
+  "plugslotsIssueTrimmed": "Over {max} characters; shortened",
+  "@plugslotsIssueTrimmed": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "plugslotsIssueNewerProtocol": "Needs a newer app",
+  "plugslotsIssueUnknownEffect": "Unsupported effect \"{name}\"",
+  "@plugslotsIssueUnknownEffect": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plugslotsIssueLate": "Came back more than 3 s after the tap; ignored",
+  "plugslotsIssueHttps": "Only https links",
+  "plugslotsIssueUnknownPage": "No page called \"{page}\"",
+  "@plugslotsIssueUnknownPage": {
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "plugslotsIssueThrottled": "Notices too frequent; skipped",
+  "plugslotsIssueMissing": "Missing a required field",
+  "plugslotsIssueDuplicate": "Duplicate id; skipped",
+  "plugslotsCodeInvalidManifest": "The declaration is invalid; native parts are off",
+  "plugslotsCodeInvalidField": "Wrong format; skipped",
+  "plugslotsCodeUnknownField": "Unknown field; ignored",
+  "plugslotsCodeUnknownSurface": "Not supported here yet; ignored",
+  "plugslotsCodeTooMany": "Too many; the extras are hidden",
+  "plugslotsCodeTooLong": "Too long; shortened",
+  "plugslotsCodeNoHandler": "Not handled by the plugin yet; hidden",
+  "plugslotsCodeUndeclared": "Registered but not declared; ignored",
+  "plugslotsCodeViewFile": "Couldn't read the view file",
+  "plugslotsCodeBadEffect": "Malformed action; skipped",
+  "plugslotsCodeViolation": "Failed {count, plural, =1{once} other{{count} times}}",
+  "@plugslotsCodeViolation": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plugslotsCodeDegraded": "Too many errors; off until the next start",
+  "plugslotsCodeTimeout": "The plugin didn't answer in time",
+  "plugslotsCodeRateLimited": "Tapped too fast",
+  "plugslotsCodeNotFound": "The plugin is off or missing",
+  "plugslotsCodePluginError": "The plugin failed",
+  "plugslotsCodeInvalidView": "The view is invalid",
+  "plugslotsCodeLimit": "Too many subscriptions",
+  "plugslotsCodeOther": "Other problem",
+  "plugslotsCodeUnknownEffect": "Unsupported action; skipped",
+  "plugslotsCodeTooManyPending": "Two are still running",
+  "plugslotsCodeNoStream": "The connection dropped"
+}

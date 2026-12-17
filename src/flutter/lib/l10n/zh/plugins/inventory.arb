@@ -1,0 +1,103 @@
+{
+  "pluginsInventoryTitle": "插件清单",
+  "pluginsGlobalPlugins": "全局插件",
+  "pluginsAgentPresets": "Agent 预设",
+  "pluginsInventoryReadFailed": "无法读取插件清单，请重试。",
+  "pluginsComponentCount": "{count} 个组件",
+  "@pluginsComponentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pluginsEnabledCount": "{count} 个已启用",
+  "@pluginsEnabledCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pluginsErrorCount": "{count} 个出错",
+  "@pluginsErrorCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pluginsNoPlugins": "没有插件",
+  "pluginsNoMatchingPlugins": "未找到匹配的插件。试试其他关键词。",
+  "pluginsPresetLoadFailed": "这个预设没能加载",
+  "pluginsPresetNoPlugins": "这个预设没有插件",
+  "pluginsStandard": "标准",
+  "pluginsMinimal": "精简",
+  "pluginsDefaultPresetName": "{name}（默认）",
+  "@pluginsDefaultPresetName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsSystemComponents": "系统组件",
+  "pluginsCount": "{count} 个",
+  "@pluginsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pluginsSource": "来源",
+  "pluginsDisableCondition": "禁用条件",
+  "pluginsProvidedByPreset": "由预设提供",
+  "pluginsDetailsTitle": "插件详情",
+  "pluginsPackageInfoError": "包信息有误：{error}",
+  "@pluginsPackageInfoError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsInventorySemantics": "{title}，{status}",
+  "@pluginsInventorySemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsLoadStatus": "加载状态",
+  "pluginsLoadPartial": "部分生效",
+  "pluginsLoadFailed": "加载失败，请重试。",
+  "pluginsLoadNotReady": "尚未就绪",
+  "pluginsLoadMetadata": "元数据诊断",
+  "pluginsLoadRunningCount": "{running} / {total} 个组件运行中",
+  "pluginsLoadUnreported": "状态未报告",
+  "pluginsLoadNoRuntimeDetail": "主机未返回运行时错误详情，请查看引擎日志。",
+  "pluginsLoadRemoteLogs": "请在这台主机上查看引擎日志。",
+  "@pluginsLoadRunningCount": {
+    "placeholders": {
+      "running": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "stateInventoryEnabled": "已启用",
+  "stateInventoryDisabled": "未启用",
+  "stateLoading": "加载中",
+  "stateInventoryWaiting": "等待依赖",
+  "stateInventoryConditional": "条件启用",
+  "stateBundleBuiltIn": "DSH 内置",
+  "stateBundleHeadless": "无界面运行",
+  "stateConfigFile": "配置文件"
+}

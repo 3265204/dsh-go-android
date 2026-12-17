@@ -1,0 +1,74 @@
+{
+  "phoneResumeTask": "Allow phone control again",
+  "phoneResumeTaskHint": "Allows future phone actions in this chat without replaying finished ones.",
+  "phoneResumeTaskFailed": "Could not resume. The previous action may still be finishing.",
+  "phonePausedTask": "Phone task {task} paused",
+  "phoneContinueFailed": "Could not continue. Unlock your phone and check the task is still available.",
+  "phoneStoppedTask": "Phone task {task} stopped",
+  "phoneTaskDrainingHint": "Waiting for the previous action and background screen cleanup to finish.",
+  "phoneTaskCleanupFailedHint": "Background screen cleanup unconfirmed—phone control stays blocked.",
+  "phoneFinishingTask": "Phone task {task} is finishing",
+  "phoneCleanupRetry": "Retry cleanup",
+  "phoneCleanupRetryFailed": "Previous background screen cleanup still unconfirmed—screen stays reserved.",
+  "phoneTaskWaiting": "Task {taskId}, Waiting for resources",
+  "phoneTaskWaitingApp": "Waiting for app {packageName}, {seconds} seconds elapsed.",
+  "phoneTaskWaitingUnknown": "Waiting for the interface (app identity unconfirmed), {seconds} seconds elapsed.",
+  "phoneTaskWaitingScreen": "Waiting for {screen}, {seconds} seconds elapsed.",
+  "phoneTaskMainResource": "the main screen",
+  "phoneTaskBackgroundResource": "the background screen",
+  "@phoneTaskWaiting": {
+    "placeholders": {
+      "taskId": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneTaskWaitingApp": {
+    "placeholders": {
+      "packageName": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneTaskWaitingUnknown": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneTaskWaitingScreen": {
+    "placeholders": {
+      "screen": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneInterruptionTitle": "Previous phone tasks did not confirm completion",
+  "phoneInterruptionLoading": "Reading interrupted task records…",
+  "phoneInterruptionStorageError": "Couldn’t save or read task records. Retry—this doesn’t mean background resources were freed.",
+  "phoneInterruptionCorrupt": "Previous actions may already have run. Rebuilding only fixes this damaged record and replays nothing.",
+  "phoneInterruptionRebuild": "Rebuild record",
+  "phoneInterruptionNoticeTitle": "Last phone task was cut off",
+  "phoneInterruptionUnknownAction": "Action not recorded",
+  "phoneInterruptionHint": "{count, plural, =1{This task hadn’t finished when the app closed, so its action may already have happened. Check the app it was using.} other{{count} tasks hadn’t finished when the app closed (the latest is shown above), so their actions may already have happened. Check the apps they were using.}}\nPhone control still works. Clearing this record doesn’t redo anything.",
+  "phoneInterruptionAcknowledge": "Checked, keep using",
+  "phoneInterruptionRetry": "Retry saving or reading",
+  "phoneInterruptionActionFailed": "Task records are not confirmed yet. Please retry.",
+  "@phoneInterruptionHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@@locale": "en",
+  "phoneTaskResultReady": "Task complete, View result",
+  "phoneTaskEndedResult": "Task ended, View result"
+}

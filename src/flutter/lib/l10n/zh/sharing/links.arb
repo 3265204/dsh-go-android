@@ -1,0 +1,73 @@
+{
+  "remoteHostedErrNetwork": "没能连上分享服务，请检查网络后重试。",
+  "remoteHostedErrTooLarge": "对话太大，无法生成链接。请少选一些消息，或改为分享文件。",
+  "remoteHostedErrRateLimited": "分享太频繁，稍后再试",
+  "remoteHostedErrCreate": "没能生成分享链接，请稍后重试。",
+  "remoteHostedErrUnavailable": "分享服务暂时不可用，稍后再试",
+  "remoteHostedErrGone": "分享链接已过期或被删除，请让发送人重新分享。",
+  "remoteHostedErrForbidden": "没有权限删除这个链接",
+  "remoteHostedErrBroken": "分享链接不完整或已损坏，请让发送人重新复制完整链接。",
+  "remoteChat": "对话",
+  "remoteHostedTtlWeek": "7 天",
+  "remoteHostedTtlMonth": "30 天",
+  "remoteHostedTtlForever": "永久",
+  "remoteRestoreDefault": "恢复默认",
+  "remoteLinkCopied": "已复制链接",
+  "remoteSwitchToPhone": "切回本机",
+  "remoteHostedUpdateRequired": "当前版本不支持打开此链接，请更新 DSH Go。",
+  "remoteHostedCannotOpen": "这个链接无法打开",
+  "remoteOpening": "正在打开…",
+  "remoteHostedNeverExpires": "永久有效",
+  "remoteHostedExpired": "已过期",
+  "remoteHostedExpiresToday": "今天到期",
+  "remoteHostedExpiresTomorrow": "明天到期",
+  "remoteHostedExpiresOn": "{date}到期",
+  "@remoteHostedExpiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteHostedDeleteTitle": "删除这个链接？",
+  "remoteHostedDeleteBody": "删除成功后，其他人将无法用原链接打开「{title}」。",
+  "@remoteHostedDeleteBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteHostedLinkDeleted": "已删除链接",
+  "remoteUndo": "撤销",
+  "remoteHostedMyLinks": "我的分享链接",
+  "remoteHostedNoLinks": "还没有分享链接。生成对话分享链接后，会显示在这里。",
+  "remoteHostedErrDeleteNetwork": "没能停止分享，请检查网络后重试。",
+  "remoteHostedErrDelete": "没能停止分享，链接可能仍可打开。请稍后重试。",
+  "remoteHostedMonthDate": "{month} 月 {day} 日",
+  "@remoteHostedMonthDate": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "remoteHostedYearDate": "{year} 年 {month} 月 {day} 日",
+  "@remoteHostedYearDate": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "remoteNetworkDetails": "网络详情"
+}

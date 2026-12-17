@@ -1,0 +1,61 @@
+{
+  "plugslotsIssueTrimmed": "超过 {max} 字，已截断",
+  "@plugslotsIssueTrimmed": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "plugslotsIssueNewerProtocol": "请更新应用后重试",
+  "plugslotsIssueUnknownEffect": "不支持的效果「{name}」",
+  "@plugslotsIssueUnknownEffect": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plugslotsIssueLate": "插件响应超过 3 秒，已忽略本次结果",
+  "plugslotsIssueHttps": "仅支持 HTTPS 链接",
+  "plugslotsIssueUnknownPage": "未找到页面「{page}」",
+  "@plugslotsIssueUnknownPage": {
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "plugslotsIssueThrottled": "提示过于频繁，已跳过",
+  "plugslotsIssueMissing": "缺少必填项",
+  "plugslotsIssueDuplicate": "id 重复，已跳过",
+  "plugslotsCodeInvalidManifest": "声明有误，已停用原生界面",
+  "plugslotsCodeInvalidField": "格式不正确，已跳过",
+  "plugslotsCodeUnknownField": "未知字段，已忽略",
+  "plugslotsCodeUnknownSurface": "暂不支持此位置，已忽略",
+  "plugslotsCodeTooMany": "超出数量上限，已隐藏多余项",
+  "plugslotsCodeTooLong": "文字太长，已截断",
+  "plugslotsCodeNoHandler": "插件尚未处理此项，暂不显示",
+  "plugslotsCodeUndeclared": "此项未在插件清单中声明，已忽略",
+  "plugslotsCodeViewFile": "无法读取视图文件",
+  "plugslotsCodeBadEffect": "动作格式不正确，已跳过",
+  "plugslotsCodeViolation": "出错 {count} 次",
+  "@plugslotsCodeViolation": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plugslotsCodeDegraded": "错误过多，已停用。下次启动时恢复。",
+  "plugslotsCodeTimeout": "插件响应超时",
+  "plugslotsCodeRateLimited": "操作过于频繁，请稍后重试",
+  "plugslotsCodeNotFound": "插件已停用或不存在",
+  "plugslotsCodePluginError": "插件出错",
+  "plugslotsCodeInvalidView": "视图有误",
+  "plugslotsCodeLimit": "订阅数量超出上限",
+  "plugslotsCodeOther": "其他问题",
+  "plugslotsCodeUnknownEffect": "不支持的动作，已略过",
+  "plugslotsCodeTooManyPending": "还有两项操作未完成",
+  "plugslotsCodeNoStream": "连接已断开"
+}

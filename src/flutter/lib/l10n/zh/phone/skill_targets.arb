@@ -1,0 +1,95 @@
+{
+  "phoneSkillConditionExists": "出现{target}",
+  "@phoneSkillConditionExists": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneSkillConditionGone": "{target}消失",
+  "@phoneSkillConditionGone": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneSkillConditionApp": "进入{app}",
+  "@phoneSkillConditionApp": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneSkillConditionChanged": "界面变化",
+  "phoneSkillConditionTextEquals": "{target}显示为{text}",
+  "@phoneSkillConditionTextEquals": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneSkillConditionOr": "或",
+  "phoneSkillConditionAnd": "且",
+  "phoneSkillQuoted": "「{text}」",
+  "@phoneSkillQuoted": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneSkillTargetAny": "某个控件",
+  "phoneSkillTargetFocused": "当前输入框",
+  "phoneSkillTargetWithin": "{container}里的{target}",
+  "@phoneSkillTargetWithin": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "container": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneSkillTargetIndex": "第 {n} 个{target}",
+  "@phoneSkillTargetIndex": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneSkillRoleButton": "按钮",
+  "phoneSkillRoleInput": "输入框",
+  "phoneSkillRoleList": "列表",
+  "phoneSkillRoleTab": "标签",
+  "phoneSkillRoleSwitch": "开关",
+  "phoneSkillRoleCheckbox": "勾选框",
+  "phoneSkillRoleImage": "图片",
+  "phoneSkillRoleLink": "链接",
+  "phoneSkillDirUp": "上",
+  "phoneSkillDirDown": "下",
+  "phoneSkillDirLeft": "左",
+  "phoneSkillDirRight": "右",
+  "phoneSkillKeyBack": "返回键",
+  "phoneSkillKeyHome": "主页键",
+  "phoneSkillKeyEnter": "回车",
+  "phoneSkillConditionGroup": "（{text}）",
+  "@phoneSkillConditionGroup": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  }
+}

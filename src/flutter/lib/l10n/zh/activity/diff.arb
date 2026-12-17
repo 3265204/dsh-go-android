@@ -1,0 +1,87 @@
+{
+  "activityDiffTitle": "本轮改动",
+  "activityDiffCopied": "已复制补丁",
+  "activityDiffNoWrap": "不换行",
+  "activityDiffWrap": "自动换行",
+  "activityDiffCopy": "复制补丁",
+  "activityDiffEmpty": "空文件，没有可显示的改动",
+  "activityDiffNewFile": "新建文件",
+  "activityDiffUnknownLines": "行号未知",
+  "activityDiffCopyPath": "复制路径",
+  "activityDiffBlockMarker": "@@ 第 {index}/{total} 处修改 @@",
+  "@activityDiffBlockMarker": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "activityDiffEditMarker": "第 {index} 次修改（共 {total} 次）",
+  "@activityDiffEditMarker": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "activityDiffFileCount": "{count} 个文件",
+  "@activityDiffFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityDiffFileSemantics": "{path}，新增 {added} 行，删除 {removed} 行",
+  "@activityDiffFileSemantics": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      },
+      "added": {
+        "type": "int"
+      },
+      "removed": {
+        "type": "int"
+      }
+    }
+  },
+  "activityDiffEditNumber": "第 {edit} 次修改",
+  "@activityDiffEditNumber": {
+    "placeholders": {
+      "edit": {
+        "type": "int"
+      }
+    }
+  },
+  "activityDiffHunkNumber": "第 {index} 处",
+  "@activityDiffHunkNumber": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "activityDiffFromLine": "第 {line} 行起",
+  "@activityDiffFromLine": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "activityDiffEditCount": "修改 {count} 次",
+  "@activityDiffEditCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}

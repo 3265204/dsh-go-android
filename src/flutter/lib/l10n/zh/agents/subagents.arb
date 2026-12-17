@@ -1,0 +1,105 @@
+{
+  "botsFolderGone": "文件夹已不存在",
+  "botsFolderReadFailed": "无法读取文件夹",
+  "botsFolderOpenFailed": "无法打开文件夹",
+  "botsFolderCount": "{count} 个文件夹",
+  "botsWorkingFolder": "工作目录",
+  "botsFolderTeamDefault": "团队工作区",
+  "botsFolderRoomDefault": "各 Bot 的工作目录",
+  "botsFolderHint": "目录位于当前连接的主机上。",
+  "botsFolderCurrent": "当前目录",
+  "botsFolderUnavailable": "连接或目录已更改，请重新打开。",
+  "botsFolderNoChoices": "主机上没有其他目录。",
+  "botsFolderConfirm": "使用此工作目录？",
+  "botsFolderRefused": "无法使用此目录。目录可能已被删除、受保护或没有访问权限。请重试或选择其他目录。",
+  "botsChildCount": "{count} 个下级代理",
+  "@botsChildCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsCurrentChat": "当前对话",
+  "botsSubagentCount": "{count} 个子代理",
+  "@botsSubagentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsRunningCount": "{count} 个运行中",
+  "@botsRunningCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsFailedCount": "{count} 个出错",
+  "@botsFailedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsNestedCount": "含 {count} 个下级代理",
+  "@botsNestedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsBackToParent": "返回「{title}」",
+  "@botsBackToParent": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "botsTeamMemberCount": "智能体团队，{count} 位成员",
+  "@botsTeamMemberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsAgentTeam": "智能体团队",
+  "botsSubagentRunningCount": "{count} 个子代理，{running} 个运行中",
+  "@botsSubagentRunningCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "running": {
+        "type": "int"
+      }
+    }
+  },
+  "botsSubagents": "子代理",
+  "botsNoSubagents": "暂无子代理",
+  "botsOpenChatFirst": "请先打开一个对话",
+  "@botsFolderCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsAgentSemantics": "{title}，{state}",
+  "@botsAgentSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  }
+}

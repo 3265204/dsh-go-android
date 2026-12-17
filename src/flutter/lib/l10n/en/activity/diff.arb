@@ -1,0 +1,19 @@
+{
+  "activityDiffTitle": "Turn changes",
+  "activityDiffCopied": "Patch copied",
+  "activityDiffNoWrap": "Don’t wrap lines",
+  "activityDiffWrap": "Wrap lines",
+  "activityDiffCopy": "Copy patch",
+  "activityDiffEmpty": "Empty file, no changes to show",
+  "activityDiffNewFile": "New file",
+  "activityDiffUnknownLines": "Line numbers unknown",
+  "activityDiffCopyPath": "Copy path",
+  "activityDiffBlockMarker": "@@ Change {index}/{total} @@",
+  "activityDiffEditMarker": "Edit {index} of {total}",
+  "activityDiffFileCount": "{count, plural, =1{1 file} other{{count} files}}",
+  "activityDiffFileSemantics": "{path}, {added, plural, =1{1 line added} other{{added} lines added}}, {removed, plural, =1{1 line removed} other{{removed} lines removed}}",
+  "activityDiffEditNumber": "Edit {edit}",
+  "activityDiffHunkNumber": "Change {index}",
+  "activityDiffFromLine": "From line {line}",
+  "activityDiffEditCount": "{count, plural, =1{Edited 1 time} other{Edited {count} times}}"
+}

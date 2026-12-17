@@ -1,0 +1,95 @@
+{
+  "chatBackgroundTaskNotice": "后台任务通知",
+  "chatBackgroundTaskMessage": "后台任务消息",
+  "chatHeaderJobs": "{count} 个后台任务",
+  "@chatHeaderJobs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatDeclineQuestion": "不回答",
+  "chatChats": "对话列表",
+  "chatViewChatDetails": "查看对话详情",
+  "chatUnsent": "未发送",
+  "chatFailedSubmission": "未送达，已保留",
+  "chatEditFailedSubmission": "编辑后重发",
+  "chatErrReasoningEffortUnsupported": "当前模型不支持此推理档位，请调整档位或换模型",
+  "chatSteerNextStep": "插话，下一步生效",
+  "chatQueuedAfterTurn": "排队中，本轮结束后发送",
+  "chatSteering": "插话中",
+  "chatQueued": "排队中",
+  "chatStoppingTurn": "正在停止本轮",
+  "chatSending": "发送中",
+  "chatSendNow": "立即发送",
+  "chatSwitchToSteer": "改为插话",
+  "chatWithdraw": "撤回",
+  "chatWaitingCount": "{count} 项待确认",
+  "@chatWaitingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatWaitingBackToBottom": "{count} 项待确认，回到底部",
+  "@chatWaitingBackToBottom": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatBackToBottom": "回到底部",
+  "chatCreateFailed": "没能新建对话，请重试。",
+  "chatPresetFallback": "预设「{missing}」没有加载，这次新对话先用「{used}」",
+  "@chatPresetFallback": {
+    "placeholders": {
+      "missing": {
+        "type": "String"
+      },
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPresetFallbackNoDefault": "没有设默认预设，这次新对话先用「{used}」",
+  "@chatPresetFallbackNoDefault": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSendMode": "发送方式",
+  "chatSteer": "插话",
+  "chatSteerHint": "不打断，AI 下一步会看到",
+  "chatInterruptAndSend": "中断并发送",
+  "chatInterruptHint": "停下当前任务，先处理这条",
+  "chatQueue": "排队",
+  "chatQueueHint": "本轮结束后发送",
+  "chatWithdrawnEditable": "已撤回，可修改后再发",
+  "chatWithdrawn": "已撤回",
+  "chatOpenChatFirst": "先打开一个对话",
+  "chatTurnCompleted": "这一轮已完成",
+  "chatTurnError": "这一轮出错了",
+  "chatAnswerHint": "输入回答…",
+  "chatAnswerMode": "发送文字将回答待答问题",
+  "chatMessageMode": "发送新消息",
+  "chatQuestionAnswered": "已回答",
+  "chatStarting": "正在启动",
+  "chatConnecting": "正在连接",
+  "chatDisconnected": "连接已断开",
+  "chatReconnecting": "重新连接中",
+  "chatGenerating": "生成中",
+  "chatGoToSettings": "去设置",
+  "chatConnectToSend": "连接引擎后即可发送",
+  "chatGeneratingSteerHint": "生成中，可直接插话",
+  "chatComposerHint": "给 DSH 发消息…",
+  "chatStopGenerating": "停止生成",
+  "chatReplying": "正在回复",
+  "chatInterrupted": "已中断",
+  "chatRetrying": "正在重试…",
+  "chatContinuing": "正在继续…"
+}

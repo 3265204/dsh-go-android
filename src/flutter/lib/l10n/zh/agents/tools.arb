@@ -1,0 +1,134 @@
+{
+  "botsGlyphRun": "运行",
+  "botsGlyphJobOutput": "查看后台任务",
+  "botsGlyphJobs": "后台任务",
+  "botsGlyphStopJob": "停止后台任务",
+  "botsGlyphRead": "读取",
+  "botsGlyphImage": "查看图片",
+  "botsGlyphDeliver": "交付文件",
+  "botsGlyphWrite": "写入",
+  "botsGlyphSearch": "搜索",
+  "botsGlyphFindFiles": "查找文件",
+  "botsGlyphOpenWeb": "打开网页",
+  "botsGlyphMessageAgent": "向子代理发送消息",
+  "botsGlyphInterruptAgent": "中断子代理",
+  "botsGlyphListModels": "列出子代理模型",
+  "botsGlyphWorkflow": "工作流",
+  "botsGlyphLoop": "循环任务",
+  "botsGlyphSkill": "使用技能",
+  "botsGlyphTodo": "更新待办",
+  "botsGlyphSetGoal": "设定目标",
+  "botsGlyphViewGoal": "查看目标",
+  "botsGlyphUpdateGoal": "更新目标",
+  "botsGlyphAsk": "提问",
+  "botsToolWorkingRun": "正在运行命令",
+  "botsToolApprovalRun": "{name} 请求运行命令",
+  "@botsToolApprovalRun": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsToolWorkingRead": "正在查看文件",
+  "botsToolApprovalRead": "{name} 请求查看文件",
+  "@botsToolApprovalRead": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsToolWorkingEdit": "正在修改文件",
+  "botsToolApprovalEdit": "{name} 请求修改文件",
+  "@botsToolApprovalEdit": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsToolWorkingSearch": "正在联网搜索",
+  "botsToolApprovalSearch": "{name} 请求联网搜索",
+  "@botsToolApprovalSearch": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsToolWorkingBrowse": "正在浏览网页",
+  "botsToolApprovalBrowse": "{name} 请求浏览网页",
+  "@botsToolApprovalBrowse": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsToolWorkingMessage": "正在联系其他 Bot",
+  "botsToolApprovalMessage": "{name} 请求联系其他 Bot",
+  "@botsToolApprovalMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsToolWorkingGroup": "正在发送群聊消息",
+  "botsToolApprovalGroup": "{name} 请求发送群聊消息",
+  "@botsToolApprovalGroup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsToolWorkingMemory": "正在整理记忆",
+  "botsToolApprovalMemory": "{name} 请求整理记忆",
+  "@botsToolApprovalMemory": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsToolWorkingRecall": "正在查看记录",
+  "botsToolApprovalRecall": "{name} 请求查看记录",
+  "@botsToolApprovalRecall": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsToolWorkingTeam": "正在协调团队",
+  "botsToolApprovalTeam": "{name} 请求协调团队",
+  "@botsToolApprovalTeam": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsToolWorkingAsk": "正在准备提问",
+  "botsToolApprovalAsk": "{name} 请求提问",
+  "@botsToolApprovalAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsToolWorkingWork": "正在执行任务",
+  "botsToolApprovalWork": "{name} 请求执行任务",
+  "@botsToolApprovalWork": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsGlyphSubagent": "子代理",
+  "botsGlyphWebSearch": "联网搜索"
+}

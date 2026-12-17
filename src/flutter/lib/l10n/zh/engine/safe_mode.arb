@@ -1,0 +1,140 @@
+{
+  "phoneSafeMoveAsideTitle": "先移开这些文件？",
+  "phoneSafeMoveAsideIntro": "它们对所有配置都生效，安全模式也会受影响：",
+  "phoneSafeMoveAsideNote": "仅重命名（加 .off-时间 后缀），不会删除，修好后可改回。",
+  "phoneSafeStartDirectly": "直接启动",
+  "phoneSafeMoveAsideStart": "移开并启动",
+  "phoneSafeNoRestoreNeeded": "配置和上次正常时一样，无需恢复",
+  "phoneSafeNoRestoreRecord": "还没有正常运行过的配置记录",
+  "phoneSafeRestoreTitle": "恢复上次正常的配置？",
+  "phoneSafeRestoreStart": "恢复并启动",
+  "phoneSafeRestoredStarting": "已恢复上次正常的配置，正在启动…",
+  "phoneSafeRestoreFailed": "没能恢复配置，请查看日志后重试。",
+  "phoneSafeStopIncomplete": "未能确认引擎已停止，配置未改。请查看日志后重试。",
+  "phoneSafeRestartIncomplete": "配置已生效，但引擎尚未停止，暂未重启。请等它停稳后再启动。",
+  "phoneSafeRestoreIntro": "DSH 会回到上次正常运行时的配置：",
+  "phoneSafeRestoreSettings": "• 设置恢复到当时的版本（现在的另存为备份）",
+  "phoneSafeRestoreNote": "不卸载插件、无需联网，停用的插件随时可再开。",
+  "phoneSafeDisableThirdPartyTitle": "停用第三方插件并正常重启？",
+  "phoneSafeDisableThirdPartyStart": "停用并重启",
+  "phoneSafeDisableThirdPartyNone": "当前没有已启用的第三方插件",
+  "phoneSafeDisableThirdPartyIntro": "会从启用列表里移出这些第三方插件，再以正常模式重启：",
+  "phoneSafeDisableThirdPartyNote": "不会卸载插件、不删对话和设置，随时可在插件管理里重新启用。",
+  "phoneSafeDisableThirdPartyStarting": "已停用第三方插件，正在正常启动…",
+  "phoneSafeDisableThirdPartyReopening": "已停用第三方插件，正在重新打开应用以生效…",
+  "phoneSafeDisableThirdPartyFailed": "未能停用第三方插件，请查看日志后重试。",
+  "phoneSafeDisableThirdPartySettings": "停用第三方插件并重启",
+  "phoneSafeLeaveTitle": "恢复正常模式？",
+  "phoneSafeLeaveBody": "恢复原配置与插件启动；安全模式期间改动的网页版设置不会保留。",
+  "phoneSafeLeave": "恢复正常模式",
+  "phoneSafeMovePatch": "移开补丁",
+  "phoneSafeMoveFiles": "移开文件",
+  "phoneSafeFailureLog": "失败前后的日志",
+  "phoneSafeFailureLogEmpty": "没有记录到失败时的输出",
+  "phoneSafeBannerTitle": "安全模式，插件没有加载",
+  "phoneSafeBannerProbation": "正在试用正常模式",
+  "phoneSafeBannerProbationHint": "2 分钟内不再出错就算恢复，否则自动回到安全模式",
+  "phoneSafeBannerRunningHint": "对话都在，修好配置后恢复正常模式",
+  "phoneSafeBannerFailedHint": "安全模式也没能启动，去引擎页查看",
+  "phoneSafeBannerStoppedHint": "引擎已停止，下次启动仍是安全模式",
+  "phoneSafeRepair": "帮我修复",
+  "phoneSafeReasonStartup": "连续两次启动失败",
+  "phoneSafeReasonProbation": "恢复正常后又崩溃了",
+  "phoneSafeReasonManual": "手动开启",
+  "phoneSafeNormalSettingsHint": "用原有配置和插件重启",
+  "phoneSafeStartSettings": "以安全模式启动",
+  "phoneSafeStartSettingsHint": "不加载插件，排查启动问题",
+  "phoneSafeAutoSettings": "自动进入安全模式",
+  "phoneSafeAutoSettingsHint": "连续启动失败时自动启用",
+  "phoneSafeDisableThirdPartySettingsHint": "停用已启用的 {count} 个第三方插件并正常重启，不卸载、不删对话",
+  "@phoneSafeDisableThirdPartySettingsHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneSafeRestoreAt": "DSH 会回到 {when} 正常运行时的配置：",
+  "@phoneSafeRestoreAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneSafeRestoreDisable": "• 停用：{plugins}",
+  "@phoneSafeRestoreDisable": {
+    "placeholders": {
+      "plugins": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneSafeRestoreChanged": "  （{plugins} 之后升级过，只能先停用）",
+  "@phoneSafeRestoreChanged": {
+    "placeholders": {
+      "plugins": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneSafeRestoreEnable": "• 重新启用：{plugins}",
+  "@phoneSafeRestoreEnable": {
+    "placeholders": {
+      "plugins": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneSafeTodayTime": "今天 {time}",
+  "@phoneSafeTodayTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneSafeReasonPlugins": "连续两次启动失败，可疑插件：{plugins}",
+  "@phoneSafeReasonPlugins": {
+    "placeholders": {
+      "plugins": {
+        "type": "String"
+      }
+    }
+  },
+  "stateSafeStartupFailed": "启动失败",
+  "stateSafeCrashedEarly": "启动后很快崩溃",
+  "stateSafeCrashedLate": "运行中崩溃",
+  "stateSafeKilled": "被系统结束",
+  "stateSafeManualEntry": "我手动进入了安全模式",
+  "stateSafeSuspectPlugins": "{what}，可疑插件：{plugins}",
+  "@stateSafeSuspectPlugins": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "plugins": {
+        "type": "String"
+      }
+    }
+  },
+  "stateSafePreflightFailed": "{what}，启动检查没通过：{checks}",
+  "@stateSafePreflightFailed": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "checks": {
+        "type": "String"
+      }
+    }
+  },
+  "stateSafeRepairPrompt": "我的 DSH 正常模式出了问题（{what}）。请按「安全模式」说明排查原因，先用可逆的办法修好 web 配置，修完用 dsh-app-plugins trial 试启动验证，再告诉我改了什么。",
+  "@stateSafeRepairPrompt": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  }
+}

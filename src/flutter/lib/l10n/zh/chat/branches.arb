@@ -1,0 +1,86 @@
+{
+  "chatContinuedInNewChat": "已在新对话中继续",
+  "chatReadOriginalImageFailed": "没能打开原图，请重试。",
+  "chatRegenerateFailed": "没能重新生成这条回复，请重试。",
+  "chatRegeneratedInNewChat": "正在重新回答",
+  "chatRegenerateQueueUnknown": "无法确认排队消息是否已带到新对话。问题已放回输入框，检查后再发送，以免重复。",
+  "chatOpenedInNewChatReattach": "发送后保留为新版本，附件需重新添加",
+  "chatOpenedInNewChat": "正在编辑，发送后保留为新版本",
+  "chatForkQueuedLeft": "{message}（{left} 条排队消息未能带走）",
+  "@chatForkQueuedLeft": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      },
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "chatReturnToOriginal": "返回原对话",
+  "chatSubmit": "提交",
+  "chatSelectText": "选择文字",
+  "chatRegenerate": "重新回答",
+  "chatPreviousReplyVersion": "上一版回答",
+  "chatNextReplyVersion": "下一版回答",
+  "chatBranchFromHere": "从这里分叉",
+  "chatEditAndResend": "编辑后重发",
+  "chatRegenerateHint": "保留原回答，在同一对话里切换版本",
+  "chatBranchHint": "在新对话中继续，原对话不变",
+  "chatEditResendHint": "在输入框修改，重发后可切换版本；附件需重新添加",
+  "chatSaveToPhotos": "保存到相册",
+  "chatCopyAll": "全部复制",
+  "viewContinuePrompt": "接着附件里这段对话聊：",
+  "viewContinueRange": "第 {first}–{second} 轮，共 {third} 轮",
+  "@viewContinueRange": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      },
+      "third": {
+        "type": "int"
+      }
+    }
+  },
+  "viewContinueHeader": "> 分享的 DSH Go 对话，{value}\n",
+  "@viewContinueHeader": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewContinueUser": "\n## 用户\n\n",
+  "viewImageCount": "{count} 张图片",
+  "@viewImageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewContinueAttachments": "\n（附件：{value}）\n",
+  "@viewContinueAttachments": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewContinueAssistant": "\n## 助手\n\n",
+  "viewContinueInterrupted": "\n（回复被中断）\n",
+  "viewContinueFailed": "（失败）",
+  "viewContinueDeclined": "（被拒绝）",
+  "viewContinueCancelled": "（已取消）",
+  "viewContinueNotice": "\n（{text}）\n",
+  "@viewContinueNotice": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  }
+}

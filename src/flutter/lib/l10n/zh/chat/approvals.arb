@@ -1,0 +1,73 @@
+{
+  "chatViewTurnTrace": "查看本轮轨迹",
+  "chatTokensPerSecond": "约 {count} tokens/秒",
+  "@chatTokensPerSecond": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatNoTokensStreaming": "暂时没有收到新内容",
+  "chatCurrentStep": "这一步 {step}",
+  "@chatCurrentStep": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTodoProgress": "待办进度 {done}/{total}",
+  "@chatTodoProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "chatProgress": "进度 {done}/{total}",
+  "@chatProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "chatApproveCommand": "允许运行这条命令？",
+  "chatApproveWrite": "允许写入这个文件？",
+  "chatApproveEdit": "允许修改这个文件？",
+  "chatApproveWebpage": "允许打开这个网页？",
+  "chatApproveSearch": "允许联网搜索？",
+  "chatApproveTool": "允许使用「{name}」？",
+  "@chatApproveTool": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDecline": "拒绝",
+  "chatAllowOnce": "允许本次",
+  "chatAllowForChat": "本对话都允许",
+  "chatAutoApproveCommands": "自动允许命令",
+  "chatAutoApproving": "自动允许中",
+  "chatShareFailed": "没能打开分享菜单，请重试。",
+  "chatQuestionsTitle": "有 {count} 个问题想问你",
+  "@chatQuestionsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatOneQuestion": "有个问题想问你",
+  "chatMultipleChoices": "可多选",
+  "chatCustomAnswer": "其他回答",
+  "chatCustomAnswerHint": "输入你的回答"
+}

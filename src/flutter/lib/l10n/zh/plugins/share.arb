@@ -1,0 +1,80 @@
+{
+  "pluginsLocalPluginUnshareable": "本地安装的插件无法分享",
+  "pluginsSharePlugin": "分享插件",
+  "pluginsPluginCount": "{count} 个插件",
+  "@pluginsPluginCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pluginsSettingsCount": "{count} 项设置",
+  "@pluginsSettingsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pluginsPresetCount": "{count} 个预设",
+  "@pluginsPresetCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pluginsSkillCount": "{count} 个技能",
+  "@pluginsSkillCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pluginsNothingSelected": "未选择内容",
+  "pluginsNext": "下一步",
+  "pluginsNothingToShare": "没有可以分享的内容",
+  "pluginsProfileReadFailed": "无法读取配置，请重试。",
+  "pluginsShareProfile": "分享配置",
+  "pluginsFileCount": "{count} 个文件",
+  "@pluginsFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pluginsShareNeedsUpdate": "需要更新 App 才能打开",
+  "pluginsShareUnusable": "这个分享码无法使用",
+  "pluginsShareDamaged": "这个分享码不完整或已损坏",
+  "pluginsShareFileReadFailed": "无法读取这个文件，请重试。",
+  "pluginsShareOpenFailed": "无法打开这个分享码",
+  "pluginsPluginShareTitle": "DSH Go 插件",
+  "pluginsShareSheetOpenFailed": "无法打开分享",
+  "pluginsSavePermissionDenied": "没有存储权限，没能保存",
+  "pluginsSaveAsFile": "存为文件",
+  "pluginsGistLinkReady": "已生成 Gist 链接",
+  "pluginsTooLargeShareFile": "内容较多，以文件分享",
+  "pluginsGenerateLink": "生成链接",
+  "pluginsGitHubToken": "GitHub 令牌",
+  "pluginsGistPermissionNeeded": "需要 gist 权限",
+  "pluginsGenerateGistLink": "用 Gist 生成链接",
+  "pluginsSelectedLinkCount": "已选 {count} 项，可生成分享链接",
+  "@pluginsSelectedLinkCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pluginsSelectedFileCount": "已选 {count} 项，以文件分享",
+  "@pluginsSelectedFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "activityThinking": "思考",
+  "activityReplyInterrupted": "回复（已中断）",
+  "activityWaitingApproval": "等待你确认",
+  "activityWaitingAnswer": "等待你回答",
+  "activityWriting": "写回复中",
+  "activityThinkingNow": "正在思考…",
+  "activityRetrying": "重试中",
+  "activityCompacting": "压缩上下文",
+  "activityVerbRun": "跑",
+  "activityVerbWrite": "写",
+  "activityVerbEdit": "改",
+  "activityVerbImage": "看图",
+  "activityVerbRead": "读",
+  "activityVerbFind": "找",
+  "activityVerbSearch": "搜",
+  "activityVerbWebSearch": "搜网页",
+  "activityVerbWebView": "看网页",
+  "activityVerbSubagent": "派子代理",
+  "activityVerbTodo": "更新待办",
+  "activitySpanZero": "0 秒",
+  "activitySpanTiny": "<0.1 秒",
+  "activitySpanSecondsText": "{seconds} 秒",
+  "@activitySpanSecondsText": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "activitySpanSeconds": "{seconds} 秒",
+  "@activitySpanSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "activitySpanMinutesSeconds": "{minutes} 分 {seconds} 秒",
+  "@activitySpanMinutesSeconds": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "activitySpanHoursMinutes": "{hours} 小时 {minutes} 分",
+  "@activitySpanHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "activitySpanRetries": "重试 {count} 次",
+  "@activitySpanRetries": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activitySpanToolCalls": "决定调用 {count} 个工具",
+  "@activitySpanToolCalls": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityRunningItems": "等 {count} 项",
+  "@activityRunningItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityRetryAttempt": "第 {count} 次",
+  "@activityRetryAttempt": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityToolListSeparator": "、"
+}

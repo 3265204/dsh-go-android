@@ -19,9 +19,9 @@ Start at the repository root after [setting up dependencies](README.en.md#develo
 | Change | What to check |
 | --- | --- |
 | Docs or project skills | `git diff --check`; verify relative links, examples, skill metadata and commands. |
-| Flutter UI, state or client protocol | `(cd src/flutter && flutter analyze --no-pub)` and `make test-flutter`. Include redacted before/after views for UI changes, covering rotation, light/dark mode and large text. |
+| Flutter UI, state or client protocol | `make analyze-flutter` and `make test-flutter`. Include redacted before/after views for UI changes, covering rotation, light/dark mode and large text. |
 | Android or platform channels | `make test-android` and Flutter tests for both ends of a channel. State which permissions, installation and virtual display paths you checked on a device. |
-| Translation or resources | Run `make i18n` after editing Flutter ARB parts, then `make test-i18n`. See [localization](docs/i18n.md). |
+| Translation or resources | Run `make i18n` after editing Flutter ARB parts, then `make test-i18n`. Commit the source parts, not build output. See [localization](docs/i18n.md). |
 | Cross-cutting changes | `make test` covers localization, Flutter and Android JVM tests. For installation or upgrades, also check the [release checklist](docs/development.md#发布前检查). |
 
 ## What to include in the PR

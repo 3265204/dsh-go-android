@@ -1,0 +1,37 @@
+{
+  "chatMermaidChart": "Mermaid 图表",
+  "chatPreview": "预览",
+  "chatUnwrapLines": "不换行",
+  "chatWrapLines": "自动换行",
+  "chatAlertNote": "注意",
+  "chatAlertTip": "提示",
+  "chatAlertImportant": "重要",
+  "chatAlertWarning": "警告",
+  "chatAlertCaution": "小心",
+  "chatImage": "图片",
+  "chatImageNotFound": "找不到图片",
+  "chatImageOffline": "未连接 DSH",
+  "chatImageTooLarge": "图片过大",
+  "chatImageReadFailed": "没能读取图片文件，请重新选择。",
+  "chatImageDisplayFailed": "这张图片无法显示",
+  "chatImageTapToView": "轻点查看",
+  "chatImageTapToRetry": "轻点重试",
+  "chatImageUnsupportedAddress": "不支持的地址",
+  "chatMermaidNeedsNetwork": "需要联网",
+  "chatMermaidSyntaxError": "图表语法有误",
+  "chatChartPreview": "图表预览",
+  "chatCopyCode": "复制代码",
+  "chatChartClosed": "图表已关闭",
+  "chatHtmlPage": "网页",
+  "chatHtmlFixMessage": "网页「{title}」运行出错：\n{errors}\n请修复后重新给出完整的 HTML。",
+  "@chatHtmlFixMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "errors": {
+        "type": "String"
+      }
+    }
+  }
+}

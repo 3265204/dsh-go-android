@@ -1,0 +1,49 @@
+{
+  "shellJsonPosition": "第 {line} 行第 {column} 列：{reason}",
+  "@shellJsonPosition": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      },
+      "column": {
+        "type": "int"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "shellJsonEmptyFile": "文件内容为空",
+  "shellJsonExtraContent": "末尾有多余内容",
+  "shellJsonIncompleteFile": "文件不完整",
+  "shellJsonCommentsUnsupported": "不支持注释",
+  "shellJsonDoubleQuotes": "请用双引号括起字符串",
+  "shellJsonMissingValue": "缺少值",
+  "shellJsonUnknownContent": "无法识别的内容「{value}」",
+  "@shellJsonUnknownContent": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "shellJsonTooDeep": "嵌套层级过多",
+  "shellJsonExtraComma": "多余的逗号",
+  "shellJsonQuotedKey": "请用双引号括起键名",
+  "shellJsonExpectedKey": "缺少键名",
+  "shellJsonMissingColon": "键后面缺少冒号",
+  "shellJsonMissingComma": "缺少逗号",
+  "shellJsonUnexpectedContent": "此处不应出现「{value}」",
+  "@shellJsonUnexpectedContent": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "shellJsonUnterminatedString": "字符串缺少结束引号",
+  "shellJsonBadEscape": "字符串中的转义字符无效",
+  "shellJsonStringNewline": "字符串中不能直接换行",
+  "shellJsonControlCharacter": "字符串中含有控制字符",
+  "shellJsonBadNumber": "数字格式不正确"
+}

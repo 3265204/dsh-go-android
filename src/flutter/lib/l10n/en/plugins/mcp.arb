@@ -1,0 +1,70 @@
+{
+  "mcpAddTitle": "Add MCP server",
+  "mcpImport": "Import from Codex / Claude Code",
+  "mcpOff": "Off",
+  "mcpUnrecognized": "Unrecognized entry; edit it on the host",
+  "mcpNotEditable": "A connector provides this server, so it can’t be edited here",
+  "mcpEnableFailed": "Couldn’t switch on the Connectors plugin",
+  "mcpUnsupported": "This host’s DSH can’t manage MCP servers here",
+  "mcpChangedElsewhere": "This server was just changed elsewhere. Close it and open it again",
+  "mcpConflict": "The server list just changed. Try again",
+  "mcpSignIn": "Sign-in",
+  "mcpNameHint": "Letters, digits, - or _, up to 32 characters",
+  "mcpNameFixed": "The name can’t change after saving",
+  "mcpNameRequired": "Enter a name",
+  "mcpTransport": "Connection",
+  "mcpTransportHttp": "Remote URL",
+  "mcpTransportStdio": "Local command",
+  "mcpCommandHelp": "The command runs on the host with your permissions, outside the sandbox",
+  "mcpUrl": "URL",
+  "mcpUrlRequired": "Enter the server URL",
+  "mcpHeaders": "Headers",
+  "mcpHeaderAdd": "Add header",
+  "mcpCommand": "Command",
+  "mcpCommandRequired": "Enter a command",
+  "mcpArg": "Argument {index}",
+  "@mcpArg": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpArgAdd": "Add argument",
+  "mcpEnv": "Environment variables",
+  "mcpEnvAdd": "Add variable",
+  "mcpCwd": "Working directory",
+  "mcpCwdHint": "Blank: the host’s default",
+  "mcpRowValue": "Value",
+  "mcpRowSecret": "Secret",
+  "mcpRowSecretHelp": "Values marked secret go to the host’s credentials; the config keeps only a reference",
+  "mcpSecretKept": "Saved. Leave blank to keep it",
+  "mcpAuth": "Authentication",
+  "mcpAuthNone": "None",
+  "mcpAuthToken": "Token",
+  "mcpToken": "Bearer token",
+  "mcpTokenRequired": "Enter a token",
+  "mcpClientId": "Client ID (optional)",
+  "mcpScope": "Scope (optional)",
+  "mcpOAuthHelp": "Once it’s saved and on, sign in right on this page",
+  "mcpInheritedNote": "A plugin adds this server: it can be edited or switched off, not deleted",
+  "mcpDelete": "Delete server",
+  "mcpDeleteTitle": "Delete “{name}”?",
+  "@mcpDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpDeleteBody": "Its stored secrets and OAuth grant go with it",
+  "mcpProblemNameInvalid": "Use letters, digits, - and _ only, up to 32 characters",
+  "mcpProblemNameTaken": "A server with this name already exists (case, - and _ don’t count)",
+  "mcpProblemUrlInvalid": "The URL must start with http:// or https://",
+  "mcpProblemRowKeyMissing": "Every row needs a name",
+  "mcpProblemRowKeyReserved": "A row can’t be named __jsExpr",
+  "mcpProblemRowKeyDuplicate": "Two rows share a name (case, - and _ don’t count)",
+  "mcpProblemRowSecretMissing": "A row marked secret needs a value",
+  "mcpProblemAuthorizationHeader": "With a token or OAuth, leave out the Authorization header",
+  "mcpProblemNameOAuth": "With OAuth, the name uses lowercase letters, digits and - and starts with a letter"
+}

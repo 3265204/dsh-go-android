@@ -1,0 +1,80 @@
+{
+  "featuresCronMinute": "分钟",
+  "featuresCronHour": "小时",
+  "featuresDate": "日期",
+  "featuresCronMonth": "月份",
+  "featuresCronWeekday": "星期",
+  "featuresCronRequired": "填写 5 段 Cron 表达式",
+  "featuresCronWhitespace": "首尾不能有空格",
+  "featuresCronFieldCount": "需要 5 段，现在是 {count} 段",
+  "@featuresCronFieldCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "featuresCronInvalidField": "第 {index} 段（{name}）写法不对",
+  "@featuresCronInvalidField": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresWeekdayMon": "一",
+  "featuresWeekdayTue": "二",
+  "featuresWeekdayWed": "三",
+  "featuresWeekdayThu": "四",
+  "featuresWeekdayFri": "五",
+  "featuresWeekdaySat": "六",
+  "featuresWeekdaySun": "日",
+  "featuresMonthJan": "一月",
+  "featuresMonthFeb": "二月",
+  "featuresMonthMar": "三月",
+  "featuresMonthApr": "四月",
+  "featuresMonthMay": "五月",
+  "featuresMonthJun": "六月",
+  "featuresMonthJul": "七月",
+  "featuresMonthAug": "八月",
+  "featuresMonthSep": "九月",
+  "featuresMonthOct": "十月",
+  "featuresMonthNov": "十一月",
+  "featuresMonthDec": "十二月",
+  "featuresWeekdayName": "周{day}",
+  "@featuresWeekdayName": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresYearDate": "{year}年{date}",
+  "@featuresYearDate": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresDateWeekdayTime": "{date} {week} {time}",
+  "@featuresDateWeekdayTime": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "week": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  }
+}

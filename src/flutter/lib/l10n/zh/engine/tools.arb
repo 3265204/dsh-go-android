@@ -1,0 +1,62 @@
+{
+  "engineFieldCommandTimeout": "命令超时",
+  "engineFieldMaxOutput": "输出上限",
+  "engineFieldMaxTimeout": "最长可申请超时",
+  "engineFieldMaxSpill": "转存文件上限",
+  "engineFieldGracePeriod": "终止宽限时间",
+  "engineFieldDefaultCwd": "默认工作目录",
+  "engineFieldFollowChat": "跟随对话",
+  "engineSubagentMaxDepth": "最大递归深度",
+  "engineFieldLayersUnit": "层",
+  "engineSubagentMaxActive": "同时运行上限",
+  "engineFieldCountUnit": "个",
+  "engineSubagentAllowModelChoice": "允许 AI 给子代理选模型",
+  "engineSubagentAllowedModels": "可选模型",
+  "engineAgentMaxParallelCalls": "每步并行工具调用上限",
+  "engineFieldSearchProvider": "搜索服务",
+  "engineFieldFetchProvider": "网页抓取服务",
+  "engineFieldBaseUrl": "服务地址",
+  "engineSearchMaxUses": "每次请求最多搜索",
+  "engineFieldTimesUnit": "次",
+  "engineSearchHelperModel": "辅助模型",
+  "engineFieldApiVersion": "API 版本",
+  "engineFieldMaxTokens": "最大输出长度",
+  "engineSearchResultsPerSearch": "每次搜索结果数",
+  "engineFieldResultsUnit": "条",
+  "engineSearchSendOriginalQuestion": "搜索时附带用户原问题",
+  "engineTranslationProvider": "翻译服务",
+  "engineTranslationAccountPaid": "DeepSeek 账号（付费）",
+  "engineTranslationApiPaid": "DeepSeek API（付费）",
+  "engineTranslationTargetLanguage": "目标语言",
+  "engineTranslationFollowLanguage": "跟随界面语言",
+  "engineTranslationLanguageHint": "填 auto 或语言代码，如 zh、en、ja",
+  "enginePluginIndexSources": "索引源",
+  "enginePluginIndexUrl": "索引地址",
+  "engineFieldHttpUrlHint": "以 http:// 或 https:// 开头的地址",
+  "engineSubagentSavedUnavailable": "已保存但当前不可用",
+  "engineSubagentKeepOneModel": "至少保留一个模型",
+  "engineSubagentLimits": "运行限制",
+  "engineSubagentModelSelection": "模型选择",
+  "engineSubagentPickFirstModel": "选一个模型后生效",
+  "engineSubagentReadModelsFailed": "无法读取子代理可用的模型。确认主机已连接后重试。",
+  "engineSubagentNoModels": "没有可用模型。在「设置 › 模型」中添加模型后再试。",
+  "engineSubagentConnectModel": "接入模型",
+  "engineSearchDeepSeek": "DeepSeek 搜索",
+  "engineSearchNewApi": "新版搜索 API",
+  "engineLayerCount": "{count} 层",
+  "@engineLayerCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "engineSubagentUnavailableProvider": "{provider}，当前不可用",
+  "@engineSubagentUnavailableProvider": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  }
+}

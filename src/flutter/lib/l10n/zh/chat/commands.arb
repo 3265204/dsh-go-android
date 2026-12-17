@@ -1,0 +1,126 @@
+{
+  "activitySlashNoMatch": "没有匹配的指令，按普通消息发送",
+  "activitySlashCommands": "指令",
+  "activitySlashEnterArgs": "输入参数后发送",
+  "activitySlashRunIntent": "命令，执行",
+  "activitySlashInsertIntent": "命令，填入",
+  "activitySlashSkillIntent": "技能，填入",
+  "activitySlashDescriptionArgs": "{description}，输入参数后发送",
+  "@activitySlashDescriptionArgs": {
+    "placeholders": {
+      "description": {
+        "type": "String"
+      }
+    }
+  },
+  "activitySlashCommandSemantics": "{label}，/{name}",
+  "@activitySlashCommandSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatCommandCompacted": "已压缩 {count} 条历史记录（约 {tokens} tokens）",
+  "@chatCommandCompacted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "chatCommandPermissionChanged": "已切换为{name}",
+  "@chatCommandPermissionChanged": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatCommandCurrentPermission": "当前权限：{name}",
+  "@chatCommandCurrentPermission": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatCommandUnknownPermission": "没找到这个权限预设，请确认名称。",
+  "chatCommandFeedbackRequired": "写上反馈内容再发送",
+  "chatCommandFeedbackSubmitted": "反馈已提交",
+  "chatCommandNothingToCompact": "对话里还没有需要压缩的内容。",
+  "chatCommandCompactionCancelled": "已取消压缩",
+  "chatCommandCompactionBusy": "正在忙，稍后再压缩",
+  "chatCommandCompactedSaveFailed": "已压缩，但没能保存",
+  "chatCommandCompactUsage": "/compact 不带参数",
+  "chatCommandHistoryChanged": "对话内容刚有变化，请再试一次。",
+  "chatCommandCompactionFailed": "没能完成压缩，请再试一次",
+  "chatCommandCompactionIncomplete": "这次压缩没完成，回到对话查看进度。",
+  "chatCommandPlanEnabled": "已进入计划模式",
+  "chatCommandPlanEnabling": "下一步起进入计划模式",
+  "chatCommandPlanDisabled": "已退出计划模式",
+  "chatCommandPlanDisabling": "下一步起退出计划模式",
+  "chatCommandPlanCancelled": "已取消进入计划模式",
+  "chatCommandPlanInactive": "当前未开启计划模式",
+  "chatCommandPlanNoAttachments": "退出计划模式时不能附带文件",
+  "chatCommandNoGoal": "这段对话还没设置目标。",
+  "chatCommandGoalRequired": "写上新的目标再发送",
+  "chatCommandGoalAttachments": "附件需要和目标一起发送",
+  "chatCommandGoalCleared": "已清除目标",
+  "chatCommandGoalInvalid": "当前目标无法执行，请打开目标检查。",
+  "chatCommandGoalExists": "这段对话已有目标。可以编辑它，或先清除再新建。",
+  "chatCommandGoalCreated": "已设置目标",
+  "chatCommandGoalUpdated": "已更新目标",
+  "chatCommandGoalPaused": "已暂停目标",
+  "chatCommandGoalResumed": "已继续目标",
+  "chatCommandCurrentGoal": "当前目标",
+  "chatCommandGoalBlocked": "等待处理",
+  "chatCommandGoalSummary": "{title}\n{objective}\n{status}，第 {rounds}/{max} 轮",
+  "@chatCommandGoalSummary": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "objective": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      },
+      "rounds": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "chatCommandFailed": "执行失败",
+  "stateCommandNewDescription": "开始一个新对话",
+  "stateModelLabel": "模型",
+  "stateCommandModelDescription": "切换模型与思考深度",
+  "stateCommandExportLabel": "导出日志",
+  "stateCommandExportDescription": "把这个对话的完整记录打包成 ZIP，分享或存到「下载」",
+  "stateAllFeatures": "全部功能",
+  "stateCommandFeaturesDescription": "官方网页版每项功能的入口",
+  "stateCompactLabel": "压缩",
+  "stateCommandCompactDescription": "压缩以上对话内容，腾出上下文",
+  "statePermissionLabel": "权限",
+  "stateCommandPermissionDescription": "切换权限预设（沙箱模式与审批策略）",
+  "stateCommandPermissionHint": "<预设名>",
+  "statePlanLabel": "计划",
+  "stateCommandPlanDescription": "进入或退出计划模式",
+  "stateGoalLabel": "目标",
+  "stateCommandGoalDescription": "设置或查看长期任务目标",
+  "stateFeedbackLabel": "反馈",
+  "stateCommandFeedbackDescription": "发送关于当前对话的反馈",
+  "stateCommandFeedbackHint": "<内容>",
+  "stateCommandPlanHint": "[off | 要求]",
+  "stateCommandGoalHint": "[目标 | clear | pause | resume]"
+}

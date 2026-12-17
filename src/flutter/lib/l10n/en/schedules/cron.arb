@@ -1,0 +1,18 @@
+{
+  "featuresCronWeekdayRange": "{first}–{last}",
+  "featuresCronEveryDay": "Every day{months}",
+  "featuresCronMonthDays": "Monthly on {days}{months}",
+  "featuresCronMonthDaysAndWeekdays": "Monthly on {days}, if {weekdays}{months}",
+  "featuresCronMonthDaysOrWeekdays": "Monthly on {days} or {weekdays}{months}",
+  "featuresCronHourRange": "{first} to {last}",
+  "featuresEveryMinute": "Every minute",
+  "featuresCronEveryMinutes": "{count, plural, =1{Every minute} other{Every {count} minutes}}",
+  "featuresEveryHour": "Every hour",
+  "featuresCronHourlyMinutes": "At minute {minutes} of every hour",
+  "featuresCronHoursEveryMinute": "Every minute during hour {hours}",
+  "featuresCronHoursEveryMinutes": "{count, plural, =1{Every minute during hour {hours}} other{Every {count} minutes during hour {hours}}}",
+  "featuresCronEveryHours": "{count, plural, =1{Every hour} other{Every {count} hours}}",
+  "featuresCronHoursMinutes": "At minute {minutes} during hour {hours}",
+  "featuresCronNeverRuns": "This expression never runs",
+  "featuresCronMonthSuffix": " ({months})"
+}

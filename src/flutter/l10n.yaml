@@ -1,9 +1,8 @@
-# gen-l10n config. Don't edit lib/l10n/app_*.arb or lib/l10n/gen/ by hand:
-# strings live in lib/l10n/parts/<area>_{zh,en}.arb and tool/l10n_merge.py
-# merges them, checks them and runs `flutter gen-l10n`.
-arb-dir: lib/l10n
+# Edit lib/l10n/{zh,en}/<feature>/<topic>.arb, then run make i18n.
+# make i18n-prepare writes the merged catalogs and the local Pub package.
+arb-dir: build/l10n/arb
 template-arb-file: app_zh.arb
-output-dir: lib/l10n/gen
+output-dir: build/l10n/package/lib
 output-localization-file: app_localizations.dart
 output-class: L10n
 nullable-getter: false

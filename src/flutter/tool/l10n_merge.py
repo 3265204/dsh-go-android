@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Merges the per-area ARB parts and regenerates the L10n class.
+"""Merges language-first ARB parts and regenerates the L10n class.
 
-  lib/l10n/parts/<area>_zh.arb  +  lib/l10n/parts/<area>_en.arb
-      -> lib/l10n/app_zh.arb (template) + lib/l10n/app_en.arb
-      -> flutter gen-l10n -> lib/l10n/gen/
+  lib/l10n/{zh,en}/<feature>/<topic>.arb
+      -> build/l10n/arb/app_{zh,en}.arb (zh template)
+      -> flutter gen-l10n -> build/l10n/package/lib/ (dsh_l10n)
 
 Checks, all fatal (exit 1, nothing written):
   - every part is a JSON object with no duplicate keys, identifiers are lowerCamel;
@@ -16,17 +16,17 @@ Checks, all fatal (exit 1, nothing written):
     compiler; `flutter gen-l10n` remains the authoritative syntax check.
 
 Usage: tool/l10n_merge.py [--check | --check-merged] [--no-gen] [--part AREA] [--locale LOCALE ...]
-  --check      validate only (no writes, no gen-l10n)
+  --check      validate source only, even before the first build
   --check-merged  validate all parts and compare merged app_*.arb files without writing
-  --no-gen     write the merged ARBs but skip `flutter gen-l10n`
-  --part AREA  validate only AREA in every selected locale (implies --check);
+  --no-gen     prepare merged ARBs and Pub package manifest without invoking Flutter
+  --part AREA  check a feature or feature/topic, e.g. chat or chat/commands;
                keys clashing with other parts are still reported
   --locale    opt in to an additional complete static locale, e.g. --locale ru;
                repeat for more locales. zh/en are always required.
 
 Unselected locale fragments are not loaded. Partial drafts never become a
-supported language by file discovery. Extra root-directory *.arb files are refused
-by a full check/build because Flutter would otherwise discover them implicitly.
+supported language by file discovery. Full checks reject stale flat sources and
+unselected merged ARBs that Flutter would discover implicitly.
 """
 from __future__ import annotations
 
@@ -38,10 +38,12 @@ import shutil
 import subprocess
 import sys
 from collections import OrderedDict
+from pathlib import Path
 
-APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-L10N = os.path.join(APP, 'lib', 'l10n')
-PARTS = os.path.join(L10N, 'parts')
+APP = Path(__file__).resolve().parents[1]
+L10N = APP / 'lib' / 'l10n'
+BUILD = APP / 'build' / 'l10n'
+PACKAGE_MANIFEST = APP / 'tool' / 'l10n_package.yaml'
 LANGS = ('zh', 'en')
 KEY_RE = re.compile(r'^[a-z][a-zA-Z0-9]*$')
 IDENT = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
@@ -181,7 +183,31 @@ def metadata_errors(data, lang):
 
 
 def render(catalog):
-    return json.dumps(catalog, ensure_ascii=False, indent=2) + '\n'
+    # Moving a string between topics must not churn ARBs or generated Dart.
+    # Only sort message keys: placeholder order determines Dart argument order.
+    ordered = {'@@locale': catalog['@@locale']}
+    for key in sorted(k for k in catalog if not k.startswith('@')):
+        ordered[key] = catalog[key]
+        if '@' + key in catalog:
+            ordered['@' + key] = catalog['@' + key]
+    return json.dumps(ordered, ensure_ascii=False, indent=2) + '\n'
+
+
+def arb_paths(directory):
+    return {p.relative_to(directory).as_posix() for p in directory.rglob('*.arb')
+            if p.is_file() and not p.name.startswith('._')}
+
+
+def part_names(langs):
+    # Union rather than just the template: an en-only topic must fail too.
+    return {name[:-4] for lang in langs for name in arb_paths(L10N / lang)}
+
+
+def write_if_changed(path, content):
+    if path.is_file() and path.read_bytes() == content:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content)
 
 
 def main(argv):
@@ -209,38 +235,34 @@ def main(argv):
     check_only = args.check or args.check_merged or only is not None
     no_gen = args.no_gen
     errors = []
-    areas = set()
-    # Match selected suffixes longest first: an area may itself contain '_'.
-    for filename in os.listdir(PARTS):
-        if filename.startswith('._'):  # macOS AppleDouble metadata, not an ARB input.
-            continue
-        for lang in sorted(langs, key=len, reverse=True):
-            suffix = f'_{lang}.arb'
-            if filename.endswith(suffix):
-                areas.add(filename[:-len(suffix)])
-                break
-    areas = sorted(areas)
+    output = BUILD / 'arb'
+    areas = sorted(part_names(langs))
     if not areas:
         errors.append('no ARB parts for the selected locales')
+    selected = set(areas)
     if only is not None:
-        # The part under check goes last so clashes are reported against it.
-        if only not in areas:
+        selected = {a for a in areas if a == only or a.startswith(only + '/')}
+        if not selected:
             parser.error(f'no part named {only}')
-        areas = [a for a in areas if a != only] + [only]
+        # Check selected parts last so cross-feature duplicates surface here.
+        areas.sort(key=lambda area: area in selected)
     merged = {lang: OrderedDict([('@@locale', lang)]) for lang in langs}
     owner = {}
     for area in areas:
+        if not re.fullmatch(r'[a-z][a-z0-9_]*/[a-z][a-z0-9_]*', area):
+            errors.append(f'{area}: expected <feature>/<topic>.arb in snake_case')
         data = {}
         for lang in langs:
-            p = os.path.join(PARTS, f'{area}_{lang}.arb')
-            if not os.path.exists(p):
-                errors.append(f'{area}: missing {area}_{lang}.arb')
-                data[lang] = OrderedDict()
+            p = L10N / lang / f'{area}.arb'
+            if not p.is_file():
+                errors.append(f'{area}: missing {lang}/{area}.arb')
                 continue
             data[lang] = load(p)
             errors += [f'{area}: {e}' for e in metadata_errors(data[lang], lang)]
             if '@@locale' in data[lang] and data[lang]['@@locale'] != lang:
                 errors.append(f'{area}: {lang}: @@locale must equal "{lang}"')
+        if 'zh' not in data:
+            continue
         zh = data['zh']
         zkeys = [k for k in zh if not k.startswith('@')]
         for k in zkeys:
@@ -250,6 +272,8 @@ def main(argv):
                 errors.append(f'{area}: key "{k}" already defined in {owner[k]}')
             owner.setdefault(k, area)
         for lang in langs[1:]:
+            if lang not in data:
+                continue
             for k in zkeys:
                 if k not in data[lang]:
                     errors.append(f'{area}: "{k}" has zh but no {lang}')
@@ -258,10 +282,10 @@ def main(argv):
                     errors.append(f'{area}: "{k}" has {lang} but no zh')
         for k in zkeys:
             source_names = None
-            for lang in langs:
-                if k not in data[lang]:
+            for lang, messages in data.items():
+                if k not in messages:
                     continue
-                value = data[lang][k]
+                value = messages[k]
                 if not isinstance(value, str):
                     errors.append(f'{area}: "{k}" {lang} value must be a string')
                     continue
@@ -280,17 +304,18 @@ def main(argv):
                     if meta:
                         merged['zh']['@' + k] = meta
     if only is not None:
-        errors = [e for e in errors if e.startswith(only + ':')]
+        errors = [e for e in errors if e.partition(':')[0] in selected]
     else:
+        if arb_paths(L10N / 'parts') or any(p for p in L10N.glob('*.arb') if not p.name.startswith('._')):
+            errors.append('obsolete ARBs in lib/l10n/ or parts/; use <locale>/<feature>/<topic>.arb')
         selected_outputs = {f'app_{lang}.arb' for lang in langs}
-        unexpected = sorted(f for f in os.listdir(L10N)
-                            if f.endswith('.arb') and not f.startswith('._') and f not in selected_outputs)
+        unexpected = [] if args.check else sorted(arb_paths(output) - selected_outputs)
         if unexpected:
             errors.append('unselected merged catalogs: ' + ', '.join(unexpected) +
-                          '; use a clean checkout or remove these generated files deliberately')
+                          '; run flutter clean, then make setup-flutter')
     if args.check_merged and not errors:
         for lang in langs:
-            path = os.path.join(L10N, f'app_{lang}.arb')
+            path = output / f'app_{lang}.arb'
             try:
                 with open(path, encoding='utf-8') as f:
                     current = f.read()
@@ -303,15 +328,15 @@ def main(argv):
         print('\n'.join('✗ ' + e for e in errors))
         print(f'✗ {len(errors)} problem(s); nothing written.')
         return 1
-    count = len(owner)
+    count = sum(area in selected for area in owner.values())
     locales_note = f' ({", ".join(langs)})' if args.locale else ''
-    print(f'✓ {len(areas)} parts, {count} keys{locales_note}')
+    print(f'✓ {len(selected)} part(s), {count} keys{locales_note}')
     if check_only:
         return 0
+    # Keep timestamps stable on unchanged inputs so Flutter/Gradle can reuse work.
+    write_if_changed(BUILD / 'package' / 'pubspec.yaml', PACKAGE_MANIFEST.read_bytes())
     for lang in langs:
-        # LF on every platform: Windows would write CRLF, and CI diffs against LF.
-        with open(os.path.join(L10N, f'app_{lang}.arb'), 'w', encoding='utf-8', newline='\n') as f:
-            f.write(render(merged[lang]))
+        write_if_changed(output / f'app_{lang}.arb', render(merged[lang]).encode('utf-8'))
     if no_gen:
         return 0
     flutter = os.environ.get('FLUTTER') or shutil.which('flutter')
@@ -322,7 +347,7 @@ def main(argv):
     if r.returncode != 0:
         print('✗ flutter gen-l10n failed')
         return r.returncode
-    print('✓ gen-l10n → lib/l10n/gen/')
+    print('✓ gen-l10n → build/l10n/package/lib/')
     return 0
 
 

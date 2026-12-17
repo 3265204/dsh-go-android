@@ -1,0 +1,136 @@
+{
+  "featuresCronWeekdayRange": "{first}至{last}",
+  "@featuresCronWeekdayRange": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresCronEveryDay": "每天{months}",
+  "@featuresCronEveryDay": {
+    "placeholders": {
+      "months": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresCronMonthDays": "每月 {days} 日{months}",
+  "@featuresCronMonthDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "months": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresCronMonthDaysAndWeekdays": "每月 {days} 日且{weekdays}{months}",
+  "@featuresCronMonthDaysAndWeekdays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "weekdays": {
+        "type": "String"
+      },
+      "months": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresCronMonthDaysOrWeekdays": "每月 {days} 日或{weekdays}{months}",
+  "@featuresCronMonthDaysOrWeekdays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "weekdays": {
+        "type": "String"
+      },
+      "months": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresCronHourRange": "{first} 至 {last}",
+  "@featuresCronHourRange": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresEveryMinute": "每分钟",
+  "featuresCronEveryMinutes": "每 {count} 分钟",
+  "@featuresCronEveryMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "featuresEveryHour": "每小时",
+  "featuresCronHourlyMinutes": "每小时的第 {minutes} 分钟",
+  "@featuresCronHourlyMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresCronHoursEveryMinute": "{hours} 点的每分钟",
+  "@featuresCronHoursEveryMinute": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresCronHoursEveryMinutes": "{hours} 点内每 {count} 分钟",
+  "@featuresCronHoursEveryMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "featuresCronEveryHours": "每 {count} 小时",
+  "@featuresCronEveryHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "featuresCronHoursMinutes": "{hours} 点的第 {minutes} 分钟",
+  "@featuresCronHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresCronNeverRuns": "这个表达式不会运行",
+  "featuresCronMonthSuffix": "（{months}）",
+  "@featuresCronMonthSuffix": {
+    "placeholders": {
+      "months": {
+        "type": "String"
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "stateRestartEngineRetry": "Restart from Engine, then try again",
+  "stateEngineStartingRetry": "The engine is starting. Try again later.",
+  "stateEngineDisconnectedSignIn": "Engine disconnected. Sign in again.",
+  "stateUpdateRuntimeOrKey": "Update the runtime or use an API key",
+  "stateEngineDisconnected": "Engine disconnected",
+  "statePrivateKeyTooLarge": "File is too large to be a private key",
+  "stateHostAuthFailed": "Host authentication failed",
+  "stateEngineAuthFailed": "Engine authentication failed",
+  "stateEngineUnsupported": "Not supported by this engine version",
+  "stateEngineServiceUnavailable": "Engine service isn’t ready. Check logs or export diagnostics.",
+  "stateEngineOperationUnavailable": "Engine can’t run this right now. Check the engine logs.",
+  "stateSshHost": "SSH host",
+  "stateEngineHttpRejected": "The engine rejected the request ({status})",
+  "stateHostRemoteLabel": "{name}, Remote"
+}

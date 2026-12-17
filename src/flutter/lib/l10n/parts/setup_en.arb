@@ -1,8 +1,0 @@
-{
-  "setupAppearanceTitle": "Choose a look",
-  "setupAppearanceMessage": "You can change this anytime in Settings",
-  "setupLightMode": "Lightweight mode",
-  "setupLocalMessage": "Choose a theme and review app permissions while DSH installs.",
-  "setupLocalInstall": "Start installation",
-  "setupRuntimeMissing": "No local runtime is available in this build. Check that the installation package matches your device."
-}

@@ -1,0 +1,48 @@
+{
+  "phoneFailureSafeStartup": "安全模式也没能启动",
+  "phoneFailureSafeStartupHint": "问题多半在全局配置或运行环境",
+  "phoneFailureKilled": "引擎被系统结束了",
+  "phoneFailureKilledHint": "多半是内存不足或系统省电",
+  "phoneFailureLaunch": "本机运行环境未能启动",
+  "phoneFailureLaunchHint": "查看日志了解原因，或连接远程主机继续使用",
+  "phoneFailureTawcHint": "PRoot 启动本机引擎失败，可改用 tawcroot 启动，原有运行环境和数据不受影响。",
+  "phoneFailureRetryWithTawcroot": "用 tawcroot 启动",
+  "phoneFailureNoSpaceHint": "清理一些空间后重试",
+  "phoneFailureStartup": "本机引擎没能启动",
+  "phoneFailureCrashedEarly": "本机引擎启动后很快退出",
+  "phoneFailureCrashedLate": "本机引擎运行时意外退出",
+  "phoneFailureFatal": "引擎报告了致命错误",
+  "phoneFailureRestore": "恢复配置",
+  "phoneFailureDisableThirdParty": "停用第三方插件",
+  "phoneFailureEnterSafe": "进入安全模式",
+  "phoneFailureStartNormal": "正常启动",
+  "phoneFailureGlobalPatch": "全局补丁",
+  "phoneFailureEnvironment": "环境变量",
+  "phoneFailurePlugins": "可能和插件「{plugins}」有关",
+  "@phoneFailurePlugins": {
+    "placeholders": {
+      "plugins": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneFailureRequired": "必需组件 {components} 没通过启动检查",
+  "@phoneFailureRequired": {
+    "placeholders": {
+      "components": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneStartupFailureStopping": "启动失败，正在停止",
+  "phoneStartupFailureStoppingDetail": "启动失败，正在停止。{reason}",
+  "@phoneStartupFailureStoppingDetail": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneStartupTokenTimeout": "等待引擎启动超过 180 秒。请在本机引擎页查看日志。",
+  "phoneStartupPortNotReady": "引擎已报告启动，但本机服务还不能连接。请查看引擎日志。"
+}

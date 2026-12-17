@@ -1,0 +1,22 @@
+{
+  "shellJsonPosition": "Line {line}, column {column}: {reason}",
+  "shellJsonEmptyFile": "File is empty",
+  "shellJsonExtraContent": "Extra content at the end",
+  "shellJsonIncompleteFile": "File is incomplete",
+  "shellJsonCommentsUnsupported": "Comments aren’t supported",
+  "shellJsonDoubleQuotes": "Strings need double quotes",
+  "shellJsonMissingValue": "Missing a value here",
+  "shellJsonUnknownContent": "Unrecognized content “{value}”",
+  "shellJsonTooDeep": "Nesting is too deep",
+  "shellJsonExtraComma": "Extra comma",
+  "shellJsonQuotedKey": "Keys need double quotes",
+  "shellJsonExpectedKey": "Expected a key here",
+  "shellJsonMissingColon": "Missing a colon after the key",
+  "shellJsonMissingComma": "Missing a comma here",
+  "shellJsonUnexpectedContent": "Unexpected “{value}” here",
+  "shellJsonUnterminatedString": "Unterminated string",
+  "shellJsonBadEscape": "Invalid string escape",
+  "shellJsonStringNewline": "Strings can’t contain literal line breaks",
+  "shellJsonControlCharacter": "String contains a control character",
+  "shellJsonBadNumber": "Invalid number format"
+}

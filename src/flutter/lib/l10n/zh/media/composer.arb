@@ -1,0 +1,65 @@
+{
+  "mediaModeExit": "退出生成",
+  "mediaModeLabel": "生成参数：{summary}",
+  "@mediaModeLabel": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "mediaParamModel": "模型",
+  "mediaParamAspect": "比例",
+  "mediaParamCount": "数量",
+  "mediaParamQuality": "清晰度",
+  "mediaParamDuration": "时长",
+  "mediaQualityAuto": "自动",
+  "mediaQualityStandard": "标准",
+  "mediaQualityHigh": "高清",
+  "mediaQuality4k": "4K",
+  "mediaQualityLevelLow": "低",
+  "mediaQualityLevelMedium": "中",
+  "mediaQualityLevelHigh": "高",
+  "mediaModelPick": "请选择",
+  "mediaPickModelFirst": "请先选择模型",
+  "mediaPricePerImage": "{price} / 张",
+  "@mediaPricePerImage": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "mediaPricePerSecond": "{price} / 秒",
+  "@mediaPricePerSecond": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "mediaManageModels": "管理",
+  "mediaHintImage": "描述你想要的画面…",
+  "mediaHintVideo": "描述画面和镜头…",
+  "mediaHintEdit": "描述想要修改的内容…",
+  "mediaFirstFrame": "首帧",
+  "mediaLastFrame": "尾帧",
+  "mediaNoLastFrame": "当前模型不支持指定尾帧",
+  "mediaNoRefs": "当前模型不支持参考图",
+  "mediaRefLimit": "最多可添加 {count} 张参考图",
+  "@mediaRefLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaNoDescription": "请先描述想要的画面",
+  "mediaDescriptionTooLong": "描述过长，请精简后重试",
+  "mediaInstallTitle": "图像与视频",
+  "mediaInstallBody": "当前主机尚未安装图像与视频插件",
+  "mediaInstallAction": "在此主机上安装",
+  "mediaUnavailableTitle": "生成模式不可用",
+  "mediaUnavailableBody": "当前主机上的图像与视频插件版本不兼容。你仍可在对话中描述想生成的画面。",
+  "mediaUnavailableAction": "管理插件"
+}

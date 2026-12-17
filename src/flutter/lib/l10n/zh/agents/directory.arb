@@ -1,0 +1,132 @@
+{
+  "botsChooseMember": "选择成员",
+  "botsMentionMember": "提到成员",
+  "botsRelayUnavailable": "中转连接不支持 Bot",
+  "botsUseSsh": "请通过 SSH 连接此电脑",
+  "botsBotCount": "{count} 个 Bot",
+  "@botsBotCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsRoomCount": "{count} 个群聊",
+  "@botsRoomCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsNewBot": "新建 Bot",
+  "botsGroupChat": "群聊",
+  "botsNewGroup": "新建群聊",
+  "botsDuplicateCreated": "已复制，列表稍后更新。",
+  "botsDuplicate": "复制 Bot",
+  "botsDuplicateHint": "沿用设置，不复制对话和记忆",
+  "botsDuplicateNamed": "复制 {name}？",
+  "botsDuplicateBody": "新 Bot 将沿用原有职责、指令和模型设置，不复制对话和个人记忆。主机会为它分配名称。模型可用时，新 Bot 会发送问候消息。",
+  "@botsDuplicateNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsChooseModelStart": "选择模型以开始对话",
+  "botsNoChats": "还没有对话",
+  "botsUnreadCount": "{count} 条未读",
+  "@botsUnreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsMainTag": "主",
+  "botsMemberNeedsApproval": "有成员正在等待你的批准",
+  "botsNamedWorking": "{name} 正在执行任务",
+  "@botsNamedWorking": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsNamesWorking": "{names} 正在执行任务",
+  "@botsNamesWorking": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "botsMemberCount": "{count} 位成员",
+  "@botsMemberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsInstall": "安装 DS Bot",
+  "botsInstalling": "正在安装",
+  "botsRelayLimit": "Bot 互相调用次数上限",
+  "botsRelayLimitHint": "从你上次发言开始计数。Bot 之间的调用达到上限后将暂停。请输入 1–200 的整数，留空则使用默认值。",
+  "botsRelayLimitDefault": "默认：{count}",
+  "botsRelayLimitInvalid": "请填写 1–200 的整数",
+  "botsRelayLimitRestore": "恢复默认",
+  "botsRelayLimitConnectionChanged": "连接已更改，请关闭后重新打开。",
+  "@botsRelayLimitDefault": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stateAgentError": "出错",
+  "stateNotRunning": "未运行",
+  "stateAgentOneShot": "一次性",
+  "stateAgentContinuable": "可继续",
+  "stateAgentExternal": "外部任务",
+  "stateSubagent": "子代理",
+  "stateParentChat": "上级对话",
+  "statePreparing": "准备中",
+  "stateBotTeamBusy": "另一个 DSH 正在使用这个团队",
+  "stateBotOperationFailed": "无法完成操作，再试一次",
+  "stateBotMissing": "这台主机没有 DS Bot",
+  "stateUnexpectedError": "出了点问题",
+  "stateGroupChat": "群聊",
+  "stateBotNewMessage": "Bot 有新消息",
+  "stateBotFinished": "{name} 完成了工作",
+  "@stateBotFinished": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stateBotQuestion": "{name} 问你：{text}",
+  "@stateBotQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "stateBotApproval": "{name} 等你批准：{text}",
+  "@stateBotApproval": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  }
+}

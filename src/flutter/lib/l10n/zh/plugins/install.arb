@@ -1,0 +1,102 @@
+{
+  "pluginsInstalledRemoteRestart": "已安装「{name}」，重启{host}上的 DSH 后生效",
+  "@pluginsInstalledRemoteRestart": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsInstalledNamed": "已安装「{name}」",
+  "@pluginsInstalledNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsInstallCancelled": "已取消安装",
+  "pluginsInstallFailureNamed": "「{name}」{reason}",
+  "@pluginsInstallFailureNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsRestartRequired": "需要重启引擎",
+  "pluginsRestartExplanation": "重启引擎后「{name}」生效，进行中的回复会中断。",
+  "@pluginsRestartExplanation": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsRestartEngine": "重启引擎",
+  "pluginsAllowBuildScripts": "允许构建脚本？",
+  "pluginsBuildScriptPackages": "下面这些包要在安装时运行脚本：",
+  "pluginsBuildScriptWarning": "脚本将以 DSH 权限在{host}运行，可读写文件和联网。\n\n仅在你信任此插件时允许。",
+  "@pluginsBuildScriptWarning": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsThisDevice": "这台设备",
+  "pluginsAllowRetry": "允许并重试",
+  "pluginsUpdateNamed": "更新「{name}」？",
+  "@pluginsUpdateNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsUninstallNamed": "卸载「{title}」？",
+  "@pluginsUninstallNamed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsUninstallExplanation": "将从{host}移除该插件，数据和设置会保留。",
+  "@pluginsUninstallExplanation": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsThisHost": "这台主机",
+  "pluginsUninstall": "卸载",
+  "pluginsUninstalledNamed": "已卸载「{title}」",
+  "@pluginsUninstalledNamed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsRestartNow": "立即重启",
+  "pluginsUninstallFailed": "无法卸载",
+  "pluginsThatComputer": "那台电脑",
+  "pluginsCommandAfterInstall": "装好后重启那台电脑上的 DSH，再回来刷新",
+  "pluginsError": "出错",
+  "pluginsInstalling": "安装中",
+  "pluginsGet": "获取",
+  "pluginsLoadingCannotCancel": "正在加载插件，这一步不能取消",
+  "pluginsInstallDuration": "约需一两分钟，可以先离开",
+  "pluginsViewInstallLogs": "查看安装日志",
+  "pluginsViewDetails": "查看详情",
+  "pluginsCopyCommand": "复制命令",
+  "pluginsCommandCopied": "命令已复制"
+}

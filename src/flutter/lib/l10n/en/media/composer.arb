@@ -1,0 +1,65 @@
+{
+  "mediaModeExit": "Leave create mode",
+  "mediaModeLabel": "Create settings: {summary}",
+  "@mediaModeLabel": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "mediaParamModel": "Model",
+  "mediaParamAspect": "Aspect",
+  "mediaParamCount": "Number",
+  "mediaParamQuality": "Quality",
+  "mediaParamDuration": "Length",
+  "mediaQualityAuto": "Auto",
+  "mediaQualityStandard": "Standard",
+  "mediaQualityHigh": "HD",
+  "mediaQuality4k": "4K",
+  "mediaQualityLevelLow": "Low",
+  "mediaQualityLevelMedium": "Medium",
+  "mediaQualityLevelHigh": "High",
+  "mediaModelPick": "Choose",
+  "mediaPickModelFirst": "Choose a model first",
+  "mediaPricePerImage": "{price} / image",
+  "@mediaPricePerImage": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "mediaPricePerSecond": "{price} / s",
+  "@mediaPricePerSecond": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "mediaManageModels": "Manage",
+  "mediaHintImage": "Describe the picture…",
+  "mediaHintVideo": "Describe the scene and the shot…",
+  "mediaHintEdit": "How should it change…",
+  "mediaFirstFrame": "First",
+  "mediaLastFrame": "Last",
+  "mediaNoLastFrame": "This model takes no last frame",
+  "mediaNoRefs": "This model takes no reference images",
+  "mediaRefLimit": "Up to {count} reference images",
+  "@mediaRefLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaNoDescription": "Describe it first",
+  "mediaDescriptionTooLong": "Too long to generate. Shorten the description",
+  "mediaInstallTitle": "Images and video",
+  "mediaInstallBody": "This host has no image and video plugin yet",
+  "mediaInstallAction": "Install on this host",
+  "mediaUnavailableTitle": "Generation mode unavailable",
+  "mediaUnavailableBody": "The image and video plugin on this host isn't compatible. You can still describe what you want in chat.",
+  "mediaUnavailableAction": "Manage plugins"
+}

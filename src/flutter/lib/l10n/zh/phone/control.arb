@@ -1,0 +1,83 @@
+{
+  "phoneBackgroundAllow": "去放行",
+  "phoneEnableFailed": "手机操控没有开启，请稍后再试。",
+  "phoneDisableFailed": "手机操控没有关闭，请稍后再试。",
+  "phoneEnabled": "已开启",
+  "phoneDisabled": "已关闭",
+  "phoneOpenAppInfoFailed": "打不开应用信息，请到「设置 → 应用」里找到 DSH Go",
+  "phoneStopFailed": "没能在这里停止任务，请用屏幕上的控制条或通知里的「停止」。",
+  "phoneControlTitle": "手机操控",
+  "phoneControlSubtitle": "让 AI 看屏幕、点按钮和输入文字；你可以随时暂停或停止。",
+  "phoneControlWorking": "正在操作手机",
+  "phoneControlTaskNoConfirmHint": "这个任务已设为免确认。你仍可用屏幕上的控制条暂停或停止。",
+  "phoneControlFloatingBarHint": "用屏幕上的控制条暂停或停止。",
+  "phoneControlAdvanced": "更多设置",
+  "phoneControlKeepAliveHint": "查看怎样减少系统在后台关闭无障碍服务的情况。",
+  "phoneControlReadingEllipsis": "正在读取…",
+  "phoneControlNotReady": "手机操控还没准备好",
+  "phoneControlNotEnabled": "未开启",
+  "phoneControlSafeModeNotLoaded": "安全模式下不加载",
+  "phoneControlLocalOnly": "只有连接到这台手机的本机引擎，才能操作这台手机。",
+  "phoneControlAfterEngineStarts": "启动本机引擎后即可使用。",
+  "phoneControlNeedsAccessibility": "还差一步：打开无障碍",
+  "phoneControlReady": "可以操作手机",
+  "phoneControlSetup": "开启前要做什么",
+  "phoneControlAccessibilityService": "无障碍服务",
+  "phoneControlAccessibilityReconnect": "服务已开启但尚未连接。请稍后重试，或在无障碍设置中关闭再开启「DSH 手机操控」。",
+  "phoneControlGoSettings": "去设置",
+  "phoneControlGoEnable": "去开启",
+  "phoneControlNotifications": "通知",
+  "phoneControlNotificationsPairingHint": "通知可用于确认操作、停止任务，也可用于填写配对码。",
+  "phoneControlNotificationsHint": "可在通知里确认操作或点「停止」。",
+  "phoneControlAllowed": "已允许",
+  "phoneControlReadScreen": "读一下当前屏幕",
+  "phoneControlLoading": "读取中",
+  "phoneControlRules": "操作权限",
+  "phoneControlRecentActions": "最近操作",
+  "phoneControlRecentActionsHint": "记录 AI 执行过的操作，不记录屏幕内容。",
+  "phoneControlAllActions": "全部记录",
+  "phoneControlModuleNotReady": "这个版本里，手机操控模块还没有就绪",
+  "phoneControlSafeModeUnavailable": "安全模式下不可用",
+  "phoneControlSafeModeHint": "安全模式不加载插件，恢复正常模式后可用",
+  "phoneControlRemoteHost": "当前连的是远程主机",
+  "phoneControlCapabilities": "AI 能帮你做什么",
+  "phoneControlIntents": "设置闹钟、创建日程、打开导航或分享",
+  "phoneControlNoExtraPermissions": "不用额外权限",
+  "phoneControlReadToTable": "把屏幕上的文字整理成表格或待办",
+  "phoneControlNeedsAccessibilityHint": "需要打开无障碍",
+  "phoneControlTapType": "帮你点按钮、填写文字",
+  "phoneControlSensitiveHint": "发送或下单前默认会先问你，付款要由你自己完成。",
+  "phoneCheckUnknown": "不确定",
+  "phoneCheckYes": "是",
+  "phoneCheckNotYet": "还没有",
+  "phoneControlWorkingApp": "正在操作「{app}」",
+  "@phoneControlWorkingApp": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneControlPolicySummary": "禁止操作 {denied} 个，逐步确认 {confirmed} 个",
+  "@phoneControlPolicySummary": {
+    "placeholders": {
+      "denied": {
+        "type": "int"
+      },
+      "confirmed": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneControlRemoteHint": "「{host}」上的 DSH 操作不了这台手机，切回「本机」后可用",
+  "@phoneControlRemoteHint": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneControlEnabledRestarting": "已开启，引擎正在重启",
+  "phoneControlDisabledRestarting": "已关闭，引擎正在重启",
+  "phoneControlEnabledPending": "已开启，引擎启动后生效"
+}

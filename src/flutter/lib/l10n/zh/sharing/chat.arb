@@ -1,0 +1,83 @@
+{
+  "viewLinkWeek": "7 天",
+  "viewLinkMonth": "30 天",
+  "viewLinkForever": "永久",
+  "viewShareChat": "对话",
+  "viewShareNoPermission": "文件还没保存。请在系统设置里允许文件访问，再试一次。",
+  "viewShareOpenFailed": "没能打开分享菜单，请重试。",
+  "viewShareLinkFailed": "没能生成分享链接。可以稍后重试，或改为分享文件。",
+  "viewShareLinkText": "「{first}」，DSH Go 对话\n{second}",
+  "@viewShareLinkText": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "viewShareEmpty": "对话里还没有可分享的内容。",
+  "viewShareMessageCount": "{count} 条消息",
+  "@viewShareMessageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewShareToolCount": "{count} 次工具调用",
+  "@viewShareToolCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewShareFileHint": "用 DSH Go 打开，可回放或从这里继续对话。",
+  "viewShareWebHint": "生成离线网页文件，接收人用浏览器打开，无需联网。",
+  "viewShareMarkdownHint": "导出 Markdown 文本，可在编辑器里打开。",
+  "viewShareLinkHint": "内容会加密后上传。拿到完整链接的人可以查看。",
+  "viewSharePreview": "预览",
+  "viewShareWhole": "整段对话",
+  "viewShareScopeReply": "这条回复",
+  "viewShareScopePicked": "选中消息",
+  "viewShareThinking": "思考过程",
+  "viewShareIncludeTools": "工具调用",
+  "viewShareChatFile": "对话文件",
+  "viewShareWebPage": "网页",
+  "viewShareLink": "链接",
+  "viewShareAsImage": "图片",
+  "viewShareAsFile": "文件",
+  "viewShareAsText": "文字",
+  "viewShareRedacted": "密钥已隐藏",
+  "viewShareAdjust": "调整",
+  "viewShareTooLarge": "内容超过 {value} MB，请少选一些消息后再试。",
+  "@viewShareTooLarge": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "viewShareCreateLink": "生成链接",
+  "viewShareStop": "停止分享",
+  "viewShareStopTitle": "让这个链接失效？",
+  "viewShareStopped": "链接已失效",
+  "viewShareTurn": "第 {value} 轮",
+  "@viewShareTurn": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "viewShareAltMarker": "〔{alt}〕",
+  "@viewShareAltMarker": {
+    "placeholders": {
+      "alt": {
+        "type": "String"
+      }
+    }
+  }
+}

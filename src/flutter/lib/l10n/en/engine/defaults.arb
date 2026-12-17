@@ -1,0 +1,39 @@
+{
+  "engineNewChatDefaultsLast": "New chat defaults (last choice)",
+  "engineNewChatDefaultsFixed": "New chat defaults (fixed)",
+  "engineNewChatUseLast": "Last choice",
+  "engineNewChatUseFixed": "Fixed default",
+  "engineNewChatDefaultsHint": "Saved on this host; applies only to new chats’ model and thinking effort.\n\nPermissions keep their own default and never inherit temporary grants.",
+  "engineNewChatDefaultsLegacy": "This engine only remembers your last choice—fixed defaults aren’t supported, and saves on switch can’t be confirmed.",
+  "engineNewChatDefaultsUnsupported": "This host has no editable default model settings",
+  "engineNewChatDefaultsSelectionUnavailable": "This model or thinking effort is no longer available. Choose again.",
+  "engineNewChatDefaultsInheritedEffort": "Host base config sets a thinking effort that can’t be cleared here for non-thinking models. Update the host config first.",
+  "engineNewChatDefaultsSaving": "Saving and confirming defaults…",
+  "engineNewChatDefaultsUnconfirmed": "Couldn’t verify all defaults—host config or another client may have changed them. Refresh to check model and thinking effort.",
+  "engineModelDefaultSaveFailed": "Switched model for this chat, but failed to save new-chat defaults. Retry in Settings › Models.",
+  "enginePermissionNewChat": "New chat permissions",
+  "engineAgentDefaultPreset": "Default agent preset",
+  "engineProviderTitle": "Provider",
+  "engineModelTitle": "Model",
+  "engineFieldReasoningEffort": "Thinking depth",
+  "engineModelTokenLimits": "Token limits",
+  "engineModelContextLength": "Context length",
+  "engineModelContextOverrideHint": "Leave blank for the catalog default. Increasing it raises the limit for context usage and compaction.",
+  "engineModelMaxOutput": "Max output",
+  "engineModelDefaultSize": "Default {size}",
+  "@engineModelDefaultSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "engineModelCapabilities": "Capabilities",
+  "engineModelInputType": "Input",
+  "engineModelInputText": "Text",
+  "engineModelInputTextImage": "Text + image",
+  "engineModelThinking": "Thinking",
+  "engineModelVision": "Vision",
+  "engineModelLevels": "Available levels",
+  "engineModelNeedLevel": "Pick at least one level"
+}

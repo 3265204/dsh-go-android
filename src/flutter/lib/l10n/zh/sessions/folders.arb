@@ -1,0 +1,57 @@
+{
+  "shellFolderDeleted": "已删除「{name}」",
+  "@shellFolderDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shellMovedToFolder": "已移到「{name}」",
+  "@shellMovedToFolder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shellMovedOutOfFolder": "已移出文件夹",
+  "shellFolders": "文件夹",
+  "shellFolderLabel": "文件夹「{name}」",
+  "@shellFolderLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shellFolderChatCount": "文件夹「{name}」，{count} 个对话",
+  "@shellFolderChatCount": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellNewFolder": "新建文件夹",
+  "shellManageFolders": "管理文件夹",
+  "shellFolderNameExists": "已有同名文件夹",
+  "shellEditFolder": "编辑文件夹",
+  "shellFolderMark": "标记",
+  "shellFolderColor": "颜色 {number}",
+  "@shellFolderColor": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "shellMoveToFolder": "移到文件夹",
+  "shellMoveOutOfFolder": "移出文件夹",
+  "shellDeleteFolder": "删除文件夹",
+  "shellDragToReorder": "拖动排序",
+  "shellMoveToOtherFolder": "移到其他文件夹"
+}

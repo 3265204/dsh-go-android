@@ -1,0 +1,33 @@
+{
+  "pluginsSearch": "Search plugins",
+  "pluginsMarketLoading": "Loading plugin directory…",
+  "pluginsMarketLoadFailed": "Couldn’t open the plugin directory",
+  "pluginsMarketInvalid": "Invalid directory format",
+  "pluginsMarketCount": "{count, plural, =1{1 plugin} other{{count} plugins}}, from {source}",
+  "pluginsHideWeb": "Hide Web plugins",
+  "pluginsShowWebCount": "{count, plural, =1{Show 1 Web plugin} other{Show {count} Web plugins}}",
+  "pluginsNoCategoryPlugins": "No plugins in this category",
+  "pluginsNoSearchResults": "No results for “{query}”",
+  "pluginsFailureDetails": "{title}, Tap to view",
+  "pluginsFeatured": "Recommended",
+  "pluginsMissingFiles": "Plugin files are missing. Reinstall to fix.",
+  "pluginsNotDshPlugin": "Not a DSH plugin, can’t load",
+  "pluginsIncompatible": "Incompatible with this DSH version, not loaded",
+  "pluginsRequiresDshVersion": "Requires DSH {requiredVersion}, currently {currentVersion}, not loaded",
+  "pluginsLoadFailure": "Couldn’t load: {reason}",
+  "pluginsUnknownReason": "Unknown reason",
+  "pluginsBundleProblem": "Problem: {reason}",
+  "pluginsRefreshFailure": "Couldn’t refresh: {reason}",
+  "marketVerifying": "Checking the version…",
+  "marketMismatchTitle": "Version check failed",
+  "marketMismatchMessage": "The npm checksum for {version} didn’t match. Nothing was installed.",
+  "@marketMismatchMessage": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "marketVerificationUnavailableTitle": "Could not verify the version",
+  "marketVerificationUnavailableBody": "npm did not return integrity information. Installation has not started. Check your connection and try again."
+}

@@ -1,0 +1,153 @@
+{
+  "viewChartBoxplot": "箱线图",
+  "viewChartCandlestick": "K 线图",
+  "viewChartMedian": "中位数",
+  "viewChartOutliers": "{count} 个异常值",
+  "@viewChartOutliers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewChartBoxSemantics": "{label}：最小 {min}，下四分位 {q1}，中位数 {median}，上四分位 {q3}，最大 {max}",
+  "@viewChartBoxSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      },
+      "q1": {
+        "type": "String"
+      },
+      "median": {
+        "type": "String"
+      },
+      "q3": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "viewChartMedianOf": "{label} 中位数 {value}",
+  "@viewChartMedianOf": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewChartOpen": "开盘",
+  "viewChartHigh": "最高",
+  "viewChartLow": "最低",
+  "viewChartClose": "收盘",
+  "viewChartVolume": "成交量",
+  "viewChartChange": "涨跌",
+  "viewChartCandleSemantics": "{count} 根，{from} 到 {to}：最高 {high}，最低 {low}，最后收盘 {close}，涨跌 {change}",
+  "@viewChartCandleSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      },
+      "close": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "viewChartSummaryCandles": "K 线 {count} 根，最后收盘 {close}（{change}）",
+  "@viewChartSummaryCandles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "close": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "viewChartExpectedBoxes": "每组箱线图数据都需要 values，或同时提供 min、q1、median、q3 和 max",
+  "viewChartBadBoxes": "{count} 组数据中没有有效数值，已跳过",
+  "@viewChartBadBoxes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewChartBoxOrder": "{count} 组数据的五个统计值不符合升序，已重新排序",
+  "@viewChartBoxOrder": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewChartBoxValueLimit": "每组最多读取 {limit} 个数值",
+  "@viewChartBoxValueLimit": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "viewChartExpectedCandles": "K 线数组中的每项都需要 t、o、h、l 和 c",
+  "viewChartBadCandles": "{count} 根 K 线的开盘价、最高价、最低价或收盘价无效，已跳过",
+  "@viewChartBadCandles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewChartCandleRange": "{count} 根 K 线的价格范围未涵盖开盘价和收盘价，已扩大范围",
+  "@viewChartCandleRange": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewChartLastCandles": "仅显示最近 {limit} 根 K 线",
+  "@viewChartLastCandles": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "viewChartOutliersName": "异常值",
+  "viewChartCountName": "个数",
+  "viewChartQuartiles": "四分位",
+  "viewChartWhiskers": "须线范围",
+  "@viewChartQuartiles": {
+    "description": "Box plot readout: the name of the row giving Q1–Q3."
+  },
+  "@viewChartWhiskers": {
+    "description": "Box plot readout: the name of the row giving the whiskers' ends (min–max without outliers)."
+  }
+}

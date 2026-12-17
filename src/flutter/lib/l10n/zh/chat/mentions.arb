@@ -1,0 +1,73 @@
+{
+  "chatFile": "文件",
+  "chatFolder": "文件夹",
+  "chatChat": "对话",
+  "chatSubagent": "子代理",
+  "chatRecent": "最近",
+  "chatMentionSearching": "正在查找…",
+  "chatMentionNoFiles": "没找到匹配的文件，试试别的文件名。",
+  "chatMentionNoMatches": "没找到匹配的文件或对话，试试另一个关键词。",
+  "chatQuote": "引用",
+  "chatOpenFolder": "打开文件夹",
+  "chatJustNow": "刚刚",
+  "chatMentionAgeMinutes": "{count}分钟",
+  "@chatMentionAgeMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatMentionAgeHours": "{count}小时",
+  "@chatMentionAgeHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatMentionAgeDays": "{count}天",
+  "@chatMentionAgeDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatMentionAgeMonths": "{count}个月",
+  "@chatMentionAgeMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatMentionAgeYears": "{count}年",
+  "@chatMentionAgeYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatQuoteSemantics": "引用：{text}",
+  "@chatQuoteSemantics": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRemoveQuote": "移除引用",
+  "chatMentionSemantics": "{kind}：{label}",
+  "@chatMentionSemantics": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  }
+}

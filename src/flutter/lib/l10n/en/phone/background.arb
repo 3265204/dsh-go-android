@@ -1,0 +1,75 @@
+{
+  "phoneDndRequiresAndroid": "Requires Android 14 or later",
+  "phoneDndHiddenScreen": "Works on a hidden screen",
+  "phoneNotReadyYet": "Not ready yet",
+  "phoneActionFailedLater": "Couldn’t complete. Try again later.",
+  "phoneDndDisabled": "Non-disruptive mode is off",
+  "phoneDndEnabled": "Non-disruptive mode is on",
+  "phoneDndShizukuPermissionFailed": "Not authorized. Allow DSH Go in Shizuku’s “Application management”.",
+  "phoneDndPairedConnect": "Paired. Tap “Connect”.",
+  "phoneDndTitle": "Non-disruptive mode",
+  "phoneDndSubtitle": "Works on a hidden screen while you use your phone",
+  "phoneDndUnsupported": "This phone needs Android 14 or later to use this feature.",
+  "phoneDndRequirements": "Requirements",
+  "phoneDndKeepUnlocked": "Keep the screen on and unlocked.",
+  "phoneScreenOffPauseTitle": "Pause background tasks on screen off",
+  "phoneScreenOffPauseDescription": "Keep idle background-only sessions for manual resume after unlock. Mixed screens, running actions or queued actions stop instead.",
+  "phoneDndReactivate": "Reactivate after restarting your phone.",
+  "phoneDndKeepDebugging": "With Shizuku or Direct ADB, stay on Wi-Fi with Wireless debugging on.",
+  "phoneReady": "Ready",
+  "phoneDndDirectAdb": "Direct ADB",
+  "phoneDndChannels": "Connection",
+  "phoneDndShizukuFor": "Phones with the Shizuku app",
+  "phoneDndSuiFor": "Sui module on Magisk or KernelSU",
+  "phoneDndRootFor": "Rooted phones",
+  "phoneDndAdbFor": "No extra app, uses wireless debugging",
+  "phoneDndPaired": "Paired",
+  "phoneDndConnected": "Connected",
+  "phoneDndMoreChannels": "More connections (Root / Sui)",
+  "phoneDndChangeChannel": "Change connection",
+  "phoneDndBrowserFailed": "Can’t open the browser. URL: {url}",
+  "phoneDndChannelReady": "{channel}, Ready",
+  "phoneDndChannelStatus": "{channel}, {reason}",
+  "phoneDndUsing": "Using {channel}",
+  "phoneDndSelected": "Selected: {channel}",
+  "phoneDndReconnect": "Retry connection",
+  "phoneDndEnableWith": "{mode, select, shizuku{Turn on with Shizuku} sui{Turn on with Sui} root{Turn on with Root} adb{Turn on with Direct ADB} other{Turn on}}",
+  "phoneDndSwitchTo": "{mode, select, shizuku{Switch to Shizuku} sui{Switch to Sui} root{Switch to Root} adb{Switch to Direct ADB} other{Switch to this channel}}",
+  "phoneBackgroundParallelTitle": "Background task limit",
+  "phoneBackgroundParallelStatus": "Limit: {configured}, Available: {effective}, In use: {held}",
+  "phoneBackgroundParallelDescription": "Lowering the limit keeps running tasks; new ones still wait for app and main-screen availability.",
+  "phoneBackgroundParallelChoice": "{limit} background task slots",
+  "phoneBackgroundParallelOff": "The background channel is off. Saving this preference does not turn it on.",
+  "phoneBackgroundParallelUnsupported": "Background operation is unavailable on this device.",
+  "phoneBackgroundParallelConnection": "A connection is required before a new background task can start.",
+  "phoneBackgroundParallelBusy": "The background channel is being prepared or maintained. New tasks cannot start yet.",
+  "phoneGateRetest": "Check this channel again",
+  "phoneBackgroundParallelSerial": "This connection supports one background slot. Your preference remains saved.",
+  "@phoneBackgroundParallelStatus": {
+    "placeholders": {
+      "configured": {
+        "type": "int"
+      },
+      "effective": {
+        "type": "int"
+      },
+      "held": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneBackgroundParallelChoice": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneBackgroundGuideTitle": "Confirmations and return",
+  "phoneBackgroundGuideBody": "When your approval is needed, a DSH Go card pops up; otherwise it sends a notification or switches back to the app.\n\nAllow phone-control notifications and pop-up alerts in system settings.",
+  "phoneBackgroundOemHint": "In DSH Go's system permissions, allow “Display pop-up windows in the background” (if available; names vary by phone) so the app can return automatically.",
+  "phoneBackgroundReturnHint": "If the app doesn't return when done, tap “Task complete, View result”. If notifications or background pop-ups are blocked, switch back to DSH Go manually.",
+  "phoneBackgroundGotIt": "Got it",
+  "phoneBackgroundOpenSettings": "Open system settings",
+  "phoneBackgroundNotificationBlocked": "Allow pop-up alerts for phone-control notifications"
+}

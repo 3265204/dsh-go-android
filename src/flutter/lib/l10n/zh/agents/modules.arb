@@ -1,0 +1,49 @@
+{
+  "featuresModuleInstructions": "工作区指令加载",
+  "featuresModuleTime": "时间感知",
+  "featuresModuleBash": "Bash 命令工具",
+  "featuresModulePersistentBash": "持久 Bash 工具",
+  "featuresModulePowerShell": "PowerShell 命令工具",
+  "featuresModuleFiles": "文件读写工具",
+  "featuresModuleFileSearch": "文件搜索工具",
+  "featuresModuleJobs": "后台任务工具",
+  "featuresModuleSchedule": "自动化任务工具",
+  "featuresModuleLocalSkills": "本地技能加载",
+  "featuresModuleSkillTool": "技能加载工具",
+  "featuresModuleGoalCommand": "目标管理命令",
+  "featuresModuleGoalTool": "目标管理工具",
+  "featuresModulePlan": "计划模式",
+  "featuresModuleCompaction": "上下文压缩",
+  "featuresModuleCompactCommand": "上下文压缩命令",
+  "featuresModuleAskUser": "向用户提问工具",
+  "featuresModuleTodo": "待办清单工具",
+  "featuresModuleWeb": "网页搜索与读取工具",
+  "featuresModulePresent": "文件交付工具",
+  "featuresModuleCordis": "插件 API 查询工具",
+  "featuresModuleSubagent": "子代理委派工具",
+  "featuresModuleSubagentControl": "子代理控制工具",
+  "featuresModuleWorkflow": "工作流工具",
+  "featuresModulePluginManager": "插件管理工具",
+  "featuresModulePluginMarket": "插件市场工具",
+  "featuresModuleToolCalls": "工具调用方式",
+  "featuresModuleTerminal": "持久终端服务",
+  "featuresModulePersona": "智能体角色设定",
+  "featuresGroupDelegation": "子代理委派",
+  "featuresGroupTerminal": "持久终端",
+  "featuresSkillUseHere": "在对话里用",
+  "featuresSkillUseNew": "新对话里用",
+  "featuresSkillsCallHint": "输入 /技能名 调用",
+  "featuresSkillsReadFailed": "无法读取技能，请重试。",
+  "featuresSkillsEmpty": "当前对话未加载技能。",
+  "featuresSkillsEmptyHint": "放进 .dsh/skills 的技能会出现在这里",
+  "featuresSkillsSourceHint": "来自项目和 ~/.dsh 下的 skills 目录",
+  "featuresSkillUsage": "适用：{usage}",
+  "@featuresSkillUsage": {
+    "placeholders": {
+      "usage": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresSkillManual": "仅手动"
+}

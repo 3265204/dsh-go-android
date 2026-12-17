@@ -1,0 +1,108 @@
+{
+  "chatTimeline": "时间线",
+  "chatTimelineSemantics": "时间线：{title}，完成 {percent}",
+  "@chatTimelineSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTimelineTasks": "任务",
+  "chatTimelineEmpty": "这段对话还没有任务记录",
+  "chatTimelineBlockedBy": "受阻：{reason}",
+  "@chatTimelineBlockedBy": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTimelineUncertain": "尚未确认",
+  "chatTimelineForYou": "需要你做的",
+  "chatTimelineDone": "已完成",
+  "chatTimelineActive": "进行中",
+  "chatTimelinePending": "待开始",
+  "chatTimelineBlocked": "受阻",
+  "chatTimelineReportMinutes": "{minutes} 分钟",
+  "@chatTimelineReportMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTimelineReportHours": "{hours} 小时",
+  "@chatTimelineReportHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTimelineNow": "正在做",
+  "chatTimelineUpdated": "{when}更新",
+  "@chatTimelineUpdated": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTimelineShare": "占上一级 {percent}",
+  "@chatTimelineShare": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTimelineTaskCount": "{count} 项任务",
+  "@chatTimelineTaskCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTimelineAsk": "待你处理",
+  "chatTimelinePaused": "已暂停",
+  "chatTimelinePause": "暂停",
+  "chatTimelineResume": "继续",
+  "chatTimelinePausePlan": "暂停整个计划",
+  "chatTimelineResumePlan": "继续整个计划",
+  "chatTimelinePauseHint": "DSH 会在安全的节点停下，已做的进度都保留",
+  "chatTimelineResumeHint": "DSH 会从停下的地方接着做",
+  "chatTimelineDiscuss": "留言",
+  "chatTimelineDiscussHint": "留言存进时间线，DSH 会在安全的节点看并回复",
+  "chatTimelinePriority": "优先级",
+  "chatTimelinePriorityNone": "无",
+  "chatTimelineActions": "更多操作",
+  "chatTimelineAbout": "关于「{title}」",
+  "chatTimelineNoteHint": "想让 DSH 知道什么…",
+  "chatTimelineNoteSend": "发送",
+  "chatTimelineYou": "你",
+  "chatTimelineAsked": "已告诉 DSH，它会在安全的节点处理",
+  "chatTimelineNoted": "留言已发给 DSH",
+  "chatTimelineSavedOnly": "已存进时间线，但没能告诉 DSH，稍后可以再说一次",
+  "chatTimelineUnavailable": "这台主机不能在手机上改时间线",
+  "chatTimelineEditFailed": "没能更新任务，请重试。",
+  "chatTimelineReceiptWaiting": "等 DSH 处理",
+  "chatTimelineReceiptSending": "发送中",
+  "chatTimelineReceiptUnknown": "可能没送达",
+  "chatTimelineOutcomeApplied": "已处理",
+  "chatTimelineOutcomeCompleted": "已完成",
+  "chatTimelineOutcomeAnswered": "已回复",
+  "chatTimelineOutcomeUnavailable": "没法处理",
+  "chatTimelineOutcomeSuperseded": "已被新请求替代",
+  "@chatTimelineAbout": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "viewAudioUnsupported": "当前设备无法直接播放这段音频",
+  "viewAudioBack": "后退 15 秒",
+  "viewAudioForward": "前进 15 秒",
+  "viewPlaybackSpeed": "播放速度",
+  "mediaVideoLoading": "正在加载视频…",
+  "mediaVideoCannotPlay": "无法播放此视频，请重试或选择其他应用打开。",
+  "mediaVideoUnsupported": "此版本不支持在应用内播放视频。请保存到相册或选择其他应用打开。",
+  "mediaVideoPlay": "播放",
+  "mediaVideoPause": "暂停",
+  "mediaVideoSaveFailed": "视频保存失败，请重试。",
+  "mediaImageLoading": "正在加载图片",
+  "mediaImageReload": "重新加载",
+  "mediaImageReloadHint": "仅重新读取文件，不会重新生成或产生费用",
+  "mediaVideoNoPoster": "轻点播放视频",
+  "mediaSavedFilesCount": "已将 {count} 个文件保存到相册",
+  "@mediaSavedFilesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}

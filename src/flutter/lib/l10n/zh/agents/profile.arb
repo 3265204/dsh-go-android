@@ -1,0 +1,83 @@
+{
+  "botsImagePlaceholder": "［图片］",
+  "botsSending": "发送中",
+  "botsWriteOwn": "自行填写",
+  "botsSubmit": "提交",
+  "botsChooseModelFor": "为 {name} 选择模型",
+  "@botsChooseModelFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsModelGreeting": "选好模型后，Bot 会发送问候消息。",
+  "botsChooseModel": "选择模型",
+  "botsSkipAnswer": "跳过回答",
+  "botsBotGone": "此 Bot 已不存在",
+  "botsWaitingModel": "等待选择模型",
+  "botsThinking": "正在思考",
+  "botsMainBot": "主 Bot",
+  "botsIdle": "空闲",
+  "botsAnsweredQuestion": "已回答 Bot 的问题",
+  "botsEarlierMessages": "更早的消息",
+  "botsComposerHint": "给 {name} 发消息…",
+  "@botsComposerHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsDeleteNamed": "删除「{name}」？",
+  "@botsDeleteNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsDeleteBotBody": "对话会保留，记忆将归档。",
+  "botsTokensToday": "近 24 小时用量（tokens）",
+  "botsMemoryUnit": "条记忆",
+  "botsRoomUnit": "个群聊",
+  "botsProfile": "资料",
+  "botsModel": "模型",
+  "botsBotName": "名称",
+  "botsRole": "角色",
+  "botsWriterExample": "例如：写作助手",
+  "botsInstructions": "说明",
+  "botsInstructionsHint": "描述 Bot 的工作方式",
+  "botsColor": "颜色",
+  "botsUnsetMain": "取消主 Bot",
+  "botsSetMain": "设为主 Bot",
+  "botsDeleteBot": "删除 Bot",
+  "botsEffortOff": "不思考",
+  "botsEffortMinimal": "极少",
+  "botsEffortLow": "低",
+  "botsEffortMedium": "中",
+  "botsEffortHigh": "高",
+  "botsEffortMax": "最高",
+  "botsModelNotSelected": "未选择",
+  "botsMemory": "记忆",
+  "botsEditMemory": "编辑记忆",
+  "botsAddMemory": "添加记忆",
+  "botsMemoryReplyExample": "例如：回复尽量简短",
+  "botsMemoryDraftExample": "例如：周五前提交初稿",
+  "botsMemoryCount": "记忆，{count}",
+  "@botsMemoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsMemoryReadFailed": "无法加载记忆",
+  "botsSummary": "概要",
+  "botsNoMemory": "还没有记忆",
+  "botsEffortXhigh": "超高",
+  "botsMobileUnsupportedTitle": "DS Bot 暂不支持手机端",
+  "botsMobileApiRequired": "可先在网页版中使用",
+  "botsMobileApiMissing": "手机端暂不支持，可先在网页版中使用",
+  "botsCreationConnectionChanged": "连接已更改，请重新打开创建页面。"
+}

@@ -1,0 +1,74 @@
+{
+  "viewTemplatePaper": "纸张",
+  "viewTemplateGlass": "玻璃",
+  "viewTemplateCard": "卡片",
+  "viewShareBrandLine": "手机上的 DSH",
+  "viewShareSteps": "{count} 步",
+  "@viewShareSteps": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewShareWebSearch": "联网搜索",
+  "viewShareOpenPage": "打开网页",
+  "viewShareRunCommand": "运行命令",
+  "viewShareReadFile": "查看文件",
+  "viewShareEditFile": "修改文件",
+  "viewShareSubagent": "子代理",
+  "viewShareSkill": "使用技能",
+  "viewSharePresentFiles": "交付文件",
+  "viewShareWorkflow": "工作流",
+  "viewSharePlugin": "调用插件",
+  "viewShareStars": "星标",
+  "viewSharePluginTitle": "DSH 插件「{value}」",
+  "@viewSharePluginTitle": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewShareInstallCommand": "安装：dsh plugin add {value}",
+  "@viewShareInstallCommand": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewSharePhoneInstall": "手机上一键安装：{value}",
+  "@viewSharePhoneInstall": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewShareImages": "图片",
+  "viewSharePickMessages": "选择消息",
+  "viewShareDoneCount": "完成（{count}）",
+  "@viewShareDoneCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewShareImageMarker": "〔图片〕",
+  "viewShareImagesMarker": "〔{count} 张图片〕",
+  "@viewShareImagesMarker": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewShareYou": "你",
+  "viewShareImageFailed": "没能生成分享图片，请缩小分享范围后重试。",
+  "viewShareQuestion": "提问",
+  "viewShareModelSteps": "模型与过程",
+  "viewShareImagePreview": "分享图片预览",
+  "viewShareSaveImage": "保存图片"
+}

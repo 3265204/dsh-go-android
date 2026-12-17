@@ -1,0 +1,18 @@
+{
+  "phoneEngineResetFailed": "没能重置",
+  "phoneEngineReset": "重置运行环境",
+  "phoneEngineResetHint": "删除对话和文件后重新解压",
+  "phoneEngineResetTitle": "重置运行环境？",
+  "phoneResetAlsoDeletes": "/root 目录下未勾选保留的内容会一并清除，包括工作区文件、AGENTS.md 及插件数据（如记忆）。",
+  "phoneEngineKeepUiSkills": "保留界面配置和技能",
+  "phoneEngineKeepPluginsSettings": "保留已装插件和设置",
+  "phoneEngineDeleteReset": "删除并重置",
+  "phoneResetDeletesChatsWorkspaces": "对话和工作区",
+  "phoneResetBodyChatsWorkspaces": "会删除对话和工作区，然后重新安装运行环境。",
+  "phoneResetDeletesWithPlugins": "对话、工作区、插件和设置",
+  "phoneResetBodyWithPlugins": "会删除对话、工作区、插件和设置，然后重新安装运行环境。",
+  "phoneResetDeletesWithUi": "对话、工作区、界面配置和技能",
+  "phoneResetBodyWithUi": "会删除对话、工作区、界面配置和技能，然后重新安装运行环境。",
+  "phoneResetDeletesEverything": "对话、工作区、插件、设置、界面配置和技能",
+  "phoneResetBodyEverything": "会删除对话、工作区、插件、设置、界面配置和技能，然后重新安装运行环境。"
+}

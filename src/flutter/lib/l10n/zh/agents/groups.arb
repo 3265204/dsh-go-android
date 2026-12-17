@@ -1,0 +1,100 @@
+{
+  "botsTeam": "团队",
+  "botsSelf": "自己",
+  "botsWrittenByYou": "你添加的",
+  "botsNameRequired": "输入名称",
+  "botsRoleHint": "简要介绍 Bot 的职责",
+  "botsNewInstructionsHint": "说明工作步骤和注意事项",
+  "botsAppearance": "外观",
+  "botsCreating": "正在创建",
+  "botsGroupNameOptional": "群名（可选）",
+  "botsMembersSelected": "成员，已选 {count}",
+  "@botsMembersSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsPickTwoBots": "请至少选择两个 Bot",
+  "botsFullText": "全文",
+  "botsTextPartial": "仅显示前 {count} 个字符",
+  "@botsTextPartial": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "botsTextCompletenessUnknown": "无法确认是否为完整内容",
+  "botsRoomGone": "此群聊已不存在",
+  "botsNamedSpeaking": "{name} 正在发言",
+  "@botsNamedSpeaking": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsNamedActivity": "{name} {activity}",
+  "@botsNamedActivity": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "activity": {
+        "type": "String"
+      }
+    }
+  },
+  "botsWorking": "正在执行任务",
+  "botsDiscussing": "正在讨论",
+  "botsTyping": "正在输入",
+  "botsGroupComposerHint": "发送群消息…",
+  "botsDecline": "拒绝",
+  "botsAllowOnce": "允许本次",
+  "botsPrivateChat": "私聊",
+  "botsSetAdmin": "设为管理员",
+  "botsRemoveMember": "移出群聊",
+  "botsDeleteRoomBody": "群聊记录会保留，群记忆将归档。",
+  "botsNamedAdmin": "管理员 {name}",
+  "@botsNamedAdmin": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsRoomWorkingCount": "{count} 位成员正在执行任务",
+  "@botsRoomWorkingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsMembersCountTitle": "成员，{count}",
+  "@botsMembersCountTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsStopMember": "停止",
+  "botsAddMember": "添加成员",
+  "botsWhoAnswers": "回复顺序",
+  "botsAdminFirst": "管理员先回复",
+  "botsEveryoneInTurn": "全员轮流回复",
+  "botsGroupName": "群名",
+  "botsGroupNotice": "群公告",
+  "botsGroupNoticeHint": "每位成员发言前都会看到群公告",
+  "botsDeleteGroup": "删除群聊",
+  "botsDiscardTitle": "放弃修改？",
+  "botsKeepEditing": "继续编辑",
+  "botsDiscard": "放弃",
+  "botsProgress": "进度",
+  "botsEveryone": "所有人",
+  "botsListSeparator": "，",
+  "botsNameSeparator": "、"
+}

@@ -1,0 +1,56 @@
+{
+  "botsKeyEsc": "发送 Esc",
+  "botsKeyTab": "发送 Tab",
+  "botsKeyLeft": "左",
+  "botsKeyUp": "上",
+  "botsKeyDown": "下",
+  "botsKeyRight": "右",
+  "botsKeyPipe": "竖线",
+  "botsKeyTilde": "波浪号",
+  "botsKeySlash": "斜杠",
+  "botsKeyDash": "短横线",
+  "botsTerminal": "终端",
+  "botsTerminalShowKeyboard": "显示键盘",
+  "botsTerminalRename": "重命名终端",
+  "botsTerminalName": "终端名称",
+  "botsTerminalRenameFailed": "重命名失败",
+  "botsTerminalCloseNamed": "关闭「{title}」？",
+  "@botsTerminalCloseNamed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "botsTerminalCloseBody": "关闭终端将结束其中运行的进程。",
+  "botsTerminalUnsupported": "当前连接不支持终端",
+  "botsTerminalSupportedHosts": "可在本机、SSH 主机或通过 Remote 连接的电脑上使用",
+  "botsTerminalOpening": "正在打开终端…",
+  "botsTerminalNone": "没有打开的终端",
+  "botsTerminalNew": "新建终端",
+  "botsTerminalClose": "关闭终端",
+  "botsTerminalChooseShell": "选择 Shell",
+  "botsTerminalShellFailed": "无法读取 Shell 列表",
+  "botsTerminalReading": "正在读取…",
+  "botsTerminalDefaultShell": "默认 Shell",
+  "botsTerminalOtherDevice": "其他设备正在输入",
+  "botsTerminalTakeOver": "接管",
+  "botsTerminalStarting": "正在启动…",
+  "botsTerminalConnecting": "正在连接…",
+  "botsTerminalDisconnected": "连接已断开",
+  "botsTerminalReconnect": "重新连接",
+  "botsTerminalEnded": "已结束",
+  "botsTerminalExitCode": "已结束，退出码 {code}",
+  "@botsTerminalExitCode": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "botsTerminalGone": "此终端已不存在",
+  "botsTerminalLimit": "请先关闭不使用的终端",
+  "stateTerminalLimit": "终端数量已达上限",
+  "stateTerminalStartFailed": "无法启动终端",
+  "stateTerminalDisabledOnHost": "电脑关闭了远程终端。请在电脑 Remote 设置里开启「终端」后重试"
+}

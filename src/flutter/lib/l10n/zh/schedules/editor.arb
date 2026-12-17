@@ -1,0 +1,93 @@
+{
+  "featuresChat": "对话",
+  "featuresWorkspace": "工作区",
+  "featuresInstructionRequired": "填写指令",
+  "featuresScheduleSaveError": "无法保存：{reason}",
+  "@featuresScheduleSaveError": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresScheduleCreateError": "无法创建：{reason}",
+  "@featuresScheduleCreateError": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresScheduleNameHint": "比如：每日站会提醒",
+  "featuresScheduleInstruction": "指令",
+  "featuresScheduleInstructionHint": "比如：整理昨天的提交，发我摘要",
+  "featuresScheduleRunTime": "运行时间",
+  "featuresScheduleOpenChat": "去对话里看看",
+  "featuresScheduleEditTitle": "编辑自动化任务",
+  "featuresScheduleCreateTitle": "新建自动化任务",
+  "featuresScheduleSaving": "正在保存",
+  "featuresScheduleCreating": "正在对话里创建",
+  "featuresTime": "时间",
+  "featuresTimeZone": "时区",
+  "featuresScheduleRunLocation": "在哪里运行",
+  "featuresModel": "模型",
+  "featuresRequestRefused": "引擎没有接受这个请求",
+  "featuresScheduleNotFound": "这个任务已经不在了",
+  "featuresScheduleEndedError": "任务已结束，不能再改",
+  "featuresScheduleConflict": "任务刚被改过，返回后再试",
+  "featuresScheduleInvalidPrompt": "名称和指令不能为空，名称最多 120 字",
+  "featuresScheduleInvalidTime": "运行时间不对",
+  "featuresScheduleIntervalTooShort": "间隔至少 1 分钟",
+  "featuresScheduleTimeOutOfRange": "时间超出范围",
+  "featuresScheduleSubagentError": "这个对话收不到自动化任务",
+  "featuresEvery": "每",
+  "featuresCronExpression": "Cron 表达式",
+  "featuresCronFieldGuide": "分  时  日  月  周",
+  "featuresZoneTimeSuffix": "（{city}时间）",
+  "@featuresZoneTimeSuffix": {
+    "placeholders": {
+      "city": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresScheduleNextLocal": "接下来（本机时间）",
+  "featuresScheduleNext": "接下来",
+  "featuresMonthDayChoice": "{day} 日",
+  "@featuresMonthDayChoice": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "featuresListSeparator": "、",
+  "featuresErrorReason": "{title}：{reason}",
+  "@featuresErrorReason": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "stateScheduleNotCreated": "对话结束了，但没有建成任务",
+  "stateScheduleChatFailed": "对话出错了",
+  "stateScheduleResultPending": "还没等到结果",
+  "stateScheduleCreatePrompt": "新建自动化任务「{title}」：{rule}。\n只调用一次 schedule_create，参数原样使用；现在不要执行任务内容。\n\n```json\n{args}\n```",
+  "@stateScheduleCreatePrompt": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "rule": {
+        "type": "String"
+      },
+      "args": {
+        "type": "String"
+      }
+    }
+  }
+}

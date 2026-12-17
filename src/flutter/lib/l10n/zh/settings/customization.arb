@@ -1,0 +1,100 @@
+{
+  "shellSkillInstallPrompt": "请在这台主机上安装 DSH Go 的界面技能 {skill}：",
+  "@shellSkillInstallPrompt": {
+    "placeholders": {
+      "skill": {
+        "type": "String"
+      }
+    }
+  },
+  "shellSkillInstallDirectory": "1. 目标目录是 `$DSH_HOME/skills/{skill}/`（没有设置 DSH_HOME 时是 `~/.dsh/skills/{skill}/`），不存在就先建。",
+  "@shellSkillInstallDirectory": {
+    "placeholders": {
+      "skill": {
+        "type": "String"
+      }
+    }
+  },
+  "shellSkillInstallFiles": "2. 把下面每个文件按给出的相对路径原样写进去，内容一个字都不要改。",
+  "shellSkillInstallConfirm": "4. 告诉我装好了。",
+  "shellSkillInstallFile": "文件 `{path}`：",
+  "@shellSkillInstallFile": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "shellFromUiJson": "来自 ui.json",
+  "shellViewSource": "查看来源",
+  "shellSourcePosition": "位置",
+  "shellRestoreDefaults": "恢复默认",
+  "shellConfigNotApplied": "未生效",
+  "shellConfigDroppedCount": "{count} 处未生效",
+  "@shellConfigDroppedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellConfigAppliedCount": "已应用 {count} 项",
+  "@shellConfigAppliedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellInterfaceConfig": "界面配置",
+  "shellInstallInterfaceSkill": "安装界面技能",
+  "shellInstallInterfaceSkillMessage": "安装后，可以在对话中告诉 AI 你想怎样调整界面。",
+  "shellNoUiJson": "未找到 ui.json",
+  "shellConfigUsingPrevious": "未生效，沿用上次配置",
+  "shellConfigDroppedHeading": "未生效",
+  "shellConfigNotesHeading": "提示",
+  "shellConfigAppliedHeading": "已应用",
+  "shellConfigValueOptions": "不支持的{noun}「{value}」，可选：{options}",
+  "@shellConfigValueOptions": {
+    "placeholders": {
+      "noun": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "options": {
+        "type": "String"
+      }
+    }
+  },
+  "shellListSeparator": "、",
+  "shellSkillInstallCheck": "3. 写完运行 {command}，能运行就说明装好了（提示还没有 ui.json 是正常的）。",
+  "@shellSkillInstallCheck": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "shellSemanticsSeparator": "，",
+  "schemaDocumentationTitle": "字段说明",
+  "schemaDocumentationOverview": "概述",
+  "schemaDocumentationEach": "各项说明",
+  "schemaDocumentationPosition": "第 {position} 项",
+  "@schemaDocumentationPosition": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "schemaDocumentationOption": "选项 {option}",
+  "@schemaDocumentationOption": {
+    "placeholders": {
+      "option": {
+        "type": "int"
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "shellSkillInstallPrompt": "Install the DSH Go interface skill {skill} on this host:",
+  "shellSkillInstallDirectory": "1. Create the target folder `$DSH_HOME/skills/{skill}/` if needed (or `~/.dsh/skills/{skill}/` if DSH_HOME isn’t set).",
+  "shellSkillInstallFiles": "2. Write each file below at its given relative path, keeping the contents exactly as provided.",
+  "shellSkillInstallConfirm": "4. Tell me when it’s installed.",
+  "shellSkillInstallFile": "File `{path}`:",
+  "shellFromUiJson": "From ui.json",
+  "shellViewSource": "View source",
+  "shellSourcePosition": "Location",
+  "shellRestoreDefaults": "Reset to default",
+  "shellConfigNotApplied": "Not applied",
+  "shellConfigDroppedCount": "{count, plural, =1{1 issue not applied} other{{count} issues not applied}}",
+  "shellConfigAppliedCount": "{count, plural, =1{Applied 1 item} other{Applied {count} items}}",
+  "shellInterfaceConfig": "UI config",
+  "shellInstallInterfaceSkill": "Install interface skill",
+  "shellInstallInterfaceSkillMessage": "Once installed, just tell AI how to tweak the interface",
+  "shellNoUiJson": "No ui.json",
+  "shellConfigUsingPrevious": "Not applied — keeping previous config",
+  "shellConfigDroppedHeading": "Not applied",
+  "shellConfigNotesHeading": "Warnings",
+  "shellConfigAppliedHeading": "Applied",
+  "shellConfigValueOptions": "Unsupported {noun} “{value}”, options: {options}",
+  "shellListSeparator": ", ",
+  "shellSkillInstallCheck": "3. Run {command} after writing the files. If it runs, installation is complete (a message about ui.json not existing yet is normal).",
+  "shellSemanticsSeparator": ", ",
+  "schemaDocumentationTitle": "Field descriptions",
+  "schemaDocumentationOverview": "Overview",
+  "schemaDocumentationEach": "Each item",
+  "schemaDocumentationPosition": "Item {position}",
+  "@schemaDocumentationPosition": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "schemaDocumentationOption": "Option {option}",
+  "@schemaDocumentationOption": {
+    "placeholders": {
+      "option": {
+        "type": "int"
+      }
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import com.flutter.gradle.tasks.FlutterTask
 import groovy.json.JsonSlurper
 import java.security.MessageDigest
 import java.time.OffsetDateTime
@@ -9,6 +10,17 @@ plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Flutter assembles Dart bindings from merged catalogs; prepare them on direct
+// Gradle builds too, including clean + assemble with an existing Pub setup.
+val prepareFlutterLocalizations = tasks.register<Exec>("prepareFlutterLocalizations") {
+    workingDir("../..")
+    commandLine("python3", "tool/l10n_merge.py", "--no-gen")
+    mustRunAfter(rootProject.tasks.named("clean"))
+}
+tasks.withType<FlutterTask>().configureEach {
+    dependsOn(prepareFlutterLocalizations)
 }
 
 val keyProps = Properties().apply {

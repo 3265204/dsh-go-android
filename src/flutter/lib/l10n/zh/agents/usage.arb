@@ -1,0 +1,67 @@
+{
+  "botsUsage": "用量",
+  "botsUsageScanning": "正在统计历史对话，数据将陆续更新。",
+  "botsUsageRefresh": "刷新",
+  "botsToday": "近 24 小时",
+  "botsLastWeek": "近 7 天",
+  "botsLastMonth": "近 30 天",
+  "botsMonthCalls": "近 30 天，{count} 次调用",
+  "@botsMonthCalls": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsFullRecord": "完整记录",
+  "botsEveryToolCall": "查看每次工具调用",
+  "botsNamedRecord": "{name}，完整记录",
+  "@botsNamedRecord": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsOrganizingNotes": "正在整理笔记",
+  "botsToolRun": "运行命令",
+  "botsToolRead": "查看文件",
+  "botsToolEdit": "修改文件",
+  "botsToolSearch": "联网搜索",
+  "botsToolBrowse": "浏览网页",
+  "botsToolMessage": "联系其他 Bot",
+  "botsToolGroup": "发送群聊消息",
+  "botsToolMemory": "整理记忆",
+  "botsToolRecall": "查看记录",
+  "botsToolTeam": "协调团队",
+  "botsToolAsk": "准备提问",
+  "botsToolWork": "执行任务",
+  "botsJustNow": "刚刚",
+  "botsCountHundredMillion": "{value} 亿",
+  "@botsCountHundredMillion": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "botsCountTenThousand": "{value} 万",
+  "@botsCountTenThousand": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "botsViewMetric": "{label}：{value}",
+  "@botsViewMetric": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      },
+      "value": {
+        "type": "Object"
+      }
+    }
+  }
+}

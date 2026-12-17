@@ -1,0 +1,154 @@
+{
+  "viewUiExpectedCompare": "应该是 2 到 {limit} 项的数组，每项是 {shape}",
+  "@viewUiExpectedCompare": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      },
+      "shape": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiItemLimit": "{first} 项，超过上限 {second}",
+  "@viewUiItemLimit": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiFirstItems": "只显示前 {limit} 项",
+  "@viewUiFirstItems": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiSkippedCompare": "应该是 {shape}，已跳过",
+  "viewUiSkippedItemLabel": "应该是非空字符串，这项已跳过",
+  "viewUiRowLimit": "{first} 行，超过上限 {second}",
+  "@viewUiRowLimit": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiSkippedRow": "应该是 [名称, 值]，已跳过",
+  "viewUiNoItems": "没有一项能画",
+  "viewUiFirstRows": "每项只显示前 {limit} 行",
+  "@viewUiFirstRows": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiExpectedSteps": "应该是非空数组，每项是 {shape}",
+  "viewUiStepLimit": "{first} 步，超过上限 {second}",
+  "@viewUiStepLimit": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiFirstSteps": "已截断：只显示前 {limit} 步",
+  "@viewUiFirstSteps": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiSkippedStep": "应该是 {shape}，已跳过",
+  "viewUiUnknownStatus": "未知状态 {value}，按 todo 画；可用：done, current, todo, failed",
+  "@viewUiUnknownStatus": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiNoSteps": "没有一步能画",
+  "viewUiUnknownCalloutTone": "未知 tone {value}，按 info 画；可用：info, good, warn, bad",
+  "@viewUiUnknownCalloutTone": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiExpectedOptions": "应该是 1 到 {limit} 个选项的数组，每项是 {shape}",
+  "@viewUiExpectedOptions": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      },
+      "shape": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiOptionLimit": "{first} 个选项，超过上限 {second}",
+  "@viewUiOptionLimit": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiFirstOptions": "已截断：只显示前 {limit} 个选项",
+  "@viewUiFirstOptions": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiDuplicateLabel": "重复的 label {value}，已跳过",
+  "@viewUiDuplicateLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiNoOptions": "没有一个能用的选项",
+  "@viewUiSkippedCompare": {
+    "placeholders": {
+      "shape": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewUiExpectedSteps": {
+    "placeholders": {
+      "shape": {
+        "type": "String"
+      }
+    }
+  },
+  "@viewUiSkippedStep": {
+    "placeholders": {
+      "shape": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiSkippedStepLabel": "应该是字符串，这步已跳过"
+}

@@ -1,0 +1,87 @@
+{
+  "viewShowSource": "看源码",
+  "viewShowRendered": "看效果",
+  "viewPageClosed": "网页已关闭",
+  "viewPreviewBackdrop": "换背景",
+  "viewUiPlotRange": "范围要写成 [最小, 最大]",
+  "viewUiPlotEmpty": "没有能画的函数、点或标记",
+  "viewUiSummaryApp": "[小应用] {value}",
+  "@viewUiSummaryApp": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewAppUntitled": "小应用",
+  "viewAppStreaming": "正在编写小应用",
+  "viewAppWriting": "正在编写",
+  "viewAppLines": "{count} 行",
+  "@viewAppLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewAppIncomplete": "小应用代码不完整",
+  "viewAppTooLarge": "小应用大小为 {size} KB，超过 {limit} KB 上限，无法运行。",
+  "@viewAppTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "viewAppUnsupported": "此设备不支持运行小应用，可在下方查看源代码。",
+  "viewAppStarting": "正在启动小应用",
+  "viewAppTapToRun": "点按运行",
+  "viewAppInFullscreen": "正在全屏运行",
+  "viewAppFullscreen": "全屏",
+  "viewAppReload": "重新运行",
+  "viewAppSource": "源代码",
+  "viewAppClosed": "小应用已停止",
+  "viewAppErrors": "{count} 个错误",
+  "@viewAppErrors": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewAppFix": "让 AI 修复",
+  "viewAppFixMessage": "小应用「{title}」运行出错：\n{errors}\n请修复后重新给出完整的 dsh-app。",
+  "@viewAppFixMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "errors": {
+        "type": "String"
+      }
+    }
+  },
+  "viewAppOpenLink": "在浏览器中打开 {host}？",
+  "@viewAppOpenLink": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "viewAppOk": "确定",
+  "viewAppLeft": "已阻止小应用跳转到其他页面，并重新加载原页面。",
+  "viewFullOpen": "全屏查看",
+  "viewFullReset": "重置缩放",
+  "viewFullPlotHint": "双指缩放，单指拖动，双击重置。",
+  "viewFullChartHint": "双指缩放，左右滑动查看。",
+  "viewFullChart": "图表",
+  "viewFullPlot": "函数图",
+  "viewFullTable": "表格",
+  "viewCardShareImage": "分享图片",
+  "viewCardCopyText": "复制文字",
+  "viewCardCopyData": "复制数据"
+}

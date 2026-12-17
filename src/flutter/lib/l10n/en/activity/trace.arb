@@ -1,0 +1,23 @@
+{
+  "activityTraceTitle": "Turn trajectory",
+  "activityTraceNotLoaded": "This turn’s history hasn’t loaded yet",
+  "activityTraceOutputLimit": "Output limit reached",
+  "activityTraceEngineRestarted": "Interrupted by engine restart",
+  "activityTraceBlocked": "Blocked",
+  "activityTraceHeading": "Turn trajectory  ",
+  "activityTraceWaiting": "Waiting for you",
+  "activityTraceNoSteps": "No timed steps in this turn",
+  "activitySummaryTodo": "Updated to-dos",
+  "activitySummaryCommands": "{count, plural, =1{Ran 1 command} other{Ran {count} commands}}",
+  "activitySummaryEditedFiles": "{count, plural, =1{Edited 1 file} other{Edited {count} files}}",
+  "activitySummaryReadFiles": "{count, plural, =1{Read 1 file} other{Read {count} files}}",
+  "activitySummarySearches": "{count, plural, =1{Searched 1 time} other{Searched {count} times}}",
+  "activitySummaryWeb": "{count, plural, =1{Used the web 1 time} other{Used the web {count} times}}",
+  "activitySummarySubagents": "{count, plural, =1{Called a subagent 1 time} other{Called subagents {count} times}}",
+  "activitySummaryOther": "{count, plural, =1{Other tools: 1 call} other{Other tools: {count} calls}}",
+  "activitySummaryTotal": "{count, plural, =1{Used 1 tool} other{Used {count} tools}}",
+  "activityTraceSpanSemantics": "{title} {detail}, duration {duration}",
+  "activityTraceGroupSemantics": "{label}, duration {duration}",
+  "activityTraceEstimatedCost": "{cost} (estimated at official rates)",
+  "activityTraceReasoningTokens": "Reasoning: {tokens}"
+}

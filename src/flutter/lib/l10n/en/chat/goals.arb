@@ -1,0 +1,48 @@
+{
+  "chatGoal": "Goal",
+  "chatGoalActions": "Goal actions",
+  "chatGoalBlocked": "Blocked",
+  "chatGoalRoundLimit": "Round {rounds} / {max}",
+  "chatGoalRound": "Round {rounds}",
+  "chatEditGoal": "Edit goal",
+  "chatPauseGoal": "Pause",
+  "chatPauseGoalHint": "Pause automatic progress",
+  "chatResumeGoal": "Resume",
+  "chatResumeGoalHint": "Resume automatic progress",
+  "chatClearGoal": "Clear goal",
+  "chatGoalHint": "What do you want to get done?",
+  "chatClearGoalTitle": "Clear goal?",
+  "chatTodoCurrent": "Working on: {content}",
+  "chatTodoNext": "Next: {content}",
+  "chatTodoAllDone": "All done",
+  "chatTodoSemantics": "To-do {count}, {label}",
+  "chatCollapseTodos": "Collapse list",
+  "chatExpandTodos": "Expand list",
+  "chatDockFolded": "{count, plural, =1{1 status bar stacked} other{{count} status bars stacked}}",
+  "@chatDockFolded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatDockSpread": "Expand",
+  "chatDockFold": "Fold the status bars",
+  "chatDockNext": "Next card",
+  "chatDockPrevious": "Previous card",
+  "chatTodoNotStarted": "Not started",
+  "chatGoalSemantics": "Goal, {objective}",
+  "chatGoalStateSemantics": "Goal, {objective}, {state}",
+  "chatTodoItemSemantics": "{content}, {state}",
+  "stateGoalEmpty": "Goal can’t be empty",
+  "stateGoalPauseFailed": "Couldn’t pause",
+  "stateGoalResumeFailed": "Couldn’t resume",
+  "stateGoalClearOffline": "Couldn’t clear: Can’t reach the engine",
+  "stateGoalClearFailed": "Couldn’t clear",
+  "stateGoalStale": "Goal changed. Try again.",
+  "stateGoalMissing": "Goal is gone",
+  "stateGoalChatNotReady": "Chat isn’t ready. Try again later.",
+  "stateGoalTurnsExhausted": "No turns left",
+  "stateGoalStateChanged": "Goal status changed",
+  "stateGoalActionOffline": "{action}: Can’t reach the engine"
+}

@@ -26,4 +26,4 @@ description: "实现或审查 DSH Go Android 的 Flutter 弹窗、底部弹层�
 
 ## 回归
 
-从 `src/flutter/` 运行 `flutter test ../../test/flutter/onboarding/consent_sheets_test.dart` 等与改动对应的用例。覆盖窄屏、横屏、深浅色、大字号、键盘弹出、移除动画和快速返回。核对焦点、未保存输入、返回值和授权流程，不仅比较截图。重建次数能解释负载变化，不能代替真机帧耗时。
+从仓库根目录运行 `make setup-flutter`，然后在 `src/flutter/` 运行 `flutter test --no-pub ../../test/flutter/onboarding/consent_sheets_test.dart` 等与改动对应的用例。覆盖窄屏、横屏、深浅色、大字号、键盘弹出、移除动画和快速返回。核对焦点、未保存输入、返回值和授权流程，不仅比较截图。重建次数能解释负载变化，不能代替真机帧耗时。

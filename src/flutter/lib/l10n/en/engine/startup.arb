@@ -1,0 +1,34 @@
+{
+  "phoneFailureSafeStartup": "Couldn’t start even in Safe mode",
+  "phoneFailureSafeStartupHint": "Likely a global configuration or runtime issue",
+  "phoneFailureKilled": "Android stopped the engine",
+  "phoneFailureKilledHint": "Likely low memory or battery restrictions",
+  "phoneFailureLaunch": "Local runtime couldn’t start",
+  "phoneFailureLaunchHint": "Check the logs, or connect to a remote host to continue",
+  "phoneFailureTawcHint": "PRoot couldn’t start the local engine. Try launching with tawcroot—your existing runtime and data stay intact.",
+  "phoneFailureRetryWithTawcroot": "Start with tawcroot",
+  "phoneFailureNoSpaceHint": "Free up some space and try again",
+  "phoneFailureStartup": "DSH couldn’t start",
+  "phoneFailureCrashedEarly": "DSH crashed soon after starting",
+  "phoneFailureCrashedLate": "DSH crashed while running",
+  "phoneFailureFatal": "The engine reported a fatal error",
+  "phoneFailureRestore": "Restore configuration",
+  "phoneFailureDisableThirdParty": "Disable third-party plugins",
+  "phoneFailureEnterSafe": "Enter Safe mode",
+  "phoneFailureStartNormal": "Start normally",
+  "phoneFailureGlobalPatch": "Global patch",
+  "phoneFailureEnvironment": "Environment variables",
+  "phoneFailurePlugins": "May be related to plugins “{plugins}”",
+  "phoneFailureRequired": "Required components {components} failed startup checks",
+  "phoneStartupFailureStopping": "Startup failed; stopping",
+  "phoneStartupFailureStoppingDetail": "Startup failed; stopping. {reason}",
+  "@phoneStartupFailureStoppingDetail": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneStartupTokenTimeout": "Startup timed out (no startup token after 180 seconds). Check the logs.",
+  "phoneStartupPortNotReady": "Startup token received, but the local service port isn't ready. Check the logs."
+}

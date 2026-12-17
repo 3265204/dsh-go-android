@@ -1,0 +1,64 @@
+{
+  "engineSubscriptionReconnectAccount": "登录原账号",
+  "engineSubscriptionUseAnotherAccount": "使用其他账号",
+  "engineSubscriptionPlanNotEnabled": "此授权无法使用 ChatGPT 订阅模型。",
+  "engineSubscriptionRevocationUnconfirmed": "本机已退出，但未能确认 OpenAI 是否已撤销授权。",
+  "engineProvidersSubscription": "订阅",
+  "engineProvidersCustom": "自定义",
+  "engineProvidersCompatibleHint": "OpenAI、Anthropic 兼容的服务",
+  "engineProvidersReadOnly": "引擎设置是只读的，无法添加",
+  "engineSubscriptionSignOutBody": "它的模型会从模型选择里移除。",
+  "engineSubscriptionNoModels": "暂无模型",
+  "engineSubscriptionModelsFailed": "无法读取模型",
+  "engineSubscriptionPreparing": "正在准备…",
+  "engineSubscriptionCancelled": "登录已取消",
+  "engineSubscriptionIncomplete": "登录没有完成",
+  "engineSubscriptionWaitingSignIn": "等待登录…",
+  "engineSubscriptionReopen": "重新打开",
+  "engineSubscriptionCode": "验证码",
+  "engineSubscriptionWaitingVerification": "等待验证…",
+  "engineSubscriptionCopyCode": "复制验证码",
+  "engineSubscriptionOpenVerification": "打开验证页",
+  "engineSubscriptionPasteRedirect": "粘贴跳转后的链接",
+  "engineSubscriptionPasteCode": "粘贴授权码",
+  "engineSubscriptionPasteHere": "粘贴到这里",
+  "engineSubscriptionConfirm": "确定",
+  "engineSubscriptionTryAgain": "再试一次",
+  "engineSubscriptionSignIn": "登录 {provider}",
+  "@engineSubscriptionSignIn": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "engineSubscriptionSignOutTitle": "退出 {provider}？",
+  "@engineSubscriptionSignOutTitle": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "engineSubscriptionSignOutFailed": "无法退出：{error}",
+  "@engineSubscriptionSignOutFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "engineSubscriptionCodeSemantics": "验证码 {code}",
+  "@engineSubscriptionCodeSemantics": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "stateSubscriptionUnsupported": "当前引擎不支持订阅登录",
+  "stateSubscriptionUnreachable": "连不上登录服务，检查网络后重试",
+  "stateSubscriptionSignInFailed": "无法完成登录，再试一次",
+  "stateSubscriptionTimeout": "请求超时，检查网络后重试",
+  "stateSubscriptionDisconnected": "和引擎的连接断开了，稍后重试"
+}

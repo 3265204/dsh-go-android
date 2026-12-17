@@ -1,0 +1,78 @@
+{
+  "stateDefaultWorkspace": "默认工作区",
+  "remoteWorkspaceAdd": "添加工作区",
+  "remoteWorkspaceAdded": "已添加「{name}」",
+  "@remoteWorkspaceAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteWorkspaceErrAdd": "没能添加工作区",
+  "remoteWorkspaceNoChats": "没有对话",
+  "remoteWorkspaceChatCount": "{count} 个对话",
+  "@remoteWorkspaceChatCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remoteWorkspaceErrRename": "没能重命名",
+  "remoteWorkspaceRemoved": "已移除「{name}」",
+  "@remoteWorkspaceRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteWorkspaceErrRemove": "没能移除工作区",
+  "remoteWorkspaceRename": "重命名工作区",
+  "remoteWorkspaceName": "工作区名称",
+  "remoteWorkspaceNameRequired": "起个名字",
+  "remoteWorkspaceRemoveTitle": "移除「{name}」？",
+  "@remoteWorkspaceRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteWorkspaceRemoveBody": "文件夹和对话都会保留",
+  "remoteWorkspaceRemove": "移除",
+  "remoteWorkspace": "工作区",
+  "remoteWorkspaceNewChatHere": "在这里新建对话",
+  "remoteWorkspaceUnpin": "取消置顶",
+  "remoteWorkspaceGroup": "分组",
+  "remoteWorkspaceUngrouped": "未分组",
+  "remoteWorkspaceRemoveAction": "移除工作区",
+  "remoteWorkspaceNewGroup": "新建分组",
+  "remoteWorkspaceGroupName": "分组名称",
+  "remoteWorkspaceErrNameConflict": "已有同名的工作区",
+  "remoteWorkspaceErrInvalidPath": "这个文件夹不能用作工作区",
+  "remoteWorkspaceErrNotFound": "这个工作区已经不在了",
+  "remoteWorkspaceErrUnsupported": "这台主机不支持这个操作",
+  "remoteWorkspaceAllChats": "全部对话",
+  "remoteWorkspaceSwitcherSemantics": "工作区：{name}。切换工作区",
+  "@remoteWorkspaceSwitcherSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteWorkspaceManage": "管理工作区",
+  "remoteWorkspaceErrLoad": "没能读取工作区",
+  "remoteWorkspaceEmpty": "还没有工作区",
+  "remoteWorkspaceEmptyHint": "把常用的文件夹加进来",
+  "remoteWorkspaceCount": "{count} 个工作区",
+  "@remoteWorkspaceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "engineProviderDeleteBody": "将一并删除该渠道及其 API Key，正在用它的对话需切换模型。",
+  "engineProviderReadFailed": "无法读取模型渠道。确认主机已连接后重试。",
+  "engineProviderGone": "这个渠道已不在",
+  "engineProviderProtocol": "协议",
+  "engineProviderEnterKey": "填写 API Key",
+  "engineProviderIssues": "问题",
+  "engineProviderRejectedConfig": "引擎拒绝了部分配置",
+  "engineProviderConnection": "连接",
+  "engineProviderHeaders": "请求头（可选）",
+  "engineProviderHeadersWarning": "请求头会以明文保存，日志不会遮盖其内容。请将敏感凭据填入 API Key 或使用凭据引用。",
+  "engineProviderHeaderName": "名称",
+  "engineProviderHeaderValue": "值",
+  "engineProviderHeaderAdd": "添加请求头",
+  "engineProviderHeaderInvalidName": "名称仅限英文字母、数字和 HTTP 符号，不能含空格或冒号",
+  "engineProviderHeaderReserved": "User-Agent 由引擎设置，请移除此请求头",
+  "engineProviderHeaderLocked": "由引擎管理，保留现有配置",
+  "engineProviderHeaderDuplicate": "此请求头名称已存在，大小写不作区分。",
+  "engineProviderHeaderInvalidValue": "值仅限单行 Latin-1 文本，不可含换行或控制字符（Tab 除外）",
+  "engineProviderDefaultUrl": "默认地址",
+  "engineProviderKeyNotRequired": "不需要",
+  "engineProviderNoModels": "此渠道尚未添加模型。",
+  "engineProviderWebConfigured": "该渠道在网页版配置，此处仅支持查看和删除",
+  "engineProviderDelete": "删除渠道",
+  "engineProviderConfigFile": "由引擎配置文件提供，无法在这里删除",
+  "engineProviderTesting": "正在测试",
+  "engineProviderTestConnection": "测试连接",
+  "engineProviderKeyFirst": "先填写 API Key",
+  "engineProviderNoDiscoveredModels": "服务未返回模型列表。可以手动输入模型 ID。",
+  "engineProviderNeedModel": "至少添加一个模型",
+  "engineProviderEdit": "编辑渠道",
+  "engineProviderAdd": "添加渠道",
+  "engineProviderBasicInfo": "基本信息",
+  "engineProviderNameHint": "比如：我的网关",
+  "engineProviderCompatibleProtocol": "兼容协议",
+  "engineProviderKeepStoredKey": "已保存，留空则不修改",
+  "engineProviderSaving": "正在保存",
+  "engineProviderWaitingEngine": "等待引擎连接",
+  "engineProviderFetchingModels": "正在获取模型",
+  "engineProviderFetchModels": "获取模型",
+  "engineProviderAddManually": "手动添加",
+  "engineProviderManualModel": "手动添加模型",
+  "engineProviderModelId": "模型 ID",
+  "engineProviderSelectModels": "选择模型",
+  "engineProviderSearchModels": "搜索模型",
+  "engineProviderDeselectAll": "全不选",
+  "engineProviderSelectAll": "全选",
+  "engineProviderNoMatchingModels": "未找到匹配的模型。试试其他关键词。",
+  "engineProviderAlreadyAdded": "已添加",
+  "engineProviderReady": "可用",
+  "engineProviderMissingKey": "缺少 API Key",
+  "engineProviderMisconfigured": "配置有误",
+  "engineProviderInactive": "未启用",
+  "engineProviderConfiguredInWeb": "网页版配置",
+  "engineProvidersTitle": "模型",
+  "engineProvidersNotConnected": "尚未连接引擎。",
+  "engineProvidersStartEngine": "引擎运行后可添加渠道",
+  "engineProvidersUnsupported": "暂时读不到自定义渠道",
+  "engineProvidersUnavailableBody": "主机未提供自定义渠道设置。请到插件页检查模型插件是否已加载，并确认主机上的 DSH 版本不低于 0.2.1。",
+  "engineProvidersNotConfiguredHere": "未在这台主机上配置",
+  "engineProvidersSigningIn": "正在登录…",
+  "engineProvidersSignInOrKey": "登录账号或填写 API Key",
+  "engineProvidersOfficial": "官方",
+  "engineProvidersChatGptOfficial": "ChatGPT 官方订阅",
+  "engineProviderDeleteTitle": "删除「{name}」？",
+  "@engineProviderDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "engineProviderDeleteFailed": "无法删除：{error}",
+  "@engineProviderDeleteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "engineProviderModelCount": "模型，{count}",
+  "@engineProviderModelCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "engineProviderContext": "上下文 {size}",
+  "@engineProviderContext": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "engineProviderTestPassed": "连接正常，列出 {count} 个模型",
+  "@engineProviderTestPassed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "engineProviderCompletedUrl": "已补全为 {url}",
+  "@engineProviderCompletedUrl": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "engineProviderSaveFailed": "无法保存：{error}",
+  "@engineProviderSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "engineProviderCandidateCount": "共 {count} 个",
+  "@engineProviderCandidateCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "engineProviderAddModels": "添加 {count} 个模型",
+  "@engineProviderAddModels": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "engineProviderModels": "{count} 个模型",
+  "@engineProviderModels": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "engineProvidersSummary": "{total} 个渠道，{ready} 个可用",
+  "@engineProvidersSummary": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "ready": {
+        "type": "int"
+      }
+    }
+  },
+  "engineProvidersAccount": "账号，{name}",
+  "@engineProvidersAccount": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "engineProvidersSignedInAccount": "已登录，{account}",
+  "@engineProvidersSignedInAccount": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  }
+}

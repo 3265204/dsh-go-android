@@ -1,0 +1,20 @@
+{
+  "featuresPermissionReadOnly": "Read only",
+  "featuresPermissionWorkspaceWrite": "Workspace write",
+  "featuresPermissionFullAccess": "Full access",
+  "featuresPermissionAutoReview": "Auto review",
+  "featuresPermissionCustom": "Custom",
+  "featuresPermissionReadOnlyHint": "View files without changing them",
+  "featuresPermissionWorkspaceWriteHint": "Edit workspace files; ask before going beyond",
+  "featuresPermissionFullAccessHint": "Run without asking",
+  "featuresPermissionAutoReviewHint": "The model reviews each action and asks when unsure",
+  "featuresPermissionAutoTitle": "Turn on Auto review?",
+  "featuresPermissionAutoWarning": "The model decides whether to allow each action. It may get it wrong.",
+  "featuresSwitchFailed": "Couldn’t switch",
+  "featuresPermissions": "Permissions",
+  "featuresPermissionsSubtitle": "Choose when AI must ask before running commands or editing files",
+  "featuresPermissionsReadFailed": "Couldn’t load permissions",
+  "featuresPermissionCustomHint": "Choosing a preset replaces your custom permissions",
+  "featuresPermissionResetHint": "The new-chat default is no longer valid",
+  "featuresPermissionResetDefault": "Restore default"
+}

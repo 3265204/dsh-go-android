@@ -1,0 +1,58 @@
+{
+  "botsFiles": "文件",
+  "botsEmptyCell": "（空）",
+  "botsYesterdayTime": "昨天 {time}",
+  "@botsYesterdayTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "botsOutsideWorkspace": "不在工作区内",
+  "botsNotFolder": "请选择文件夹",
+  "botsChatNotFound": "找不到此对话",
+  "botsBrowseUnsupported": "当前连接不支持浏览文件",
+  "botsWorkspace": "工作区",
+  "botsSearchFiles": "搜索文件",
+  "botsGoUp": "返回上一级",
+  "botsEmptyFolder": "空文件夹",
+  "botsFileCount": "{count} 个文件",
+  "@botsFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsTruncatedItems": "仅显示前 {count} 项",
+  "@botsTruncatedItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "botsMoreActions": "更多操作",
+  "botsSearchFailed": "搜索失败",
+  "botsNoResults": "未找到匹配项",
+  "botsCopyPath": "复制路径",
+  "stateBrowserOpenFailed": "无法打开浏览器",
+  "stateFileOpenFailed": "无法打开这个文件",
+  "stateLinkOpenFailed": "无法打开这个链接",
+  "stateFileMissing": "找不到这个文件了，可能已被删除或移走",
+  "stateFileNoApp": "手机上没有能打开这类文件的应用",
+  "stateFileConnectionLimit": "文件太大，这个连接传不过来",
+  "stateFileReadUnsupported": "这个连接不支持读取文件",
+  "stateArtifactImage": "图片",
+  "stateArtifactDocument": "文档",
+  "stateArtifactSheet": "表格",
+  "stateArtifactSlides": "演示文稿",
+  "stateArtifactArchive": "压缩包",
+  "stateArtifactAudio": "音频",
+  "stateArtifactVideo": "视频",
+  "stateArtifactWeb": "网页",
+  "stateArtifactText": "文本",
+  "stateArtifactFile": "文件",
+  "stateDownloadsPrefix": "下载/"
+}

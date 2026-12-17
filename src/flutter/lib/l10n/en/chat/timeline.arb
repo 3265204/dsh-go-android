@@ -1,0 +1,108 @@
+{
+  "chatTimeline": "Timeline",
+  "chatTimelineSemantics": "Timeline: {title}, {percent} done",
+  "@chatTimelineSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTimelineTasks": "Tasks",
+  "chatTimelineEmpty": "No task tree yet",
+  "chatTimelineBlockedBy": "Blocked: {reason}",
+  "@chatTimelineBlockedBy": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTimelineUncertain": "Still uncertain",
+  "chatTimelineForYou": "For you to do",
+  "chatTimelineDone": "Done",
+  "chatTimelineActive": "In progress",
+  "chatTimelinePending": "Not started",
+  "chatTimelineBlocked": "Blocked",
+  "chatTimelineReportMinutes": "{minutes} min",
+  "@chatTimelineReportMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTimelineReportHours": "{hours, plural, =1{1 hour} other{{hours} hours}}",
+  "@chatTimelineReportHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTimelineNow": "Now",
+  "chatTimelineUpdated": "updated {when}",
+  "@chatTimelineUpdated": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTimelineShare": "{percent} of its group",
+  "@chatTimelineShare": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTimelineTaskCount": "{count, plural, =1{1 task} other{{count} tasks}}",
+  "@chatTimelineTaskCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTimelineAsk": "For you",
+  "chatTimelinePaused": "Paused",
+  "chatTimelinePause": "Pause",
+  "chatTimelineResume": "Resume",
+  "chatTimelinePausePlan": "Pause the whole plan",
+  "chatTimelineResumePlan": "Resume the whole plan",
+  "chatTimelinePauseHint": "DSH stops at a safe point and keeps the progress made",
+  "chatTimelineResumeHint": "DSH picks up where it stopped",
+  "chatTimelineDiscuss": "Note",
+  "chatTimelineDiscussHint": "Saved on the timeline; DSH reads and replies at a safe point",
+  "chatTimelinePriority": "Priority",
+  "chatTimelinePriorityNone": "None",
+  "chatTimelineActions": "More actions",
+  "chatTimelineAbout": "About “{title}”",
+  "chatTimelineNoteHint": "What should DSH know…",
+  "chatTimelineNoteSend": "Send",
+  "chatTimelineYou": "You",
+  "chatTimelineAsked": "DSH will act on it at a safe point",
+  "chatTimelineNoted": "Note sent to DSH",
+  "chatTimelineSavedOnly": "Saved on the timeline, but DSH wasn’t told. You can tell it again later",
+  "chatTimelineUnavailable": "This host can’t change the timeline from the phone",
+  "chatTimelineEditFailed": "That didn’t go through. Try again",
+  "chatTimelineReceiptWaiting": "Waiting for DSH",
+  "chatTimelineReceiptSending": "Sending",
+  "chatTimelineReceiptUnknown": "May not have arrived",
+  "chatTimelineOutcomeApplied": "Done",
+  "chatTimelineOutcomeCompleted": "Completed",
+  "chatTimelineOutcomeAnswered": "Answered",
+  "chatTimelineOutcomeUnavailable": "Couldn’t be done",
+  "chatTimelineOutcomeSuperseded": "Replaced by a newer request",
+  "@chatTimelineAbout": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
+}

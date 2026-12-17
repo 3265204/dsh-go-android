@@ -14,19 +14,18 @@
 | 可选启动方式 | `runtime/out-tawcroot/` | 仅 tawcroot 需要；保留现有二进制，避免丢失该启动方式。|
 | 开发维护 | `src/flutter/tool/`、`test/flutter/`、`.agents/skills/` | 分别用于本地化生成、Flutter 回归测试和开发辅助，不是运行时缓存。|
 | Android 测试 | `test/android/java/` | Gradle 将该目录注册为 JVM 测试源码。|
-| 可重建产物 | `src/flutter/build/`、`src/flutter/android/build/` | 前者包含 APK、混淆映射和调试符号，先归档需要的版本；后者包含 Gradle 报告。|
+| 可重建产物 | `src/flutter/build/`、`src/flutter/android/build/` | 前者含本地化生成物、APK、混淆映射和调试符号；后者含 Gradle 报告。清理前先归档需要的交付物。|
 | 本地缓存 | `src/flutter/.dart_tool/`、`src/packages/dsh_client/.dart_tool/`、`src/flutter/android/.gradle/`、`src/flutter/android/.kotlin/` | 可重建；删除后需重新解析依赖或编译。保留 `src/flutter/android/gradle/`，它是 Gradle Wrapper 配置。|
 
-需要释放空间时，先备份交付物，再在 `src/flutter/` 运行 `flutter clean` 和 `flutter pub get`。只想清理中间产物时，保留 `build/app/outputs/`。不要在仓库根目录批量删除 Git 忽略项。
+需要释放空间时，先备份交付物，再在 `src/flutter/` 运行 `flutter clean`，再从仓库根目录运行 `make setup-flutter`。只想清理中间产物时，保留 `build/app/outputs/`。不要在仓库根目录批量删除 Git 忽略项。
 
 ## 常用检查
 
 在仓库根目录运行 `make test` 执行全部 Flutter 和 JVM 测试。以下示例从仓库根目录开始，针对设置页运行 Flutter 测试。
 
 ```sh
+make analyze-flutter
 cd src/flutter
-flutter pub get
-flutter analyze --no-pub
 flutter test --no-pub ../../test/flutter/settings
 dart format --output=none --set-exit-if-changed lib/ui/settings ../../test/flutter/settings
 
@@ -35,6 +34,7 @@ python3 tool/l10n_merge.py --check
 
 ## 构建与迭代
 
+- 新克隆或清理后先运行 `make setup-flutter`，再直接用 `flutter run` 或 `flutter build`。
 - 日常看界面改动用调试包，速度快得多：`./build-fast.sh`，或接上手机后运行 `flutter run --debug --flavor arm64 --target-platform android-arm64 --no-pub` 使用热重载。
 - 最终交付再构建 Release：`flutter build apk --release --flavor arm64 --target-platform android-arm64 --no-pub`。Release 每次都会重新做完整的 Dart AOT 编译，耗时约两分钟，属于正常现象，不适合作为频繁改界面的反馈循环。
 - 只改 Dart 代码时，先用 `flutter analyze --no-pub` 和对应 `flutter test` 验证，确认后再打一次包安装到手机，避免每一步都等待 Release 重打包。
@@ -45,4 +45,4 @@ Android Kotlin 编译检查：
 cd android && ./gradlew :app:compileX64DebugKotlin
 ```
 
-界面文案只修改 `lib/l10n/parts/*.arb`，修改后运行 `python3 tool/l10n_merge.py` 重新生成 `lib/l10n/gen/`。
+界面文案按语言、功能和主题维护，例如 `lib/l10n/zh/chat/goals.arb` 和 `lib/l10n/en/chat/goals.arb`。修改对应的中英文文件后，在本目录运行 `python3 tool/l10n_merge.py`，不要手改或提交 `build/l10n/` 的生成文件。详见[本地化指南](../../docs/i18n.md)。

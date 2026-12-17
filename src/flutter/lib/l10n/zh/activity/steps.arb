@@ -1,0 +1,120 @@
+{
+  "activityStepTitle": "步骤详情",
+  "activityStepMissing": "这一步不在已加载的记录里",
+  "activityStepQuestion": "提问",
+  "activityStepSuccess": "成功",
+  "activityStepIncomplete": "结果不全",
+  "activityStepNeedsPermission": "需要授权",
+  "activityTools": "工具",
+  "activityStepDispatched": "发出",
+  "activityStepExecution": "执行",
+  "activityStepLocation": "所在",
+  "activityStepArguments": "参数",
+  "activityStepChanges": "改动",
+  "activityStepFullScreen": "全屏查看",
+  "activityStepReadContent": "读到的内容",
+  "activityStepWrittenContent": "写入的内容",
+  "activityStepError": "错误",
+  "activityOutput": "输出",
+  "activityStepResult": "结果",
+  "activityStepDeclined": "你拒绝了这次调用",
+  "activityStepNoOutput": "没有输出",
+  "activityStepStart": "开始",
+  "activityDuration": "用时",
+  "activityFirstToken": "首字",
+  "activityStepGeneration": "生成",
+  "activityStepSpeed": "速度",
+  "activityModel": "模型",
+  "activityStepTiming": "计时",
+  "activityUsage": "用量",
+  "activityInput": "输入",
+  "activityStepCacheHit": "  命中缓存",
+  "activityStepCacheMiss": "  未命中",
+  "activityStepCacheWrite": "  写入缓存",
+  "activityStepReasoning": "  推理",
+  "activityStepAnswer": "  回答",
+  "activityStepThinking": "思考过程",
+  "activityStepExplanation": "说明",
+  "activityStepToolCalls": "本步调用的工具",
+  "activityStepProcessing": "模型正在处理",
+  "activityApprovalAllowed": "允许了",
+  "activityApprovalUnanswered": "无人确认",
+  "activityApprovalAnswered": "已答复",
+  "activityToolRead": "读取",
+  "activityToolWrite": "写入",
+  "activityToolCall": "调用工具",
+  "activityStepPosition": "第 {turn} 轮，第 {step} 步",
+  "@activityStepPosition": {
+    "placeholders": {
+      "turn": {
+        "type": "int"
+      },
+      "step": {
+        "type": "Object"
+      }
+    }
+  },
+  "activityStepTokenSpeed": "{speed} tokens/秒",
+  "@activityStepTokenSpeed": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "activityStepRetryCount": "{count} 次",
+  "@activityStepRetryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityStepTruncated": "{text}\n…（仅展示前 {count}k 字，点复制看全文）",
+  "@activityStepTruncated": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityStepLiveElapsed": "{elapsed}，进行中{suffix}",
+  "@activityStepLiveElapsed": {
+    "placeholders": {
+      "elapsed": {
+        "type": "String"
+      },
+      "suffix": {
+        "type": "String"
+      }
+    }
+  },
+  "activityStepCopySection": "复制{title}",
+  "@activityStepCopySection": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "activityStepCopiedSection": "已复制{title}",
+  "@activityStepCopiedSection": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "activityStepModelRequest": "一次模型请求",
+  "activityStepModelRequestDetail": "一次模型请求，{detail}",
+  "@activityStepModelRequestDetail": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  }
+}

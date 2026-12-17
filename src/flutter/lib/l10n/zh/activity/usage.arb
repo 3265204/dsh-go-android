@@ -1,0 +1,92 @@
+{
+  "activityUsageInputIncludesCache": "输入含缓存命中",
+  "activityCacheHit": "缓存命中",
+  "activityUsageBalance": "DeepSeek 余额",
+  "activityUsageContext": "上下文",
+  "activityUsageChat": "本对话",
+  "activityUsageAfterMessage": "发送消息后显示",
+  "activityUsageWaiting": "等待上下文用量数据",
+  "activityUsageProjected": "预计下次请求",
+  "activityUsageLastRequest": "上次请求",
+  "activityUsageBreakdownEstimate": "分项单独估算，合计可能略有出入",
+  "activityUsageCumulativeInput": "累计输入",
+  "activityUsageContextFull": "上下文将满，发送 /compact 可压缩",
+  "activityUsageContextSemantics": "上下文已用 {percent}，查看用量",
+  "@activityUsageContextSemantics": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "activityUsageSystemTokens": "系统 {tokens}",
+  "@activityUsageSystemTokens": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "activityUsageToolTokens": "工具 {tokens}",
+  "@activityUsageToolTokens": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "activityUsageMessageTokens": "消息 {tokens}",
+  "@activityUsageMessageTokens": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "activityUsageTurns": "共 {count} 轮",
+  "@activityUsageTurns": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityUsageCacheWriteTokens": "写入缓存 {tokens}",
+  "@activityUsageCacheWriteTokens": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "activityCostUnderCent": "不到 {symbol}0.01",
+  "@activityCostUnderCent": {
+    "placeholders": {
+      "symbol": {
+        "type": "String"
+      }
+    }
+  },
+  "activityCostApprox": "约 {symbol}{amount}",
+  "@activityCostApprox": {
+    "placeholders": {
+      "symbol": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "activityUsageEstimatedCost": "约 {symbol}{amount}",
+  "@activityUsageEstimatedCost": {
+    "placeholders": {
+      "symbol": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
+}

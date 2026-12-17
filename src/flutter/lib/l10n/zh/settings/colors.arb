@@ -1,0 +1,38 @@
+{
+  "phoneAccentMist": "雾蓝",
+  "phoneAccentDaiqing": "黛青",
+  "phoneAccentDusk": "暮紫",
+  "phoneAccentTurquoise": "松石",
+  "phoneAccentAmber": "琥珀",
+  "phoneAccentGraphite": "石墨",
+  "phoneAccentCustom": "自定义",
+  "pluginsIconChanged": "桌面图标已选择，回到桌面后更新",
+  "pluginsIconChangeFailed": "无法更换，请稍后重试",
+  "pluginsTheme": "主题",
+  "pluginsColors": "配色",
+  "pluginsFeatureIcons": "功能图标",
+  "pluginsAppIcon": "桌面图标",
+  "pluginsCustomColor": "自定义",
+  "pluginsColorLabel": "配色：{label}",
+  "@pluginsColorLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsCoral": "珊瑚",
+  "pluginsRouge": "胭脂",
+  "pluginsOchre": "赭石",
+  "pluginsMoss": "苔绿",
+  "pluginsLake": "湖蓝",
+  "pluginsIndigo": "靛紫",
+  "pluginsHue": "色相",
+  "pluginsFollowWallpaper": "跟随壁纸",
+  "shellAccentMist": "雾蓝",
+  "shellAccentDaiqing": "黛青",
+  "shellAccentDusk": "暮紫",
+  "shellAccentTurquoise": "松石",
+  "shellAccentAmber": "琥珀",
+  "shellAccentGraphite": "石墨"
+}

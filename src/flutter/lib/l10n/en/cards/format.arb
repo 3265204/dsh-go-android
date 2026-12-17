@@ -1,0 +1,10 @@
+{
+  "viewUiHundredMillion": "{value}B",
+  "viewUiTenThousand": "{value}K",
+  "viewUiMillion": "{value}M",
+  "viewListSeparator": ", ",
+  "viewLabeledValue": "{label}: {value}",
+  "viewDescribedValue": "{label}, {description}",
+  "viewSemicolonSeparator": "; ",
+  "viewChartSemantics": "{kind}. {data}"
+}

@@ -7,7 +7,7 @@
 | 弹层、输入法、横屏 | 在 `test/flutter/onboarding/`、`test/flutter/settings/` 或相应功能测试里验证按钮可见、焦点和返回值。组件重建次数不等于真机帧率。 |
 | 会话和协议 | 检查 `test/flutter/chat/` 及相关状态测试；确认重复事件、重连和页面销毁后不会重复提交或覆盖新状态。 |
 | Android 授权和后台屏 | `make test-android` 配合 Flutter 端测试。无障碍开关、Shizuku 授权与连接分别验证；真机结果另列。 |
-| 文案和用户指南 | `make test-i18n` 验证资源。应用内指南改动另跑 `(cd src/flutter && flutter test ../../test/flutter/guide_bundle_test.dart)`。 |
+| 文案和用户指南 | `make test-i18n` 验证资源。应用内指南改动先运行 `make setup-flutter`，再运行 `(cd src/flutter && flutter test --no-pub ../../test/flutter/guide_bundle_test.dart)`。 |
 | 文档和项目技能 | 检查相对链接、章节锚点、命令和技能元数据。`git diff --check` 只查空白等问题，不验证链接。 |
 
 ## 可信执行环境

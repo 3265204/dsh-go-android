@@ -1,0 +1,86 @@
+{
+  "pluginsAllowHighPower": "允许后台高耗电",
+  "pluginsVivoBatteryPath": "电池 › 后台耗电管理 › {app}",
+  "@pluginsVivoBatteryPath": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsXiaomiBatterySetting": "省电策略：无限制",
+  "pluginsXiaomiBatteryPath": "应用管理 › {app} › 省电策略",
+  "@pluginsXiaomiBatteryPath": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsHuaweiBatterySetting": "允许后台活动",
+  "pluginsHuaweiBatteryPath": "电池 › 应用启动管理 › {app}",
+  "@pluginsHuaweiBatteryPath": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsOppoBatterySetting": "允许后台行为",
+  "pluginsOppoBatteryPath": "电池 › 应用耗电管理 › {app}",
+  "@pluginsOppoBatteryPath": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsSamsungBatterySetting": "电池：不受限制",
+  "pluginsSamsungBatteryPath": "应用程序 › {app} › 电池",
+  "@pluginsSamsungBatteryPath": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsVivoBatteryStep": "打开「允许后台高耗电」",
+  "pluginsXiaomiBatteryFullPath": "应用设置 › 应用管理 › {app} › 省电策略 › 无限制",
+  "@pluginsXiaomiBatteryFullPath": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsXiaomiAutostart": "同一页打开「自启动」",
+  "pluginsHuaweiBatteryStep": "关闭「自动管理」，打开「允许后台活动」",
+  "pluginsOppoBatteryStep": "打开「允许后台行为」",
+  "pluginsSamsungBatteryStep": "选择「不受限制」",
+  "pluginsBackgroundTitle": "后台运行",
+  "pluginsBackgroundDescription": "让对话在后台也能跑完",
+  "pluginsSystem": "系统",
+  "pluginsSystemBatteryOptimization": "系统电池优化",
+  "pluginsStayOnline": "保持在线",
+  "pluginsKeepEngineNotification": "保留「引擎运行中」通知",
+  "pluginsLockInRecents": "在最近任务里锁定 {app}",
+  "@pluginsLockInRecents": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsPhoneBrands": "各品牌",
+  "pluginsOtherBrands": "其他品牌",
+  "brandXiaomi": "小米 / Redmi",
+  "brandHuawei": "华为",
+  "brandHonor": "荣耀",
+  "brandOppo": "OPPO / 一加 / realme",
+  "brandSamsung": "三星",
+  "brandVivoOs": "vivo / iQOO（OriginOS）",
+  "brandXiaomiOs": "小米 / Redmi（HyperOS、MIUI）",
+  "brandHuaweiOs": "华为 / 荣耀（HarmonyOS、MagicOS）",
+  "brandOppoOs": "OPPO / 一加 / realme（ColorOS）",
+  "brandSamsungOs": "三星（One UI）"
+}

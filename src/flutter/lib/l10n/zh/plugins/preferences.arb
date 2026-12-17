@@ -1,0 +1,43 @@
+{
+  "pluginsNamespaceDefaultModel": "默认模型",
+  "pluginsNamespaceDefaultPreset": "默认预设",
+  "pluginsNamespaceAgent": "智能体",
+  "pluginsNamespaceSubagent": "子代理",
+  "pluginsNamespaceSubagentModels": "子代理模型",
+  "pluginsNamespaceDeepSeekModel": "DeepSeek 模型",
+  "pluginsNamespaceAccountModel": "DeepSeek 账号模型",
+  "pluginsNamespaceCustomModels": "自定义模型服务",
+  "pluginsNamespaceNetwork": "联网",
+  "pluginsNamespaceWebSearch": "联网搜索",
+  "pluginsNamespaceSearchApi": "联网搜索接口",
+  "pluginsNamespaceCommands": "命令执行",
+  "pluginsNamespacePermissions": "权限",
+  "pluginsNamespaceThinkingTranslation": "思考翻译",
+  "pluginsNamespaceTranslation": "翻译",
+  "pluginsNamespaceLanguage": "语言",
+  "pluginsNamespaceWebAppearance": "网页版外观",
+  "pluginsNamespaceWebChat": "网页版对话",
+  "pluginsNamespaceWebInput": "网页版输入",
+  "pluginsNamespaceWebSettings": "网页版设置",
+  "pluginsNamespaceWebGeneral": "网页版通用",
+  "pluginsNamespaceAutoReview": "自动审查",
+  "pluginsNamespaceAgentTeam": "智能体团队",
+  "pluginsSettingsReadFailed": "无法读取这台主机的设置，请重试。",
+  "pluginsSettingUnavailable": "这台主机没有这项设置",
+  "pluginsSettingsReadOnly": "这台主机的设置是只读的",
+  "pluginsSettingsChanged": "设置刚被改过",
+  "pluginsWriteFailed": "无法写入",
+  "pluginsHostUnreachable": "无法连上主机",
+  "pluginsFileWriteFailed": "无法写入文件",
+  "pluginsSettingsChanges": "{shown} 等 {count} 项",
+  "@pluginsSettingsChanges": {
+    "placeholders": {
+      "shown": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}

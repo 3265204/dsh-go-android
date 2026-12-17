@@ -1,0 +1,72 @@
+{
+  "hubPluginShare": "分享插件",
+  "hubPluginDetails": "插件详情",
+  "hubPluginFeatured": "编辑推荐",
+  "hubPluginWebOnly": "仅网页版",
+  "hubPluginStars": "星标",
+  "hubPluginSource": "来源",
+  "hubPluginInstalledVersion": "已安装版本",
+  "hubPluginRequiresDsh": "需要 DSH",
+  "hubPluginPackageName": "包名",
+  "hubPluginHomepage": "主页",
+  "hubPluginRepository": "代码仓库",
+  "hubPluginManageTitle": "管理插件",
+  "hubPluginManage": "管理",
+  "hubPluginSafeModeInstall": "安全模式下无法安装插件",
+  "hubPluginInstallCommand": "获取安装命令",
+  "hubPluginInstallComputer": "在电脑上安装",
+  "hubPluginInstalling": "正在安装…",
+  "hubPluginAllowBuilds": "允许构建脚本并重试",
+  "hubPluginRetryInstall": "重试安装",
+  "hubPluginOfficial": "DSH 官方",
+  "hubPluginNotLoaded": "加载失败",
+  "hubPluginComponents": "组件",
+  "hubPluginSafeModeRemove": "安全模式下无法卸载插件",
+  "hubPluginRemoveCommand": "获取卸载命令",
+  "hubPluginRemoveComputer": "在电脑上卸载",
+  "hubPluginUninstall": "卸载",
+  "hubPluginBrowserFailed": "无法打开浏览器，请手动访问 {address}",
+  "@hubPluginBrowserFailed": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "hubPluginYearMonth": "{year}年{month}月",
+  "@hubPluginYearMonth": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "hubPluginUpdateTo": "更新到 {version}",
+  "@hubPluginUpdateTo": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "hubPluginInstallOn": "安装到 {host}",
+  "@hubPluginInstallOn": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "hubPluginComponentCount": "{count} 个",
+  "@hubPluginComponentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hubPluginComponentSeparator": "、"
+}

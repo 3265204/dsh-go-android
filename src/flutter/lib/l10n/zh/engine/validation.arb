@@ -1,0 +1,151 @@
+{
+  "engineFieldPositiveMax": "大于 0，不超过 {max}",
+  "@engineFieldPositiveMax": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "engineFieldMin": "不小于 {min}",
+  "@engineFieldMin": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "engineFieldMaxBound": "不超过 {max}",
+  "@engineFieldMaxBound": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "engineFieldBelowMin": "不能小于 {min}",
+  "@engineFieldBelowMin": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "engineFieldAboveMax": "不能大于 {max}",
+  "@engineFieldAboveMax": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "engineFieldMultiple": "需是 {step} 的倍数",
+  "@engineFieldMultiple": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "engineFieldMinCharacters": "至少 {count} 个字符",
+  "@engineFieldMinCharacters": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "engineFieldMaxCharacters": "最多 {count} 个字符",
+  "@engineFieldMaxCharacters": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "engineFieldMinCharactersDecimal": "至少 {bound} 个字符",
+  "@engineFieldMinCharactersDecimal": {
+    "placeholders": {
+      "bound": {
+        "type": "String"
+      }
+    }
+  },
+  "engineFieldMaxCharactersDecimal": "最多 {bound} 个字符",
+  "@engineFieldMaxCharactersDecimal": {
+    "placeholders": {
+      "bound": {
+        "type": "String"
+      }
+    }
+  },
+  "engineFieldEnterPositiveRange": "请填大于 0 且不超过 {max} 的数",
+  "@engineFieldEnterPositiveRange": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "engineFieldEnterBoundedRange": "请填 {min}–{max} 之间的数",
+  "@engineFieldEnterBoundedRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "stateSettingsRefreshed": "刚在别处改过，已刷新",
+  "stateCredentialFromEnvironment": "该 Key 由引擎启动环境提供，此处不可修改",
+  "stateSettingsFromFile": "由配置文件固定",
+  "stateSettingsInteger": "请填整数",
+  "stateSettingsInvalidFormat": "格式不对",
+  "stateSettingsReadOnly": "引擎设置是只读的",
+  "statePluginDisabled": "插件已停用",
+  "stateSettingsRestartRequired": "这一项要重启引擎才能改",
+  "stateSettingsInvalidValue": "值不合法",
+  "stateSettingsRejected": "引擎没有接受这个值",
+  "stateSettingsMinimum": "不能小于 {bound}",
+  "@stateSettingsMinimum": {
+    "placeholders": {
+      "bound": {
+        "type": "String"
+      }
+    }
+  },
+  "stateSettingsMaximum": "不能大于 {bound}",
+  "@stateSettingsMaximum": {
+    "placeholders": {
+      "bound": {
+        "type": "String"
+      }
+    }
+  },
+  "stateSettingsMultiple": "需是 {bound} 的倍数",
+  "@stateSettingsMultiple": {
+    "placeholders": {
+      "bound": {
+        "type": "String"
+      }
+    }
+  },
+  "stateSettingsMinLength": "至少 {count} 个字符",
+  "@stateSettingsMinLength": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stateSettingsMaxLength": "最多 {count} 个字符",
+  "@stateSettingsMaxLength": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}

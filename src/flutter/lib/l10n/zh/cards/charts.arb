@@ -1,0 +1,151 @@
+{
+  "viewChartUnit": "单位：{value}",
+  "@viewChartUnit": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewChartSeries": "第 {value} 组",
+  "@viewChartSeries": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "viewChartTotal": "合计",
+  "viewChartBar": "柱状图",
+  "viewChartHorizontalBar": "横向柱状图",
+  "viewChartLine": "折线图",
+  "viewChartDonut": "环形图",
+  "viewChartArea": "面积图",
+  "viewChartScatter": "散点图",
+  "viewChartBubble": "气泡图",
+  "viewChartRadar": "雷达图",
+  "viewChartGauge": "仪表盘",
+  "viewChartHeatmap": "热力图",
+  "viewChartStackedBar": "堆叠柱状图",
+  "viewChartStackedHorizontalBar": "堆叠横向柱状图",
+  "viewChartStackedArea": "堆叠面积图",
+  "viewChartCombo": "柱线组合图",
+  "viewChartUnitRight": "右轴：{value}",
+  "@viewChartUnitRight": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewChartAxisTitle": "{label}（{unit}）",
+  "@viewChartAxisTitle": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "viewChartX": "x",
+  "viewChartY": "y",
+  "viewChartSize": "大小",
+  "viewChartTarget": "目标 {value}",
+  "@viewChartTarget": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewChartNoData": "暂无数据",
+  "viewChartPointsSemantics": "{count} 个点，x 从 {xLow} 到 {xHigh}，y 从 {yLow} 到 {yHigh}",
+  "@viewChartPointsSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "xLow": {
+        "type": "String"
+      },
+      "xHigh": {
+        "type": "String"
+      },
+      "yLow": {
+        "type": "String"
+      },
+      "yHigh": {
+        "type": "String"
+      }
+    }
+  },
+  "viewChartTrendSemantics": "趋势斜率 {value}",
+  "@viewChartTrendSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewChartGaugeSemantics": "{value}，范围 {low} 到 {high}",
+  "@viewChartGaugeSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "viewChartHeatSemantics": "{rows} 行 × {columns} 列，最高 {high}，最低 {low}",
+  "@viewChartHeatSemantics": {
+    "placeholders": {
+      "rows": {
+        "type": "int"
+      },
+      "columns": {
+        "type": "int"
+      },
+      "high": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      }
+    }
+  },
+  "viewChartSummaryPoints": "{kind}，{count} 个点",
+  "@viewChartSummaryPoints": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewChartSummaryHeat": "热力图 {rows}×{columns}，最高 {where}={value}",
+  "@viewChartSummaryHeat": {
+    "placeholders": {
+      "rows": {
+        "type": "int"
+      },
+      "columns": {
+        "type": "int"
+      },
+      "where": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  }
+}

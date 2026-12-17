@@ -1,0 +1,41 @@
+{
+  "phoneScreenReadFailed": "没能读到屏幕",
+  "phoneScreenUnknownReason": "原因不明",
+  "phoneScreenReadFailedHint": "请确认无障碍服务已开启。系统保护的页面（如密码或付款页）不会显示内容。",
+  "phoneScreenCurrent": "当前屏幕",
+  "phoneScreenEmpty": "（屏幕上没有可读的文字）",
+  "phoneScreenReadNote": "这是本次在本机读取到的文字，没有发送给模型。",
+  "phonePreviewTitle": "实时查看后台屏",
+  "phonePreviewDescription": "打开预览时才读取画面。画面只留在手机上，不能从这里点按。",
+  "phonePreviewConnectFirst": "后台屏还没连上。连接后才能查看画面。",
+  "phonePreviewNoTask": "暂无正在使用后台屏的任务。任务开始后，可在这里打开预览。",
+  "phonePreviewOpen": "查看后台屏",
+  "phonePreviewTask": "预览任务 {taskId}",
+  "@phonePreviewTask": {
+    "placeholders": {
+      "taskId": {
+        "type": "String"
+      }
+    }
+  },
+  "phonePreviewInUse": "另一个任务的预览正在打开，请先关闭它。",
+  "phonePreviewOff": "任务已结束，或预览已关闭。",
+  "phonePreviewUnavailable": "暂时没有可预览的画面；受系统保护的页面不会显示。",
+  "phonePreviewWaiting": "等待后台屏的新画面",
+  "phoneViewportTitle": "后台画面的方向",
+  "phoneViewportDescription": "只影响之后打开的后台画面，不会让当前应用强制旋转。",
+  "phoneViewportPortrait": "竖屏",
+  "phoneViewportLandscape": "横屏",
+  "phoneOperatorModelTitle": "用另一个模型操作手机",
+  "phoneOperatorModelHint": "主模型负责理解你的任务，另一个模型负责决定下一步点哪里、填什么。主模型够快时，可以关掉，避免多等一次。",
+  "phoneOperatorModelOff": "关闭",
+  "phoneOperatorModelOffDetail": "主模型直接操作手机",
+  "phoneLocalOcrSummary": "文字在本机识别。结果可能发给你选择的模型；识别组件会收集使用统计。",
+  "phoneLocalOcrPrivacyDetails": "隐私详情",
+  "phoneLocalOcrTitle": "文字识别",
+  "phoneAutoDismissTitle": "自动点掉弹窗",
+  "phoneAutoDismissSummary": "等待页面时自动点掉「跳过」「以后再说」「我知道了」等弹窗，省去问模型。",
+  "phoneLocalOcrUnknown": "暂时无法读取本机文字识别设置，请刷新后再试。",
+  "phoneLocalOcrDisclosure": "识别在本机完成，截图与文字不发给 Google；Google SDK 会收集机型、应用版本与耗时等统计。",
+  "phoneLocalOcrDetails": "默认开启。关闭后不会加载或初始化文字识别 SDK，也不再发起新识别（进行中的可能继续收尾）。\n\n截图和识别文字可能发给你配置的模型。关闭不会卸载 SDK，也不承诺清除或停发此前已积累的 SDK 统计。"
+}

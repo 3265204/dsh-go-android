@@ -1,0 +1,123 @@
+{
+  "chatGoal": "目标",
+  "chatGoalActions": "目标操作",
+  "chatGoalBlocked": "受阻",
+  "chatGoalRoundLimit": "第 {rounds} / {max} 轮",
+  "@chatGoalRoundLimit": {
+    "placeholders": {
+      "rounds": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "chatGoalRound": "第 {rounds} 轮",
+  "@chatGoalRound": {
+    "placeholders": {
+      "rounds": {
+        "type": "int"
+      }
+    }
+  },
+  "chatEditGoal": "编辑目标",
+  "chatPauseGoal": "暂停",
+  "chatPauseGoalHint": "先不自动推进",
+  "chatResumeGoal": "恢复",
+  "chatResumeGoalHint": "继续自动推进",
+  "chatClearGoal": "清除目标",
+  "chatGoalHint": "想完成什么目标？",
+  "chatClearGoalTitle": "清除目标？",
+  "chatTodoCurrent": "正在：{content}",
+  "@chatTodoCurrent": {
+    "placeholders": {
+      "content": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTodoNext": "下一步：{content}",
+  "@chatTodoNext": {
+    "placeholders": {
+      "content": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTodoAllDone": "全部完成",
+  "chatTodoSemantics": "待办 {count}，{label}",
+  "@chatTodoSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "chatCollapseTodos": "收起清单",
+  "chatExpandTodos": "展开清单",
+  "chatDockFolded": "{count} 条状态已叠起",
+  "@chatDockFolded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatDockSpread": "展开",
+  "chatDockFold": "收起状态条",
+  "chatDockNext": "下一张",
+  "chatDockPrevious": "上一张",
+  "chatTodoNotStarted": "未开始",
+  "chatGoalSemantics": "目标，{objective}",
+  "@chatGoalSemantics": {
+    "placeholders": {
+      "objective": {
+        "type": "String"
+      }
+    }
+  },
+  "chatGoalStateSemantics": "目标，{objective}，{state}",
+  "@chatGoalStateSemantics": {
+    "placeholders": {
+      "objective": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTodoItemSemantics": "{content}，{state}",
+  "@chatTodoItemSemantics": {
+    "placeholders": {
+      "content": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "stateGoalEmpty": "目标不能为空",
+  "stateGoalPauseFailed": "无法暂停",
+  "stateGoalResumeFailed": "无法恢复",
+  "stateGoalClearOffline": "引擎未连接，无法清除目标。",
+  "stateGoalClearFailed": "无法清除",
+  "stateGoalStale": "目标刚有变化，再试一次",
+  "stateGoalMissing": "目标已不在",
+  "stateGoalChatNotReady": "对话未就绪，稍后再试",
+  "stateGoalTurnsExhausted": "轮次已用完",
+  "stateGoalStateChanged": "目标状态已变化",
+  "stateGoalActionOffline": "无法执行「{action}」：引擎未连接。",
+  "@stateGoalActionOffline": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  }
+}

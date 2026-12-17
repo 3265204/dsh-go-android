@@ -1,0 +1,63 @@
+{
+  "botsChooseMember": "Choose member",
+  "botsMentionMember": "Mention member",
+  "botsRelayUnavailable": "Bots aren’t available over Relay",
+  "botsUseSsh": "Connect to this computer over SSH to use bots",
+  "botsBotCount": "{count, plural, =1{1 bot} other{{count} bots}}",
+  "botsRoomCount": "{count, plural, =1{1 group chat} other{{count} group chats}}",
+  "botsNewBot": "New bot",
+  "botsGroupChat": "Group chat",
+  "botsNewGroup": "New group",
+  "botsDuplicateCreated": "Copied. It will show up in the list shortly.",
+  "botsDuplicate": "Duplicate Bot",
+  "botsDuplicateHint": "Same settings, fresh chat and memory",
+  "botsDuplicateNamed": "Duplicate {name}?",
+  "botsDuplicateBody": "The new Bot keeps its job, instructions and model settings, starts with a fresh chat and personal memory, and gets its name from the host. When a model is available, it opens with a greeting.",
+  "@botsDuplicateNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "botsChooseModelStart": "Choose a model to start",
+  "botsNoChats": "No chats yet",
+  "botsUnreadCount": "{count, plural, =1{1 unread} other{{count} unread}}",
+  "botsMainTag": "Main",
+  "botsMemberNeedsApproval": "A member needs approval",
+  "botsNamedWorking": "{name} is working",
+  "botsNamesWorking": "{names} are working",
+  "botsMemberCount": "{count, plural, =1{1 member} other{{count} members}}",
+  "botsInstall": "Install DS Bot",
+  "botsInstalling": "Installing",
+  "botsRelayLimit": "Bot relay limit",
+  "botsRelayLimitHint": "Pause after this many Bot-to-Bot calls since your last message. Enter a whole number from 1 to 200, or leave empty for the default.",
+  "botsRelayLimitDefault": "Default: {count}",
+  "botsRelayLimitInvalid": "Enter a whole number from 1 to 200.",
+  "botsRelayLimitRestore": "Restore default",
+  "botsRelayLimitConnectionChanged": "The connection changed. Close this sheet and open it again.",
+  "@botsRelayLimitDefault": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stateAgentError": "Error",
+  "stateNotRunning": "Not running",
+  "stateAgentOneShot": "One-shot",
+  "stateAgentContinuable": "Continuable",
+  "stateAgentExternal": "External task",
+  "stateSubagent": "Subagent",
+  "stateParentChat": "Parent chat",
+  "statePreparing": "Provisioning",
+  "stateBotTeamBusy": "Another DSH is using this team",
+  "stateBotOperationFailed": "Couldn’t finish. Try again.",
+  "stateBotMissing": "This host doesn’t have DS Bot",
+  "stateUnexpectedError": "Something went wrong",
+  "stateGroupChat": "Group chat",
+  "stateBotNewMessage": "New bot message",
+  "stateBotFinished": "{name} finished working",
+  "stateBotQuestion": "{name} asks: {text}",
+  "stateBotApproval": "{name} needs approval: {text}"
+}

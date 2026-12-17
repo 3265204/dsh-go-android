@@ -1,0 +1,30 @@
+{
+  "stateRestartEngineRetry": "在「引擎」页重启后重试",
+  "stateEngineStartingRetry": "引擎正在启动，稍后再试",
+  "stateEngineDisconnectedSignIn": "引擎连接已断开，重新登录",
+  "stateUpdateRuntimeOrKey": "更新运行环境，或改用 API Key",
+  "stateEngineDisconnected": "引擎未连接",
+  "statePrivateKeyTooLarge": "文件太大，不像是私钥",
+  "stateHostAuthFailed": "无法通过主机的验证",
+  "stateEngineAuthFailed": "无法通过引擎的验证",
+  "stateEngineUnsupported": "当前引擎版本不支持",
+  "stateEngineServiceUnavailable": "引擎服务未就绪，请查看日志或导出诊断包",
+  "stateEngineOperationUnavailable": "引擎暂时无法执行此操作，请查看日志",
+  "stateSshHost": "SSH 主机",
+  "stateEngineHttpRejected": "引擎拒绝了请求（{status}）",
+  "@stateEngineHttpRejected": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "stateHostRemoteLabel": "{name}，远程",
+  "@stateHostRemoteLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
+}

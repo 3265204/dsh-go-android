@@ -1,0 +1,46 @@
+{
+  "shellPanelOverview": "信息",
+  "shellPanelWorkspace": "工作区",
+  "shellPanelModel": "模型",
+  "shellPanelHost": "主机",
+  "shellPanelOpenFull": "打开完整页面",
+  "shellPanelNoPlugins": "此对话暂无插件面板",
+  "shellPanelTokensUsed": "已用 {tokens} tokens",
+  "@shellPanelTokensUsed": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "shellPanelMore": "还有 {count} 个",
+  "@shellPanelMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellPanelTodosLeft": "还有 {count} 项待办",
+  "@shellPanelTodosLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellQuickPanel": "快捷入口",
+  "shellQuickPanelHint": "在「{path}」中调整",
+  "@shellQuickPanelHint": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "hubQuickPanel": "左滑快捷入口",
+  "hubQuickPanelSwipe": "左滑打开",
+  "hubQuickPanelSwipeHint": "在对话中向左滑动即可打开。代码块和表格仍可左右滚动。",
+  "hubQuickPanelItems": "快捷入口列表",
+  "hubQuickPanelItemsNone": "添加快捷入口后，左滑即可打开面板"
+}

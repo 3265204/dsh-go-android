@@ -1,0 +1,127 @@
+{
+  "phoneDndRequiresAndroid": "需要 Android 14 及以上",
+  "phoneDndHiddenScreen": "在单独的后台画面操作",
+  "phoneNotReadyYet": "还没准备好",
+  "phoneActionFailedLater": "这次操作没有完成，请稍后再试。",
+  "phoneDndDisabled": "不打扰模式已关闭",
+  "phoneDndEnabled": "不打扰模式已启用",
+  "phoneDndShizukuPermissionFailed": "未获授权，请在 Shizuku「应用管理」里允许 DSH Go",
+  "phoneDndPairedConnect": "配对成功，点「连接」",
+  "phoneDndTitle": "不打扰模式",
+  "phoneDndSubtitle": "AI 在单独的画面里操作，尽量不占用你正在看的屏幕。",
+  "phoneDndUnsupported": "这台手机用不了：需要 Android 14 及以上。",
+  "phoneDndRequirements": "使用条件",
+  "phoneDndKeepUnlocked": "保持亮屏、解锁。",
+  "phoneScreenOffPauseTitle": "熄屏时暂停后台任务",
+  "phoneScreenOffPauseDescription": "后台任务没有正在执行或排队等候的操作时，熄屏会暂停；解锁后需手动继续。如果仍有操作在执行或等待，熄屏会停止任务。",
+  "phoneDndReactivate": "重启手机后重新激活。",
+  "phoneDndKeepDebugging": "用 Shizuku 或自连 ADB 时，连接 Wi‑Fi 并保持无线调试开启。",
+  "phoneReady": "可以用了",
+  "phoneDndDirectAdb": "自连 ADB",
+  "phoneDndChannels": "连接方式",
+  "phoneDndShizukuFor": "装了 Shizuku App 的手机",
+  "phoneDndSuiFor": "Magisk 或 KernelSU 装了 Sui 模块",
+  "phoneDndRootFor": "已 root 的手机",
+  "phoneDndAdbFor": "不装别的 App，用无线调试",
+  "phoneDndPaired": "已配对",
+  "phoneDndConnected": "已连接",
+  "phoneDndMoreChannels": "更多连接方式（Root / Sui）",
+  "phoneDndChangeChannel": "更换连接方式",
+  "phoneDndBrowserFailed": "打不开浏览器。网址：{url}",
+  "@phoneDndBrowserFailed": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneDndChannelReady": "已通过 {channel} 连接，可以开始后台操作",
+  "@phoneDndChannelReady": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneDndChannelStatus": "{channel}，{reason}",
+  "@phoneDndChannelStatus": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneDndUsing": "正在使用：{channel}",
+  "@phoneDndUsing": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneDndSelected": "已选择：{channel}",
+  "@phoneDndSelected": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneDndReconnect": "重试连接",
+  "phoneDndEnableWith": "{mode, select, shizuku{用 Shizuku 开启} sui{用 Sui 开启} root{用 Root 开启} adb{用自连 ADB 开启} other{启用不打扰模式}}",
+  "@phoneDndEnableWith": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneDndSwitchTo": "{mode, select, shizuku{改用 Shizuku} sui{改用 Sui} root{改用 Root} adb{改用自连 ADB} other{改用这个通道}}",
+  "@phoneDndSwitchTo": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneBackgroundParallelTitle": "最多同时运行多少个后台任务",
+  "phoneBackgroundParallelStatus": "设置上限 {configured} 个，目前可同时运行 {effective} 个，已有 {held} 个正在占用。",
+  "phoneBackgroundParallelDescription": "调低上限不影响运行中的任务；新任务仍需等待应用与主屏空闲。",
+  "phoneBackgroundParallelChoice": "最多同时运行 {limit} 个任务",
+  "phoneBackgroundParallelOff": "后台操作已关闭。更改任务上限不会开启它。",
+  "phoneBackgroundParallelUnsupported": "此设备当前无法使用后台操作。",
+  "phoneBackgroundParallelConnection": "连接成功后，新的后台任务才可以开始。",
+  "phoneBackgroundParallelBusy": "后台连接正在准备或维护，暂时不能开始新任务。",
+  "phoneGateRetest": "重新检查此通道",
+  "phoneBackgroundParallelSerial": "当前连接只能一个接一个地运行任务。你设置的上限仍会保留。",
+  "@phoneBackgroundParallelStatus": {
+    "placeholders": {
+      "configured": {
+        "type": "int"
+      },
+      "effective": {
+        "type": "int"
+      },
+      "held": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneBackgroundParallelChoice": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneBackgroundGuideTitle": "后台确认与返回",
+  "phoneBackgroundGuideBody": "任务需要你确认时，DSH Go 会尝试显示确认卡片。无法显示时，会尝试发通知或返回 App。请检查系统是否允许通知和后台弹出。",
+  "phoneBackgroundOemHint": "建议在系统权限页开启「后台弹出界面」（如有，名称因机型而异），可让任务结束后更顺畅地自动返回。",
+  "phoneBackgroundReturnHint": "如果任务结束后没有自动返回，请点「任务完成，查看结果」通知。没收到通知时，可手动打开 DSH Go。",
+  "phoneBackgroundGotIt": "知道了",
+  "phoneBackgroundOpenSettings": "打开系统设置",
+  "phoneBackgroundNotificationBlocked": "请允许手机操控通知的弹出提醒"
+}

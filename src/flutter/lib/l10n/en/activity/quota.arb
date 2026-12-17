@@ -1,0 +1,20 @@
+{
+  "activityQuotaTitle": "Subscription usage",
+  "activityQuotaRefresh": "Refresh usage",
+  "activityQuotaPermissionDenied": "This subscription can’t view usage",
+  "activityQuotaAuthError": "Sign-in expired or denied—check your subscription login",
+  "activityQuotaNetworkError": "Network error. Try again later.",
+  "activityQuotaRateLimited": "Too many requests. Try again later.",
+  "activityQuotaLoading": "Loading subscription usage…",
+  "activityQuotaUnavailable": "Couldn’t load usage right now—try again shortly",
+  "activityQuotaUnsupported": "This host doesn’t support usage lookup",
+  "activityQuotaSignedOut": "Subscription is signed out",
+  "activityQuotaPrimary": "Primary limit",
+  "activityQuotaSecondary": "Secondary limit",
+  "activityQuotaFiveHour": "5 hours",
+  "activityQuotaSevenDay": "7 days",
+  "activityQuotaSevenDaySonnet": "7 days, Sonnet",
+  "activityQuotaSevenDayOpus": "7 days, Opus",
+  "activityQuotaUsed": "{value} used",
+  "activityQuotaReset": "Resets: {time}"
+}

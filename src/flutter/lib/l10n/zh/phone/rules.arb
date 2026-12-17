@@ -1,0 +1,64 @@
+{
+  "phoneAppRuleDeny": "禁止操作",
+  "phoneAppRuleConfirm": "逐步确认",
+  "phoneAppRuleNormal": "跟随确认方式",
+  "phoneAppRuleDenyHint": "禁止打开应用、读取屏幕和执行操作。",
+  "phoneAppRuleConfirmHint": "允许读取屏幕，点按和输入前需确认。",
+  "phoneAppRuleNormalHint": "移除此应用的单独限制，使用当前确认方式。",
+  "phoneAppRulesTitle": "应用黑名单",
+  "phoneAppRulesSubtitle": "禁止操作的应用无法打开或读取。其他应用按所选确认方式执行，标记为「逐步确认」的应用除外。",
+  "phoneAppRulesUnavailable": "无法读取应用黑名单",
+  "phoneTryLater": "稍后再试",
+  "phoneAppRulesChanged": "自定义规则",
+  "phoneAppRulesDefaults": "默认规则",
+  "phoneAppRulesDefaultDeny": "默认禁止操作",
+  "phoneAppRulesDefaultDenyHint": "银行、证券和支付等应用",
+  "phoneAppRulesAdd": "添加应用",
+  "phoneAppRulesAddHint": "按应用名称搜索，或手动输入包名。",
+  "phoneSensitiveActionsNote": "更改应用规则不会解除系统设置、密码和验证码等限制。",
+  "phoneAppRulesSaveFailed": "未能保存应用规则，请重试。",
+  "phoneAppRulesAcceptRisk": "确认更改",
+  "phoneAppRulesPackage": "应用名称或包名",
+  "phoneAppRulesPackageHint": "未找到应用。可输入完整包名，例如 com.example.app。",
+  "phoneAlwaysAllowTitle": "旧版免确认",
+  "phoneAlwaysAllowSwitchHint": "仅跳过以下应用的常规确认。「禁止操作」和「逐步确认」优先。",
+  "phoneAlwaysAllowWarning": "启用后，以下应用的常规操作将跳过确认。黑名单和敏感操作限制仍然有效。",
+  "phoneAlwaysAllowConfirm": "启用旧版规则",
+  "phoneAlwaysAllowRemove": "移除",
+  "phoneConfirmAsk": "关键操作前确认",
+  "phoneConfirmTask": "按任务确认",
+  "phoneConfirmAlways": "无需再确认",
+  "phoneConfirmAskHint": "首次操作应用或检测到发送、删除等敏感操作时确认。",
+  "phoneConfirmTaskHint": "选择「本轮允许」后，本任务不再重复询问。",
+  "phoneConfirmAlwaysHint": "黑名单内的应用禁止操作。其他应用跳过常规确认，敏感操作和逐步确认规则除外。",
+  "phoneConfirmTitle": "确认方式",
+  "phoneConfirmAlwaysTitle": "启用「无需再确认」？",
+  "phoneConfirmAlwaysBody": "此设置适用于后续任务。应用黑名单仍生效，其他应用可直接点按和输入。逐步确认、敏感操作和无法识别的目标仍需确认。",
+  "phoneConfirmSaveFailed": "未能保存确认方式，请重试。",
+  "phoneAppRuleDefault": "默认：{rule}",
+  "@phoneAppRuleDefault": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneAppRulesLoosenTitle": "将「{app}」移出黑名单？",
+  "@phoneAppRulesLoosenTitle": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneAppRulesSkipStepsTitle": "取消「{app}」的逐步确认？",
+  "@phoneAppRulesSkipStepsTitle": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneAppRulesLoosenBody": "DSH 将能读取并操作此应用。自动操作可能导致账号受限或交易风险。",
+  "phoneAppRulesSkipStepsBody": "此应用将使用当前确认方式。若已选择「无需再确认」，DSH 可直接执行常规操作。"
+}

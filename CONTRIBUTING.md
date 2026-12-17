@@ -19,9 +19,9 @@
 | 改动 | 需要核对 |
 | --- | --- |
 | 文档、项目技能 | `git diff --check`；检查相对链接、示例路径、技能元数据和命令。 |
-| 页面、状态、客户端协议 | `(cd src/flutter && flutter analyze --no-pub)` 和 `make test-flutter`。界面改动附脱敏前后对比，覆盖横竖屏、深浅色和大字号。 |
+| 页面、状态、客户端协议 | `make analyze-flutter` 和 `make test-flutter`。界面改动附脱敏前后对比，覆盖横竖屏、深浅色和大字号。 |
 | Android、平台通道 | `make test-android`；涉及通道还要测 Flutter 端。权限、安装和后台屏需注明真机验证情况。 |
-| 翻译、资源 | 修改 Flutter 分片后先 `make i18n`；再运行 `make test-i18n`。见[本地化指南](docs/i18n.md)。 |
+| 翻译、资源 | 修改 Flutter 分片后运行 `make i18n` 与 `make test-i18n`。提交源分片，不提交生成物。见[本地化指南](docs/i18n.md)。 |
 | 跨模块 | `make test` 汇总本地化、Flutter 和 Android JVM 测试。涉及安装与升级时，另做[发布前检查](docs/development.md#发布前检查)。 |
 
 ## PR 正文示例结构

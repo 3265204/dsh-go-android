@@ -1,0 +1,16 @@
+{
+  "viewUiSummaryBody": "[View] {value}",
+  "viewUiSummaryTitleBody": "[View] {first}: {second}",
+  "viewUiSummaryInvalid": "[View] (formatting error, couldn’t display)",
+  "viewUiSummaryText": "Text: {value}",
+  "viewUiSummaryChart": "Chart: {summary}",
+  "viewUiSummaryCompare": "Compare: {value}",
+  "viewUiSummarySteps": "Steps: {value}",
+  "viewUiSummaryCallout": "Note: {value}",
+  "viewUiSummaryOptions": "Options: {value}",
+  "viewUiSummaryConfirm": "Confirm: {first}/{second}",
+  "viewMetricSemantics": "{label} {value}",
+  "viewMetricCaptionSemantics": "{label} {value}, {caption}",
+  "viewUiSummaryPlot": "Plot: {value}",
+  "viewUiSummaryQuiz": "Quiz: {value}"
+}

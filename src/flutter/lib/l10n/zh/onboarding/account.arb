@@ -1,0 +1,23 @@
+{
+  "shellApiKeyPrefixWarning": "DeepSeek API Key 通常以 sk- 开头，请检查输入是否正确。",
+  "shellApiKeyIncompleteWarning": "API Key 可能不完整，请重新复制并粘贴。",
+  "shellBrowserUrlCopied": "无法打开浏览器，已复制网址",
+  "shellSaveTryAgain": "保存失败，请重试",
+  "shellApiKeyUpdated": "API Key 已更新",
+  "shellReplaceApiKey": "更换 API Key",
+  "shellEnterApiKey": "输入 API Key",
+  "shellApiKeyBilling": "DeepSeek 开放平台按实际用量收费",
+  "shellSaving": "正在保存",
+  "shellSaveContinue": "保存并继续",
+  "shellSetUpLater": "稍后设置",
+  "shellClearField": "清空",
+  "shellShow": "显示",
+  "shellApiKeyEncrypted": "加密保存在本机",
+  "shellGetApiKey": "获取 API Key",
+  "shellConnectDeepSeek": "连接 DeepSeek",
+  "shellConnectDeepSeekMessage": "登录 DeepSeek 账号即可开始对话，无需填写 API Key。",
+  "shellAccountSignInUnsupported": "当前引擎不支持账号登录，请使用 API Key。",
+  "shellSignInDeepSeek": "用 DeepSeek 账号登录",
+  "shellUseApiKey": "使用 API Key",
+  "shellOtherProviders": "其他模型渠道"
+}

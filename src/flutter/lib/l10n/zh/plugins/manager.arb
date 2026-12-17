@@ -1,0 +1,148 @@
+{
+  "pluginsOperationHostChanged": "主机已切换，未执行",
+  "pluginsReloadLocal": "重启内核以重载",
+  "pluginsReloadInterrupts": "会中断正在运行的任务",
+  "pluginsReloadConfirm": "重载「{name}」？",
+  "pluginsReloadExplanation": "将重启本机内核，重新加载插件。正在运行的任务会中断。",
+  "pluginsReloadProceed": "重启并重载",
+  "pluginsReloadRequested": "已请求重启内核",
+  "pluginsReloadChanged": "主机或插件状态已变化。请刷新后重试。",
+  "pluginsReloadFailed": "未能重启内核，请查看引擎日志",
+  "@pluginsReloadConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsFile": "文件",
+  "pluginsChat": "对话",
+  "pluginsImage": "图片",
+  "pluginsListReadFailed": "无法读取插件列表，请重试。",
+  "pluginsReadingPlugins": "正在读取插件…",
+  "pluginsDshOfficial": "DSH 官方",
+  "pluginsOfficialToggleOnly": "官方组件只能开关、不能卸载，对这台主机所有对话生效",
+  "pluginsOfficial": "官方",
+  "pluginsNoThirdParty": "尚未安装第三方插件。",
+  "pluginsPluginsDescription": "插件能给 DSH 加工具、记忆和模型",
+  "pluginsBrowseMarket": "逛逛插件市场",
+  "pluginsLoading": "正在加载",
+  "pluginsIslandClosed": "插件界面已关闭",
+  "pluginsReopen": "重新打开",
+  "pluginsOpenBrowserHost": "在浏览器打开 {host}？",
+  "@pluginsOpenBrowserHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsTitle": "插件",
+  "pluginsRefresh": "刷新",
+  "pluginsOpenHomepage": "打开插件主页",
+  "pluginsDshDiscover": "DSH 插件发现",
+  "pluginsDshDiscoverHint": "在 DSH 网页版启用「自定义插件索引」，再添加可信的目录地址。App 不会自动添加目录或安装插件。",
+  "pluginsMarketTitle": "插件市场",
+  "pluginsConnectToManage": "连接引擎后即可管理插件。",
+  "pluginsSafeModeOperationsBlocked": "安全模式下无法安装或卸载插件。",
+  "pluginsRelayToggleOnly": "通过中转连接时只能启停插件。如需安装，请在「{host}」上操作。",
+  "@pluginsRelayToggleOnly": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsInstallThisPhone": "安装到：本机",
+  "pluginsInstallHost": "安装到：{host}",
+  "@pluginsInstallHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsOfflineDescription": "引擎运行后显示已装插件，插件市场现在就能逛",
+  "pluginsUpdateCurrentWarning": "更新会先卸载当前版本，再装 {to}。\n\n若安装失败，插件会被移除，需手动重装。",
+  "@pluginsUpdateCurrentWarning": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsUpdateVersionWarning": "更新会先卸载 {from}，再装 {to}。\n\n若安装失败，插件会被移除，需手动重装。",
+  "@pluginsUpdateVersionWarning": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsUninstalledRestartLocal": "已卸载「{title}」，重启引擎后完全移除",
+  "@pluginsUninstalledRestartLocal": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsUninstalledRestartRemote": "已卸载「{title}」，重启{host}上的 DSH 后完全移除",
+  "@pluginsUninstalledRestartRemote": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsEnableFailed": "无法启用",
+  "pluginsDisableFailed": "无法停用",
+  "pluginsEnabledRestartLocal": "已启用，重启引擎后生效",
+  "pluginsEnabledRestartRemote": "已启用，重启{host}上的 DSH 后生效",
+  "@pluginsEnabledRestartRemote": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsDisabledRestartLocal": "已停用，重启引擎后生效",
+  "pluginsDisabledRestartRemote": "已停用，重启{host}上的 DSH 后生效",
+  "@pluginsDisabledRestartRemote": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsRelayCommandInstruction": "经 DSH Remote 中转时仅支持开关插件，请在{host}终端运行：",
+  "@pluginsRelayCommandInstruction": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsPermissionLocalThirdParty": "插件以 DSH 权限运行，不受工作区沙箱限制：可读写文件、执行命令，读取 API Key 与已授权手机存储。\n由第三方提供，DSH 官方未审核。",
+  "pluginsPermissionLocalTrusted": "插件以 DSH 权限运行，不受工作区沙箱限制：可读写文件、执行命令，读取 API Key 与已授权手机存储。\n请只安装你信任的插件。",
+  "pluginsPermissionRemoteThirdParty": "插件以 DSH 权限运行，不受工作区沙箱限制：可读写文件、执行命令并读取 API Key。\n由第三方提供，DSH 官方未审核。",
+  "pluginsPermissionRemoteTrusted": "插件以 DSH 权限运行，不受工作区沙箱限制：可读写文件、执行命令并读取 API Key。\n请只安装你信任的插件。",
+  "pluginsListSeparator": "、",
+  "pluginsActionFailure": "{action}：{reason}",
+  "@pluginsActionFailure": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
+}

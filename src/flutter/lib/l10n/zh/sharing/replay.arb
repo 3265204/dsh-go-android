@@ -1,0 +1,72 @@
+{
+  "viewReplayContinue": "从这里继续对话",
+  "viewReplayTurns": "第 {first}–{second} 轮",
+  "@viewReplayTurns": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      }
+    }
+  },
+  "viewReplaySeconds": "{count} 秒",
+  "@viewReplaySeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewReplayMinutes": "{count} 分钟",
+  "@viewReplayMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewReplayFull": "查看全文",
+  "viewReplayPause": "暂停",
+  "viewReplayRestart": "重新播放",
+  "viewReplayPlay": "播放",
+  "viewReplaySpeed": "倍速 {value}×",
+  "@viewReplaySpeed": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "viewReplayDate": "{month} 月 {day} 日",
+  "@viewReplayDate": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "viewReplayHours": "{count} 小时",
+  "@viewReplayHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewReplayHoursMinutes": "{hours} 小时 {minutes} 分钟",
+  "@viewReplayHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  }
+}

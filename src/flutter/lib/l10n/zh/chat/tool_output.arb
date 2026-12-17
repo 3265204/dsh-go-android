@@ -1,0 +1,123 @@
+{
+  "chatReadOnlySubagent": "一次性子代理，只能查看",
+  "chatThinkingActive": "思考中",
+  "chatThinking": "思考",
+  "chatTranslate": "翻译",
+  "chatTranslationUnavailable": "翻译暂不可用",
+  "chatViewOriginal": "查看原文",
+  "chatViewTranslation": "查看译文",
+  "chatTranslating": "正在翻译",
+  "chatToolFailures": "{label}，{count} 个失败",
+  "@chatToolFailures": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatToolNeedsApproval": "需要授权后才能执行",
+  "chatCommand": "命令",
+  "chatToolLineRange": "，第 {first}⁠–⁠{last} 行",
+  "@chatToolLineRange": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "last": {
+        "type": "int"
+      }
+    }
+  },
+  "chatParameters": "参数",
+  "chatOutput": "输出",
+  "chatResult": "结果",
+  "chatError": "错误",
+  "chatChanges": "改动",
+  "chatContent": "内容",
+  "chatNoOutput": "这次运行没有返回内容",
+  "chatSearchIncomplete": "部分目录读不了，结果可能不全",
+  "chatToolDeclined": "已拒绝这次调用",
+  "chatToolRunning": "正在执行…",
+  "chatNoDetails": "没有可显示的详情",
+  "chatOutputHiddenLines": "{count, plural, other{中间省略 {shown} 行}}",
+  "@chatOutputHiddenLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "shown": {
+        "type": "String"
+      }
+    }
+  },
+  "chatOutputHiddenChars": "中间省略 {count} 字",
+  "@chatOutputHiddenChars": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "chatOutputSummary": "{count, plural, other{共 {lines} 行}}，{chars} 字",
+  "@chatOutputSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "lines": {
+        "type": "String"
+      },
+      "chars": {
+        "type": "String"
+      }
+    }
+  },
+  "chatOutputViewAll": "查看全部",
+  "chatOutputCopyAll": "复制全文",
+  "chatOutputCopied": "已复制全文",
+  "chatOutputToEnd": "跳到末尾",
+  "chatOutputToStart": "回到开头",
+  "chatTurnSteps": "{count} 步",
+  "@chatTurnSteps": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTurnFootnoteSemantics": "本轮 {summary}，查看本轮轨迹",
+  "@chatTurnFootnoteSemantics": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTurnToolCalls": "{count} 次工具调用",
+  "@chatTurnToolCalls": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTurnMessages": "{count} 条消息",
+  "@chatTurnMessages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTurnThoughts": "{count} 段思考",
+  "@chatTurnThoughts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}

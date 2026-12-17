@@ -1,0 +1,58 @@
+{
+  "viewUiReplyChoice": "Select: {value}",
+  "viewUiReplyConfirm": "Confirm: {value}",
+  "viewUiReplyCancel": "Cancel: {value}",
+  "viewUiReplyOther": "Other: {value}",
+  "viewUiFreeTextHint": "Other (type your own)",
+  "viewUiChosenOther": "Wrote: {value}",
+  "viewUiChosen": "Selected: {value}",
+  "viewUiConfirmed": "Confirmed",
+  "viewUiConfirmedValue": "Confirmed: {value}",
+  "viewUiCancelledValue": "Cancelled: {value}",
+  "viewUiReplied": "Replied",
+  "viewUiGenerating": "Generating view",
+  "viewUiReplyAfterEnd": "Choose when the reply is complete",
+  "viewUiExpired": "Expired",
+  "viewUiNotStarted": "Not started",
+  "viewUiMultiple": "Select multiple",
+  "viewUiQuizAnswer": "answer must name an option: its index from 0, or its text",
+  "viewUiReplyForm": "Submit: {value}",
+  "viewUiSubmitted": "Submitted",
+  "viewUiSubmittedValue": "Submitted: {value}",
+  "viewUiSubmitAfterEnd": "Submit when the reply is complete",
+  "viewUiQuizCorrect": "Correct",
+  "viewUiQuizWrong": "Not quite",
+  "viewUiQuizAnswerIs": "Answer: {value}",
+  "viewUiQuizCheck": "Check",
+  "viewUiQuizRetry": "Try again",
+  "viewUiQuizPickAll": "Pick all that apply",
+  "viewUiChecklistFirst": "Showing the first {limit} items",
+  "@viewUiChecklistFirst": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiChecklistProgress": "{done}/{total}",
+  "@viewUiChecklistProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiChecklistAllDone": "All done",
+  "viewUiChecklistClear": "Clear ticks",
+  "viewUiSummaryChecklist": "Checklist: {value}",
+  "@viewUiSummaryChecklist": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  }
+}

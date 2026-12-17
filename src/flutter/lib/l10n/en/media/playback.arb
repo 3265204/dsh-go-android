@@ -1,0 +1,24 @@
+{
+  "viewAudioUnsupported": "Can’t play this audio directly on this device",
+  "viewAudioBack": "Back 15 seconds",
+  "viewAudioForward": "Forward 15 seconds",
+  "viewPlaybackSpeed": "Playback speed",
+  "mediaVideoLoading": "Loading video…",
+  "mediaVideoCannotPlay": "This video could not be played here. Retry or open it in another app.",
+  "mediaVideoUnsupported": "In-app video playback is not available in this build. Save the video or open it in another app.",
+  "mediaVideoPlay": "Play",
+  "mediaVideoPause": "Pause",
+  "mediaVideoSaveFailed": "Couldn’t save the video. Try again.",
+  "mediaImageLoading": "Loading image",
+  "mediaImageReload": "Reload image",
+  "mediaImageReloadHint": "Reads the file again; does not generate again or incur generation charges",
+  "mediaVideoNoPoster": "Tap to play video",
+  "mediaSavedFilesCount": "Saved {count} files to gallery",
+  "@mediaSavedFilesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}

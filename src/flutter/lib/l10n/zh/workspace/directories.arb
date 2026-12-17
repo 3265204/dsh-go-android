@@ -1,0 +1,62 @@
+{
+  "remoteDirectoryPickerTitle": "选择文件夹",
+  "remoteDirectoryChoose": "选择",
+  "remoteDirectoryDefault": "默认工作目录",
+  "remoteDirectoryHome": "主目录",
+  "remoteDirectoryPhoneStorage": "手机存储",
+  "remoteDirectoryDownloads": "下载",
+  "remoteDirectoryDownloadsPath": "手机存储/Download",
+  "remoteDirectoryDocuments": "文档",
+  "remoteDirectoryDocumentsPath": "手机存储/Documents",
+  "remoteDirectoryLocations": "位置",
+  "remoteDirectoryRecent": "最近",
+  "remoteDirectoryEnterPath": "输入路径",
+  "remoteDirectoryGo": "前往",
+  "remoteDirectoryAbsolutePath": "写完整路径，如 /root/workspace 或 C:/Users/me",
+  "remoteDirectoryNewFolder": "新建文件夹",
+  "remoteDirectoryParentCaption": "在「{name}」里",
+  "@remoteDirectoryParentCaption": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteDirectoryFolderName": "文件夹名称",
+  "remoteDirectoryRoot": "根目录",
+  "remoteDirectoryErrCreate": "没能新建文件夹",
+  "remoteDirectoryNoSubfolders": "这里没有子文件夹",
+  "remoteDirectoryHideHidden": "收起隐藏文件夹",
+  "remoteDirectoryShowHidden": "显示 {count} 个隐藏文件夹",
+  "@remoteDirectoryShowHidden": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "remoteDirectoryTruncated": "文件夹太多，只列出了前面一部分",
+  "remoteDirectoryPhonePath": "手机存储/{path}",
+  "@remoteDirectoryPhonePath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteDirectoryInvalidName": "名字里不能有「/」",
+  "remoteDirectoryErrUnreadable": "打不开这个文件夹",
+  "remoteDirectoryErrExists": "已经有同名的文件夹",
+  "remoteDirectoryErrUnavailable": "这台主机不能在这里浏览文件夹",
+  "remoteDirectoryConfirmFolder": "{action}「{name}」",
+  "@remoteDirectoryConfirmFolder": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  }
+}

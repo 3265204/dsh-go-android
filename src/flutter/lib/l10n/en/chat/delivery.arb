@@ -1,0 +1,74 @@
+{
+  "chatBackgroundTaskNotice": "Background task notice",
+  "chatBackgroundTaskMessage": "Background task message",
+  "chatHeaderJobs": "{count, plural, =1{1 background job} other{{count} background jobs}}",
+  "chatDeclineQuestion": "Skip",
+  "chatChats": "Chats",
+  "chatViewChatDetails": "View chat details",
+  "chatUnsent": "Not sent",
+  "chatFailedSubmission": "Failed, Input kept",
+  "chatEditFailedSubmission": "Edit and resend",
+  "chatErrReasoningEffortUnsupported": "This model does not support the selected reasoning effort. Change the effort or model.",
+  "chatSteerNextStep": "Steer, Next step",
+  "chatQueuedAfterTurn": "Queued, Next turn",
+  "chatSteering": "Steering",
+  "chatQueued": "Queued",
+  "chatStoppingTurn": "Stopping this turn",
+  "chatSending": "Sending",
+  "chatSendNow": "Send now",
+  "chatSwitchToSteer": "Steer instead",
+  "chatWithdraw": "Undo",
+  "chatWaitingCount": "{count, plural, =1{1 item needs approval} other{{count} items need approval}}",
+  "chatWaitingBackToBottom": "{count, plural, =1{1 item needs approval, back to bottom} other{{count} items need approval, back to bottom}}",
+  "chatBackToBottom": "Back to bottom",
+  "chatCreateFailed": "Couldn’t create chat",
+  "chatPresetFallback": "Preset “{missing}” isn’t loaded, so this chat starts in “{used}”",
+  "@chatPresetFallback": {
+    "placeholders": {
+      "missing": {
+        "type": "String"
+      },
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPresetFallbackNoDefault": "No default preset is set, so this chat starts in “{used}”",
+  "@chatPresetFallbackNoDefault": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSendMode": "Send mode",
+  "chatSteer": "Steer",
+  "chatSteerHint": "The AI sees it next step, without interrupting",
+  "chatInterruptAndSend": "Interrupt and send",
+  "chatInterruptHint": "Stop the current task and handle this first",
+  "chatQueue": "Queue",
+  "chatQueueHint": "Send after this turn",
+  "chatWithdrawnEditable": "Undone. Edit and send again.",
+  "chatWithdrawn": "Undone",
+  "chatOpenChatFirst": "Open a chat first",
+  "chatTurnCompleted": "This turn is complete",
+  "chatTurnError": "Something went wrong this turn",
+  "chatAnswerHint": "Type your answer…",
+  "chatAnswerMode": "Send text as an answer",
+  "chatMessageMode": "Send a new message",
+  "chatQuestionAnswered": "Answered",
+  "chatStarting": "Starting",
+  "chatConnecting": "Connecting",
+  "chatDisconnected": "Disconnected",
+  "chatReconnecting": "Reconnecting",
+  "chatGenerating": "Generating",
+  "chatGoToSettings": "Open settings",
+  "chatConnectToSend": "Connect to the engine to send",
+  "chatGeneratingSteerHint": "Generating, Type to steer",
+  "chatComposerHint": "Message DSH…",
+  "chatStopGenerating": "Stop generating",
+  "chatReplying": "Replying",
+  "chatInterrupted": "Interrupted",
+  "chatRetrying": "Retrying…",
+  "chatContinuing": "Continuing…"
+}

@@ -1,0 +1,12 @@
+# Copied into build/l10n/package by l10n_merge.py. The app pins dependency versions.
+name: dsh_l10n
+publish_to: 'none'
+environment:
+  sdk: ^3.13.4
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  material_ui: any

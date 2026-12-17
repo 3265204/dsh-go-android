@@ -1,0 +1,167 @@
+{
+  "pluginsNotifications": "通知",
+  "pluginsNotificationSettingsFailed": "打不开系统设置，请前往「设置 › 应用 › DSH Go › 通知」开启",
+  "pluginsSystemNotificationsOff": "系统通知已关闭",
+  "pluginsBackgroundNoAlerts": "后台运行时收不到任何提醒",
+  "pluginsApprovalNotificationsOff": "「等你确认」通知已关闭",
+  "pluginsBackgroundNoApprovalAlerts": "后台运行时，待确认操作不会提醒",
+  "pluginsDoneNotificationsOff": "「一轮结束」通知已关闭",
+  "pluginsBackgroundNoDoneAlerts": "后台运行时，任务完成或出错不会提醒",
+  "pluginsTurnOn": "去开启",
+  "pluginsNotificationsDescription": "完成回复或需要你确认时提醒",
+  "pluginsAllowNotifications": "允许通知",
+  "pluginsNotificationsAndBanners": "系统通知与顶部横幅",
+  "pluginsAlerts": "提醒",
+  "pluginsRemoteAlertsRequirement": "接收远程主机提醒，需保持 App 运行且在线",
+  "pluginsTurnComplete": "一轮完成",
+  "pluginsReplyPreview": "附带回复的开头",
+  "pluginsErrorOrStopped": "出错或被停下",
+  "pluginsErrorOrStoppedDescription": "请求失败、引擎重启或被停止",
+  "pluginsApprovalDescription": "运行命令、改文件等需要批准",
+  "pluginsQuestions": "向你提问",
+  "pluginsQuestionsDescription": "AI 需要你回答",
+  "pluginsSystemSettings": "系统设置",
+  "pluginsLockScreenPrivacy": "锁屏不显示对话内容",
+  "pluginsSoundBannerLockScreen": "声音、横幅与锁屏",
+  "pluginsEnableFloatingNotifications": "横幅不弹时，开启「悬浮通知」",
+  "pluginsPersonalPreferences": "个人偏好",
+  "pluginsPreferencesDescription": "新对话会照这里的要求回答",
+  "pluginsPreferencesHint": "比如：用中文回答，我主要写 Flutter",
+  "stateAlertPublicDone": "有一轮完成了",
+  "stateAlertPublicFailed": "有一轮出错了",
+  "stateAlertPublicStopped": "有一轮停下了",
+  "stateAlertPublicApproval": "任务需要你确认后才能继续",
+  "stateAlertPublicQuestion": "有个问题等你回答",
+  "stateAlertTurnDone": "这一轮已完成",
+  "stateAlertOutputLimit": "已结束，达到单次输出长度上限",
+  "stateAlertTurnBlocked": "这一轮被拦截了",
+  "stateAlertEngineRestarted": "已中断，引擎重启过",
+  "stateAlertMissingKey": "出错了，还没有配置密钥",
+  "stateAlertTurnFailed": "这一轮出错了",
+  "stateRunCommand": "运行命令",
+  "stateWriteFile": "写入文件",
+  "stateEditFile": "修改文件",
+  "stateOpenPage": "打开网页",
+  "stateWebSearch": "联网搜索",
+  "stateAlertQuestion": "问你一个问题",
+  "statePhoneNotReady": "手机操控模块未就绪",
+  "stateBackgroundRestricted": "后台联网被系统限制",
+  "stateBackgroundFinish": "让对话在后台也能跑完",
+  "stateAlertCompletedReply": "已完成，{reply}",
+  "@stateAlertCompletedReply": {
+    "placeholders": {
+      "reply": {
+        "type": "String"
+      }
+    }
+  },
+  "stateAlertErrorDetail": "出错了，{detail}",
+  "@stateAlertErrorDetail": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "stateAlertUseTool": "使用工具 {name}",
+  "@stateAlertUseTool": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stateAlertApprovalAction": "等你确认：{action}",
+  "@stateAlertApprovalAction": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "stateAlertApprovalReason": "等你确认：{action}，{reason}",
+  "@stateAlertApprovalReason": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "stateAlertQuestions": "问你：{question}（共 {count} 个）",
+  "@stateAlertQuestions": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stateAlertQuestionText": "问你：{question}",
+  "@stateAlertQuestionText": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "stateActionReason": "{action}：{reason}",
+  "@stateActionReason": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "stateAlertPreviewRun": "运行：{value}",
+  "@stateAlertPreviewRun": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "stateAlertPreviewWrite": "写入：{value}",
+  "@stateAlertPreviewWrite": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "stateAlertPreviewEdit": "修改：{value}",
+  "@stateAlertPreviewEdit": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "stateAlertPreviewOpen": "打开：{value}",
+  "@stateAlertPreviewOpen": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "stateAlertPreviewUse": "使用工具：{value}",
+  "@stateAlertPreviewUse": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "liveSettingsTitle": "实时活动",
+  "liveSettingsSwitch": "显示实时活动",
+  "liveSettingsSubtitle": "AI 执行任务、等待确认或操作手机时，在状态栏或锁屏上显示进度。",
+  "liveSettingsFooter": "使用 Android 16 的实时更新功能。显示位置和样式取决于手机型号和系统版本，部分设备可能只显示普通通知。"
+}

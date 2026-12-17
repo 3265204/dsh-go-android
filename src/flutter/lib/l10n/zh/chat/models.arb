@@ -1,0 +1,37 @@
+{
+  "viewModelSelect": "选择模型",
+  "viewModelThinkingOff": "不思考",
+  "viewModelThinkingMinimal": "极少",
+  "viewModelThinkingLow": "低",
+  "viewModelThinkingMedium": "中",
+  "viewModelThinkingHigh": "高",
+  "viewModelThinkingMax": "最高",
+  "viewModelLabel": "模型：{value}",
+  "@viewModelLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewModelEffortLabel": "思考深度{value}",
+  "@viewModelEffortLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewModelLoadFailed": "没能加载模型列表，请检查连接后重试。",
+  "viewModelDisconnected": "未连接引擎",
+  "viewModelConnectHint": "连接后即可选择模型",
+  "viewModelEffort": "思考深度",
+  "viewModelKeyRequired": "需要 API Key",
+  "viewModelProvidersHint": "支持 DeepSeek 和其他模型渠道",
+  "viewModelEnterKey": "填写 API Key",
+  "viewModelAddProvider": "添加其他渠道",
+  "viewModelNone": "还没有可用模型，请在设置里检查模型配置。",
+  "viewModelKeyHint": "Key 可能还没生效或已过期",
+  "viewModelManageProviders": "管理渠道",
+  "viewModelThinkingXhigh": "超高"
+}

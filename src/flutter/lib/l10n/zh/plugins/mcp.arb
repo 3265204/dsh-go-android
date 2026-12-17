@@ -1,0 +1,70 @@
+{
+  "mcpAddTitle": "添加 MCP 服务器",
+  "mcpImport": "从 Codex 或 Claude Code 导入",
+  "mcpOff": "已关闭",
+  "mcpUnrecognized": "无法识别此配置，请在主机上修改。",
+  "mcpNotEditable": "请在提供此服务器的连接器中修改设置。",
+  "mcpEnableFailed": "无法打开连接器插件",
+  "mcpUnsupported": "当前主机上的 DSH 不支持在此管理 MCP 服务器。",
+  "mcpChangedElsewhere": "此服务器的设置已在其他位置更改。请重新打开页面后再编辑。",
+  "mcpConflict": "服务器列表已更新，请重试。",
+  "mcpSignIn": "登录",
+  "mcpNameHint": "最多 32 个字符，仅限字母、数字、短横线和下划线",
+  "mcpNameFixed": "保存后无法更改名称",
+  "mcpNameRequired": "请填写名称",
+  "mcpTransport": "连接方式",
+  "mcpTransportHttp": "远程地址",
+  "mcpTransportStdio": "本地命令",
+  "mcpCommandHelp": "命令将以你的权限在主机上运行，不受沙箱限制。请只填写可信命令。",
+  "mcpUrl": "地址",
+  "mcpUrlRequired": "请填写服务器地址",
+  "mcpHeaders": "请求头",
+  "mcpHeaderAdd": "添加请求头",
+  "mcpCommand": "命令",
+  "mcpCommandRequired": "请填写命令",
+  "mcpArg": "参数 {index}",
+  "@mcpArg": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpArgAdd": "添加参数",
+  "mcpEnv": "环境变量",
+  "mcpEnvAdd": "添加环境变量",
+  "mcpCwd": "工作目录",
+  "mcpCwdHint": "留空时使用主机的默认目录",
+  "mcpRowValue": "值",
+  "mcpRowSecret": "密钥",
+  "mcpRowSecretHelp": "密钥保存在主机的凭据库中，配置文件只记录引用。",
+  "mcpSecretKept": "已保存。留空则保留原值",
+  "mcpAuth": "认证",
+  "mcpAuthNone": "无",
+  "mcpAuthToken": "令牌",
+  "mcpToken": "Bearer 令牌",
+  "mcpTokenRequired": "请填写令牌",
+  "mcpClientId": "Client ID（可选）",
+  "mcpScope": "Scope（可选）",
+  "mcpOAuthHelp": "保存并启用服务器后，可在此页登录。",
+  "mcpInheritedNote": "此服务器由插件添加，可修改或关闭，无法删除。",
+  "mcpDelete": "删除服务器",
+  "mcpDeleteTitle": "删除「{name}」？",
+  "@mcpDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpDeleteBody": "同时删除此服务器保存的密钥和 OAuth 授权。",
+  "mcpProblemNameInvalid": "名称最多 32 个字符，仅限字母、数字、短横线和下划线。",
+  "mcpProblemNameTaken": "已有同名服务器。名称不区分大小写，短横线和下划线也视为相同。",
+  "mcpProblemUrlInvalid": "地址必须以 http:// 或 https:// 开头",
+  "mcpProblemRowKeyMissing": "请为每一行填写名称",
+  "mcpProblemRowKeyReserved": "名称不能是 __jsExpr",
+  "mcpProblemRowKeyDuplicate": "名称重复。名称不区分大小写，短横线和下划线也视为相同。",
+  "mcpProblemRowSecretMissing": "请为标记为密钥的项目填写值",
+  "mcpProblemAuthorizationHeader": "使用令牌或 OAuth 时，请移除手动添加的 Authorization 请求头。",
+  "mcpProblemNameOAuth": "使用 OAuth 时，名称必须以小写字母开头，且只能包含小写字母、数字和短横线。"
+}

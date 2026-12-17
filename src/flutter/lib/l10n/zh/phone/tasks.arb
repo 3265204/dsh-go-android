@@ -1,0 +1,95 @@
+{
+  "phoneResumeTask": "允许本对话继续操作手机",
+  "phoneResumeTaskHint": "只允许接下来的手机操作，不会重复执行做过的动作。",
+  "phoneResumeTaskFailed": "还不能恢复，上一项操作可能仍未结束。请等它结束后再试。",
+  "phonePausedTask": "手机任务 {task} 已暂停",
+  "phoneContinueFailed": "暂时不能继续。请在手机解锁后确认任务是否还在。",
+  "@phonePausedTask": {
+    "placeholders": {
+      "task": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneStoppedTask": "手机任务 {task} 已停止",
+  "phoneTaskDrainingHint": "上一项操作还在结束，应用正在关闭它使用的后台画面。",
+  "phoneTaskCleanupFailedHint": "上一任务的后台画面可能还没关闭，暂时不能开始新的手机操作。",
+  "@phoneStoppedTask": {
+    "placeholders": {
+      "task": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneFinishingTask": "手机任务 {task} 正在结束",
+  "@phoneFinishingTask": {
+    "placeholders": {
+      "task": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneCleanupRetry": "再次关闭后台画面",
+  "phoneCleanupRetryFailed": "仍无法确认上一任务的画面已关闭，暂不开始新任务。",
+  "phoneTaskWaiting": "手机任务 {taskId} 正在排队",
+  "phoneTaskWaitingApp": "正在等应用 {packageName} 空闲，已等 {seconds} 秒。",
+  "phoneTaskWaitingUnknown": "还在确认这个任务要操作哪个应用，已等 {seconds} 秒。",
+  "phoneTaskWaitingScreen": "正在等{screen}空闲，已等 {seconds} 秒。",
+  "phoneTaskMainResource": "主屏",
+  "phoneTaskBackgroundResource": "后台屏",
+  "@phoneTaskWaiting": {
+    "placeholders": {
+      "taskId": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneTaskWaitingApp": {
+    "placeholders": {
+      "packageName": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneTaskWaitingUnknown": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "@phoneTaskWaitingScreen": {
+    "placeholders": {
+      "screen": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneInterruptionTitle": "上次手机操作没有确认结束",
+  "phoneInterruptionLoading": "正在读取任务中断记录…",
+  "phoneInterruptionStorageError": "无法读取或保存任务记录。请重试；后台操作是否结束目前还无法确认。",
+  "phoneInterruptionCorrupt": "旧操作可能已经生效。修复只会重建损坏的记录，不会重新执行操作。",
+  "phoneInterruptionRebuild": "修复任务记录",
+  "phoneInterruptionNoticeTitle": "上次手机任务中途中断",
+  "phoneInterruptionUnknownAction": "未记录具体操作",
+  "phoneInterruptionHint": "{count, plural, =1{App 退出时这个任务还没做完，操作结果可能已经发生，请到对应应用里看一眼。} other{App 退出时有 {count} 个任务没做完（上面是最近一个），操作结果可能已经发生，请到对应应用里看一眼。}}\n手机操控照常可用；清掉这条记录不会重做任何操作。",
+  "phoneInterruptionAcknowledge": "我已核对，继续使用",
+  "phoneInterruptionRetry": "重试保存或读取",
+  "phoneInterruptionActionFailed": "尚未确认任务记录已保存，请重试。",
+  "@phoneInterruptionHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@@locale": "zh",
+  "phoneTaskResultReady": "任务完成，查看结果",
+  "phoneTaskEndedResult": "任务已结束，查看结果"
+}

@@ -1,0 +1,20 @@
+{
+  "featuresPermissionReadOnly": "仅可查看",
+  "featuresPermissionWorkspaceWrite": "工作区内修改",
+  "featuresPermissionFullAccess": "完全权限",
+  "featuresPermissionAutoReview": "自动审查",
+  "featuresPermissionCustom": "自定义",
+  "featuresPermissionReadOnlyHint": "只看文件，不做修改",
+  "featuresPermissionWorkspaceWriteHint": "可改工作区内的文件，越界先问你",
+  "featuresPermissionFullAccessHint": "不再确认，直接执行",
+  "featuresPermissionAutoReviewHint": "由模型逐次审查，拿不准再问你",
+  "featuresPermissionAutoTitle": "开启自动审查？",
+  "featuresPermissionAutoWarning": "每次操作由模型判断放不放行，可能误判。",
+  "featuresSwitchFailed": "无法切换",
+  "featuresPermissions": "权限",
+  "featuresPermissionsSubtitle": "设置 AI 执行命令或修改文件前是否需要确认",
+  "featuresPermissionsReadFailed": "无法读取权限设置，请重试。",
+  "featuresPermissionCustomHint": "当前使用自定义权限。选择预设会替换现有配置。",
+  "featuresPermissionResetHint": "新对话的默认权限已失效",
+  "featuresPermissionResetDefault": "恢复默认"
+}

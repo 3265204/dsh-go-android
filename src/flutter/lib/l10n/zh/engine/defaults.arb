@@ -1,0 +1,39 @@
+{
+  "engineNewChatDefaultsLast": "新对话默认（上次选择）",
+  "engineNewChatDefaultsFixed": "新对话默认（固定）",
+  "engineNewChatUseLast": "沿用上次",
+  "engineNewChatUseFixed": "固定默认",
+  "engineNewChatDefaultsHint": "保存在当前主机，仅影响新对话的模型与思考深度。\n\n权限维持独立默认，不继承临时会话授权。",
+  "engineNewChatDefaultsLegacy": "当前引擎只能沿用上次选择，不能设置固定默认，也无法确认切换时是否保存成功。",
+  "engineNewChatDefaultsUnsupported": "此主机没有可编辑的默认模型设置",
+  "engineNewChatDefaultsSelectionUnavailable": "此模型或思考深度已不可用，请重新选择。",
+  "engineNewChatDefaultsInheritedEffort": "主机基础配置已固定思考深度，此处无法为无思考模型清除，请先修改主机配置。",
+  "engineNewChatDefaultsSaving": "正在保存并确认默认值…",
+  "engineNewChatDefaultsUnconfirmed": "无法确认新对话的默认设置。刷新后核对模型和思考深度。",
+  "engineModelDefaultSaveFailed": "当前对话已切换模型，但新对话默认未保存，请到「设置 › 模型」重试。",
+  "enginePermissionNewChat": "新对话默认权限",
+  "engineAgentDefaultPreset": "默认 Agent 预设",
+  "engineProviderTitle": "渠道",
+  "engineModelTitle": "模型",
+  "engineFieldReasoningEffort": "思考深度",
+  "engineModelTokenLimits": "Token 上限",
+  "engineModelContextLength": "上下文长度",
+  "engineModelContextOverrideHint": "留空则用渠道默认值；调大后引擎按新值计算上下文占用与压缩。",
+  "engineModelMaxOutput": "最大输出",
+  "engineModelDefaultSize": "默认 {size}",
+  "@engineModelDefaultSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "engineModelCapabilities": "能力",
+  "engineModelInputType": "输入类型",
+  "engineModelInputText": "文本",
+  "engineModelInputTextImage": "文本和图片",
+  "engineModelThinking": "思考",
+  "engineModelVision": "识图",
+  "engineModelLevels": "可选档位",
+  "engineModelNeedLevel": "至少选一个档位"
+}

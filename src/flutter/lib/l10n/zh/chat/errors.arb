@@ -1,0 +1,95 @@
+{
+  "chatRequestRetrying": "请求失败，正在重试",
+  "chatRequestRetryAttempt": "请求失败，正在重试（第 {count} 次）",
+  "@chatRequestRetryAttempt": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatRequestRetryLimit": "请求失败，正在重试（{count}/{max}）",
+  "@chatRequestRetryLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "chatSubscriptionExpired": "{name} 登录已失效",
+  "@chatSubscriptionExpired": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatProviderKeyMissing": "该渠道还没填 API Key",
+  "chatDeepSeekKeyMissing": "未设置 DeepSeek API Key，请在账号设置里添加。",
+  "chatOutputLimitReached": "已达单次输出上限",
+  "chatTurnBlocked": "本轮已被拦截",
+  "chatTurnEngineRestarted": "引擎重启过，本轮已中断",
+  "chatSignInAgain": "重新登录",
+  "chatErrApiKey": "API Key 无效或已过期",
+  "chatErrForbidden": "凭据不可用或权限不足",
+  "chatErrBalance": "余额不足",
+  "chatErrAccountQuota": "账号额度已用完",
+  "chatErrRateLimit": "请求太频繁，请稍等再试。",
+  "chatErrContextLength": "对话太长。若 /compact 也失败，请新建对话或换模型",
+  "chatErrModelUnavailable": "模型服务暂时不可用",
+  "chatErrModelTimeout": "模型响应超时",
+  "chatErrModelConnection": "没能连上模型服务",
+  "chatErrModelEmpty": "模型没有返回内容，可以重试或换一个模型。",
+  "chatErrEngineOutdated": "这个模型需要新版引擎",
+  "chatErrModelUnsupported": "当前模型不可用",
+  "chatSwitchModel": "换模型",
+  "chatErrTurn": "本轮出错了",
+  "stateChatAgentBusy": "AI 正忙，稍后再试",
+  "stateChatWriterHeld": "这个对话正在别处使用",
+  "stateChatModelUnavailable": "这个模型现在用不了",
+  "stateChatAttachmentInvalid": "这个附件发不了",
+  "stateChatForkUnavailable": "这里不能分叉",
+  "stateChatPresetBroken": "当前预设里有插件没加载成功",
+  "stateChatPresetMissing": "找不到当前预设",
+  "stateChatPresetGone": "找不到预设「{preset}」，提供它的插件可能已移除，或和当前引擎版本不兼容",
+  "@stateChatPresetGone": {
+    "placeholders": {
+      "preset": {
+        "type": "String"
+      }
+    }
+  },
+  "stateChatImagesTooLarge": "图片太大，少选几张再发",
+  "stateChatSyncInterrupted": "对话同步中断",
+  "stateChatSynchronizing": "正在同步对话",
+  "stateChatSyncRetry": "重新同步",
+  "stateChatSyncRequired": "对话尚未同步，请重新同步后再试",
+  "stateChatAutoApproveFailed": "自动允许失败",
+  "stateCommandMissing": "没有这个指令",
+  "stateCommandFailed": "指令没有执行",
+  "stateChatStopSteered": "未能停止当前回复，已将消息发送给仍在运行的任务。",
+  "stateChatTextOnlyModel": "模型未声明识图，已按文件发送。可换模型，或将其输入设为「文本和图片」",
+  "stateAttachmentUploadFailed": "附件上传失败",
+  "stateChatImageModelRequired": "模型未声明识图。请换模型，或将其输入设为「文本和图片」后再发",
+  "stateSendFailed": "发送失败",
+  "stateChatStopFailed": "无法停下，再试一次",
+  "stateChatTurnEnded": "这一轮已经结束，消息会作为新一轮发送",
+  "stateChatSteerFailed": "插话失败",
+  "stateChatUndoTooLate": "来不及了，AI 已经读到这条消息",
+  "stateChatUndoFailed": "撤回失败",
+  "stateChatApprovalFailed": "审批提交失败",
+  "stateChatAnswerFailed": "回答提交失败",
+  "stateChatModelSwitchFailed": "切换模型失败",
+  "stateChatHistoryFailed": "加载历史失败",
+  "stateChatBranchLastReply": "只能从已完成轮次的最后一条回复分叉",
+  "stateChatBranchFailed": "分叉失败",
+  "stateChatEarlierHistoryFailed": "读取更早的记录失败",
+  "stateChatNoEarlierHistory": "缺少这条消息之前的记录，无法继续此操作",
+  "stateChatMissing": "这个对话已经不在了",
+  "stateChatFormatUnsupported": "当前引擎不兼容此对话格式，请导出诊断包排查",
+  "statePlanPending": "计划待审",
+  "stateQuestionPending": "待回答"
+}

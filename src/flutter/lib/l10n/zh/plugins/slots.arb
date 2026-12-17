@@ -1,0 +1,152 @@
+{
+  "plugslotsSurfaceComposerTools": "加号面板",
+  "plugslotsSurfaceSessionActions": "对话操作",
+  "plugslotsSurfaceTurnNote": "回复底部",
+  "plugslotsSurfaceComposerActions": "输入框按钮",
+  "plugslotsSurfaceMessageActions": "消息菜单",
+  "plugslotsSurfaceComposerStrip": "状态条",
+  "plugslotsSurfacePanel": "面板",
+  "plugslotsNativeUi": "原生界面",
+  "plugslotsIssueCount": "{count} 项有误",
+  "@plugslotsIssueCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plugslotsAllGood": "正常",
+  "plugslotsViewSize": "视图 {size}",
+  "@plugslotsViewSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "plugslotsInvokeMs": "响应 {ms} ms",
+  "@plugslotsInvokeMs": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "plugslotsLastView": "最近视图",
+  "plugslotsLastInvoke": "最近响应",
+  "plugslotsProblems": "问题",
+  "plugslotsNoProblems": "没有问题",
+  "plugslotsWantsDraft": "允许「{plugin}」读取输入框内容？",
+  "@plugslotsWantsDraft": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "plugslotsWantsClipboard": "允许「{plugin}」读取剪贴板内容？",
+  "@plugslotsWantsClipboard": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "plugslotsWantsBoth": "允许「{plugin}」读取输入框和剪贴板内容？",
+  "@plugslotsWantsBoth": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "plugslotsWantsWhen": "仅在你点按该插件时读取。",
+  "plugslotsAllow": "允许",
+  "plugslotsNoResponse": "「{plugin}」未响应",
+  "@plugslotsNoResponse": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "plugslotsFailed": "「{plugin}」运行出错",
+  "@plugslotsFailed": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "plugslotsNeedsChat": "请先打开一个对话",
+  "plugslotsFromPlugin": "来自「{plugin}」",
+  "@plugslotsFromPlugin": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "plugslotsPanelOffline": "无法连接插件",
+  "plugslotsWantsMessage": "允许「{plugin}」读取这条回复？",
+  "@plugslotsWantsMessage": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "plugslotsNotDone": "未完成",
+  "plugslotsWorking": "进行中",
+  "plugslotsTapToCancel": "点按取消",
+  "plugslotsVoiceAsk": "允许「{plugin}」使用麦克风检测你是否在说话？",
+  "@plugslotsVoiceAsk": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "plugslotsVoiceWhen": "朗读时，如果检测到你说话，就会停止朗读。音频仅在本机处理，不保存也不上传。",
+  "plugslotsVoiceDeny": "不允许",
+  "plugslotsVoiceSwitch": "说话时停止朗读",
+  "plugslotsPickerUnavailable": "此设备暂不支持文件选择",
+  "plugslotsPickerBusy": "请先完成当前文件选择",
+  "plugslotsPickerLimit": "最多选择 {count} 个文件，每个不超过 8 MiB，总计不超过 16 MiB。",
+  "@plugslotsPickerLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plugslotsPickerFailed": "无法将文件发送给插件，请重试。",
+  "plugslotsWebPlacesTitle": "网页版界面",
+  "plugslotsPlaceBesideComposer": "输入框旁",
+  "plugslotsPlaceHeader": "对话顶栏",
+  "plugslotsPlaceMessages": "消息内",
+  "plugslotsPlaceOverlay": "浮层",
+  "plugslotsPlaceSidebar": "侧栏",
+  "plugslotsPlaceRightbar": "右侧栏",
+  "plugslotsPlaceFiles": "文件预览",
+  "plugslotsPlaceSettings": "设置",
+  "plugslotsPlacePlugins": "插件页",
+  "plugslotsPlaceNewChat": "新对话页",
+  "plugslotsPlaceElsewhere": "其他位置",
+  "plugslotsPlaceUnknown": "插件的网页界面",
+  "plugslotsChatEntry": "插件",
+  "plugslotsChatWebFrom": "网页插件，{names}",
+  "@plugslotsChatWebFrom": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "seamsTitle": "应用内界面",
+  "seamsOverlay": "对话页浮层",
+  "seamsOverlayNote": "显示在对话上方，内存不足时自动隐藏",
+  "seamsSidebarPage": "侧栏入口",
+  "seamsSettingsPage": "插件设置页",
+  "seamsDetailPage": "插件详情扩展"
+}

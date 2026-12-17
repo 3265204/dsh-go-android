@@ -1,0 +1,121 @@
+{
+  "featuresTodayTime": "今天 {time}",
+  "@featuresTodayTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresTomorrowTime": "明天 {time}",
+  "@featuresTomorrowTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresYesterdayTime": "昨天 {time}",
+  "@featuresYesterdayTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresScheduleSummaryNext": "{rule}，下次 {time}",
+  "@featuresScheduleSummaryNext": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresEnded": "已结束",
+  "featuresScheduleSummaryEnded": "已结束，{time} 运行过",
+  "@featuresScheduleSummaryEnded": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresScheduleCreated": "已创建",
+  "featuresSchedulesReadFailed": "无法读取自动化任务，请重试。",
+  "featuresSchedulesEmpty": "尚未创建自动化任务。",
+  "featuresSchedulesEmptyHint": "到点自动发进对话，替你跑一遍",
+  "featuresScheduleNewTask": "新建任务",
+  "featuresSchedulesNoMatch": "未找到匹配的任务。试试其他关键词。",
+  "featuresSchedulesNoActive": "没有开启中的任务",
+  "featuresSchedulesNoEnded": "没有已结束的任务",
+  "featuresSchedules": "自动化任务",
+  "featuresSchedulesSubtitle": "到点自动发进原来的对话",
+  "featuresSchedulesSearch": "搜索任务",
+  "featuresSchedulesAllCount": "全部 {count}",
+  "@featuresSchedulesAllCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "featuresScheduleUntitled": "未命名任务",
+  "featuresScheduleSent": "已发进对话",
+  "featuresView": "查看",
+  "featuresSendFailed": "无法发送",
+  "featuresScheduleDeleteTitle": "删除这个任务？",
+  "featuresScheduleDeleteHint": "会停止之后的运行，并删掉它的运行记录。原来的对话不受影响。",
+  "featuresScheduleDeleted": "任务已删除",
+  "featuresScheduleActive": "已开启",
+  "featuresScheduleRun": "运行",
+  "featuresScheduleNextRun": "下次",
+  "featuresScheduleLastRun": "上次",
+  "featuresScheduleRule": "规则",
+  "featuresScheduleLinkedChat": "关联对话",
+  "featuresScheduleChatDeleted": "对话已删除",
+  "featuresScheduleEdit": "编辑任务",
+  "featuresScheduleRunNow": "立即运行",
+  "featuresScheduleHistory": "运行记录",
+  "featuresScheduleNeverRun": "此任务尚未运行。",
+  "featuresScheduleHistoryUnavailable": "记录不可用",
+  "featuresScheduleHistoryReadFailed": "无法读取运行记录，请重试。",
+  "featuresScheduleDelete": "删除任务",
+  "featuresSchedulesActiveCount": "已开启 {count}",
+  "@featuresSchedulesActiveCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "featuresSchedulesEndedCount": "已结束 {count}",
+  "@featuresSchedulesEndedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "featuresScheduleRetention": "只保留最近 {days} 天、最多 {count} 条",
+  "@featuresScheduleRetention": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "featuresScheduleRetentionUnknown": "只保留最近 {days} 天、最多 — 条",
+  "@featuresScheduleRetentionUnknown": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  }
+}

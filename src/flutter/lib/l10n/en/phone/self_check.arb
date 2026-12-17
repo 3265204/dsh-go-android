@@ -1,0 +1,67 @@
+{
+  "phoneSelfCheckTitle": "Check phone control",
+  "phoneSelfCheckTechnicalDetails": "Technical details",
+  "phoneSelfCheckPartial": "Partial check — only observed items have results",
+  "phoneTraceSelfCheckScope": "Reads the current screen locally 3 times and verifies each saved timing record by reading it back (no model called). Independent of the background self-check above.",
+  "phoneTraceSelfCheckTiming": "T spans from batch start to actual read completion (excluding save/readback); Σ is the sum of the 3 read intervals; R = T − Σ.\n\nThe sum check passes only when intervals are complete, ordered, and R ≥ 0. Measured 0 ms stays zero; non-zero is checked separately.",
+  "phoneSelfCheckScope": "Uses the active channel and a temporary display. App launch, text input, screenshots, OCR, and MAIN disturbance aren’t tested. Passing cleanup alone doesn’t prove display creation.",
+  "phoneSelfCheckStart": "Start check",
+  "phoneSelfCheckCancel": "Request cancellation",
+  "phoneSelfCheckRefresh": "Refresh status",
+  "phoneSelfCheckSave": "Save sanitized report",
+  "phoneSelfCheckSaving": "Saving…",
+  "phoneSelfCheckSaved": "Report saved to Downloads/DSH-Go",
+  "phoneSelfCheckSaveFailed": "Could not save the report.",
+  "phoneSelfCheckReportHint": "Exported only when you save. Contains fixed results only—no screenshots, recognized text, logs, account data, or run IDs.",
+  "phoneSelfCheckRunState": "{state, select, idle{Not started} running{Running partial check} cleaning{Cleaning up (cancel won’t undo sent input)} done{Check ended; see Technical details} cancelled{Cancelled; observed actions stay recorded} other{Status unavailable}}",
+  "@phoneSelfCheckRunState": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneSelfCheckStepState": "{state, select, not_run{Not run / no observation} running{Running} pass{Observed pass} fail{Failed} skipped{Skipped} unknown{Unconfirmed} cancelled{Cancelled} other{Unconfirmed}}",
+  "@phoneSelfCheckStepState": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneSelfCheckStage": "{stage, select, device{Device preconditions} channel{Selected channel} display{Temporary background display} input_probe{Touch receiver} launch{App launch} tree{Accessibility tree} tap{App button tap} scroll{App scrolling} back{App back action} text_ascii{Fixed ASCII input} text_zh{Fixed Chinese input} capture{Local pattern capture} continuity{Limited controlled refresh} main{Limited MAIN observations} ocr{Local OCR} cleanup{Strict cleanup} other{Unknown item}}",
+  "@phoneSelfCheckStage": {
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneSelfCheckReason": "{reason, select, busy{Phone or channel is busy.} unsupported{Device or privileged peer doesn’t support this check.} cancelled{Request was cancelled or expired.} disabled{Phone control is off.} locked{Device is locked.} identity{Original run or channel identity changed.} invalid{Request or result couldn’t be verified.} display{Temporary display wasn’t confirmed.} input{Input delivery wasn’t confirmed; sent input isn’t retried.} cleanup{Resource cleanup unconfirmed. Reconnect the channel and check again.} denied{The system denied this action.} timeout{Timed out; sent work may still complete.} unavailable{Local state or selected channel is unavailable.} target_unavailable{Couldn’t verify the fixed target. Finish cleanup before restarting.} target_changed{Original target changed. Continue cleanup only.} target_cleanup{Target cleanup unconfirmed. Reconnect the channel and check again.} target_main{Target appeared on MAIN; remaining steps stopped. Complete cleanup.} target_readback{Fixed target count or text readback mismatched. Don’t retry—complete cleanup.} tree_cleanup{Tree cleanup unconfirmed. Reconnect the channel and check again.} target_launch{Target launch denied or unconfirmed. Check the device and complete cleanup.} frame_unavailable{No usable local pattern frame captured. Complete cleanup before restarting.} frame_mismatch{Captured frame didn’t match this target and stage. Complete cleanup.} continuity{Limited controlled refresh unconfirmed (not a frame-rate result).} main_changed{MAIN samples changed (may include user actions). Complete cleanup; cause isn’t established.} main_unchanged{No change at these finite samples; disturbance between samples remains unknown.} main_incomplete{MAIN samples are incomplete; cannot prove zero disturbance.} not_installed{OCR isn’t included in this check and wasn’t tested.} other{Received an unrecognized result.}}",
+  "@phoneSelfCheckReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneSelfCheckTargetScope": "Uses a temporary display and fixed local target to check launch, accessibility tree, and one button tap (text, scrolling, screenshots, and OCR aren’t tested).\n\nMAIN records observed failures only—never a pass. Cleanup alone doesn’t prove display creation.",
+  "phoneSelfCheckProfileChoice": "Choose the next check (does not change the report below)",
+  "phoneSelfCheckProfile": "{profile, select, probe_b{Input receiver check (B)} target_c1{Fixed target check (C1)} target_c2{Fixed input and frames (C2)} other{Unknown profile}}",
+  "@phoneSelfCheckProfile": {
+    "placeholders": {
+      "profile": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneSelfCheckReportProfile": "{profile, select, probe_b{Report profile: input receiver (B)} target_c1{Report profile: fixed target (C1)} target_c2{Report profile: fixed input and frames (C2)} other{Report profile: unconfirmed}}",
+  "@phoneSelfCheckReportProfile": {
+    "placeholders": {
+      "profile": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneSelfCheckTargetC2Scope": "Uses a fixed local target to check launch, accessibility tree, one tap, ASCII/Chinese ACTION_SET_TEXT replace-and-readback, local pattern capture, and limited controlled refresh (not FPS or smoothness).\n\nFinite MAIN samples can’t prove zero disturbance between samples. OCR, touch probe, scrolling, and back aren’t tested; cleanup alone doesn’t prove display creation."
+}

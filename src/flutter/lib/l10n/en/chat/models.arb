@@ -1,0 +1,23 @@
+{
+  "viewModelSelect": "Choose model",
+  "viewModelThinkingOff": "Off",
+  "viewModelThinkingMinimal": "Minimal",
+  "viewModelThinkingLow": "Low",
+  "viewModelThinkingMedium": "Medium",
+  "viewModelThinkingHigh": "High",
+  "viewModelThinkingMax": "Max",
+  "viewModelLabel": "Model: {value}",
+  "viewModelEffortLabel": "Thinking effort {value}",
+  "viewModelLoadFailed": "Couldn’t load models",
+  "viewModelDisconnected": "Engine not connected",
+  "viewModelConnectHint": "Connect to choose a model",
+  "viewModelEffort": "Thinking effort",
+  "viewModelKeyRequired": "API key needed",
+  "viewModelProvidersHint": "Supports DeepSeek and other model providers",
+  "viewModelEnterKey": "Enter API key",
+  "viewModelAddProvider": "Add provider",
+  "viewModelNone": "No models available",
+  "viewModelKeyHint": "Key may not be active yet or has expired",
+  "viewModelManageProviders": "Manage providers",
+  "viewModelThinkingXhigh": "Extra high"
+}

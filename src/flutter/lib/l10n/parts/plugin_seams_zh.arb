@@ -1,8 +1,0 @@
-{
-  "seamsTitle": "应用内界面",
-  "seamsOverlay": "对话页浮层",
-  "seamsOverlayNote": "显示在对话上方，内存不足时自动隐藏",
-  "seamsSidebarPage": "侧栏入口",
-  "seamsSettingsPage": "插件设置页",
-  "seamsDetailPage": "插件详情扩展"
-}

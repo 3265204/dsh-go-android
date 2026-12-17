@@ -1,0 +1,66 @@
+{
+  "shellHideTurnFooter": "每轮对话的统计信息",
+  "shellHideTokenCount": "token 数",
+  "shellHideReasoning": "思考过程",
+  "shellHideActivityStrip": "活动栏",
+  "shellHideWhaleTail": "鲸尾",
+  "shellHideTodoPill": "待办栏",
+  "shellHideGoalBar": "目标栏",
+  "shellSeatNative": "原生",
+  "shellSeatIsland": "内嵌网页",
+  "shellSeatWeb": "在网页版打开",
+  "shellPlugins": "插件",
+  "shellHeaderActions": "顶栏按钮",
+  "shellAllHidden": "全部隐藏",
+  "shellSettingCount": "{count} 个",
+  "@shellSettingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellQuickActions": "快捷按钮",
+  "shellSuggestionCards": "建议卡片",
+  "shellSuggestionCardCount": "{count} 张",
+  "@shellSuggestionCardCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellDrawerGroups": "侧栏分组",
+  "shellDrawerSort": "侧栏排序",
+  "shellAll": "全部",
+  "shellDensity": "列表间距",
+  "shellCompact": "紧凑",
+  "shellSpacious": "宽松",
+  "shellThemeMode": "外观模式",
+  "shellAccentColor": "强调色",
+  "shellConfigured": "已设置",
+  "shellShortcuts": "快捷键",
+  "stateIconMist": "雾蓝",
+  "stateIconNight": "夜幕",
+  "stateIconFrost": "霜白",
+  "stateIconInk": "墨",
+  "stateAppDisclaimer": "基于 DeepSeek Harness 构建，非 DeepSeek 官方应用",
+  "stateWallpaper": "壁纸",
+  "stateTileDuotone": "扁平双色",
+  "stateTileGeometric": "极简几何",
+  "stateUiNative": "原生",
+  "stateUiWeb": "网页",
+  "hubInterfaceHome": "默认首页",
+  "hubInterfaceWebHint": "启动时打开 DSH 网页版",
+  "hubInterfaceOpenWeb": "打开网页版",
+  "hubInterfacePhoneLayout": "网页版适配手机屏幕",
+  "hubTableTint": "表格底色",
+  "hubTableTintFollow": "跟随主题",
+  "hubTableTintFill": "隔行着色",
+  "hubTableTintNone": "无底色",
+  "hubTableTintFillHint": "每隔一行显示浅色背景，方便阅读长表格",
+  "hubTableTintFollowHint": "表头使用浅色背景，其他行与正文一致",
+  "hubTableTintNoneHint": "只显示网格线",
+  "hubHardwareEnterSends": "外接键盘按 Enter 发送",
+  "hubHardwareEnterSendsHint": "开启后，按 Shift+Enter 换行。屏幕键盘仍可换行，Ctrl/⌘+Enter 始终发送消息。"
+}

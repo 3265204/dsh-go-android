@@ -1,0 +1,98 @@
+{
+  "shellConfigFileTooLarge": "文件超过 64 KiB",
+  "shellConfigRootNotObject": "顶层必须是 JSON 对象",
+  "shellConfigVersionMissing": "缺少 version",
+  "shellConfigVersionNotInt": "version 必须是整数",
+  "shellConfigVersionTooLow": "version 必须大于或等于 1",
+  "shellConfigVersionTooHigh": "请更新应用后再使用版本 {version}",
+  "@shellConfigVersionTooHigh": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "shellConfigNotObject": "必须是对象",
+  "shellConfigNotArray": "必须是数组",
+  "shellConfigNotString": "必须是字符串",
+  "shellConfigNotBool": "必须是 true 或 false",
+  "shellConfigEmpty": "不能为空",
+  "shellConfigUnknownKey": "未知字段，已忽略",
+  "shellConfigDuplicateKey": "键重复，仅保留最后一个值",
+  "shellConfigDuplicateItem": "内容重复，已忽略",
+  "shellConfigMissing": "缺少 {key}",
+  "@shellConfigMissing": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "shellConfigTruncated": "超过 {count} 个字，已截断",
+  "@shellConfigTruncated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellConfigTooLong": "超过 {count} 个字",
+  "@shellConfigTooLong": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellConfigTooMany": "最多支持 {count} 个，已忽略多余的项",
+  "@shellConfigTooMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellConfigValueNoun": "值",
+  "shellConfigUnsupportedValue": "不支持的{noun}「{value}」",
+  "@shellConfigUnsupportedValue": {
+    "placeholders": {
+      "noun": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "shellConfigHeaderItem": "请填写按钮 id 或对象",
+  "shellConfigHeaderId": "id 只能包含字母、数字和短横线，且须以小写字母开头",
+  "shellConfigIdTaken": "id 重复",
+  "shellConfigCommandSlash": "已移除命令名开头的 /",
+  "shellConfigCommandName": "命令名只能用字母、数字和 : . _ -",
+  "shellConfigNoNewline": "不能换行",
+  "shellConfigHttpsOnly": "仅支持 HTTPS 链接",
+  "shellConfigBadUrl": "链接格式不正确",
+  "shellConfigAccentFormat": "请按 #RRGGBB 格式填写颜色",
+  "shellConfigAccentBoth": "不能与 accentPreset 同时设置，已采用 accentPreset",
+  "shellConfigKeysFormat": "快捷键格式不正确，请按 ctrl+k 的格式填写",
+  "shellConfigSystemKey": "不能用系统键",
+  "shellConfigNeedModifier": "快捷键必须包含 ctrl 或 alt",
+  "shellConfigReservedKey": "被系统或输入法占用",
+  "shellConfigDuplicateShortcut": "和 {pointer} 重复",
+  "@shellConfigDuplicateShortcut": {
+    "placeholders": {
+      "pointer": {
+        "type": "String"
+      }
+    }
+  },
+  "shellConfigSlotName": "slot 名称格式不正确",
+  "shellConfigUnknownSlot": "当前 DSH 不支持此 slot，已保留配置",
+  "shellConfigUnseatableSlot": "此位置不支持插件",
+  "shellConfigPackageName": "包名格式不正确",
+  "shellConfigActionNoun": "动作",
+  "shellConfigPageNoun": "页面",
+  "shellConfigButtonNoun": "按钮",
+  "shellConfigIconNoun": "图标",
+  "shellConfigNotTextFile": "不是文本文件"
+}

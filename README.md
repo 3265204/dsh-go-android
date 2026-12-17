@@ -17,11 +17,11 @@
 [配置 Flutter、Android SDK 和 JDK 17](docs/development.md) 后，在仓库根目录运行：
 
 ```sh
-(cd src/flutter && flutter pub get && flutter analyze --no-pub)
+make analyze-flutter
 make test
 ```
 
-只检查中英文资源时，安装 Python 3 和 Make 后运行 `make i18n-check` 即可。源码检查和单元测试不依赖 DSH 运行时；[构建 APK](docs/development.md#构建-apk) 还需单独提供对应架构的运行时。
+新克隆或执行 `flutter clean` 后，可单独运行 `make setup-flutter` 生成本地化并初始化 Flutter 依赖。只检查中英文资源时，安装 Python 3 和 Make 后运行 `make i18n-check` 即可。源码检查和单元测试不依赖 DSH 运行时；[构建 APK](docs/development.md#构建-apk) 还需单独提供对应架构的运行时。
 
 [架构与源码入口](docs/architecture.md) · [本地化](docs/i18n.md) · [提交 PR](CONTRIBUTING.md) · [私密报告安全问题](SECURITY.md)
 

@@ -1,0 +1,14 @@
+{
+  "viewReplayContinue": "Continue chat",
+  "viewReplayTurns": "Turns {first}–{second}",
+  "viewReplaySeconds": "{count, plural, =1{1 sec} other{{count} sec}}",
+  "viewReplayMinutes": "{count, plural, =1{1 min} other{{count} min}}",
+  "viewReplayFull": "Full chat",
+  "viewReplayPause": "Pause",
+  "viewReplayRestart": "Replay",
+  "viewReplayPlay": "Play",
+  "viewReplaySpeed": "Speed {value}×",
+  "viewReplayDate": "{month, select, 1{Jan} 2{Feb} 3{Mar} 4{Apr} 5{May} 6{Jun} 7{Jul} 8{Aug} 9{Sep} 10{Oct} 11{Nov} 12{Dec} other{{month}}} {day}",
+  "viewReplayHours": "{count, plural, =1{1 h} other{{count} h}}",
+  "viewReplayHoursMinutes": "{hours, plural, =1{1 h} other{{hours} h}} {minutes, plural, =1{1 min} other{{minutes} min}}"
+}

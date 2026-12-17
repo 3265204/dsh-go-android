@@ -1,0 +1,45 @@
+{
+  "shellOnboardingStep": "第 {step} 步，共 {steps} 步",
+  "@shellOnboardingStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "steps": {
+        "type": "int"
+      }
+    }
+  },
+  "shellRuntimeUpdating": "正在更新运行环境",
+  "shellRuntimePreparing": "正在准备运行环境",
+  "shellRuntimeReady": "准备就绪",
+  "shellRuntimeIncomplete": "安装未完成",
+  "shellRuntimeFilesKept": "更新时会保留对话和文件",
+  "shellRuntimeFirstSetup": "首次安装约需 1–2 分钟",
+  "shellRuntimeContinuing": "即将进入下一步",
+  "shellRuntimeRestoreFailed": "无法恢复原有数据。请先重试，放弃这些数据可能导致内容丢失。",
+  "shellRuntimeExtractFailed": "解压安装包失败",
+  "shellInstallLogs": "安装日志",
+  "shellRuntimeLocalOnly": "安装过程在本机完成",
+  "shellRuntimeContinueWithoutKept": "放弃保留的数据并继续安装",
+  "shellRuntimeAlmostDone": "即将完成",
+  "shellRuntimeSecondsRemaining": "约 {count} 秒",
+  "@shellRuntimeSecondsRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellRuntimeMinutesRemaining": "约 {count} 分钟",
+  "@shellRuntimeMinutesRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellEngineLogs": "引擎日志",
+  "setupDiscardKeptTitle": "放弃恢复保留的数据？",
+  "setupDiscardKeptBody": "继续安装会丢弃这次未能恢复的数据，操作无法撤销。如果还需要这些数据，请先取消。"
+}

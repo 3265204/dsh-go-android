@@ -1,0 +1,65 @@
+{
+  "autoResumeTitle": "恢复中断的对话",
+  "autoResumeWaiting": "主机重启，{count} 个对话中断",
+  "@autoResumeWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autoResumeWaitingBody": "恢复后，DSH 会从中断处继续执行任务。",
+  "autoResumeMoving": "正在恢复 {count} 个对话",
+  "@autoResumeMoving": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autoResumeMovingBody": "恢复结果会显示在这里。",
+  "autoResumeSettled": "对话恢复已结束",
+  "autoResumeSettledBody": "已恢复 {resumed} 个，{failed} 个恢复失败",
+  "@autoResumeSettledBody": {
+    "placeholders": {
+      "resumed": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "autoResumeAll": "全部恢复",
+  "autoResumeDetails": "查看详情",
+  "autoResumeClear": "知道了",
+  "autoResumeFailed": "请求发送失败，请重试",
+  "autoResumeNothing": "暂无需要恢复的对话",
+  "autoResumeSheetHint": "选择要恢复的对话，每次最多 {limit} 个。未选中的对话不会继续执行。",
+  "@autoResumeSheetHint": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "autoResumeSheetSettled": "查看主机重启后各个对话的恢复结果。",
+  "autoResumeGroupWaiting": "待选择",
+  "autoResumeGroupNow": "本次重启",
+  "autoResumeGroupEarlier": "之前的记录",
+  "autoResumeLetGo": "全部跳过",
+  "autoResumeChosen": "恢复 {count} 个对话",
+  "@autoResumeChosen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autoResumeQueued": "排队中",
+  "autoResumeResuming": "正在恢复",
+  "autoResumeResumed": "已恢复",
+  "autoResumeUnflushed": "已恢复，最后一部分输出可能未保存",
+  "autoResumeFailedItem": "恢复失败",
+  "autoResumeUntitled": "未命名对话"
+}

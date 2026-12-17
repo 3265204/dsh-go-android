@@ -1,0 +1,34 @@
+{
+  "activityQuotaTitle": "订阅额度",
+  "activityQuotaRefresh": "刷新额度",
+  "activityQuotaPermissionDenied": "当前账号没有查看订阅额度的权限。",
+  "activityQuotaAuthError": "暂时无法验证授权，请重新登录订阅账号。",
+  "activityQuotaNetworkError": "网络连接失败，请稍后重试",
+  "activityQuotaRateLimited": "查询过于频繁，请稍后重试",
+  "activityQuotaLoading": "正在查询订阅额度…",
+  "activityQuotaUnavailable": "没有查到额度，请稍后重试。",
+  "activityQuotaUnsupported": "当前主机不支持查询订阅额度。",
+  "activityQuotaSignedOut": "请先登录订阅账号。",
+  "activityQuotaPrimary": "主要额度",
+  "activityQuotaSecondary": "次要额度",
+  "activityQuotaFiveHour": "5 小时",
+  "activityQuotaSevenDay": "7 天",
+  "activityQuotaSevenDaySonnet": "7 天，Sonnet",
+  "activityQuotaSevenDayOpus": "7 天，Opus",
+  "activityQuotaUsed": "已使用 {value}",
+  "@activityQuotaUsed": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "activityQuotaReset": "重置时间：{time}",
+  "@activityQuotaReset": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
+}

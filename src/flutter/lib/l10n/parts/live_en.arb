@@ -1,6 +1,0 @@
-{
-  "liveSettingsTitle": "Live activity",
-  "liveSettingsSwitch": "Show live activity",
-  "liveSettingsSubtitle": "Show progress in the status bar, lock screen, or island while DSH works, waits on you, or controls the phone",
-  "liveSettingsFooter": "Uses Android 16 Live Updates. Supported on Xiaomi HyperOS 3.1+, OPPO/OnePlus ColorOS 16, Honor MagicOS 10, and Pixel. vivo Atomic Island and Samsung Now Bar currently require vendor partnerships."
-}

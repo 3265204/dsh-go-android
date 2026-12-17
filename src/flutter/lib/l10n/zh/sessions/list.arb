@@ -1,0 +1,133 @@
+{
+  "shellCollapseChatList": "收起对话列表",
+  "shellExpandChatList": "展开对话列表",
+  "shellChatList": "对话列表",
+  "shellChatDetails": "对话详情",
+  "shellCollapseDetails": "收起详情",
+  "shellExpand": "展开",
+  "shellUndo": "撤销",
+  "shellUnpinFailed": "取消置顶失败，请稍后重试",
+  "shellPinFailed": "置顶失败，请稍后重试",
+  "shellChatsUnpinned": "已取消置顶 {count} 个对话",
+  "@shellChatsUnpinned": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellChatsPinned": "已置顶 {count} 个对话",
+  "@shellChatsPinned": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellArchiveFailed": "归档失败，请稍后重试",
+  "shellChatsStoppedArchived": "已停止并归档 {count} 个对话",
+  "@shellChatsStoppedArchived": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellChatsArchived": "已归档 {count} 个对话",
+  "@shellChatsArchived": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellFilterLabel": "筛选：{label}",
+  "@shellFilterLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "shellNoRunningChats": "没有运行中的对话",
+  "shellNoPendingChats": "没有待确认的对话",
+  "shellNoUnreadChats": "没有未读对话",
+  "shellNoChatsYet": "还没有对话",
+  "shellSort": "排序",
+  "shellRecentActivity": "最近活动",
+  "shellCreatedTime": "创建时间",
+  "shellMultiSelect": "多选",
+  "shellSelectChats": "选择对话",
+  "shellSelectedCount": "已选 {count} 个",
+  "@shellSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellDeselectAll": "取消全选",
+  "shellSelectAll": "全选",
+  "shellUnpin": "取消置顶",
+  "shellArchive": "归档",
+  "shellCurrentlyRunning": "正在运行",
+  "shellUnread": "未读",
+  "shellPinned": "已置顶",
+  "shellArchived": "已归档",
+  "shellRestoreBeforeOpening": "此对话已归档，恢复后即可打开。",
+  "shellRestoreAndOpen": "恢复并打开",
+  "shellRestoreFailed": "恢复失败，请稍后重试",
+  "shellArchiveStopsTurn": "当前这轮对话将停止",
+  "shellRenameFailed": "重命名失败，请稍后重试",
+  "shellChatStoppedArchived": "已停止并归档「{title}」",
+  "@shellChatStoppedArchived": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "shellChatArchived": "已归档「{title}」",
+  "@shellChatArchived": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "shellRenameChat": "重命名对话",
+  "shellChatTitle": "对话标题",
+  "shellUnreadCount": "{count} 条未读",
+  "@shellUnreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellLoadingChats": "正在加载对话",
+  "shellWorkspaceNoChats": "这里还没有对话",
+  "shellWorkspaceNewChatsHint": "新对话会自动归入此文件夹。已有对话不会移入，仍可在「全部对话」中查看。",
+  "shellNewChatsHint": "新对话会出现在这里",
+  "shellToday": "今天",
+  "shellThisWeek": "本周",
+  "shellEarlier": "更早",
+  "shellDrawerFilter": "侧栏筛选",
+  "shellPending": "待确认",
+  "shellChatsArchivedPartial": "已归档 {count} 个对话，{failed} 个归档失败",
+  "@shellChatsArchivedPartial": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "stateDrawerAll": "全部",
+  "stateDrawerUnread": "未读",
+  "stateDrawerToday": "今天",
+  "stateDrawerThisWeek": "本周",
+  "stateDrawerEarlier": "更早"
+}

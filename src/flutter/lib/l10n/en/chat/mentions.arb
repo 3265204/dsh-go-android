@@ -1,0 +1,21 @@
+{
+  "chatFile": "File",
+  "chatFolder": "Folder",
+  "chatChat": "Chat",
+  "chatSubagent": "Subagent",
+  "chatRecent": "Recent",
+  "chatMentionSearching": "Searching…",
+  "chatMentionNoFiles": "No matching files",
+  "chatMentionNoMatches": "No matching files or chats",
+  "chatQuote": "Quote",
+  "chatOpenFolder": "Open folder",
+  "chatJustNow": "Just now",
+  "chatMentionAgeMinutes": "{count, plural, =1{1 min} other{{count} min}}",
+  "chatMentionAgeHours": "{count, plural, =1{1 h} other{{count} h}}",
+  "chatMentionAgeDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "chatMentionAgeMonths": "{count, plural, =1{1 month} other{{count} months}}",
+  "chatMentionAgeYears": "{count, plural, =1{1 year} other{{count} years}}",
+  "chatQuoteSemantics": "Quote: {text}",
+  "chatRemoveQuote": "Remove quote",
+  "chatMentionSemantics": "{kind}: {label}"
+}

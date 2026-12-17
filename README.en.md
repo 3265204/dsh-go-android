@@ -17,11 +17,11 @@ An unofficial Android client for [DeepSeek Harness (DSH)](https://github.com/dee
 Use Flutter ≥ 3.47.0 with Dart ≥ 3.13.4 and < 4, Android SDK, JDK 17, Python 3 and Make. Put Flutter on `PATH`, set `ANDROID_HOME` and `JAVA_HOME`, and set `flutter.sdk` and `sdk.dir` to absolute paths in `src/flutter/android/local.properties`. From the repository root:
 
 ```sh
-(cd src/flutter && flutter pub get && flutter analyze --no-pub)
+make analyze-flutter
 make test
 ```
 
-`make i18n-check` only needs Python 3 and Make. Source checks and unit tests do not need the DSH runtime. [Building an APK](docs/development.md#构建-apk) requires a separate runtime bundle for the target ABI.
+After cloning or running `flutter clean`, use `make setup-flutter` to generate localizations and initialize Flutter dependencies. `make i18n-check` only needs Python 3 and Make. Source checks and unit tests do not need the DSH runtime. [Building an APK](docs/development.md#构建-apk) requires a separate runtime bundle for the target ABI.
 
 [Architecture](docs/architecture.md) · [Localization](docs/i18n.md) · [Submit a PR](CONTRIBUTING.en.md) · [Report a security issue privately](SECURITY.en.md)
 

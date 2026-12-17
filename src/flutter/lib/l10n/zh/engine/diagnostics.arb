@@ -1,0 +1,85 @@
+{
+  "phoneDiagnosticsCollecting": "正在收集…",
+  "phoneDiagnosticsPacking": "正在打包…",
+  "phoneDiagnosticsSharing": "正在打开分享…",
+  "phoneDiagnosticsSaving": "正在存到「下载」…",
+  "phoneDiagnosticsShare": "分享日志 ZIP",
+  "phoneDiagnosticsShareHint": "请先检查，再选择分享位置",
+  "phoneDiagnosticsSave": "保存日志 ZIP",
+  "phoneDiagnosticsSaveHint": "仅在本机存进 下载/DSH-Go",
+  "phoneDiagnosticsNote": "按模型、手机连接、引擎和应用分类记录。仅在本机打包，不含对话正文或密钥。分享前请先检查。",
+  "phoneDiagnosticsExport": "导出日志（ZIP）",
+  "phoneLogEmpty": "还没有日志",
+  "phoneLogShareTitle": "DSH 引擎日志",
+  "phoneLogCopyAll": "复制全部",
+  "phoneLogLineCount": "{count} 行",
+  "@phoneLogLineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneLogCopiedLines": "已复制 {count} 行",
+  "@phoneLogCopiedLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pluginsConnectedHost": "已连接（{host}）",
+  "@pluginsConnectedHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsConnectionError": "连接失败：{error}",
+  "@pluginsConnectionError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginsConnecting": "正在连接",
+  "pluginsDiagnosticsCopied": "已复制诊断信息",
+  "pluginsDiagnostics": "诊断",
+  "pluginsDiagnosticsDescription": "反馈问题时附上，不含 Key 和令牌",
+  "pluginsAddress": "地址",
+  "pluginsExport": "导出",
+  "stateDiagnosticsSubject": "DSH Go 诊断包",
+  "stateStoragePermission": "没有存储权限，存不进「下载」",
+  "stateDiagnosticsStorageFull": "存储空间不足，无法生成日志 ZIP。请腾出空间后重试。",
+  "stateDiagnosticsExportFailed": "无法导出日志 ZIP，请重试。",
+  "stateDiagnosticsSaved": "已存到 {where}",
+  "@stateDiagnosticsSaved": {
+    "placeholders": {
+      "where": {
+        "type": "String"
+      }
+    }
+  },
+  "diagnosticIndexTitle": "DSH Go 诊断摘要",
+  "diagnosticIndexModels": "模型请求与重试",
+  "diagnosticIndexPhone": "手机授权与连接",
+  "diagnosticIndexRuntime": "引擎状态、启停与异常退出",
+  "diagnosticIndexApp": "版本、设备、设置与应用异常",
+  "diagnosticIndexEmpty": "未捕获事件，不代表未发生故障。",
+  "diagnosticIndexMissing": "未能读取完整记录。",
+  "diagnosticIndexFallback": "内置引擎仅支持按策略重试当前模型，不会自动切换备用模型。重试计划不等于已经执行。",
+  "diagnosticIndexTime": "事件时间以 UTC 显示，JSON 中的 at 为 Unix 毫秒时间戳。",
+  "diagnosticIndexUnknown": "未收到可识别的错误码，无法判断故障来源。",
+  "diagnosticIndexNoReplay": "请求结果未确认，为避免重复执行，未自动重发。",
+  "diagnosticIndexRetryScheduled": "引擎已安排重试",
+  "diagnosticIndexRetryStarted": "引擎已开始重试",
+  "diagnosticIndexRecovered": "重试后本轮已完成",
+  "diagnosticIndexEnded": "重试后本轮已停止",
+  "diagnosticIndexSwitchConfirmed": "引擎已确认模型切换",
+  "diagnosticIndexContinueAccepted": "引擎已接受手动重试请求",
+  "diagnosticIndexContinueFailed": "手动重试请求未成功",
+  "diagnosticIndexNoAccess": "未配置模型凭据，请检查模型设置。",
+  "chatModelRecoveryHint": "切换模型不会自动重发本轮请求。请先核对已执行的操作。"
+}

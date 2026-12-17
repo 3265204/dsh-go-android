@@ -1,0 +1,37 @@
+{
+  "chatMermaidChart": "Mermaid chart",
+  "chatPreview": "Preview",
+  "chatUnwrapLines": "Unwrap lines",
+  "chatWrapLines": "Wrap lines",
+  "chatAlertNote": "Note",
+  "chatAlertTip": "Tip",
+  "chatAlertImportant": "Important",
+  "chatAlertWarning": "Warning",
+  "chatAlertCaution": "Caution",
+  "chatImage": "Image",
+  "chatImageNotFound": "Image not found",
+  "chatImageOffline": "Not connected to DSH",
+  "chatImageTooLarge": "Image too large",
+  "chatImageReadFailed": "Can’t read file",
+  "chatImageDisplayFailed": "Can’t display",
+  "chatImageTapToView": "Tap to view",
+  "chatImageTapToRetry": "Tap to retry",
+  "chatImageUnsupportedAddress": "Unsupported address",
+  "chatMermaidNeedsNetwork": "Needs internet",
+  "chatMermaidSyntaxError": "Invalid chart syntax",
+  "chatChartPreview": "Chart preview",
+  "chatCopyCode": "Copy code",
+  "chatChartClosed": "Chart closed",
+  "chatHtmlPage": "Web page",
+  "chatHtmlFixMessage": "The page “{title}” hit errors:\n{errors}\nPlease fix them and give the complete HTML again.",
+  "@chatHtmlFixMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "errors": {
+        "type": "String"
+      }
+    }
+  }
+}

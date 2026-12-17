@@ -1,0 +1,16 @@
+{
+  "phoneListSeparator": "、",
+  "phonePluginQuoteSeparator": "」「",
+  "phoneReturnAfterDone": "完成后返回 DSH Go",
+  "phoneReturnAfterDoneHint": "任务结束后收起控制条，回到这段对话看结果。",
+  "phoneFloatingBar": "悬浮条",
+  "phoneIdleOpacity": "闲置时不透明度",
+  "phoneAutoCollapse": "闲置时自动收起",
+  "phoneAutoCollapseHint": "闲置一会儿自动缩成小球；关闭后仅手动点击才收起",
+  "phoneEdgeGlow": "屏幕边缘光效",
+  "phoneEdgeGlowHint": "操控时屏幕四周的流光",
+  "phoneSystemIsland": "用系统灵动岛显示",
+  "phoneSystemIslandHint": "在小米超级岛、ColorOS 流体云和荣耀 MagicOS 上，用系统灵动岛替代悬浮条展示进度",
+  "phoneSystemIslandOff": "请先在系统通知设置中开启「实时活动」。没开启时，进度仍显示在屏幕上的控制条里。",
+  "phoneSystemIslandUnsupported": "这台手机没有可用的系统灵动岛，用悬浮条"
+}

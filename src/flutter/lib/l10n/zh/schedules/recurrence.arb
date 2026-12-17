@@ -1,0 +1,102 @@
+{
+  "featuresRepeatDaily": "每天",
+  "featuresRepeatWeekdays": "工作日",
+  "featuresRepeatWeekly": "每周",
+  "featuresRepeatMonthly": "每月",
+  "featuresRepeatInterval": "间隔",
+  "featuresRepeatOnce": "仅一次",
+  "featuresRepeatAdvanced": "高级",
+  "featuresRepeatCustom": "自定义",
+  "featuresIntervalSeconds": "秒",
+  "featuresZoneUnavailable": "时区不可用",
+  "featuresChooseDay": "至少选一天",
+  "featuresIntervalMinimum": "间隔至少为 1",
+  "featuresMinimumMinute": "至少 1 分钟",
+  "featuresTimeDoesNotExist": "这个时间在该时区不存在",
+  "featuresChooseFutureTime": "选一个以后的时间",
+  "featuresRuleDaily": "每天 {time}",
+  "@featuresRuleDaily": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresRuleWeekdays": "每个工作日 {time}",
+  "@featuresRuleWeekdays": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresRuleWeekends": "每个周末 {time}",
+  "@featuresRuleWeekends": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresRuleWeekly": "每周{days} {time}",
+  "@featuresRuleWeekly": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresRuleMonthly": "每月 {days} 日 {time}",
+  "@featuresRuleMonthly": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresRepeat": "重复",
+  "featuresOnceDescription": "{rule}，{date} {time}",
+  "@featuresOnceDescription": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresRuleIntervalSeconds": "每 {count} 秒",
+  "@featuresRuleIntervalSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "featuresRuleIntervalMinutes": "每 {count} 分钟",
+  "@featuresRuleIntervalMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "featuresRuleIntervalHours": "每 {count} 小时",
+  "@featuresRuleIntervalHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}

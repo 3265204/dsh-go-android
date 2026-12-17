@@ -1,0 +1,58 @@
+{
+  "viewScheduleTitle": "自动化任务",
+  "viewScheduleRefreshFailed": "没能刷新",
+  "viewScheduleNone": "没有进行中的任务",
+  "viewScheduleNext": "下次 {value}",
+  "@viewScheduleNext": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewScheduleUntitled": "未命名任务",
+  "viewScheduleSendFailed": "没能发送",
+  "viewScheduleEnded": "已结束",
+  "viewScheduleUpcoming": "接下来",
+  "viewScheduleSending": "发送中…",
+  "viewScheduleRunNow": "立即运行",
+  "viewScheduleManage": "管理",
+  "viewScheduleSingleLabel": "自动化任务：{title}",
+  "@viewScheduleSingleLabel": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "viewScheduleCountLabel": "{count} 个自动化任务",
+  "@viewScheduleCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewScheduleSingleNextLabel": "自动化任务：{title}，下次{when}",
+  "@viewScheduleSingleNextLabel": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "viewScheduleCountNextLabel": "{count} 个自动化任务，下次{when}",
+  "@viewScheduleCountNextLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  }
+}

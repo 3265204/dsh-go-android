@@ -1,0 +1,19 @@
+{
+  "shellFolderDeleted": "Deleted “{name}”",
+  "shellMovedToFolder": "Moved to “{name}”",
+  "shellMovedOutOfFolder": "Moved out of folder",
+  "shellFolders": "Folders",
+  "shellFolderLabel": "Folder “{name}”",
+  "shellFolderChatCount": "{count, plural, =1{Folder “{name}”, 1 chat} other{Folder “{name}”, {count} chats}}",
+  "shellNewFolder": "New folder",
+  "shellManageFolders": "Manage folders",
+  "shellFolderNameExists": "A folder with this name already exists",
+  "shellEditFolder": "Edit folder",
+  "shellFolderMark": "Mark",
+  "shellFolderColor": "Color {number}",
+  "shellMoveToFolder": "Move to folder",
+  "shellMoveOutOfFolder": "Move out of folder",
+  "shellDeleteFolder": "Delete folder",
+  "shellDragToReorder": "Drag to reorder",
+  "shellMoveToOtherFolder": "Move to another folder"
+}

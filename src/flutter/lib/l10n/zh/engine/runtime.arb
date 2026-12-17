@@ -1,0 +1,80 @@
+{
+  "phoneDeveloperOptions": "开发者选项",
+  "phoneDirectEngine": "直接启动本机引擎",
+  "phoneDirectHint": "实验功能，默认关闭，下次启动生效。\n\n部分机型（如 Android 16）会拦截直接启动，届时自动回退兼容启动，数据不受影响。",
+  "phoneDirectFailedHint": "直接启动未成功，已自动切回兼容启动。停掉引擎后可重新打开再试。",
+  "phoneDirectCompatibleHint": "本次已回退兼容启动（原因见上）；选项保留，下次启动再试。",
+  "phoneDirectStopFirst": "请先停止本机引擎，再切换启动方式。",
+  "phoneDirectSafeHint": "安全模式使用兼容启动；恢复正常模式后应用此选项。",
+  "phoneDirectNeedsRuntime": "此选项需要支持直接启动的运行环境。",
+  "phoneDirectChangeFailed": "未能切换启动方式，请停止本机引擎后重试。",
+  "phoneTawcEngine": "tawcroot 加速启动",
+  "phoneTawcHint": "默认开启，下次启动生效，与「直接启动」二选一。启动提速约 3 倍，装包和 apt 也更快；失败会自动回退兼容启动。\n\n关闭后的首次启动需把硬链接整理回普通文件，耗时略长。",
+  "phoneTawcFailedHint": "tawcroot 启动失败，已切回兼容启动。停掉引擎后可重新开启再试。",
+  "phoneTawcUnavailable": "当前安装包不含 tawcroot，或系统低于 Android 10",
+  "phoneReturnCompatible": "切回兼容启动",
+  "localEnvLowStorage": "存储空间不足，需要约 {needed} MB",
+  "@localEnvLowStorage": {
+    "placeholders": {
+      "needed": {
+        "type": "int"
+      }
+    }
+  },
+  "localEnvUnavailable": "这台设备暂时不能在本机运行 DSH",
+  "localEnvUnsupported": "暂不支持",
+  "localEnvRecommended": "推荐",
+  "localEnvInstallTitle": "安装本机运行环境",
+  "localEnvInstallMessage": "在这台手机上运行 DSH",
+  "localEnvFactStorage": "约 {storage} MB 存储空间",
+  "@localEnvFactStorage": {
+    "placeholders": {
+      "storage": {
+        "type": "int"
+      }
+    }
+  },
+  "localEnvFactMemory": "运行时约 {memory} MB 内存",
+  "@localEnvFactMemory": {
+    "placeholders": {
+      "memory": {
+        "type": "int"
+      }
+    }
+  },
+  "localEnvNotInstalled": "本机未安装运行环境",
+  "localEnvUninstall": "卸载运行环境",
+  "localEnvUninstallHint": "释放存储空间",
+  "localEnvUninstallTitle": "卸载运行环境？",
+  "localEnvUninstallBody": "本机的对话、工作区、插件、设置、界面配置和技能会一并删除。",
+  "localEnvUninstallConfirm": "卸载",
+  "localEnvUninstallFailed": "未能卸载本机运行环境。请重试。",
+  "localEnvPhoneNeedsRuntime": "安装本机运行环境后可用",
+  "localEnvSignInNeedsRuntime": "需要本机运行环境",
+  "localEnvSignInInstallFirst": "安装后即可登录",
+  "engineStartReopensApp": "引擎每次打开 App 只能启动一次，再启动会重新打开 App。",
+  "engineReopenFailed": "请退出并重新打开 DSH Go，再启动本机引擎。",
+  "engineCapShell": "命令行",
+  "engineCapShellBuiltin": "内置 {count} 个命令",
+  "@engineCapShellBuiltin": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "engineCapShellSystem": "系统",
+  "engineCapNodeScripts": "Node 脚本",
+  "engineCapMarket": "安装市场插件",
+  "engineCapBackground": "切到后台时",
+  "engineCapMayFreeze": "可能被系统暂停",
+  "engineCapKeepsRunning": "继续运行",
+  "engineCapYes": "可以",
+  "engineCapNone": "不可用",
+  "marketInstallRefused": "这个引擎不能安装市场插件",
+  "phoneRuntimeUpgradeBase": "新引擎和现有 Linux 环境可能不兼容，更新已暂停，原有环境和工具都完好。\n\n请先完整备份再联系维护者迁移，千万别直接重置或卸载 App。",
+  "phoneRuntimeUpgradeManifest": "更新清单校验失败，已暂停更新，未改动原有环境。请核对安装包；如需反馈，可附日志 ZIP。不要重置运行环境。",
+  "phoneRuntimeUpgradeInterrupted": "运行时升级中途断了，数据和恢复现场都在。请重新安装试试；还不行就导出诊断联系维护者，别重置或删恢复目录。",
+  "phoneRuntimeUpgradeSymlink": "检测到系统路径被自定义软链替换，已暂停更新以防出错，原环境完好。请先备份再联系维护者。",
+  "phoneRuntimeUpgradeRunning": "旧引擎或后台进程还在运行，更新尚未开始。请停止本机引擎，等它完全退出后再试。无需重置运行环境。"
+}

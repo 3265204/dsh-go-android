@@ -1,8 +1,0 @@
-{
-  "setupAppearanceTitle": "选择外观",
-  "setupAppearanceMessage": "稍后可在设置中更改",
-  "setupLightMode": "轻量模式",
-  "setupLocalMessage": "安装期间可继续设置外观和应用权限。",
-  "setupLocalInstall": "开始安装",
-  "setupRuntimeMissing": "此安装包未提供可用的本机运行环境。请检查版本是否与设备匹配。"
-}

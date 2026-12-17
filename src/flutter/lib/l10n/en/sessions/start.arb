@@ -1,0 +1,64 @@
+{
+  "viewSuggestWorkspace": "Explore workspace",
+  "viewSuggestWorkspacePrompt": "Check what files and projects are in the workspace and give me a brief overview.",
+  "viewSuggestWordCount": "Write a script",
+  "viewSuggestWordCountPrompt": "Write a Python script that finds the 20 most frequent words in a text file, then run it and show me the results.",
+  "viewSuggestNode": "New project",
+  "viewSuggestNodePrompt": "Create a Node.js project in the workspace with TypeScript and a minimal unit test.",
+  "viewSuggestGit": "Explain Git",
+  "viewSuggestGitPrompt": "Use a concrete example to explain the difference between git rebase and git merge, and when to use each.",
+  "viewSuggestWorkspaceHint": "List files and projects",
+  "viewSuggestWordCountHint": "Count words, then run it",
+  "viewSuggestNodeHint": "Node.js with tests",
+  "viewSuggestGitHint": "Rebase or merge?",
+  "viewRecentChatHint": "Continue this chat",
+  "viewNewChatFolder": "Folder",
+  "viewNewChatPresetTitle": "Preset for this chat",
+  "viewNewChatPermissionTitle": "Permissions for this chat",
+  "viewNewChatDefault": "Default",
+  "viewNewChatUnavailable": "Unavailable",
+  "viewNewChatChange": "Change",
+  "viewNewChatModesFailed": "Couldn’t set the preset or permissions. The message wasn’t sent.",
+  "viewGreetingMorning": "Good morning",
+  "viewGreetingNoon": "Good afternoon",
+  "viewGreetingAfternoon": "Good afternoon",
+  "viewGreetingEvening": "Good evening",
+  "viewGreetingNight": "It’s late",
+  "viewEmptySubtitle": "What would you like to do today?",
+  "viewEmptyStarting": "Starting engine…",
+  "viewEmptyConnecting": "Connecting to engine…",
+  "viewEmptyDisconnected": "Engine not connected",
+  "viewEmptyReconnect": "Reconnect",
+  "viewEmptyWorkspace": "In “{value}”",
+  "viewEmptySwitchWorkspace": "Switch workspace",
+  "viewEmptyHostDefaultDirectory": "Host default folder",
+  "hubStartPage": "Start page",
+  "hubChatSuggestions": "Chat suggestions",
+  "hubChatSuggestionsHint": "Show chat suggestions on the start page",
+  "searchKwChatSuggestions": "start page,empty page,new chat,chat suggestions,suggestion cards",
+  "nearbyThisChat": "This chat",
+  "nearbyPermissionTitle": "Permissions for this chat",
+  "nearbyNewChatDefault": "New chats: {name}",
+  "@nearbyNewChatDefault": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbySetAsDefault": "Use for new chats",
+  "nearbyManageModels": "Manage models",
+  "nearbyPermissionPill": "Permissions for this chat: {name}",
+  "@nearbyPermissionPill": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "modeSheetTitle": "Mode",
+  "modeKeyTooltip": "Switch mode",
+  "modeWork": "Work",
+  "modeWorkSubtitle": "Get things done with DSH",
+  "modeStartup": "Open on launch"
+}

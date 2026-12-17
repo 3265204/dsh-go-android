@@ -1,0 +1,136 @@
+{
+  "featuresArtifactsSemantic": "产出的文件，共 {count} 个，查看全部",
+  "@featuresArtifactsSemantic": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "featuresArtifactsTitle": "产出的文件",
+  "featuresArtifactsAllCount": "全部 {count} 个",
+  "@featuresArtifactsAllCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "featuresArtifactsCount": "{count} 个",
+  "@featuresArtifactsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "featuresArtifactsNoFiles": "还没有文件",
+  "featuresArtifactsTotal": "{count} 个文件，交付的和生成的",
+  "@featuresArtifactsTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "featuresArtifactsEmpty": "当前对话尚未生成文件。",
+  "featuresArtifactsEmptyHint": "AI 交付或生成的文件会出现在这里",
+  "featuresArtifactsDeliveredTurn": "第 {turn} 轮，交付",
+  "@featuresArtifactsDeliveredTurn": {
+    "placeholders": {
+      "turn": {
+        "type": "int"
+      }
+    }
+  },
+  "featuresArtifactsGeneratedTurn": "第 {turn} 轮，生成",
+  "@featuresArtifactsGeneratedTurn": {
+    "placeholders": {
+      "turn": {
+        "type": "int"
+      }
+    }
+  },
+  "viewArtifactSaved": "已存到 {value}",
+  "@viewArtifactSaved": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewDownloadFolder": "下载/",
+  "viewArtifactNoPreview": "这个文件不支持预览，可以下载后打开。",
+  "viewArtifactNotText": "不是文本文件",
+  "viewArtifactLarge": "文件较大",
+  "viewArtifactMissing": "文件已经不在了",
+  "viewArtifactNotFile": "这不是文件",
+  "viewArtifactOpenFailed": "没能打开",
+  "viewArtifactMore": "更多操作",
+  "viewWorkspace": "工作区",
+  "viewArtifactEmpty": "空文件",
+  "viewArtifactLines": "文件较大，只显示前 {count} 行",
+  "@viewArtifactLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewArtifactRows": "只显示前 {count} 行",
+  "@viewArtifactRows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewArtifactColumns": "只显示前 200 列",
+  "viewArtifactWorksheet": "工作表 {value}",
+  "@viewArtifactWorksheet": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "viewArtifactEmptySheet": "空工作表",
+  "viewArtifactEmptyTable": "空表格",
+  "viewArtifactConvertFailed": "没能转换",
+  "viewArtifactConverting": "正在转换为 PDF 预览…",
+  "viewArtifactImageFailed": "没能打开图片，可以下载后尝试打开。",
+  "viewArtifactPhoneOpen": "用手机上的应用打开",
+  "viewArtifactPdfFailed": "打不开这个 PDF，换其他应用试试",
+  "viewArtifactPages": "共 {count} 页",
+  "@viewArtifactPages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewArtifactPage": "第 {value} 页",
+  "@viewArtifactPage": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "viewZipSummary": "{count} 个文件，解压后 {size}",
+  "@viewZipSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "viewZipFilter": "筛选文件",
+  "viewZipNoMatch": "没有匹配的文件",
+  "viewZipEmpty": "压缩包是空的",
+  "viewZipUnreadable": "读不出压缩包里的目录",
+  "viewZipEncrypted": "已加密"
+}

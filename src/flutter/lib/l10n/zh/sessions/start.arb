@@ -1,0 +1,71 @@
+{
+  "viewSuggestWorkspace": "看看工作区",
+  "viewSuggestWorkspacePrompt": "看看工作区里现在有哪些文件和项目，简单介绍一下。",
+  "viewSuggestWordCount": "写个小脚本",
+  "viewSuggestWordCountPrompt": "写一个 Python 脚本：统计一个文本文件里出现最多的 20 个词，并运行一次给我看结果。",
+  "viewSuggestNode": "新建项目",
+  "viewSuggestNodePrompt": "在工作区新建一个 Node.js 项目，配好 TypeScript 和一个最小的单元测试。",
+  "viewSuggestGit": "讲讲 Git",
+  "viewSuggestGitPrompt": "用一个具体例子解释 git rebase 和 git merge 的区别，各自什么时候用。",
+  "viewSuggestWorkspaceHint": "列出文件和项目",
+  "viewSuggestWordCountHint": "统计词频并跑一次",
+  "viewSuggestNodeHint": "Node.js 带测试",
+  "viewSuggestGitHint": "rebase 和 merge",
+  "viewRecentChatHint": "继续这个对话",
+  "viewNewChatFolder": "文件夹",
+  "viewNewChatPresetTitle": "这次对话的预设",
+  "viewNewChatPermissionTitle": "这次对话的权限",
+  "viewNewChatDefault": "默认",
+  "viewNewChatUnavailable": "不可用",
+  "viewNewChatChange": "更改",
+  "viewNewChatModesFailed": "没能设置预设或权限，消息还没发出",
+  "viewGreetingMorning": "早上好",
+  "viewGreetingNoon": "中午好",
+  "viewGreetingAfternoon": "下午好",
+  "viewGreetingEvening": "晚上好",
+  "viewGreetingNight": "夜深了",
+  "viewEmptySubtitle": "今天想做点什么？",
+  "viewEmptyStarting": "正在启动引擎…",
+  "viewEmptyConnecting": "正在连接引擎…",
+  "viewEmptyDisconnected": "引擎未连接",
+  "viewEmptyReconnect": "重新连接",
+  "viewEmptyWorkspace": "在「{value}」中",
+  "@viewEmptyWorkspace": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewEmptySwitchWorkspace": "切换工作区",
+  "viewEmptyHostDefaultDirectory": "主机默认目录",
+  "hubStartPage": "起始页",
+  "hubChatSuggestions": "聊天建议",
+  "hubChatSuggestionsHint": "在起始页显示对话建议",
+  "searchKwChatSuggestions": "起始页,空白页,新对话,聊天建议,建议卡片",
+  "nearbyThisChat": "本对话",
+  "nearbyPermissionTitle": "本对话的权限",
+  "nearbyNewChatDefault": "新对话默认设置：{name}",
+  "@nearbyNewChatDefault": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbySetAsDefault": "设为新对话的默认设置",
+  "nearbyManageModels": "管理模型",
+  "nearbyPermissionPill": "本对话的权限：{name}",
+  "@nearbyPermissionPill": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "modeSheetTitle": "模式",
+  "modeKeyTooltip": "切换模式",
+  "modeWork": "工作",
+  "modeWorkSubtitle": "与 DSH 协作完成任务",
+  "modeStartup": "启动时进入"
+}

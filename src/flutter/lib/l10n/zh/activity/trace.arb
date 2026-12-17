@@ -1,0 +1,116 @@
+{
+  "activityTraceTitle": "本轮轨迹",
+  "activityTraceNotLoaded": "本轮记录尚未加载",
+  "activityTraceOutputLimit": "输出达到上限",
+  "activityTraceEngineRestarted": "引擎重启，已中断",
+  "activityTraceBlocked": "已被拦截",
+  "activityTraceHeading": "本轮轨迹  ",
+  "activityTraceWaiting": "等你",
+  "activityTraceNoSteps": "本轮没有可计时的步骤",
+  "activitySummaryTodo": "更新了待办",
+  "activitySummaryCommands": "执行 {count} 条命令",
+  "@activitySummaryCommands": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activitySummaryEditedFiles": "改了 {count} 个文件",
+  "@activitySummaryEditedFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activitySummaryReadFiles": "读了 {count} 个文件",
+  "@activitySummaryReadFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activitySummarySearches": "搜索 {count} 次",
+  "@activitySummarySearches": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activitySummaryWeb": "联网 {count} 次",
+  "@activitySummaryWeb": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activitySummarySubagents": "调用子代理 {count} 次",
+  "@activitySummarySubagents": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activitySummaryOther": "其他工具 {count} 次",
+  "@activitySummaryOther": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activitySummaryTotal": "使用了 {count} 个工具",
+  "@activitySummaryTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityTraceSpanSemantics": "{title} {detail}，用时 {duration}",
+  "@activityTraceSpanSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "activityTraceGroupSemantics": "{label}，用时 {duration}",
+  "@activityTraceGroupSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "activityTraceEstimatedCost": "{cost}（按官方单价估算）",
+  "@activityTraceEstimatedCost": {
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      }
+    }
+  },
+  "activityTraceReasoningTokens": "其中推理 {tokens}",
+  "@activityTraceReasoningTokens": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  }
+}

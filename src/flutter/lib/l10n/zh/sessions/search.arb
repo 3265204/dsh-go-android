@@ -1,0 +1,72 @@
+{
+  "shellSearchChats": "搜索对话",
+  "shellEngineNotRunning": "引擎未运行",
+  "shellHostNotConnected": "尚未连接「{name}」",
+  "@shellHostNotConnected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shellSearchAfterConnecting": "连接后才能搜索",
+  "shellChatsLoadFailed": "对话列表加载失败",
+  "shellSearchHostChats": "搜索「{name}」上的对话",
+  "@shellSearchHostChats": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shellSearchTitlesHint": "搜索对话标题，包括已归档的对话",
+  "shellSearchContentHint": "搜索标题和内容，包括已归档的对话",
+  "shellLoadingChatsEllipsis": "正在加载对话…",
+  "shellNoMatchingChats": "没有相关对话",
+  "shellSearchDifferentKeywords": "请更换关键词，或用空格分隔多个关键词",
+  "shellSearchingMessages": "正在搜索消息内容…",
+  "shellHostTitleSearchOnly": "这台主机仅支持按标题搜索",
+  "shellContentSearchFailed": "无法搜索正文，仅显示标题匹配的对话",
+  "shellContentSearchLimit": "正文搜索仅显示最相关的 20 个对话",
+  "shellEngineStarting": "引擎正在启动",
+  "shellChatsAfterStarting": "引擎启动后将显示对话列表",
+  "shellStartEngine": "启动引擎",
+  "shellEngineStatusHint": "在「本机引擎」中查看状态",
+  "shellHostUnreachable": "无法连接「{name}」",
+  "@shellHostUnreachable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shellHostReconnecting": "正在重新连接「{name}」…",
+  "@shellHostReconnecting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shellRetryNow": "立即重试",
+  "shellHostConnecting": "正在连接「{name}」…",
+  "@shellHostConnecting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shellHostChatsAfterConnecting": "连接后将显示这台主机的对话",
+  "shellCurrentHostLabel": "当前主机：{name}，{view}。切换主机",
+  "@shellCurrentHostLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "view": {
+        "type": "String"
+      }
+    }
+  }
+}

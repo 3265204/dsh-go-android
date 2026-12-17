@@ -1,0 +1,19 @@
+{
+  "viewScheduleToday": "Today {value}",
+  "viewScheduleTomorrow": "Tomorrow {value}",
+  "viewScheduleYesterday": "Yesterday {value}",
+  "viewScheduleWeekday": "{first} {second}",
+  "viewScheduleDue": "Due now",
+  "viewScheduleDaysAhead": "In {count, plural, =1{1 day} other{{count} days}}",
+  "viewScheduleDaysOverdue": "{count, plural, =1{1 day} other{{count} days}} overdue",
+  "viewScheduleHoursAhead": "In {count, plural, =1{1 h} other{{count} h}}",
+  "viewScheduleHoursOverdue": "{count, plural, =1{1 h} other{{count} h}} overdue",
+  "viewScheduleMinutesAhead": "In {count, plural, =1{1 min} other{{count} min}}",
+  "viewScheduleMinutesOverdue": "{count, plural, =1{1 min} other{{count} min}} overdue",
+  "viewScheduleSecondsAhead": "In {count, plural, =1{1 sec} other{{count} sec}}",
+  "viewScheduleSecondsOverdue": "{count, plural, =1{1 sec} other{{count} sec}} overdue",
+  "viewScheduleDate": "{date} {clock}",
+  "viewScheduleYearDate": "{date}, {year} {clock}",
+  "viewScheduleWeekdayName": "{day, select, 1{Mon} 2{Tue} 3{Wed} 4{Thu} 5{Fri} 6{Sat} other{Sun}}",
+  "viewScheduleZone": "{rule} ({city}, {offset})"
+}

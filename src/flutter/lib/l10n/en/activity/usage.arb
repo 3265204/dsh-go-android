@@ -1,0 +1,23 @@
+{
+  "activityUsageInputIncludesCache": "Input includes cache hits",
+  "activityCacheHit": "Cache hit",
+  "activityUsageBalance": "DeepSeek balance",
+  "activityUsageContext": "Context",
+  "activityUsageChat": "This chat",
+  "activityUsageAfterMessage": "Appears after you send a message",
+  "activityUsageWaiting": "Waiting for context usage data",
+  "activityUsageProjected": "Estimated next request",
+  "activityUsageLastRequest": "Last request",
+  "activityUsageBreakdownEstimate": "Items are estimated separately and may not sum to the exact total",
+  "activityUsageCumulativeInput": "Total input",
+  "activityUsageContextFull": "Context nearly full. Send /compact to compact it",
+  "activityUsageContextSemantics": "Context {percent} used, view usage",
+  "activityUsageSystemTokens": "System {tokens}",
+  "activityUsageToolTokens": "Tools {tokens}",
+  "activityUsageMessageTokens": "Messages {tokens}",
+  "activityUsageTurns": "{count, plural, =1{1 turn total} other{{count} turns total}}",
+  "activityUsageCacheWriteTokens": "Cache write {tokens}",
+  "activityCostUnderCent": "Under {symbol}0.01",
+  "activityCostApprox": "≈ {symbol}{amount}",
+  "activityUsageEstimatedCost": "≈ {symbol}{amount}"
+}

@@ -1,0 +1,85 @@
+{
+  "viewUiTimerStart": "开始",
+  "viewUiTimerPause": "暂停",
+  "viewUiTimerResume": "继续",
+  "viewUiTimerReset": "重新开始",
+  "viewUiTimerPaused": "已暂停",
+  "viewUiTimerDone": "时间到",
+  "viewUiTimerDays": "{count, plural, other{天}}",
+  "@viewUiTimerDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewUiTimerLeftTitle": "倒计时",
+  "viewUiTimerSinceTitle": "已过去",
+  "viewUiTimerLeft": "还有 {days} 天 {rest}",
+  "@viewUiTimerLeft": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "rest": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiTimerSince": "已过 {days} 天 {rest}",
+  "@viewUiTimerSince": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "rest": {
+        "type": "String"
+      }
+    }
+  },
+  "viewUiTimerUntil": "请输入有效的倒计时时间，例如 2026-12-31T00:00:00+08:00",
+  "viewUiTimerSeconds": "请设置 1 秒至 1 天之间的计时时长",
+  "viewUiSummaryTimer": "计时：{value}",
+  "@viewUiSummaryTimer": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "viewTimerAlarmText": "{length}计时结束",
+  "@viewTimerAlarmText": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "viewTimerAlarmHours": "{count} 小时",
+  "@viewTimerAlarmHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewTimerAlarmMinutes": "{count} 分钟",
+  "@viewTimerAlarmMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewTimerAlarmSeconds": "{count} 秒",
+  "@viewTimerAlarmSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewTimerAlarmChannel": "计时器",
+  "viewTimerAlarmOff": "通知已关闭。应用在后台时，计时结束后不会发出提醒。",
+  "viewTimerAlarmSettings": "开启通知"
+}

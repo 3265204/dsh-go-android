@@ -1,0 +1,22 @@
+{
+  "featuresJobElapsed": "Running for {span}",
+  "featuresJobDuration": "Took {span}",
+  "featuresHostUnreachable": "Can’t connect to “{name}”",
+  "featuresHostConnecting": "Connecting to “{name}”…",
+  "featuresJobs": "Background jobs",
+  "featuresJobsSubtitle": "Cleared when the engine restarts",
+  "featuresJobsReadFailed": "Couldn’t load background jobs",
+  "featuresJobsEmpty": "No background jobs",
+  "featuresJobsEmptyHint": "Commands such as dev servers appear here",
+  "featuresJobsEndedCount": "{count, plural, =1{Ended, 1} other{Ended, {count}}}",
+  "featuresJobStopTitle": "Stop this job?",
+  "featuresJobAlreadyEnded": "This job has already ended",
+  "featuresJobStopFailed": "Couldn’t stop",
+  "featuresJobOutput": "Job output",
+  "featuresOutput": "Output",
+  "featuresJobRecentLines": "{count, plural, =1{Last 1 line} other{Last {count} lines}}",
+  "featuresJobOutputSubject": "DSH job output",
+  "featuresJobOutputReadFailed": "Couldn’t read output",
+  "featuresJobOutputWaiting": "Waiting for output…",
+  "featuresJobOutputEmpty": "No output"
+}

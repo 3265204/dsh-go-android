@@ -1,0 +1,17 @@
+{
+  "viewScheduleTitle": "Automations",
+  "viewScheduleRefreshFailed": "Couldn’t refresh",
+  "viewScheduleNone": "No active automations",
+  "viewScheduleNext": "Next {value}",
+  "viewScheduleUntitled": "Untitled automation",
+  "viewScheduleSendFailed": "Couldn’t send",
+  "viewScheduleEnded": "Ended",
+  "viewScheduleUpcoming": "Up next",
+  "viewScheduleSending": "Sending…",
+  "viewScheduleRunNow": "Run now",
+  "viewScheduleManage": "Manage",
+  "viewScheduleSingleLabel": "Automation: {title}",
+  "viewScheduleCountLabel": "{count, plural, =1{1 automation} other{{count} automations}}",
+  "viewScheduleSingleNextLabel": "Automation: {title}, next {when}",
+  "viewScheduleCountNextLabel": "{count, plural, =1{1 automation} other{{count} automations}}, next {when}"
+}
