@@ -7,6 +7,7 @@ import dsh.app.phone.ActionResult
 import dsh.app.phone.Availability
 import dsh.app.phone.CollectResult
 import dsh.app.phone.CollectRejection
+import dsh.app.phone.Either
 import dsh.app.phone.PhoneAppIdentity
 import dsh.app.phone.PhoneAction
 import dsh.app.phone.PendingSearchSubmit
@@ -585,7 +586,14 @@ class BackgroundDisplay internal constructor(
             }, nativeTargetMissing = { scope?.request?.onNativeTargetMissing?.invoke() })
     }
 
-    override fun target(screenId: String, elementId: Int): TargetInfo? {
+    override fun target(screenId: String, elementId: Int): TargetInfo? =
+        target(screenId, elementId, numberedTap = false)
+
+    override fun resolveTapTarget(screenId: String, elementId: Int): Either<ActionResult, TargetInfo> =
+        target(screenId, elementId, numberedTap = true)?.let { Either.Right(it) }
+            ?: Either.Left(ActionResult(false, "", staleSnapshot = true))
+
+    private fun target(screenId: String, elementId: Int, numberedTap: Boolean): TargetInfo? {
         val observed = latest
         if (observed?.id == screenId && runtimeWaits.current()?.request?.nativeReference == null && !resourceIo.previewClosed())
             observed.frame.formatted.element(elementId)?.takeIf { it.coordinate != null }?.let { region ->
@@ -594,21 +602,12 @@ class BackgroundDisplay internal constructor(
                 region.packageName, observed.frame.snapshot.appLabel, false, false, false,
                 coordinate = region.coordinate)
         }
-        val e = nativeScreen(screenId)?.elements?.getOrNull(elementId - 1) ?: return null
-        return TargetInfo(
-            screenId = screenId,
-            elementId = elementId,
-            role = e.role,
-            label = e.label,
-            packageName = e.packageName,
-            appLabel = null,
-            isPassword = e.isPassword,
-            isSecretField = e.isSecretField,
-            isEditable = e.isEditable,
-            viewId = e.viewId,
-            inputLabel = e.inputLabel,
-            isSearchField = e.isSearchField,
-        )
+        val native = nativeScreen(screenId) ?: return null
+        val e = native.elements.getOrNull(elementId - 1) ?: return null
+        // This screen's scoped reply came from the display's original pinned peer. The IO owner
+        // never replaces that peer; closing or releasing the resource invalidates its snapshots.
+        val tapOwner = native.target.takeIf { numberedTap && it == currentTarget && resourceIo.peer() != null }
+        return BackgroundElements.target(screenId, e, tapOwner, native.frame.snapshot.appLabel)
     }
 
     internal fun existingReplayTarget(app: PhoneAppIdentity): Boolean = mayUse() &&
@@ -780,6 +779,8 @@ class BackgroundDisplay internal constructor(
                 request.putInt(Proto.ELEMENT, action.elementId)
                 request.putBoolean(Proto.LONG, action.long)
                 fingerprint(action.elementId, request, checkNotNull(original))
+                if (!action.long && original.getOrNull(action.elementId - 1)?.numberedTapOwner == target)
+                    request.putInt(Proto.NUMBERED_TAP_OWNER_VERSION, BackgroundElements.TAP_OWNER_VERSION)
             }
             is PhoneAction.Type -> {
                 request.putString(Proto.OP, Proto.OP_TEXT)
@@ -1314,7 +1315,7 @@ class BackgroundDisplay internal constructor(
         }
         val compactRuntime = runtimeWaitSupported && actionWaits.get() != null &&
             runtimeWaits.current()?.request?.let { it.condition == null && it.onLocalAction == null } == true
-        val decoded = buildElements(response, markNew)
+        val decoded = buildElements(response, markNew, expectedTapOwner = target)
         val elements = if (compactRuntime) decoded.take(BackgroundTree.COMPACT_ELEMENT_LIMIT).map { it.copy(bounds = null) } else decoded
         val overflow = (response.get(Proto.ELEMENT_OVERFLOW) as? Int)?.takeIf {
             it >= 0 && response.get(Proto.COUNT) == decoded.size
@@ -1561,8 +1562,9 @@ class BackgroundDisplay internal constructor(
                 BackgroundReadObservation.decode(response.get(Proto.NATIVE_READ), count) else null)
     }
 
-    private fun buildElements(response: Bundle, markNew: Boolean): List<Element> =
-        BackgroundElements.decode(response::get, markNew, previousLabels, response.containsKey(Proto.ELEMENT_MATCH_VERSION))
+    private fun buildElements(response: Bundle, markNew: Boolean, expectedTapOwner: PhoneAppIdentity? = null): List<Element> =
+        BackgroundElements.decode(response::get, markNew, previousLabels,
+            response.containsKey(Proto.ELEMENT_MATCH_VERSION), expectedTapOwner)
 
     /** A line when the app read is not the one opened: which app it is, and where the opened one went. */
     private fun shownNote(shown: PhoneAppIdentity, appLabel: String?, placement: String?): String {

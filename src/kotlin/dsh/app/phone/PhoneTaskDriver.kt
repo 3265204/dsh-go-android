@@ -307,6 +307,9 @@ class PhoneTaskObservations(private val tasks: PhoneTasks) {
         override fun resolveTarget(screenId: String, elementId: Int): Either<ActionResult, TargetInfo> =
             resolveOwnedTarget(screenId) { driver.resolveTarget(screenId, elementId) }
 
+        override fun resolveTapTarget(screenId: String, elementId: Int): Either<ActionResult, TargetInfo> =
+            resolveOwnedTarget(screenId) { driver.resolveTapTarget(screenId, elementId) }
+
         override fun resolveTarget(screenId: String, elementId: Int, direction: PhoneAction.Direction): Either<ActionResult, TargetInfo> =
             resolveOwnedTarget(screenId) { driver.resolveTarget(screenId, elementId, direction) }
 

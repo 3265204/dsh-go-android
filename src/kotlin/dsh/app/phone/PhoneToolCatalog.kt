@@ -241,7 +241,7 @@ object PhoneToolCatalog {
             // l10n:keep agent tool catalog
             "按系统键（back / home / recents / notifications），返回新屏幕。",
             // l10n:keep agent tool catalog
-            linkedMapOf("key" to enum(KEYS, "按键"), "screen" to str("屏幕号；省略时作用于主屏")),
+            linkedMapOf("key" to enum(KEYS, "按键"), "screen" to str("屏幕号；后台任务必须指定后台屏编号（如 b3），只支持 back")),
             listOf("key"),
         ),
         Tool(

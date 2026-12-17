@@ -187,6 +187,12 @@ class PrivilegedDisplayCore internal constructor(
                     request.get(Proto.RUNTIME_WAIT))) throw Fault("invalidArguments")
             if (!BackgroundObserveTarget.validRequest(op, request.containsKey(Proto.OBSERVE_TARGET_VERSION),
                     request::get)) throw Fault("invalidArguments")
+            if (request.containsKey(Proto.NUMBERED_TAP_OWNER_VERSION) &&
+                (op != Proto.OP_TAP || request.getBoolean(Proto.LONG) ||
+                    request.get(Proto.NUMBERED_TAP_OWNER_VERSION) != BackgroundElements.TAP_OWNER_VERSION ||
+                    (request.get(Proto.EXPECT_WINDOW_ID) as? Int)?.let { it >= 0 } != true ||
+                    (request.get(Proto.TARGET_UID) as? Int)?.let { it >= 0 } != true))
+                throw Fault("invalidArguments")
             if (request.containsKey(Proto.REQUIRE_PREPARED_FOCUS) &&
                 (op != Proto.OP_TEXT || request.get(Proto.REQUIRE_PREPARED_FOCUS) !is Boolean))
                 throw Fault("invalidArguments")
@@ -398,8 +404,10 @@ class PrivilegedDisplayCore internal constructor(
                 targetRequest = request.takeIf { it.containsKey(Proto.OBSERVE_TARGET_VERSION) })
             Proto.OP_COORDINATE -> coordinate(pkg, expected?.uid, request, response, actionDeadline)
             Proto.OP_TAP -> {
-                beforeIdentity = requireShown(pkg, expected?.uid, reportIdentity = captureBefore)
-                tap(pkg, request, keepBefore, actionDeadline)
+                val proofReply = response.takeIf { request.containsKey(Proto.NUMBERED_TAP_OWNER_VERSION) }
+                beforeIdentity = requireShown(pkg, expected?.uid, reportIdentity = captureBefore,
+                    beforeInputReply = proofReply, requireUid = proofReply != null)
+                tap(pkg, request, keepBefore, actionDeadline, proofReply)
                 waitAfterAction(request)
                 observeAfterAction(pkg, request, response, localVisual = localVisual)
                 if (localVisual) response.putString(Proto.VISUAL_CHANGE,
@@ -414,7 +422,7 @@ class PrivilegedDisplayCore internal constructor(
                     visualObservation?.changeFrom(previousVisual, SystemClock.uptimeMillis()) ?: "unavailable")
             }
             Proto.OP_KEY -> {
-                requireShown(pkg, expected?.uid, beforeKeyReply = response)
+                requireShown(pkg, expected?.uid, beforeInputReply = response)
                 globalKey(request.getString(Proto.DIR), actionDeadline)
                 waitAfterAction(request)
                 observeAfterAction(pkg, request, response)
@@ -952,7 +960,9 @@ class PrivilegedDisplayCore internal constructor(
     private fun shownApp(): Shown? {
         val task = foregroundTask() ?: return null
         val pkg = task.topActivity?.packageName ?: return null
-        return Shown(pkg, taskUid(task) ?: runCatching { privileged.packageManager.getApplicationInfo(pkg, 0).uid }.getOrNull())
+        val uid = taskUid(task)
+        return Shown(pkg, uid ?: runCatching { privileged.packageManager.getApplicationInfo(pkg, 0).uid }.getOrNull(),
+            uidFromTask = uid != null)
     }
 
     /** (displayId, packages of that task) rows of one running-task read. */
@@ -988,13 +998,14 @@ class PrivilegedDisplayCore internal constructor(
      * A uid that cannot be read is not compared.
      */
     private fun requireShown(pkg: String, uid: Int?, reportIdentity: Boolean = false,
-                             beforeKeyReply: Bundle? = null): PhoneAppIdentity? {
+                             beforeInputReply: Bundle? = null, requireUid: Boolean = false): PhoneAppIdentity? {
         val task = foregroundTask()
         val shownPackage = task?.topActivity?.packageName
         val shownUid = if (uid == null || task == null) null else taskUid(task)
-        if (task == null || !TargetIdentity.sameApp(shownPackage, shownUid, PhoneAppIdentity(pkg, uid ?: 0))) {
-            // Only the standalone key preflight can prove no key event was injected.
-            beforeKeyReply?.putBoolean(Proto.ACTION_ATTEMPTED, false)
+        if (task == null || requireUid && shownUid == null ||
+            !TargetIdentity.sameApp(shownPackage, shownUid, PhoneAppIdentity(pkg, uid ?: 0))) {
+            // Callers attach this only at a preflight that guarantees no input was dispatched.
+            beforeInputReply?.putBoolean(Proto.ACTION_ATTEMPTED, false)
             throw Fault("foregroundChanged", shownPackage)
         }
         return if (reportIdentity) TargetIdentity.shown(shownPackage, shownUid) else null
@@ -1366,9 +1377,10 @@ class PrivilegedDisplayCore internal constructor(
         val dismissalContext = tree?.let {
             BackgroundLocalDismiss.contextSafe(it.complete, it.visualWindow != null, it.hasSecrets)
         } == true
-        if (detail) response.putAll(detailedElements(elements, tree?.complete == true, dismissalContext))
+        val tapWindow = tree?.visualWindow?.takeIf { shown.uidFromTask && !tree.hasSecrets }
+        if (detail) response.putAll(detailedElements(elements, tree?.complete == true, dismissalContext, tapWindow, pkg))
         else {
-            emitElements(elements, response, dismissalContext = dismissalContext)
+            emitElements(elements, response, dismissalContext = dismissalContext, tapWindow = tapWindow, tapPackage = pkg)
             response.putInt(Proto.ELEMENT_OVERFLOW, elements.size - response.getInt(Proto.COUNT))
             tree?.let { response.putBoolean(Proto.TREE_COMPLETE, it.complete) }
         }
@@ -1460,7 +1472,8 @@ class PrivilegedDisplayCore internal constructor(
     }
 
     /** Only encodes copied tree facts; never starts another accessibility transaction. */
-    private fun detailedElements(elements: List<BgNode>, complete: Boolean, dismissalContext: Boolean = false): Bundle {
+    private fun detailedElements(elements: List<BgNode>, complete: Boolean, dismissalContext: Boolean = false,
+                                 tapWindow: BackgroundVisualObservation.Window? = null, tapPackage: String? = null): Bundle {
         val models = elements.mapIndexed { index, e ->
             Element(index + 1, e.role, e.label, Region.MIDDLE, indent = e.indent,
                 states = e.states, sensitive = e.flags and Proto.FLAG_SENSITIVE != 0,
@@ -1468,7 +1481,8 @@ class PrivilegedDisplayCore internal constructor(
                 inputLabel = e.inputLabel, nativeLabelHash = e.labelHash)
         }
         fun payloadFor(count: Int) = Bundle().apply {
-            emitElements(elements, this, count, detail = true, dismissalContext = dismissalContext)
+            emitElements(elements, this, count, detail = true, dismissalContext = dismissalContext,
+                tapWindow = tapWindow, tapPackage = tapPackage)
             putInt(Proto.ELEMENT_OVERFLOW, elements.size - count)
             putBoolean(Proto.TREE_COMPLETE, complete)
         }
@@ -1490,7 +1504,8 @@ class PrivilegedDisplayCore internal constructor(
     }
 
     private fun emitElements(elements: List<BgNode>, response: Bundle, count: Int = BackgroundTree.COMPACT_ELEMENT_LIMIT, detail: Boolean = false,
-                             dismissalContext: Boolean = false) {
+                             dismissalContext: Boolean = false, tapWindow: BackgroundVisualObservation.Window? = null,
+                             tapPackage: String? = null) {
         val capped = elements.take(count)
         val n = capped.size
         response.putInt(Proto.COUNT, n)
@@ -1506,6 +1521,7 @@ class PrivilegedDisplayCore internal constructor(
         val nativeBounds = IntArray(n * 4)
         val windows = IntArray(n)
         val checked = IntArray(n)
+        var hasTapOwner = false
         for (i in 0 until n) {
             val e = capped[i]
             role[i] = e.role; label[i] = e.label; states[i] = e.states.joinToString("\u0001")
@@ -1514,6 +1530,10 @@ class PrivilegedDisplayCore internal constructor(
             labelHashes[i] = e.labelHash
             classNames[i] = e.className
             flags[i] = if (dismissalContext) e.flags else e.flags and Proto.FLAG_DISMISS_DESCRIPTION_SAFE.inv()
+            if (tapWindow != null && provesTapOwner(tapPackage, tapWindow, e)) {
+                flags[i] = flags[i] or Proto.FLAG_NUMBERED_TAP_OWNED
+                hasTapOwner = true
+            }
             region[i] = e.region; indent[i] = e.indent
             windows[i] = e.windowId
             checked[i] = e.checked?.let { if (it) 1 else 0 } ?: -1
@@ -1541,7 +1561,12 @@ class PrivilegedDisplayCore internal constructor(
         response.putIntArray(Proto.A_WINDOW_ID, windows)
         response.putIntArray(Proto.A_NATIVE_BOUNDS, nativeBounds)
         response.putIntArray(Proto.A_CHECKED, checked)
+        if (hasTapOwner) response.putInt(Proto.NUMBERED_TAP_OWNER_VERSION, BackgroundElements.TAP_OWNER_VERSION)
     }
+
+    private fun provesTapOwner(pkg: String?, window: BackgroundVisualObservation.Window?, node: BgNode): Boolean =
+        BackgroundElements.canProveTapOwner(pkg, window, node.packageName, node.sourceWindowId, node.flags,
+            ElementBounds(node.bounds.left, node.bounds.top, node.bounds.right, node.bounds.bottom))
 
     private fun appLabel(pkg: String): String? {
         val pm = privileged.packageManager
@@ -2083,7 +2108,8 @@ class PrivilegedDisplayCore internal constructor(
             label.endsWith("…") && it.length > ScreenFormat.LABEL_CAP }
         return BgNode(role, label, states, flags, indent, rect, node.packageName?.toString(), viewId, inputLabel, labelSource,
             windowId, if (node.isCheckable) node.isChecked else null,
-            BackgroundTree.labelHash(text, description.ifBlank { hint }, filled, password, secret), cls, readNode)
+            BackgroundTree.labelHash(text, description.ifBlank { hint }, filled, password, secret), cls, readNode,
+            sourceWindowId = node.windowId)
     }
 
     private fun role(node: AccessibilityNodeInfo, cls: String): String = when {
@@ -2152,6 +2178,13 @@ class PrivilegedDisplayCore internal constructor(
             val tree = readTree(displayId(), pkg, captureSources = request.getBoolean(Proto.CAPTURE_DISPATCH_OBSERVATION))
             val selected = selectElement(pkg, request, tree)
             val fresh = tree.elements[selected - 1]
+            if (request.containsKey(Proto.NUMBERED_TAP_OWNER_VERSION) &&
+                (tree.hasSecrets || tree.visualWindow?.id != request.get(Proto.EXPECT_WINDOW_ID) ||
+                    !provesTapOwner(pkg, tree.visualWindow, fresh))) {
+                // A previously verified numbered tap may not turn into an unverified injection.
+                // Return a new observation without performing or replaying input.
+                throw TargetReply("targetMatchRefused", Reasons.of("staleSnapshot", null), targetFrame(pkg, request, tree))
+            }
             if (request.containsKey(Proto.LOCAL_DISMISS) &&
                 !BackgroundLocalDismiss.freshTargetSafe(tree.complete, fresh.flags, fresh.states,
                     singleWindow = tree.visualWindow != null, hasSecrets = tree.hasSecrets)) throw Fault("staleSnapshot")
@@ -2438,12 +2471,15 @@ class PrivilegedDisplayCore internal constructor(
         }
     }
 
-    private fun tap(pkg: String, request: Bundle, onRead: ((TreeRead) -> Unit)? = null, actionDeadline: ActionDeadline? = null) {
+    private fun tap(pkg: String, request: Bundle, onRead: ((TreeRead) -> Unit)? = null,
+                    actionDeadline: ActionDeadline? = null, proofReply: Bundle? = null) {
         val e = resolveElement(pkg, request, onRead = onRead)
-        val cx = (e.bounds.left + e.bounds.right) / 2
-        val cy = (e.bounds.top + e.bounds.bottom) / 2
+        val cx = ((e.bounds.left.toLong() + e.bounds.right) / 2).toInt()
+        val cy = ((e.bounds.top.toLong() + e.bounds.bottom) / 2).toInt()
         val long = request.getBoolean(Proto.LONG)
-        requireShown(pkg, null)
+        if (proofReply != null)
+            requireShown(pkg, request.getInt(Proto.TARGET_UID), beforeInputReply = proofReply, requireUid = true)
+        else requireShown(pkg, null)
         injectTap(cx, cy, long, actionDeadline)
     }
 

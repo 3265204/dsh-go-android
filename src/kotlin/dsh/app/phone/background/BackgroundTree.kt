@@ -66,6 +66,8 @@ data class Element(
     /** Public canonical target from this same selection, separate from the requested predicate. */
     internal val selectorResolved: dsh.app.phone.runtime.PlanSelector.Literal? = null,
     internal val selectorResolvedRecordable: Boolean? = null,
+    /** Scope-bound native evidence for a numbered ordinary tap only. */
+    internal val numberedTapOwner: dsh.app.phone.PhoneAppIdentity? = null,
 )
 
 object BackgroundTree {

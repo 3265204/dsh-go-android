@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' show ThemeData;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/l10n.dart';
@@ -75,6 +76,9 @@ class AppearanceController extends Notifier<AppearanceSettings> {
   /// 当前配色的浅色主色(ARGB),给原生通知的强调色读
   /// (`DynamicColorPlugin.kt` 的 `ThemeAccent`)。
   static const notifyColorKey = 'appearance.notify_color';
+
+  /// One atomic snapshot, also available to the accessibility service without Flutter.
+  static const promptPaletteKey = 'appearance.phone_prompt_palette';
 
   late Future<void> _loaded;
 
@@ -291,5 +295,30 @@ Future<void> _publishNotifyColor(AppAccent accent) async {
     await (await SharedPreferences.getInstance()).setInt(AppearanceController.notifyColorKey, argb);
   } catch (_) {
     // Tests: no backend.
+  }
+}
+
+/// Unlike a notification icon, a confirmation needs the final dialog and button
+/// colours, not the seed. PhonePromptPalette reads four consecutive ARGB words.
+Future<void> publishPromptPalette(ThemeData theme) async {
+  final scheme = theme.colorScheme;
+  // A translucent pack must not reveal the app beneath a live consent card.
+  final surface = Color.alphaBlend(
+    theme.dialogTheme.backgroundColor ?? scheme.surfaceContainerHigh,
+    scheme.surface.withValues(alpha: 1),
+  );
+  final primary = Color.alphaBlend(scheme.primary, surface);
+  final encoded = [
+    surface,
+    Color.alphaBlend(scheme.onSurface, surface),
+    primary,
+    Color.alphaBlend(scheme.onPrimary, primary),
+  ].map((color) => color.toARGB32().toRadixString(16).padLeft(8, '0')).join();
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    const key = AppearanceController.promptPaletteKey;
+    if (prefs.get(key) != encoded) await prefs.setString(key, encoded);
+  } catch (_) {
+    // A native prompt still has an opaque, readable fallback without preferences.
   }
 }

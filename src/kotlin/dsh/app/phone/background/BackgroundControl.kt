@@ -181,15 +181,22 @@ class BackgroundControl private constructor(context: Context) {
     }
 
     internal fun handoffToMain(owner: PhoneTasks.Owner, allowed: () -> Boolean): BackgroundTaskHandoff {
-        val (driver, changed) = synchronized(this) {
-            val record = taskResource.owned(owner)
+        val record = synchronized(this) {
+            val exact = taskResource.owned(owner)
                 ?: return BackgroundTaskHandoff(HandoffMoveState.NOT_MOVED, reason = "displayUnavailable")
-            record.sealed = true
-            record.driver.seal()
-            record.driver to withdrawPreviewTarget(record.driver)
+            exact.sealed = true
+            exact.driver.seal() // Fence input and preview before the transport can move anything.
+            exact
         }
-        if (changed) onPreviewChanged()
-        return driver.handoffToMain(allowed)
+        val receipt = record.driver.handoffToMain(allowed)
+        if (receipt.state != HandoffMoveState.MOVED || receipt.packageName == null) return receipt
+        // A moved app is not a released display. Keep a failed slot sealed for exact-owner cleanup.
+        if (!taskResource.releaseSealed(listOf(record)) { it.release() }) {
+            return BackgroundTaskHandoff(HandoffMoveState.UNCONFIRMED, reason = "releaseUnconfirmed")
+        }
+        if (withdrawPreviewTarget(record.driver)) onPreviewChanged()
+        notifyChanged()
+        return receipt
     }
 
     fun previewTarget(taskId: Long): BackgroundPreviewTarget? = previewTargets[taskId]

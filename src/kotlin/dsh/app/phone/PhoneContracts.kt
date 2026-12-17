@@ -301,6 +301,10 @@ interface PhoneDriver {
         target(screenId, elementId)?.let { Either.Right(it) }
             ?: Either.Left(ActionResult(false, "", staleSnapshot = true))
 
+    /** Ownership evidence for a numbered tap is not evidence for coordinates, long press or input. */
+    fun resolveTapTarget(screenId: String, elementId: Int): Either<ActionResult, TargetInfo> =
+        resolveTarget(screenId, elementId)
+
     /** A numbered scroll may act on a native list even when a row covers its centre. */
     fun resolveTarget(screenId: String, elementId: Int, direction: PhoneAction.Direction): Either<ActionResult, TargetInfo> =
         resolveTarget(screenId, elementId)
@@ -365,7 +369,24 @@ data class ConfirmRequest(
     val visualScope: VisualScope? = null,
     /** Plan-start app approval: a task grant, with no single action to offer ALLOW_ONCE for. */
     val appPackages: Set<String> = emptySet(),
+    /** Display only: no policy key, matched word or model text is used as UI copy. */
+    val cause: ConfirmCause? = null,
 )
+
+enum class ConfirmCause {
+    VERIFY_TARGET, EVERY_WRITE, SENSITIVE, SUBMIT, COORDINATE, RETRY;
+
+    companion object {
+        fun fromRule(rule: String): ConfirmCause? = when (rule) {
+            "verify-target" -> VERIFY_TARGET
+            "every-write" -> EVERY_WRITE
+            "submit" -> SUBMIT
+            "tap_xy" -> COORDINATE
+            "retry" -> RETRY
+            else -> if (rule.startsWith("sensitive:")) SENSITIVE else null
+        }
+    }
+}
 
 /**
  * The person's answer. 本轮允许 ([ALLOW_APP_FOR_TASK]) covers ordinary taps in this app during

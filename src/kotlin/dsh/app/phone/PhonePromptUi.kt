@@ -4,8 +4,6 @@ import android.app.Activity
 import android.app.Dialog
 import android.content.Context
 import android.content.res.ColorStateList
-import android.content.res.Configuration
-import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -48,6 +46,15 @@ internal object PhonePromptUi {
         HandoffCause.DENY_LIST -> R.string.overlay_handoff_deny_list
     })
 
+    fun reason(ctx: Context, cause: ConfirmCause): String = AppStrings.get(ctx, when (cause) {
+        ConfirmCause.VERIFY_TARGET -> R.string.phone_prompt_verify_target
+        ConfirmCause.EVERY_WRITE -> R.string.phone_prompt_each_action
+        ConfirmCause.SENSITIVE -> R.string.phone_prompt_sensitive
+        ConfirmCause.SUBMIT -> R.string.phone_prompt_submit
+        ConfirmCause.COORDINATE -> R.string.phone_prompt_coordinate
+        ConfirmCause.RETRY -> R.string.phone_prompt_retry
+    })
+
     fun label(ctx: Context, choice: PromptChoice): String = AppStrings.get(ctx, when (choice) {
         PromptChoice.ALLOW_ONCE -> R.string.phone_prompt_allow_once
         PromptChoice.ALLOW_APP -> R.string.phone_prompt_allow_app
@@ -60,16 +67,12 @@ internal object PhonePromptUi {
     })
 
     fun card(ctx: Context, p: PromptPresentation): View {
-        val dark = ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        val bg = if (dark) 0xFF232730.toInt() else 0xFFFBFCFF.toInt()
-        val ink = if (dark) 0xFFE6E9F0.toInt() else 0xFF1E232E.toInt()
-        val accent = if (dark) 0xFF97B1F0.toInt() else 0xFF4B67B4.toInt()
-        val onAccent = if (dark) 0xFF121C34.toInt() else Color.WHITE
+        val (bg, ink, accent, onAccent) = PhonePromptPalette.read(ctx)
         val main = Handler(Looper.getMainLooper())
         val card = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(ctx, 18), dp(ctx, 16), dp(ctx, 18), dp(ctx, 16))
-            background = GradientDrawable().apply { setColor(bg); cornerRadius = dp(ctx, 20).toFloat() }
+            setPadding(dp(ctx, 20), dp(ctx, 16), dp(ctx, 20), dp(ctx, 16))
+            background = GradientDrawable().apply { setColor(bg); cornerRadius = dp(ctx, 24).toFloat() }
             filterTouchesWhenObscured = true
         }
         card.addView(TextView(ctx).apply {
@@ -96,15 +99,20 @@ internal object PhonePromptUi {
         tick.run()
         p.ticket.onFinished { main.removeCallbacks(tick) }
         val armedAt = SystemClock.elapsedRealtime() + 600
-        fun outlined(b: TextView) = b.apply {
-            textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(ink)
+        fun style(b: TextView, primary: Boolean) = b.apply {
+            val foreground = if (primary) onAccent else ink
+            textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(foreground)
             minimumHeight = dp(ctx, 48); minimumWidth = dp(ctx, 48)
             setPadding(dp(ctx, 16), dp(ctx, 10), dp(ctx, 16), dp(ctx, 10))
-            background = RippleDrawable(ColorStateList.valueOf(if (dark) 0x2297B1F0 else 0x224B67B4),
-                GradientDrawable().apply { cornerRadius = dp(ctx, 14).toFloat(); setColor(bg); setStroke(dp(ctx, 1), ink) }, null)
+            background = RippleDrawable(ColorStateList.valueOf((foreground and 0xFFFFFF) or 0x1F000000),
+                GradientDrawable().apply {
+                    cornerRadius = dp(ctx, 24).toFloat()
+                    setColor(if (primary) accent else bg)
+                    if (!primary) setStroke(dp(ctx, 1), ink)
+                }, null)
         }
         p.ticket.content.takeover?.let { takeover ->
-            content.addView(takeOverButton(ctx, p, takeover, armedAt, main, ::outlined), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+            content.addView(takeOverButton(ctx, p, takeover, armedAt, main) { style(it, false) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(ctx, 8) })
         }
         for (choice in p.ticket.content.choices) {
@@ -112,16 +120,7 @@ internal object PhonePromptUi {
                 PromptChoice.OPEN, PromptChoice.CONTINUE)
             val b = PromptButton(ctx, armedAt) { p.live }.apply {
                 text = label(ctx, choice)
-                textSize = 15f; typeface = Typeface.DEFAULT_BOLD
-                setTextColor(if (primary) onAccent else ink)
-                minimumHeight = dp(ctx, 48); minimumWidth = dp(ctx, 48)
-                setPadding(dp(ctx, 16), dp(ctx, 10), dp(ctx, 16), dp(ctx, 10))
-                background = RippleDrawable(ColorStateList.valueOf(if (dark) 0x2297B1F0 else 0x224B67B4),
-                    GradientDrawable().apply {
-                        cornerRadius = dp(ctx, 14).toFloat()
-                        setColor(if (primary) accent else bg)
-                        if (!primary) setStroke(dp(ctx, 1), ink)
-                    }, null)
+                style(this, primary)
                 setOnClickListener { p.choose(choice) }
             }
             content.addView(b, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,

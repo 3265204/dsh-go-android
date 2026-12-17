@@ -1,0 +1,194 @@
+package dsh.app.phone
+
+import dsh.app.phone.PhoneScreen.BACKGROUND
+import dsh.app.phone.PhoneScreen.MAIN
+import java.time.ZoneOffset
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit.SECONDS
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Test
+
+/** Exercise the real admission, operator and handoff paths with in-memory screens only. */
+class PhoneTaskRouteTest : PhoneEnv, UserGate {
+    private var ready = true
+    private var locked = false
+    private var secure = false
+    private var available = true
+    private var resource: PhoneTasks.Owner? = null
+    private var onPrompt: () -> Unit = {}
+    private val reads = mutableListOf<PhoneScreen>()
+    private val revoked = mutableSetOf<PhoneScreen>()
+    private val workers = mutableListOf<SerialWorker>()
+    private val main = worker()
+    private fun worker() = SerialWorker("test-screen").also { workers += it }
+    private fun core(tasks: PhoneTasks) = PhoneCore(this, tasks, ActionLog(), main)
+    private val legacy = core(PhoneTasks())
+    private val sessions = PhoneTaskSessions(SerialWorker::now, { 10L }, { tasks, _ -> core(tasks) },
+        legacy.tasks, legacy, createBackgroundWorker = ::worker)
+    private val handoffArgs = mapOf("reason" to "Review the page")
+    private fun call(name: String, args: Map<String, Any?> = emptyMap()) =
+        sessions.run(sessions.admit(null), name, args)
+
+    override fun enabled() = true
+    override fun policies() = PhonePolicies()
+    override fun isLocked() = locked
+    override fun backgroundReady() = ready
+    override fun ownsBackground(owner: PhoneTasks.Owner) =
+        resource?.let { owner.taskId == it.taskId && owner.lifecycle == it.lifecycle } == true
+    override fun backgroundUnavailable() = "offline"
+    override fun a11yState() = A11yState.CONNECTED
+    override fun zone() = ZoneOffset.UTC
+    override fun system(): SystemApi = error("unexpected system launch")
+    override fun notifyFix(kind: String) {}
+    override fun gate() = this
+    override fun confirm(request: ConfirmRequest) = Decision.DENY
+    override fun status(text: String?) {}
+    override fun handoff(reason: String, timeoutMs: Long): HandoffResult {
+        onPrompt()
+        return HandoffResult.CONTINUE
+    }
+    override fun driver(screen: PhoneScreen, owner: PhoneTasks.Owner): PhoneDriver {
+        if (screen == BACKGROUND) resource = owner
+        return driver(screen)
+    }
+    override fun driver(screen: PhoneScreen) = object : PhoneDriver {
+        override val screen = screen
+        override fun availability() = Availability(available)
+        override fun observe(detail: Boolean, image: Boolean): ScreenSnapshot {
+            reads += screen
+            val id = screen.prefix.toString() + reads.size
+            return ScreenSnapshot(id, "屏幕 $id · Notes", "Notes", "example.notes", secure = secure)
+        }
+        override fun forgetObservations() { revoked += screen }
+        override fun foregroundPackage() = "example.notes"
+        override fun target(screenId: String, elementId: Int) = null
+        override fun open(target: PhoneAppIdentity): ActionResult = error("unexpected open")
+        override fun perform(action: PhoneAction): ActionResult = error("unexpected input")
+        override fun collect(screenId: String, listElementId: Int, maxPages: Int, until: String?): CollectResult =
+            error("unexpected collect")
+    }
+
+    @After fun close() = workers.forEach { it.shutdown() }
+
+    @Test fun boundWithoutHistorySurvivesReadinessLossAndNeverFallsThroughToMain() {
+        available = false
+        assertTrue(call("screen").isError)
+        assertTrue(reads.isEmpty())
+        ready = false
+        assertEquals(BACKGROUND, legacy.preferredScreen())
+        assertTrue(call("screen").isError)
+        assertTrue(call("screen", mapOf("background" to false)).isError)
+        assertTrue(call("key", mapOf("key" to "back")).isError)
+        assertTrue(call("tap", mapOf("screen" to "s1", "id" to 1)).isError)
+        assertTrue(call("run", mapOf("screen" to "main", "steps" to listOf(mapOf("do" to "read")))).isError)
+        assertTrue(call("open", mapOf("app" to "Notes", "background" to false)).isError)
+        assertTrue(reads.isEmpty())
+        available = true
+        assertFalse(call("screen").isError)
+        assertEquals(listOf(BACKGROUND), reads)
+    }
+
+    @Test fun continueWithoutMoveRereadsOnlyBackground() {
+        assertFalse(call("screen").isError)
+        assertFalse(call("handoff", handoffArgs).isError)
+        assertEquals(listOf(BACKGROUND, BACKGROUND), reads)
+        assertEquals(1, sessions.backgroundHeldSlots())
+        val id = checkNotNull(resource).taskId
+        assertFalse(checkNotNull(sessions.task(id)).holdsUnknownApp)
+        assertTrue(sessions.pauseIdleBackground(setOf(id)))
+    }
+
+    @Test fun failedJoinDoesNotTreatContinueAsTransfer() {
+        assertFalse(call("screen").isError)
+        val owner = checkNotNull(resource)
+        onPrompt = {
+            check(legacy.duringHandoff(owner) {
+                legacy.tasks.setPausedIfCurrent(owner, true)
+                false
+            })
+        }
+        assertTrue(call("handoff", handoffArgs).isError)
+        assertTrue(legacy.tasks.isPaused)
+        assertEquals(listOf(BACKGROUND), reads)
+        assertEquals(1, sessions.backgroundHeldSlots())
+    }
+
+    private fun move(record: PhoneTaskSessions.Task): ToolOutput {
+        val owner = checkNotNull(resource)
+        val admission = checkNotNull(sessions.admitTakeover(record, owner) {
+            resource = null
+            check(sessions.confirmTakeover(record, owner))
+            "Verified move"
+        })
+        return sessions.run(admission, "handoff", handoffArgs)
+    }
+
+    @Test fun confirmedTakeoverRequiresFreshMainAndRetiresOldAdmissions() {
+        assertFalse(call("screen").isError)
+        val queued = sessions.admit(null)
+        assertFalse(move(checkNotNull(queued.task)).isError)
+        assertEquals(0, sessions.backgroundHeldSlots())
+        assertTrue(BACKGROUND in revoked)
+        assertTrue(sessions.run(queued, "screen", emptyMap()).isError)
+        assertTrue(call("screen", mapOf("background" to true)).isError)
+        assertFalse(call("screen").isError)
+        assertEquals(listOf(BACKGROUND, MAIN, MAIN), reads)
+    }
+
+    @Test fun protectedMainCannotResumeEvenIfPauseIsCleared() {
+        assertFalse(call("screen").isError)
+        secure = true
+        assertTrue(move(checkNotNull(sessions.task(checkNotNull(resource).taskId))).isError)
+        assertTrue(legacy.tasks.isPaused)
+        legacy.tasks.setPaused(false)
+        assertTrue(call("key", mapOf("key" to "back")).isError)
+        assertTrue(call("screen").isError)
+        assertEquals(listOf(BACKGROUND, MAIN), reads)
+    }
+
+    @Test fun lockBetweenMoveAndContinuePreventsAnyMainRead() {
+        assertFalse(call("screen").isError)
+        onPrompt = { locked = true }
+        assertTrue(move(checkNotNull(sessions.task(checkNotNull(resource).taskId))).isError)
+        assertTrue(legacy.tasks.isPaused)
+        assertEquals(listOf(BACKGROUND), reads)
+    }
+
+    @Test fun ordinaryForegroundStillWorks() {
+        ready = false
+        assertFalse(call("screen").isError)
+        assertFalse(call("handoff", handoffArgs).isError)
+        assertEquals(listOf(MAIN, MAIN), reads)
+    }
+
+    @Test fun quickOperatorStartsOnBackgroundAndLateStepCannotJoinTransferredTask() {
+        val bridge = PhoneOperatorBridge({ SerialWorker.now() })
+        val started = CompletableFuture<Map<String, Any?>>()
+        val client = object : PhoneOperatorBridge.Client {
+            override fun start(arguments: Map<String, Any?>, complete: (Any?) -> Unit) {
+                started.complete(arguments)
+            }
+            override fun cancel(invocation: String) {}
+        }
+        bridge.attach(client)
+        val server = McpServer(PhoneToolCatalog.listJson(), { _, _, _ -> error("unexpected dispatch") })
+        val call = McpServer.Dispatch.Call(1, "task", mapOf("goal" to "check"),
+            PhoneCaller("test", "run", "call", 1), server)
+        val work = bridge.admit(call, sessions)
+        val result = CompletableFuture.supplyAsync { work.run() }
+        try {
+            val args = started.get(5, SECONDS)
+            assertEquals(true, args["background"])
+            val record = checkNotNull(sessions.task(args["taskId"] as Long))
+            assertFalse(move(record).isError)
+            val late = CompletableFuture<ToolOutput>()
+            bridge.step(client, args["invocation"] as String, "screen", mapOf("background" to false)) { late.complete(it) }
+            assertTrue(late.get(5, SECONDS).isError)
+            assertEquals(listOf(BACKGROUND, MAIN), reads)
+        } finally {
+            bridge.detach(client)
+            result.get(5, SECONDS)
+        }
+    }
+}

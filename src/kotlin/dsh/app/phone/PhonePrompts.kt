@@ -9,6 +9,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import dsh.app.MainActivity
+import dsh.app.R
+import dsh.app.i18n.AppStrings
 
 /** One asynchronous UI coordinator for native SafetyGate and structured engine requests. */
 class PhonePrompts(
@@ -73,11 +75,11 @@ class PhonePrompts(
         if (Looper.myLooper() == Looper.getMainLooper()) return Decision.UNAVAILABLE
         val taskOwner = request.owner ?: task.activeOwner() ?: return Decision.STOP
         if (!task.isCurrent(taskOwner)) return Decision.STOP
-        val shown = request.copy(sentence = labelled(sessionId, request.sentence))
-        // A plan grant must show every package it will approve, including after the session label.
-        val text = if (shown.appPackages.isEmpty()) shown.sentence.take(4096) else shown.sentence
+        // A plan grant must show every package it will approve. A chat ID is for routing only.
+        val action = if (request.appPackages.isEmpty()) request.sentence.take(4096) else request.sentence
+        val text = labelled(sessionId, taskOwner, action) + (request.cause?.let { "\n" + PhonePromptUi.reason(app, it) } ?: "")
         val ticket = arbiter.begin(null, task,
-            PromptContent(PromptKind.NATIVE_CONFIRM, text, shown, sessionId = sessionId), request.timeoutMs.coerceIn(1, 120_000),
+            PromptContent(PromptKind.NATIVE_CONFIRM, text, request, sessionId = sessionId), request.timeoutMs.coerceIn(1, 120_000),
             { enabled() && !locked() && task.isCurrent(taskOwner) }) ?: return Decision.UNAVAILABLE
         schedule(ticket)
         val result = ticket.await()
@@ -111,7 +113,7 @@ class PhonePrompts(
         if (Looper.myLooper() == Looper.getMainLooper()) return HandoffResult.UNAVAILABLE
         val taskOwner = owner ?: return HandoffResult.UNAVAILABLE
         if (!task.isCurrent(taskOwner)) return HandoffResult.UNAVAILABLE
-        val ticket = arbiter.begin(null, task, PromptContent(PromptKind.HANDOFF, labelled(sessionId, reason).take(4096), cause = cause, sessionId = sessionId,
+        val ticket = arbiter.begin(null, task, PromptContent(PromptKind.HANDOFF, labelled(sessionId, taskOwner, reason.take(4096)), cause = cause, sessionId = sessionId,
                 takeover = PhoneControl.peek()?.takeOverCandidate(takeover)),
             timeoutMs.coerceIn(1, 600_000), { enabled() && !locked() && task.isCurrent(taskOwner) }) ?: return HandoffResult.UNAVAILABLE
         schedule(ticket)
@@ -127,9 +129,9 @@ class PhonePrompts(
         }
     }
 
-    /** A chat's id says which conversation asks. */
-    private fun labelled(sessionId: String?, text: String) =
-        if (sessionId == null) text else "[$sessionId]\n$text"
+    /** Native task numbers distinguish concurrent requests without disclosing a chat UUID. */
+    private fun labelled(sessionId: String?, owner: PhoneTasks.Owner, text: String) =
+        if (sessionId == null) text else AppStrings.get(app, R.string.phone_prompt_task, owner.taskId, text)
 
     /** One UI arbiter, but every native ticket retains its own task and conversation. */
     fun scoped(task: PhoneTasks, sessionId: String?, enabled: () -> Boolean = this.enabled): UserGate = object : UserGate {

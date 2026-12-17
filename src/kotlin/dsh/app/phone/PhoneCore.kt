@@ -47,8 +47,8 @@ class PhoneCore(
         env.gate()?.status(if (safety.waived()) ui.get("phone_waived_status", "免确认 · %1\$s", text) else text, guard) // l10n:keep test default
     }
 
-    /** The screen of the last screen-based call, for `handoff`. */
-    @Volatile private var lastScreen: PhoneScreen = PhoneScreen.MAIN
+    private data class MainHandoff(val owner: PhoneTasks.Owner, val ready: Boolean)
+    @Volatile private var mainHandoff: MainHandoff? = null
     private val handoffLock = Any()
     private var handoffWait: HandoffWait? = null
 
@@ -79,11 +79,47 @@ class PhoneCore(
     private val publishedFrames = mutableMapOf<PhoneScreen, SeenFrame>()
     @Volatile private var observedScreen: Pair<PhoneTasks.Owner, PhoneScreen>? = null
 
-    /** The current task's last returned screen; a task without an observation starts on MAIN. */
-    fun lastObservedScreen(): PhoneScreen {
-        val owner = tasks.activeOwner() ?: return PhoneScreen.MAIN
-        return observedScreen?.takeIf { it.first.taskId == owner.taskId && it.first.lifecycle == owner.lifecycle }
-            ?.second ?: PhoneScreen.MAIN
+    private fun PhoneTasks.Owner.matches(other: PhoneTasks.Owner) =
+        taskId == other.taskId && lifecycle == other.lifecycle
+
+    /** A resource predates its first returned frame and outlives transient channel-status changes. */
+    private fun boundScreen(owner: PhoneTasks.Owner): PhoneScreen? = when {
+        mainHandoff?.owner?.matches(owner) == true -> PhoneScreen.MAIN
+        env.ownsBackground(owner) -> PhoneScreen.BACKGROUND
+        else -> observedScreen?.takeIf { it.first.matches(owner) }?.second
+    }
+
+    internal fun preferredScreen(): PhoneScreen =
+        tasks.activeOwner()?.let(::boundScreen)
+            ?: if (env.backgroundReady()) PhoneScreen.BACKGROUND else PhoneScreen.MAIN
+
+    /** A pre-move snapshot or a late background receipt must not authorize the new display. */
+    internal fun movedToMain(owner: PhoneTasks.Owner): Boolean {
+        if (!tasks.runIfCurrent(owner) {
+            mainHandoff = MainHandoff(owner, ready = false)
+            observedScreen = null
+        }) return false
+        // Revokes the driver ledger and visual grants as well as the cached frames.
+        PhoneScreen.entries.forEach { forgetFrames(owner, it) }
+        return true
+    }
+
+    private fun routeRefusal(name: String, owner: PhoneTasks.Owner, screens: List<PhoneScreen>): Out? {
+        if (screens.isEmpty() || name == PhoneToolCatalog.HANDOFF) return null
+        // A background open borrows MAIN only to check whether the app must be moved.
+        val background = PhoneScreen.BACKGROUND in screens
+        val transfer = mainHandoff?.takeIf { it.owner.matches(owner) }
+        val message = when {
+            transfer != null && !transfer.ready ->
+                "主屏接手尚未完成。请先交还用户确认，读取主屏后再继续。" // l10n:keep agent route result
+            background && transfer != null ->
+                "用户已在主屏接手，本任务不会重新打开后台屏。" // l10n:keep agent route result
+            !background && boundScreen(owner) == PhoneScreen.BACKGROUND ->
+                "本任务仍在后台屏，未操作主屏。请使用后台屏编号；如需切换，请先交还用户并选择「在主屏接手」。" // l10n:keep agent route result
+            else -> return null
+        }
+        PhoneDiagnosticsLog.event("route.conflict", mapOf("tool" to diagnosticTool(name), "background" to background))
+        return Out(message, error = true, summary = name, decision = "refused:screen-route")
     }
 
     /**
@@ -139,6 +175,7 @@ class PhoneCore(
             return Either.Left(ToolOutput("原手机路线来源已失效，未执行。", isError = true)) // l10n:keep replay result
         val screen = SkillReplaySupport.screen(selection.bundle.route)
             ?: return Either.Left(ToolOutput("当前执行器不支持这条完整路线，未执行。", isError = true)) // l10n:keep replay result
+        routeRefusal(REPLAY, owner, listOf(screen))?.let { return Either.Left(output(REPLAY, owner, it)) }
         val app = PhoneAppIdentity(selection.app.packageName, selection.app.uid)
         val originalDriver = if (screen == PhoneScreen.BACKGROUND) {
             env.existingReplayDriver(owner, app)?.takeIf { it.screen == PhoneScreen.BACKGROUND }
@@ -318,10 +355,10 @@ class PhoneCore(
         }
     }
 
-    /** When 不打扰模式 is ready, omitted screen choices prefer the background display.
-     * An explicit screen/background choice (including a fallback) is left untouched. */
+    /** Resolve omitted targets only. A contradictory explicit target is rejected, never rewritten. */
     private fun preferBackground(name: String, args: Map<String, Any?>): Map<String, Any?> {
-        if (!env.backgroundReady()) return args
+        if (name != PhoneToolCatalog.OPEN && name != PhoneToolCatalog.SCREEN && name != PhoneToolCatalog.RUN) return args
+        if (preferredScreen() != PhoneScreen.BACKGROUND) return args
         val a = Args(args)
         return when (name) {
             PhoneToolCatalog.OPEN ->
@@ -639,6 +676,7 @@ class PhoneCore(
                 is Either.Right -> result.value
             }
             if (!current(owner)) return stoppedOut(name)
+            routeRefusal(name, owner, call.screens)?.let { return it }
             if (call.replay != null) return replay(call, scope, owner)
             return when (name) {
                 PhoneToolCatalog.ANDROID_SHELL -> androidShell(a, scope, owner)
@@ -699,7 +737,7 @@ class PhoneCore(
         if (!a.onlyKeys(*allowed)) throw PlanParseException(name, "单步文字定位包含未知字段；完整计划请使用run") // l10n:keep
         if (a.provided("id")) throw PlanParseException(parameter, "文字定位不能与id同时使用") // l10n:keep
         val text = a.strictText(parameter) ?: throw PlanParseException(parameter, "需要目标文字字符串") // l10n:keep
-        val which = if (!a.provided("screen")) lastObservedScreen() else when (val route = routeScreenId(a.str("screen"))) {
+        val which = if (!a.provided("screen")) preferredScreen() else when (val route = routeScreenId(a.str("screen"))) {
             is Either.Left -> throw PlanParseException("screen", route.value)
             is Either.Right -> route.value
         }
@@ -1703,6 +1741,7 @@ class PhoneCore(
             val plan = try { parseRuntimePlan(name, a, owner, completion) } catch (e: PlanParseException) {
                 return Either.Left(Out(e.message ?: "计划参数不正确。", error = true, decision = "refused:arguments")) // l10n:keep
             }
+            routeRefusal(name, owner, planScreens(plan))?.let { return Either.Left(it) }
             if (!a.provided("skill")) completion?.bind(owner, plan)
             val opens = plan.steps.map { it.action }.filterIsInstance<PlanAction.Open>().associateWith { action ->
                 when (val prepared = prepare(PhoneToolCatalog.OPEN, openArgs(action, plan.screen), owner)) {
@@ -1719,6 +1758,7 @@ class PhoneCore(
             is Either.Left -> return Either.Left(Out(route.value, error = true))
             is Either.Right -> route.value
         }
+        routeRefusal(name, owner, screens)?.let { return Either.Left(it) }
         var launch: SystemLaunch? = null
         var requestedApp = selectedApp
         when (name) {
@@ -1848,7 +1888,6 @@ class PhoneCore(
             }
         }
         if (!tasks.isCurrent(owner) || Thread.currentThread().isInterrupted) return stoppedOut("open")
-        lastScreen = PhoneScreen.BACKGROUND
         say(owner, ui.get("phone_opening_background", "DSH 正在后台屏打开「%1\$s」", app.label)) // l10n:keep test default
         if (!current(owner)) return stoppedOut("open")
         // The user may tighten the app list while the original move confirmation is waiting.
@@ -1893,7 +1932,7 @@ class PhoneCore(
             val gate = env.gate() ?: return Out(r.message + "\n" + unavailable,
                 error = true, app = r.appLabel, summary = summary, decision = "review-unavailable")
             val result = try {
-                val screen = lastScreen
+                val screen = boundScreen(owner) ?: PhoneScreen.MAIN
                 val note = env.beforeHandoff(screen, owner)
                 if (!current(owner)) return stoppedAfterSystem(r, summary)
                 val reason = r.message + "\n" + (note?.let { "$it\n" } ?: "") + ui.get("phone_system_review_notice",
@@ -1913,7 +1952,6 @@ class PhoneCore(
                 tasks.setPausedIfCurrent(owner, true)
             when (result) {
                 HandoffResult.CONTINUE -> {
-                    lastScreen = PhoneScreen.MAIN
                     reviewNote = "\n" + ui.get("phone_system_review_continued", "用户已点「继续」；后续以当前读屏为准，未重复派发原请求。") // l10n:keep test default
                 }
                 HandoffResult.STOP -> {
@@ -2143,7 +2181,11 @@ class PhoneCore(
 
     /** Admission uses the same argument coercion and routing as the actual tool body. */
     fun requiredScreens(name: String, args: Map<String, Any?>): Either<String, List<PhoneScreen>> {
-        return requiredScreens(name, Args(args))
+        val route = requiredScreens(name, Args(preferBackground(name, args)))
+        if (route is Either.Right) tasks.activeOwner()?.let { owner ->
+            routeRefusal(name, owner, route.value)?.let { return Either.Left(it.text) }
+        }
+        return route
     }
 
     private fun requiredScreens(name: String, a: Args): Either<String, List<PhoneScreen>> {
@@ -2158,13 +2200,15 @@ class PhoneCore(
             PhoneToolCatalog.SCREEN -> Either.Right(listOf(if (a.bool("background") == true) PhoneScreen.BACKGROUND else PhoneScreen.MAIN))
             // Arbitrary system commands take the main/global unknown-app lease, without reading a screen.
             PhoneToolCatalog.INTENT, PhoneToolCatalog.ANDROID_SHELL -> Either.Right(listOf(PhoneScreen.MAIN))
-            PhoneToolCatalog.HANDOFF -> Either.Right(if (lastScreen == PhoneScreen.BACKGROUND)
+            PhoneToolCatalog.HANDOFF -> Either.Right(if (tasks.activeOwner()?.let(::boundScreen) == PhoneScreen.BACKGROUND)
                 listOf(PhoneScreen.MAIN, PhoneScreen.BACKGROUND) else listOf(PhoneScreen.MAIN))
             PhoneToolCatalog.TAP, PhoneToolCatalog.TYPE, PhoneToolCatalog.SCROLL, PhoneToolCatalog.TAP_XY,
             PhoneToolCatalog.COLLECT, PhoneToolCatalog.KEY, FOCUS_TEXT -> {
                 val parameter = actionScreenParameter(name)
                 val id = a.str(parameter)
-                if (name == PhoneToolCatalog.KEY && id == null) Either.Right(listOf(PhoneScreen.MAIN))
+                if (name == PhoneToolCatalog.KEY && id == null && preferredScreen() == PhoneScreen.BACKGROUND)
+                    Either.Left("后台屏按键需要指定最近一次返回的后台屏编号（如 b3），本次未执行。") // l10n:keep agent tool result
+                else if (name == PhoneToolCatalog.KEY && id == null) Either.Right(listOf(PhoneScreen.MAIN))
                 else when (val route = routeScreenId(id, name)) {
                     is Either.Left -> route
                     is Either.Right -> Either.Right(listOf(route.value))
@@ -2328,7 +2372,6 @@ class PhoneCore(
             is Either.Right -> d.value
         }
         if (env.isLocked()) return locked(summary)
-        lastScreen = which
         say(owner, if (which == PhoneScreen.BACKGROUND) ui.get("phone_reading_background", "DSH 正在看后台屏") else ui.get("phone_reading_screen", "DSH 正在看屏幕")) // l10n:keep test default
         if (!current(owner)) return stoppedOut(summary)
         val snap = driver.observe(detail = a.bool("detail") == true, image = a.strictBool("image") == true,
@@ -2366,7 +2409,6 @@ class PhoneCore(
             is Either.Right -> d.value
         }
         if (env.isLocked()) return locked(summary)
-        lastScreen = which
         val pkg = driver.foregroundPackage()
         safety.checkRead(pkg, null)?.let {
             forgetFrames(owner, which, driver = driver)
@@ -2632,11 +2674,11 @@ class PhoneCore(
             is Either.Right -> d.value
         }
         if (env.isLocked()) return locked(summary)
-        lastScreen = which
         val elementTarget = if (id != null && requestedKind != WriteKind.TAP_XY) {
             val resolution = when {
                 initialTargetRefusal != null -> Either.Left(initialTargetRefusal.first)
                 requestedAction is PhoneAction.Scroll -> driver.resolveTarget(sid, id, requestedAction.direction)
+                requestedKind == WriteKind.TAP -> driver.resolveTapTarget(sid, id)
                 else -> driver.resolveTarget(sid, id)
             }
             when (resolution) {
@@ -2993,7 +3035,6 @@ class PhoneCore(
             is Either.Right -> d.value
         }
         if (env.isLocked()) return locked(summary)
-        lastScreen = which
         say(owner, ui.get("phone_status_press", "DSH 正在操作 · 按%1\$s", when (key) { // l10n:keep test default
             PhoneAction.GlobalKey.BACK -> ui.get("phone_key_back", "返回") // l10n:keep test default
             PhoneAction.GlobalKey.HOME -> ui.get("phone_key_home", "桌面") // l10n:keep test default
@@ -3040,29 +3081,42 @@ class PhoneCore(
             refusal = null
         }) return stoppedOut("handoff")
         skillTrace.handoffRequested(owner)
-        val screen = lastScreen
+        val screen = boundScreen(owner) ?: PhoneScreen.MAIN
         val note = if (userTakeover != null) userTakeover() else env.beforeHandoff(screen, owner)
         if (!tasks.isCurrent(owner)) return stoppedOut("handoff")
         val prompt = note?.let { "$it\n$reason" } ?: reason
         val (result, joined) = scope.userWait {
             awaitHandoff(owner, userTakeover == null && screen == PhoneScreen.BACKGROUND) { gate.handoff(prompt, HANDOFF_MS, cause, owner, it) }
         }
-        val explicit = userTakeover != null || joined
+        val explicit = userTakeover != null || joined || mainHandoff?.let { it.owner.matches(owner) && !it.ready } == true
         if (!tasks.isCurrent(owner) || Thread.currentThread().isInterrupted) return stoppedOut("handoff")
         if (explicit && result != HandoffResult.CONTINUE && result != HandoffResult.STOP)
             tasks.setPausedIfCurrent(owner, true)
         val prefix = note?.let { "$it\n" } ?: ""
         return when (result) {
             HandoffResult.CONTINUE -> {
-                skillTrace.handoffContinued(owner)
-                lastScreen = PhoneScreen.MAIN
+                if (env.isLocked() || !env.enabled()) {
+                    tasks.setPausedIfCurrent(owner, true)
+                    return if (env.isLocked()) locked("handoff") else stoppedOut("handoff")
+                }
+                if (!explicit && screen == PhoneScreen.BACKGROUND) {
+                    if (tasks.isPaused || !env.ownsBackground(owner)) return stoppedOut("handoff")
+                    val fresh = screen(Args(mapOf("background" to true, "image" to false)), owner)
+                    if (!fresh.error) skillTrace.handoffContinued(owner)
+                    return fresh.copy(summary = ui.get("phone_log_handoff", "交还用户")) // l10n:keep test default
+                }
                 val screen = mainScreenAfter(owner)
                 if (!current(owner)) return stoppedOut("handoff")
-                if (explicit && (screen == null || screen.hidden || screen.secure)) {
+                if (explicit && (screen == null || screen.hidden || screen.secure ||
+                    PhoneScreen.ofScreenId(screen.id) != PhoneScreen.MAIN || env.isLocked() || !env.enabled() ||
+                    safety.checkReadSources(env.policies(), screen.readPackages + listOfNotNull(screen.packageName)) != null)) {
                     tasks.setPausedIfCurrent(owner, true)
                     return Out(prefix + "用户已点「继续」，主屏尚未读到，请先核对当前页面。", error = true,
                         summary = "handoff", decision = "unconfirmed") // l10n:keep agent handoff result
                 }
+                if (explicit && !tasks.runIfCurrent(owner) { mainHandoff = MainHandoff(owner, ready = true) })
+                    return stoppedOut("handoff")
+                skillTrace.handoffContinued(owner)
                 Out(prefix + "用户点了「继续」。下面是现在的屏幕；接着做之前先确认状态。", screen = screen, summary = ui.get("phone_log_handoff", "交还用户"), decision = "continue") // l10n:keep test default
             }
             HandoffResult.STOP -> {

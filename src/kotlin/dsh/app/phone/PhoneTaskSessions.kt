@@ -95,6 +95,8 @@ class PhoneTaskSessions(
         internal var takeoverGeneration = task?.takeoverGeneration
         internal var takeoverOwner: PhoneTasks.Owner? = null
         internal var moveForUser: (() -> String)? = null
+        internal var borrowedPromptMain = false
+        internal var borrowedPromptApp = false
         @Volatile internal var expired = false
         // Capture the first expiry's clock fact before interrupting its runner.
         @Volatile internal var expiredAt: Long? = null
@@ -330,6 +332,20 @@ class PhoneTaskSessions(
         running.takeoverGeneration = ++task.takeoverGeneration
         lock.notifyAll()
         true
+    }
+
+    /** Only after the pinned peer confirmed both the move and the physical display release.
+     * Keep MAIN and the running lane until the user's Continue and the new observation finish. */
+    internal fun confirmTakeover(task: Task, owner: PhoneTasks.Owner): Boolean {
+        synchronized(lock) {
+            val transfer = task.takeover ?: return false
+            if (transfer !== task.runningAdmission || !live(transfer) || blocked(task) || task.closing ||
+                mainHolder !== task || task.resourceTaskId != owner.taskId || !task.tasks.isCurrent(owner) ||
+                !backgroundHolders.remove(task)) return false
+            lock.notifyAll()
+        }
+        // The takeover still fences the task. Driver ledger callbacks must stay outside the registry.
+        return task.core.movedToMain(owner)
     }
 
     internal fun takeoverPending(task: Task): Boolean = synchronized(lock) { task.takeover != null }
@@ -593,6 +609,18 @@ class PhoneTaskSessions(
                                 !task.closing && mainHolder === task) {
                                 task.tasks.runIfCurrent(completedCall.owner) { mainHolder = null }
                             }
+                            // A background-only Continue must not pin MAIN or block other applications.
+                            // A transfer attempt, even an uncertain one, retains the full lease.
+                            if (completedCall != null && (admission.borrowedPromptMain || admission.borrowedPromptApp) &&
+                                task.takeover == null && live(admission) && !blocked(task) && !task.closing) {
+                                task.tasks.runIfCurrent(completedCall.owner) {
+                                    if (admission.borrowedPromptMain && mainHolder === task) mainHolder = null
+                                    if (admission.borrowedPromptApp) {
+                                        task.holdsUnknownApp = false
+                                        if (task.heldApps.isEmpty()) appHolders.remove(task)
+                                    }
+                                }
+                            }
                             // Keep this execution slot until the exact original MAIN decision is committed.
                             if (task.takeover === admission) task.takeover = null
                             task.activeWorker = null
@@ -690,6 +718,10 @@ class PhoneTaskSessions(
             if (remainingMs(a) <= 0) return@synchronized deadlineOutput().text
             call.borrowedMainForBackgroundOpen = call.borrowsMainForBackgroundOpen &&
                 PhoneScreen.MAIN in needed && mainHolder == null
+            if (call.name == PhoneToolCatalog.HANDOFF && PhoneScreen.BACKGROUND in needed) {
+                a.borrowedPromptMain = mainHolder == null
+                a.borrowedPromptApp = unknown && !task.holdsUnknownApp
+            }
             if (PhoneScreen.MAIN in needed) mainHolder = task
             if (PhoneScreen.BACKGROUND in needed) backgroundHolders += task
             task.heldApps += known

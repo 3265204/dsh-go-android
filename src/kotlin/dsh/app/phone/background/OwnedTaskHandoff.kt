@@ -4,7 +4,7 @@ internal enum class HandoffMoveState(val wire: String) {
     NOT_MOVED("notMoved"), MOVED("moved"), UNCONFIRMED("unconfirmed")
 }
 
-/** The display stays owned in every outcome. Only a currently verified foreground app is named. */
+/** A move does not attest release. Only a currently verified foreground app is named. */
 internal data class BackgroundTaskHandoff(val state: HandoffMoveState, val packageName: String? = null,
                                          val reason: String? = null)
 

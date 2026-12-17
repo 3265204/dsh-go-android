@@ -818,12 +818,15 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
                 throw IllegalStateException("原任务已结束或手机已锁定。") // l10n:keep agent handoff result
             }
             val receipt = background.handoffToMain(owner) { record.core.mayTakeOver(owner) }
-            answer(receipt.state.wire, receipt.packageName, receipt.reason)
             val pkg = receipt.packageName
-            if (receipt.state != HandoffMoveState.MOVED || pkg == null) {
+            if (receipt.state != HandoffMoveState.MOVED || pkg == null ||
+                !sessions.confirmTakeover(record, owner) || !record.core.mayTakeOver(owner)) {
                 record.tasks.setPausedIfCurrent(owner, true)
+                if (receipt.state == HandoffMoveState.NOT_MOVED) answer(receipt.state.wire, reason = receipt.reason)
+                else answer("unconfirmed", reason = receipt.reason ?: "handoffUnconfirmed")
                 throw IllegalStateException("尚未确认原应用位于主屏前台，请核对当前页面。") // l10n:keep agent handoff result
             }
+            answer(receipt.state.wire, pkg)
             return "已把 ${label(pkg) ?: pkg} 搬到主屏。操作完点「继续」，将先重新读取主屏。" // l10n:keep agent handoff result
         }
         if (record.core.duringHandoff(owner, takeover) {
@@ -831,8 +834,10 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
                 answer("notMoved", reason = "taskUnavailable")
                 false
             } else {
-                try { move() } catch (_: IllegalStateException) { answer("unconfirmed", reason = "handoffUnavailable") }
-                true
+                try { move(); true } catch (_: IllegalStateException) {
+                    answer("unconfirmed", reason = "handoffUnavailable")
+                    false
+                }
             }
         }) return
         if (takeover != null) {
@@ -1442,10 +1447,12 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         }
     }
 
+    override fun ownsBackground(owner: PhoneTasks.Owner): Boolean = existingBackground()?.ownsTask(owner) == true
+
     override fun beforeHandoff(screen: PhoneScreen, owner: PhoneTasks.Owner): String? {
         if (screen != PhoneScreen.BACKGROUND) return null
         check(background.hasTask(owner)) { "原后台屏当前不可用，请核对任务状态。" } // l10n:keep agent handoff result
-        return "后台屏和应用已保留，停在刚才的页面。需要亲自操作时可点「在主屏接手」。操作完点「继续」，将先重新读取主屏。" // l10n:keep agent handoff result
+        return "应用仍在后台屏。直接点「继续」会重新读取后台屏。如需手动操作，请先点「在主屏接手」，完成后再点「继续」。" // l10n:keep agent handoff result
     }
 
     override fun a11yState(): A11yState = when {
@@ -1462,7 +1469,11 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     }
 
     override fun backgroundReady(): Boolean =
-        runCatching { backgroundStatus()["ready"] == true }.getOrDefault(false)
+        runCatching {
+            val status = background.status()
+            // The legacy field supports lazy reconnect but intentionally hides root from old clients.
+            status["ready"] == true || (status["privileged"] as? Map<*, *>)?.get("ready") == true
+        }.getOrDefault(false)
 
     override fun system(): SystemApi = system
 

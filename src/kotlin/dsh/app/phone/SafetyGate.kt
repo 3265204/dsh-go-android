@@ -363,7 +363,8 @@ class SafetyGate(
             if (reason == "first-in-app") return Verdict.Allow
         } else if (!retryOnce && !unreadableCoordinate &&
             (waived(p) || approvedCoordinate || (!forceOnce && roundGranted(p, pkg, reason)))) return Verdict.Allow
-        val actionApp = appLabel ?: pkg ?: uiText.get("phone_current_app", "当前应用") // l10n:keep test default
+        val actionApp = appLabel?.let { SafetyRules.quoteText(it) }?.ifBlank { null }
+            ?: pkg ?: uiText.get("phone_current_app", "当前应用") // l10n:keep test default
         val action = describe(kind, target, actionApp, if (secret) SafetyRules.MASK else typed, submit, point, coordinate, inputApplied) +
             if (kind == WriteKind.TAP_XY && screen == PhoneScreen.BACKGROUND)
                 uiText.get("phone_confirm_background_coordinate", "。这是最近后台截图的位置，请核对目标。此确认卡不含原截图。") else "" // l10n:keep test default
@@ -464,7 +465,7 @@ class SafetyGate(
     private fun ask(v: Verdict.Confirm, scope: SerialWorker.Scope, admittedOwner: PhoneTasks.Owner?): Result {
         val g = gate() ?: return Result.No(PhoneTasks.NO_CONFIRM_MESSAGE + "。", "refused:no-gate")
         val owner = admittedOwner ?: tasks.activeOwner() ?: return stopped()
-        val decision = scope.userWait { g.confirm(v.request.copy(owner = owner)) }
+        val decision = scope.userWait { g.confirm(v.request.copy(owner = owner, cause = ConfirmCause.fromRule(v.reason))) }
         // A real tap is not authority over a task that replaced the one being asked about.
         if (!tasks.isCurrent(owner)) return stopped()
         if (v.onlyOnce && decision != Decision.ALLOW_ONCE && decision != Decision.DENY && decision != Decision.TIMEOUT &&

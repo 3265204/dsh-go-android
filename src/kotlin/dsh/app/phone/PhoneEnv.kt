@@ -22,6 +22,8 @@ interface PhoneEnv {
     fun backgroundUnavailable(): String
     /** Whether the user has enabled a working 不打扰模式 right now. */
     fun backgroundReady(): Boolean = false
+    /** Exact resource, including a sealed display waiting for a release receipt. Never reconnect here. */
+    fun ownsBackground(owner: PhoneTasks.Owner): Boolean = false
     fun system(): SystemApi
     fun androidShell(): PhoneShellExecutor? = null
     fun uiText(): PhoneUiText = PhoneUiText.DEFAULT
@@ -30,10 +32,7 @@ interface PhoneEnv {
     fun notifyFix(kind: String)
     /** New native task only, under its current-owner check; no rendering or IO. */
     fun onTaskStarted(owner: PhoneTasks.Owner) {}
-    /**
-     * Before `handoff`, strictly release only this call's original background resource.
-     * Cleanup may outlive the active Owner; it must never adopt a successor's resource.
-     */
+    /** Explain the current screen to the user; a handoff prompt alone never authorizes a move. */
     fun beforeHandoff(screen: PhoneScreen, owner: PhoneTasks.Owner): String? = null
     fun sleep(ms: Long) = Thread.sleep(ms)
     fun nowMs(): Long = SerialWorker.now()

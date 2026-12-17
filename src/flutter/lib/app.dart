@@ -51,6 +51,7 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
   Map<String, String> _loadedFonts = const {};
   ThemeData? _light;
   ThemeData? _dark;
+  ThemeData? _publishedPromptTheme;
 
   /// The language last shown; a change after the first frame rebuilds the
   /// whole tree (text read through `appL10n` has no dependency to notify).
@@ -241,6 +242,13 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
       ref.watch(activeThemeFontsProvider),
       needDark: needDark,
     );
+    // Publish the resolved palette once per change. Never save intermediate
+    // frames of a theme animation, a temporary preview or the launch fallback.
+    final theme = (needDark ? _dark : _light)!;
+    if (!waiting && ref.watch(themePreviewOverrideProvider) == null && !identical(theme, _publishedPromptTheme)) {
+      _publishedPromptTheme = theme;
+      unawaited(publishPromptPalette(theme));
+    }
     if (!waiting && !_settled) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _settled = true);
     }

@@ -17,6 +17,8 @@ class BgNode(
     val labelHash: String,
     val className: String = "",
     internal val readNode: Int = -1,
+    /** Android's ID for the node itself; [windowId] is the traversal's root window. */
+    internal val sourceWindowId: Int? = null,
 ) {
     var region: Int = 1
 }
