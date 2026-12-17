@@ -1,13 +1,11 @@
 ---
 name: bug
-description: Turn a reported defect into an actionable bug report or issue draft. Use when the user asks to capture or document a bug; a request to fix broken behavior should proceed to diagnosis and repair.
+description: "把 DSH Go Android 的异常、截图或日志整理为可复现的缺陷报告或 Issue 草稿。用户要修复时继续诊断、修改并回归，不停在报告。"
 ---
 
-Produce a concise report another person can reproduce or investigate. If the user asked for a fix, use the report as working context, continue the repair, and validate the result.
+# 复现与报告
 
-1. Extract the symptom, expected behavior, and reproduction details already supplied. Inspect available logs and relevant code before asking for facts the workspace can provide.
-2. Ask only for missing information that materially affects reproduction or diagnosis, such as Android version, host connection type, device model or the triggering input. Continue independent investigation while waiting; label unknowns instead of guessing.
-3. Include the symptom in the title, then the smallest known reproduction, expected versus actual result, relevant environment, and impact. Distinguish a reproduction you ran from one reported by the user.
-4. Include a cause or workaround only when evidence supports it; label hypotheses and cite the relevant code. Omit empty sections and speculative severity labels.
-
-Keep credentials and private session content out of the report. Drafting a report does not itself authorize posting an issue; use any posting authorization already given in the conversation.
+1. 从已有信息提取症状、触发动作和预期行为。先查可用代码和脱敏日志，只追问会改变判断的事实。区分用户观察、自己复现的结果和待验证推测。
+2. 按问题补充必要环境：版本或提交、Android 版本及设备、系统语言和字号、屏幕方向或输入法状态。涉及手机操控时，分别写明无障碍、Shizuku 授权和后台连接状态。
+3. 标题写明触发条件与异常。正文列最短复现步骤、预期与实际、影响范围和可靠的临时处理方法。若定位到原因，附文件位置和验证结果；没有证据不要把推测写成结论。
+4. 用虚构内容替代对话和账号，移除令牌、设备标识与私人路径。敏感问题按[安全报告流程](../../../SECURITY.md)处理。起草 Issue 不等于授权发布。

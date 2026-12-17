@@ -2,17 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 
 import '../../../l10n/l10n.dart';
-import '../../common/smooth_size.dart';
+import '../../common/composer_popover.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
-import '../slash_palette.dart';
 import './mention_chip.dart';
 import './mention_controller.dart';
 
-// The `@` picker above the composer, in the same glass popover as the slash
-// palette (`../slash_palette.dart`).
-
-/// 输入框上方的引用面板:和指令面板同一个玻璃浮层、同样的行解剖。
+/// 输入框上方的引用面板与指令面板共用浮层和行间距。
 ///
 /// ```
 /// ╭──────────────────────────────────────╮
@@ -35,7 +31,7 @@ class MentionPicker extends StatelessWidget {
   static const _maxHeight = 300.0;
 
   /// Row text starts here (inset 6 + padding 6 + icon slot 32 + gap 10).
-  static const textInset = SlashPalette.rowInset + 6 + 32 + 10;
+  static const textInset = ComposerPopover.rowInset + 6 + 32 + 10;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +45,7 @@ class MentionPicker extends StatelessWidget {
     if (sections.isEmpty) {
       final loading = controller.loading;
       body = Padding(
-        padding: const EdgeInsets.fromLTRB(SlashPalette.rowInset + 6, 14, 18, 14),
+        padding: const EdgeInsets.fromLTRB(ComposerPopover.rowInset + 6, 14, 18, 14),
         child: Row(
           children: [
             SizedBox(
@@ -98,32 +94,13 @@ class MentionPicker extends StatelessWidget {
         constraints: const BoxConstraints(maxHeight: _maxHeight),
         child: ListView(
           shrinkWrap: true,
-          padding: const EdgeInsets.only(bottom: SlashPalette.rowInset),
+          padding: const EdgeInsets.only(bottom: ComposerPopover.rowInset),
           children: rows,
         ),
       );
     }
 
-    const shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(SlashPalette.radius)));
-    return Semantics(
-      container: true,
-      label: l10n.chatQuote,
-      child: DshSurface(
-        tier: SurfaceTier.sheet,
-        borderRadius: const BorderRadius.all(Radius.circular(SlashPalette.radius)),
-        child: Material(
-          color: DshSurfaces.of(context).backdropTop.withValues(alpha: 0.94),
-          clipBehavior: Clip.antiAlias,
-          shape: shape,
-          child: SmoothSize(
-            duration: AppMotion.of(context, AppMotion.quick),
-            curve: AppMotion.std,
-            alignment: Alignment.bottomCenter,
-            child: body,
-          ),
-        ),
-      ),
-    );
+    return ComposerPopover(label: l10n.chatQuote, child: body);
   }
 }
 
@@ -157,31 +134,28 @@ class _MentionTile extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onDrill;
 
-  static const _shape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(SlashPalette.radius - SlashPalette.rowInset)),
-  );
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final shape = ComposerPopover.rowShape(context);
     final dsh = DshColors.of(context);
     final detail = item.detail;
     final kind = MentionChip.semanticKind(item.kind);
 
     final tile = Material(
       type: MaterialType.transparency,
-      shape: _shape,
+      shape: shape,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        customBorder: _shape,
+        customBorder: shape,
         child: AnimatedContainer(
           duration: AppMotion.of(context, AppMotion.quick),
           decoration: ShapeDecoration(
             color: colors.onSurface.withValues(alpha: highlighted ? 0.06 : 0),
-            shape: _shape,
+            shape: shape,
           ),
           constraints: const BoxConstraints(minHeight: 52),
           padding: EdgeInsets.fromLTRB(6, 8, onDrill == null ? 12 : 0, 8),
@@ -254,7 +228,7 @@ class _MentionTile extends StatelessWidget {
       customSemanticsActions: onDrill == null ? null : {CustomSemanticsAction(label: l10n.chatOpenFolder): onDrill!},
       excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: SlashPalette.rowInset),
+        padding: const EdgeInsets.symmetric(horizontal: ComposerPopover.rowInset),
         child: tile,
       ),
     );

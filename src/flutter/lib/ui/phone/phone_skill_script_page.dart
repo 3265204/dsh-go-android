@@ -7,6 +7,7 @@ import '../../l10n/l10n.dart';
 import '../../phone/phone_channel.dart';
 import '../../state/phone/phone_skills_state.dart';
 import '../bots/bot_sheets.dart';
+import '../common/app_dialog.dart';
 import '../common/brief_notice.dart';
 import '../common/list_page_row.dart';
 import '../features/feature_kit.dart';
@@ -162,9 +163,10 @@ class _PhoneSkillScriptPageState extends ConsumerState<PhoneSkillScriptPage> {
 
   Future<void> _remove(BuildContext context, WidgetRef ref) async {
     final l10n = context.l10n;
-    final yes = await showDialog<bool>(
+    final yes = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.phoneSkillScriptRemoveTitle),
         content: Text(l10n.phoneSkillScriptRemoveBody),
         actions: [

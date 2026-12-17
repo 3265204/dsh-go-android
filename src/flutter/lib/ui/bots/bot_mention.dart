@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
-import '../common/smooth_size.dart';
+import '../common/composer_popover.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import './bot_avatar.dart';
@@ -199,7 +199,6 @@ class BotMentionPicker extends StatelessWidget {
 
   final BotMentionController controller;
 
-  static const radius = 20.0;
   static const rowHeight = 48.0;
   static const face = 28.0;
 
@@ -213,44 +212,26 @@ class BotMentionPicker extends StatelessWidget {
     final theme = Theme.of(context);
     final dsh = DshColors.of(context);
     final options = controller.options;
-    return Semantics(
-      container: true,
+    return ComposerPopover(
       label: l10n.botsChooseMember,
-      child: DshSurface(
-        tier: SurfaceTier.sheet,
-        borderRadius: const BorderRadius.all(Radius.circular(radius)),
-        child: Material(
-          color: DshSurfaces.of(context).backdropTop.withValues(alpha: 0.94),
-          clipBehavior: Clip.antiAlias,
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(radius))),
-          child: SmoothSize(
-            duration: AppMotion.of(context, AppMotion.quick),
-            curve: AppMotion.std,
-            alignment: Alignment.bottomCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: maxHeight),
-              child: ListView(
-                shrinkWrap: true,
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(inset + 6, 4, inset + 6, 4),
-                    child: Text(
-                      l10n.botsMembers,
-                      style: theme.textTheme.labelMedium?.copyWith(color: dsh.textTertiary),
-                    ),
-                  ),
-                  for (final (i, option) in options.indexed)
-                    _MentionRow(
-                      key: ValueKey('mention-${option.label}'),
-                      option: option,
-                      highlighted: i == controller.highlighted && (controller.query?.query.isNotEmpty ?? false),
-                      onTap: () => controller.pick(option),
-                    ),
-                ],
-              ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: maxHeight),
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: ComposerPopover.rowInset),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(inset + 6, 4, inset + 6, 4),
+              child: Text(l10n.botsMembers, style: theme.textTheme.labelMedium?.copyWith(color: dsh.textTertiary)),
             ),
-          ),
+            for (final (i, option) in options.indexed)
+              _MentionRow(
+                key: ValueKey('mention-${option.label}'),
+                option: option,
+                highlighted: i == controller.highlighted && (controller.query?.query.isNotEmpty ?? false),
+                onTap: () => controller.pick(option),
+              ),
+          ],
         ),
       ),
     );
@@ -269,13 +250,12 @@ class _MentionRow extends StatelessWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final dsh = DshColors.of(context);
-    const inset = BotMentionPicker.inset;
     final bot = option.bot;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: inset - 6),
+      padding: const EdgeInsets.symmetric(horizontal: ComposerPopover.rowInset),
       child: Material(
         color: highlighted ? theme.colorScheme.onSurface.withValues(alpha: 0.06) : Colors.transparent,
-        shape: const RoundedRectangleBorder(borderRadius: AppShape.radiusMd),
+        shape: ComposerPopover.rowShape(context),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,

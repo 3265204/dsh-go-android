@@ -13,6 +13,7 @@ import '../../state/engine/hosts_state.dart';
 import '../../state/core/onboarding_state.dart';
 import '../../state/settings/settings_state.dart';
 
+import '../common/app_dialog.dart';
 import '../common/step_transition.dart';
 import '../common/usage_privacy_notice.dart';
 import '../shell/page_frame.dart';
@@ -29,9 +30,10 @@ Future<void> openLocalInstall(BuildContext context, {bool useWhenDone = false}) 
   final available = ProviderScope.containerOf(context, listen: false).read(localRuntimeProvider).available;
   if (!available) {
     final l10n = context.l10n;
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.localEnvUnavailable),
         content: Text(l10n.setupRuntimeMissing),
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.commonClose))],

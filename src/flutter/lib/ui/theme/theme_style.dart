@@ -99,6 +99,9 @@ class DshThemeStyle extends ThemeExtension<DshThemeStyle> {
 
   BorderRadius scaledBorderRadius(double base) => BorderRadius.all(Radius.circular(scaleRadius(base)));
 
+  /// The modal route clip and the sheet surface must round the same corners.
+  BorderRadius get sheetCorners => BorderRadius.vertical(top: Radius.circular(scaleRadius(AppShape.xl)));
+
   /// Per-component radii: the pack's absolute value, else the scaled step.
   double get bubbleRadius => shapes.bubbleRadius ?? scaleRadius(AppShape.lg);
   double get cardRadius => shapes.cardRadius ?? scaleRadius(AppShape.md);

@@ -134,7 +134,7 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
     _finishing = true;
     try {
       await Navigator.of(context)
-          .push<void>(MaterialPageRoute(builder: (_) => const PhoneDndPage(expandShizuku: true)));
+          .push<void>(MaterialPageRoute(builder: (_) => const ScaffoldMessenger(child: PhoneDndPage(expandShizuku: true))));
     } finally {
       _finishing = false;
       if (mounted) ref.invalidate(phoneAccessibilityReadingProvider);

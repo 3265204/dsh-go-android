@@ -490,11 +490,7 @@ class _DshUiInputViewState extends State<DshUiInputView> {
               builder: (context, box) => MenuAnchor(
                 controller: _menu,
                 crossAxisUnconstrained: false,
-                style: MenuStyle(
-                  backgroundColor: WidgetStatePropertyAll(colors.surface),
-                  surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-                  padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-                ),
+                style: const MenuStyle(padding: WidgetStatePropertyAll(EdgeInsets.zero)),
                 menuChildren: [
                   SizedBox(
                     width: box.maxWidth,

@@ -1,54 +1,28 @@
-# AGENTS.md
+# DSH Go Android 开发约定
 
-dsh-go：Flutter UI + Kotlin Android 宿主 + Dart 客户端 + 内置 DSH runtime。
+[模块与调用链](docs/architecture.md) · [工具链与命令](docs/development.md) · [项目技能](.agents/README.md) · [贡献流程](CONTRIBUTING.md)
 
-## 目录
+## 改动范围
 
-```text
-src/flutter/              Flutter 工程：lib、android、assets、shaders、tool
-src/kotlin/dsh/app/       Android 原生源码（Kotlin）
-src/packages/dsh_client/  Dart 客户端协议
-test/flutter/             Flutter 测试，按功能分组
-test/android/java/        Android 本地 JVM 测试
-runtime/                  本地提供的运行时构建输入（不入库）
-.agents/skills/           可复用检查技能
-```
+- 先确认任务、分支和现有差异。按[并行协作](docs/development.md#并行协作)分配文件和测试，公共入口由一人整合，不覆盖他人工作。
+- 只改必要路径。按职责拆分，不为减少行数增加转发层。注释解释约束、兼容原因和失败后果，不复述实现。
+- 删除前检查静态引用、插件注册、平台通道、资源、Manifest、生成器和公开 API。同步清理失效测试与文档，保留有效回归测试、存量数据和升级入口。不恢复已移除的语音识别、桌宠、社区或旧远程页面。
+- 欢迎外部 PR。编程助手默认在本地交付差异和验证结果。打包、提交、推送、发布 PR 或评论分别按用户明确授权执行；起草不等于发布。只暂存指定路径，提交标题用 `type: 中文摘要`，不加平台作用域。
 
-- **FL / KT 分离**：Kotlin 源码只放 `src/kotlin/`，通过 `src/flutter/android/app/build.gradle.kts` 的 `sourceSets` 接入；`src/flutter/android` 不再放 Kotlin 源码。
-- Kotlin 包统一 `dsh.app`，路径 `src/kotlin/dsh/app/...`；`applicationId` 保持 `dsh.go.android`，保证升级安装。
-- 远程连接、执行主机、远程状态归插件层；核心只保留本地引擎 seam。不要重新引入 `dsh_remote`、`dartssh2` 或远程协议实现。
+## 模块边界
 
-## 产品与视觉偏好
+- Flutter 页面与状态在 `src/flutter/lib/`；纯 Dart 协议在 `src/packages/dsh_client/`，不依赖 Flutter 或 Android。核心管理本机引擎，远程连接和执行主机归插件层，不另加远程协议实现。
+- Android 生产 Kotlin 源码放 `src/kotlin/dsh/app/`，包根 `dsh.app`。Gradle 工程与原生资源在 `src/flutter/android/`，通过 [sourceSets](src/flutter/android/app/build.gradle.kts) 接入。保留正式应用 ID `dsh.go.android` 和已发布的启动器别名。
+- 测试分别放 `test/flutter/`、`test/android/java/`、`test/tool/`。`runtime/out/` 是本地构建输入，不是源码或可随意清理的缓存。
+- 权限、授权、连接和执行状态分开建模。敏感操作以系统或引擎的实际响应为准，不用静默回退伪装成功。凭据、真实会话、私有路径与设备标识不进入日志、示例和提交。
 
-- 保留原版 DSH Go 的页面结构和信息密度，不重做“AI 风”美术。
-- 默认 Material You，跟随壁纸取色；不要玻璃拟态、超椭圆圆角、夸张动效。
-- 设置页参考三星 One UI：全宽扁平列表，不用卡片容器；层级靠点线面：
-  - 分组标题使用主色文字，不再加圆点。
-  - 组内使用细分隔线，左右 24dp 缩进。
-  - 行高 56/68dp，左右内边距 24dp。
-  - 行内不显示右侧灰色状态小字（`value` 文案不绘制）。
-  - 圆角保持克制：卡片 8、抽屉 12、弹层 24。
-- 文案避免 `A · B` 中间点，中文用逗号/顿号，英文用逗号。
-- 已删除的功能保持删除：伙伴小屋、桌宠、鲸屿、社区、工坊、酒馆、语音伴侣与旧远程界面。
-- 手机操控单独模块，后续对齐 MaaMeow；定时保活后续在 Kotlin 原生层按 MaaMeow 的 AlarmManager + JobScheduler 方案实现。
+## 界面与文案
 
-## 代码品味
+- 延续 Material You 主题与壁纸取色。图标用 `AppIcons`，圆角和间距用 [AppShape 与 AppSpace](src/flutter/lib/ui/theme/shapes.dart)，动效用 [AppMotion](src/flutter/lib/ui/theme/motion.dart)。避免独立配色、玻璃质感和持续装饰动画。
+- 对话框走 [showAppDialog](src/flutter/lib/ui/common/app_dialog.dart)，底部弹层走 [showAppSheet](src/flutter/lib/ui/common/app_sheet.dart)。复用公共标题和按钮样式，保留返回、取消、焦点与授权语义。详见[弹层与动效](.agents/skills/flutter-motion/SKILL.md)。
+- 设置页用全宽扁平列表，主色分组标题不加圆点。左右留白和细分隔线缩进 24dp，行高基准 56/68dp，不另绘右侧灰色 `value`。大字号时不可截断关键操作。
+- 用户提示说明操作、结果和下一步。中文用逗号或顿号，英文用逗号，不用中间点串句。按[本地化指南](docs/i18n.md)同步中英文；只改分片和原生资源，不手改合并 ARB 或生成代码。
 
-- 少写代码；短函数、短文件；按职责拆分，不为拆分制造空壳。
-- 删除功能时同步删除目录、Manifest 组件、Gradle/Kotlin 引用、资源与文档入口，不留兼容占位和死代码。
-- 不手改生成物：`src/flutter/lib/l10n/gen/` 由 l10n 工具生成；改 `src/flutter/lib/l10n/parts/*` 后运行 `src/flutter/tool/l10n_merge.py`。
-- 只在真实边界做防御；内部路径信任类型与上层保证。
-- 注释写 Why / 不变量 / 坑点，不复述代码。
+## 验证与交付
 
-## 验证
-
-在仓库根目录执行，先配置 Flutter、JDK 17 和 Android SDK。
-
-```bash
-(cd src/flutter && flutter pub get && flutter analyze --no-pub)
-(cd src/flutter/android && ./gradlew :app:compileX64DebugKotlin)
-python3 src/flutter/tool/l10n_merge.py --check
-make test
-```
-
-除非用户明确要求，不 build APK、不 commit、不 push。
+按[改动范围](CONTRIBUTING.md#常用检查)先跑聚焦测试，再验证跨层行为。对用户说明实际结果、未运行项及原因。真机安装、Shizuku 授权和后台屏连接不能用桌面测试代替。不要把本地检查写成 CI 结果。

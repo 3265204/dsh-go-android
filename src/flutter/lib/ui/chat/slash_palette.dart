@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/plugins/commands_state.dart';
-import '../common/smooth_size.dart';
+import '../common/composer_popover.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 
@@ -84,7 +84,7 @@ final class PaletteHint extends PaletteContent {
   final SlashCommand command;
 }
 
-/// 输入框上方的玻璃指令面板:和输入条同宽、同样 28 的圆角,浮在它上方 6。
+/// 指令面板与输入条等宽，位于输入条上方 6dp。
 ///
 /// ```
 /// ╭──────────────────────────────────────╮
@@ -105,11 +105,6 @@ class SlashPalette extends StatelessWidget {
 
   static const _rowHeight = 56.0;
   static const _maxRows = 5.5;
-
-  /// The composer's radius; rows inside sit [rowInset] in, so their own
-  /// highlight is concentric with it.
-  static const radius = AppShape.xl;
-  static const rowInset = 6.0;
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +132,7 @@ class SlashPalette extends StatelessWidget {
         constraints: const BoxConstraints(maxHeight: _rowHeight * _maxRows),
         child: ListView.builder(
           shrinkWrap: true,
-          padding: const EdgeInsets.symmetric(vertical: rowInset),
+          padding: const EdgeInsets.symmetric(vertical: ComposerPopover.rowInset),
           itemCount: commands.length,
           itemBuilder: (context, i) => _CommandTile(
             command: commands[i],
@@ -148,33 +143,12 @@ class SlashPalette extends StatelessWidget {
         ),
       ),
       PaletteHint(:final command) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: rowInset),
+        padding: const EdgeInsets.symmetric(vertical: ComposerPopover.rowInset),
         child: _CommandTile(command: command, showHintOnly: true),
       ),
     };
 
-    const shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(radius)));
-    return Semantics(
-      container: true,
-      label: l10n.activitySlashCommands,
-      child: DshSurface(
-        tier: SurfaceTier.sheet,
-        borderRadius: const BorderRadius.all(Radius.circular(radius)),
-        // Popover over live content: near-opaque so rows never read through,
-        // even where the device has blur turned off.
-        child: Material(
-          color: DshSurfaces.of(context).backdropTop.withValues(alpha: 0.94),
-          clipBehavior: Clip.antiAlias,
-          shape: shape,
-          child: SmoothSize(
-            duration: AppMotion.of(context, AppMotion.quick),
-            curve: AppMotion.std,
-            alignment: Alignment.bottomCenter,
-            child: body,
-          ),
-        ),
-      ),
-    );
+    return ComposerPopover(label: l10n.activitySlashCommands, child: body);
   }
 }
 
@@ -195,15 +169,12 @@ class _CommandTile extends StatelessWidget {
   final bool showHintOnly;
   final VoidCallback? onTap;
 
-  static const _shape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(SlashPalette.radius - SlashPalette.rowInset)),
-  );
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final shape = ComposerPopover.rowShape(context);
     final dsh = DshColors.of(context);
     final hint = command.hint;
     final intent = command.kind == SlashCommandKind.skill
@@ -225,19 +196,19 @@ class _CommandTile extends StatelessWidget {
       onTap: onTap,
       excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: SlashPalette.rowInset),
+        padding: const EdgeInsets.symmetric(horizontal: ComposerPopover.rowInset),
         child: Material(
           type: MaterialType.transparency,
-          shape: _shape,
+          shape: shape,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
-            customBorder: _shape,
+            customBorder: shape,
             child: AnimatedContainer(
               duration: AppMotion.of(context, AppMotion.quick),
               decoration: ShapeDecoration(
                 color: colors.onSurface.withValues(alpha: highlighted ? 0.06 : 0),
-                shape: _shape,
+                shape: shape,
               ),
               constraints: const BoxConstraints(minHeight: 52),
               // 6 + 6 + half of 32 = 28: the icon's centre over the ＋ key's.

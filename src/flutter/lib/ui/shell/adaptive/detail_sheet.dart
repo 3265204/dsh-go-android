@@ -273,9 +273,11 @@ class _DetailSheetState extends State<_DetailSheet> with SingleTickerProviderSta
         label: widget.route.label,
         child: DshSurface(
           tier: SurfaceTier.sheet,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(AppShape.xl)),
+          borderRadius: DshThemeStyle.of(context).sheetCorners,
           child: Material(
             type: MaterialType.transparency,
+            shape: Theme.of(context).bottomSheetTheme.shape,
+            clipBehavior: Clip.antiAlias,
             child: ListenableBuilder(
               listenable: _snap,
               builder: (context, content) =>

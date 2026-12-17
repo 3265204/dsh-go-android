@@ -1,14 +1,11 @@
 ---
 name: vuln-check
-description: Check resolved dependencies and relevant code paths for security vulnerabilities. Use for security checks or /vuln-check; use audit for a broader correctness and maintainability assessment.
+description: "核对 DSH Go Android 已解析的依赖、安全公告、敏感数据处理与授权保护。用于防御性检查或已知问题修复；一般代码审查用 review。"
 ---
 
-Assess the requested security surface with evidence. A check returns findings; implement remediation when the user has requested it.
+# 防御性检查
 
-1. Read `src/flutter/pubspec.yaml`, `src/packages/*/pubspec.yaml` and the relevant lockfiles for the affected dependency paths. Use current advisory data for the ecosystem involved, and record the resolved version, advisory, affected range, and verified fixed version where available. Distinguish a dependency advisory match from a demonstrated exploit path in this project.
-2. Trace untrusted inputs through guards to sensitive operations: shell execution, filesystem access, plugin capabilities, WebView/HTML injection, and bridge HTTP routes. For paths, check containment and symlink behavior where relevant; normalization alone does not prevent traversal. Inspect actual validation and authorization before treating a suspicious API as a vulnerability.
-   Scan committed repository files for potential secrets; report only the path, line, and secret type, never the value or a source excerpt.
-3. Report findings by severity with location, trigger, impact, evidence, and the smallest effective remedy. Separate confirmed issues from leads needing verification. Preserve the upstream peer/dev dependency contract when proposing upgrades.
-4. State the scope, sources checked, and gaps. If advisories are unavailable, report that the dependency check is incomplete; absence of findings is not a claim that the project is vulnerability-free.
-
-Report potential secrets only by path, line, and type, never their value or a source excerpt. Do not run automatic dependency fixes as part of a check; for requested remediation, make targeted changes and validate the affected paths.
+- 从 [Flutter 锁文件](../../../src/flutter/pubspec.lock)、[Dart 客户端](../../../src/packages/dsh_client/pubspec.yaml)和 [Android 构建配置](../../../src/flutter/android/app/build.gradle.kts)确定版本。区分声明范围与实际解析结果。按可信公告核对受影响范围和修复版本；未取得公告或解析结果时写明缺口。
+- 在授权范围内核实权限检查、日志脱敏、凭据存储和数据分享边界。使用合成数据验证防护行为，不读取或输出真实凭据；发现疑似密钥时仅记录位置和类型。
+- 依赖命中公告不等于已证明应用受到影响。分别报告依据、适用条件、未验证范围和最小修复方案。不要自动批量升级依赖或对第三方服务发起测试。
+- 用户明确要求修复时，针对受影响边界补回归并复查锁文件。涉及未公开问题时遵守[私密报告流程](../../../SECURITY.md)。

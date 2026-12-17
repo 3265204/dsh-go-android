@@ -132,12 +132,13 @@ ThemeData _buildMaterialYou({required Brightness brightness, required AppAccent 
     pill: flat(scheme.surfaceContainerHigh),
     accent: accent,
   );
+  final style = buildDshThemeStyle(null, brightness, const {});
   final theme = ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
     platform: themePlatformFor(Platform.operatingSystem),
-    extensions: [colors, surfaces, buildDshThemeStyle(null, brightness, const {})],
+    extensions: [colors, surfaces, style],
     visualDensity: VisualDensity.standard,
     cardTheme: CardThemeData(
       color: scheme.surfaceContainerLow,
@@ -146,29 +147,83 @@ ThemeData _buildMaterialYou({required Brightness brightness, required AppAccent 
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MaterialTokens.cardRadius)),
     ),
+    pageTransitionsTheme: instantPages
+        ? PageTransitionsTheme(
+            builders: {
+              for (final platform in TargetPlatform.values) platform: const AppPageTransitionsBuilder.instant(),
+            },
+          )
+        : null,
+  );
+  return _withPopupThemes(theme, surfaces, style);
+}
+
+/// Both the system palette and imported packs pass through here. Keep the
+/// same bounds and hierarchy while letting the pack choose its own corners.
+ThemeData _withPopupThemes(ThemeData theme, DshSurfaces surfaces, DshThemeStyle style) {
+  final scheme = theme.colorScheme;
+  final text = theme.textTheme;
+  final packed = style.pack != null;
+  final fill = packed && scheme.brightness == Brightness.light
+      ? scheme.surfaceContainerLowest
+      : scheme.surfaceContainerHigh;
+  final side = packed ? BorderSide(color: scheme.outlineVariant, width: style.borderWidth) : BorderSide.none;
+  final menuShape = style.shapeFor(style.scaledBorderRadius(AppShape.md), side);
+  final shadow = scheme.shadow.withValues(alpha: 0.5);
+  return theme.copyWith(
     dialogTheme: DialogThemeData(
-      backgroundColor: scheme.surfaceContainerHigh,
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: 560),
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MaterialTokens.sheetRadius)),
+      backgroundColor: fill,
+      surfaceTintColor: Colors.transparent,
+      barrierColor: surfaces.scrim,
+      shape: style.shapeFor(style.scaledBorderRadius(AppShape.xl), side),
+      titleTextStyle: text.headlineSmall,
+      contentTextStyle: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: scheme.surfaceContainerLow,
-      modalBackgroundColor: scheme.surfaceContainerLow,
+      backgroundColor: surfaces.sheet.fill,
+      modalBackgroundColor: surfaces.sheet.fill,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       modalElevation: 0,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(MaterialTokens.sheetRadius)),
-      ),
+      modalBarrierColor: surfaces.scrim,
+      dragHandleColor: scheme.onSurfaceVariant.withValues(alpha: 0.35),
+      dragHandleSize: const Size(36, 4),
+      clipBehavior: Clip.antiAlias,
+      shape: style.shapeFor(style.sheetCorners),
       showDragHandle: true,
-      dragHandleColor: scheme.onSurfaceVariant.withValues(alpha: 0.4),
     ),
-  );
-  if (!instantPages) return theme;
-  final instant = const AppPageTransitionsBuilder.instant();
-  return theme.copyWith(
-    pageTransitionsTheme: PageTransitionsTheme(
-      builders: {for (final platform in TargetPlatform.values) platform: instant},
+    snackBarTheme: SnackBarThemeData(
+      elevation: 0,
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: scheme.inverseSurface,
+      contentTextStyle: text.bodyMedium?.copyWith(color: scheme.onInverseSurface),
+      actionTextColor: scheme.inversePrimary,
+      insetPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      shape: style.shapeFor(style.scaledBorderRadius(AppShape.md)),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: fill,
+      surfaceTintColor: Colors.transparent,
+      elevation: 2,
+      shadowColor: shadow,
+      shape: menuShape,
+      textStyle: text.bodyMedium,
+    ),
+    menuTheme: MenuThemeData(
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(fill),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        elevation: const WidgetStatePropertyAll(2),
+        shadowColor: WidgetStatePropertyAll(shadow),
+        shape: WidgetStatePropertyAll(menuShape),
+      ),
+    ),
+    tooltipTheme: TooltipThemeData(
+      decoration: BoxDecoration(color: scheme.inverseSurface, borderRadius: style.scaledBorderRadius(AppShape.sm)),
+      textStyle: text.bodySmall?.copyWith(color: scheme.onInverseSurface),
+      waitDuration: packed ? const Duration(milliseconds: 400) : null,
     ),
   );
 }
@@ -209,19 +264,13 @@ ThemeData _build(
   final themeStyle = buildDshThemeStyle(themePack, scheme.brightness, loadedFonts);
   final rSm = themePack == null ? AppShape.sm : themeStyle.scaleRadius(AppShape.sm);
   final rMd = themePack == null ? AppShape.md : themeStyle.scaleRadius(AppShape.md);
-  final rXl = themePack == null ? AppShape.xl : themeStyle.scaleRadius(AppShape.xl);
   final radiusMd = themePack == null ? AppShape.radiusMd : BorderRadius.all(Radius.circular(rMd));
   final borderW = themePack == null ? 0.5 : themeStyle.borderWidth;
   final cardBorder = themePack == null ? AppShape.card : RoundedRectangleBorder(borderRadius: radiusMd);
-  final sheetBorder = themePack == null
-      ? AppShape.sheet
-      : RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(rXl)));
   // 输入框 / Chip 的填充:与卡片玻璃同值,保证"表单是长在页面上的"。
   final fieldFill = surfaces.card.fill;
-  // 弹出层(对话框、菜单)用不透明面:它们压在遮罩上,不需要也不应该透。
-  final popupFill = isDark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLowest;
 
-  return ThemeData(
+  final theme = ThemeData(
     useMaterial3: true,
     platform: themePlatformFor(Platform.operatingSystem),
     colorScheme: scheme,
@@ -413,44 +462,6 @@ ThemeData _build(
       collapsedIconColor: scheme.onSurfaceVariant,
     ),
 
-    dialogTheme: DialogThemeData(
-      // Material's 560 cap: a confirm keeps its shape on a tablet.
-      constraints: const BoxConstraints(minWidth: 280, maxWidth: 560),
-      elevation: 0,
-      backgroundColor: popupFill,
-      surfaceTintColor: Colors.transparent,
-      barrierColor: surfaces.scrim,
-      shape: AppShape.outlined(hairline, radius: rXl, width: borderW),
-      titleTextStyle: textTheme.headlineSmall,
-      contentTextStyle: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-    ),
-
-    // 默认弹层是不透明的;要玻璃弹层用 common/app_sheet.dart 的
-    // `showAppSheet(glass: true)`(背景透明 + DshSurface)。
-    bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: surfaces.sheet.fill,
-      modalBackgroundColor: surfaces.sheet.fill,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      modalElevation: 0,
-      modalBarrierColor: surfaces.scrim,
-      dragHandleColor: scheme.onSurfaceVariant.withValues(alpha: 0.35),
-      dragHandleSize: const Size(36, 4),
-      clipBehavior: Clip.antiAlias,
-      shape: sheetBorder,
-      showDragHandle: true,
-    ),
-
-    snackBarTheme: SnackBarThemeData(
-      elevation: 0,
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: scheme.inverseSurface,
-      contentTextStyle: textTheme.bodyMedium?.copyWith(color: scheme.onInverseSurface),
-      actionTextColor: scheme.inversePrimary,
-      insetPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      shape: cardBorder,
-    ),
-
     dividerTheme: DividerThemeData(color: hairline, thickness: 0.5, space: 1),
 
     // 2024 版 M3 进度条(轨道留缝 + 端点),主色细条。
@@ -463,25 +474,6 @@ ThemeData _build(
       borderRadius: AppShape.radiusXs,
       // ignore: deprecated_member_use
       year2023: false,
-    ),
-
-    popupMenuTheme: PopupMenuThemeData(
-      color: popupFill,
-      surfaceTintColor: Colors.transparent,
-      elevation: 2,
-      shadowColor: scheme.shadow.withValues(alpha: 0.5),
-      shape: AppShape.outlined(hairline, radius: rMd, width: borderW),
-      textStyle: textTheme.bodyMedium,
-    ),
-
-    menuTheme: MenuThemeData(
-      style: MenuStyle(
-        backgroundColor: WidgetStatePropertyAll(popupFill),
-        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-        elevation: const WidgetStatePropertyAll(2),
-        shadowColor: WidgetStatePropertyAll(scheme.shadow.withValues(alpha: 0.5)),
-        shape: WidgetStatePropertyAll(AppShape.outlined(hairline, radius: rMd, width: borderW)),
-      ),
     ),
 
     listTileTheme: ListTileThemeData(
@@ -583,12 +575,6 @@ ThemeData _build(
       }),
     ),
 
-    tooltipTheme: TooltipThemeData(
-      decoration: BoxDecoration(color: scheme.inverseSurface, borderRadius: AppShape.radiusSm),
-      textStyle: textTheme.bodySmall?.copyWith(color: scheme.onInverseSurface),
-      waitDuration: const Duration(milliseconds: 400),
-    ),
-
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: scheme.primary,
       // 选中底色只能是一个颜色，做不了模糊；把主色往白里提一点，深色下更亮，
@@ -608,4 +594,5 @@ ThemeData _build(
       crossAxisMargin: 2,
     ),
   );
+  return _withPopupThemes(theme, surfaces, themeStyle);
 }

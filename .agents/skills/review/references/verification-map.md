@@ -1,47 +1,21 @@
-# dsh-Go 验证映射
-先读当前 CONTRIBUTING.md 的「常用检查」、docs/development.md；本表仅选择方法，漂移依仓库真源并记报告。
+# 验证映射
 
-## 禁止虚构
-只记实跑命令、退出码、SHA 与关键输出；不将应通过写成已通过。缺设备/依赖/引擎时写"未运行"及原因。
+以[开发文档](../../../../docs/development.md#运行检查)和 [Makefile](../../../../Makefile) 为命令依据。按风险选取能暴露原问题的最小检查，跨层改动再扩大范围。
 
-## 最小通用关口
-按改动面选择；纯文档/纯 workflow 改动依贡献指南分流，不机械全跑。
+| 场景 | 可观察结果 |
+| --- | --- |
+| 弹层、输入法、横屏 | 在 `test/flutter/onboarding/`、`test/flutter/settings/` 或相应功能测试里验证按钮可见、焦点和返回值。组件重建次数不等于真机帧率。 |
+| 会话和协议 | 检查 `test/flutter/chat/` 及相关状态测试；确认重复事件、重连和页面销毁后不会重复提交或覆盖新状态。 |
+| Android 授权和后台屏 | `make test-android` 配合 Flutter 端测试。无障碍开关、Shizuku 授权与连接分别验证；真机结果另列。 |
+| 文案和用户指南 | `make test-i18n` 验证资源。应用内指南改动另跑 `(cd src/flutter && flutter test ../../test/flutter/guide_bundle_test.dart)`。 |
+| 文档和项目技能 | 检查相对链接、章节锚点、命令和技能元数据。`git diff --check` 只查空白等问题，不验证链接。 |
 
-## 改动面 → 验证类别
-| 改动面 | 至少核对 |
-|---|---|
-| src/flutter/lib 界面/状态/Riverpod | `(cd src/flutter && flutter analyze)` + 聚焦 `(cd src/flutter && flutter test ../../test/flutter/<相关>)` |
-| src/kotlin 原生代码 | `make test-android` |
-| app 界面文案 ARB | `make test-i18n` |
-| src/packages/dsh_client 协议、API 与传输 | `(cd src/packages/dsh_client && dart analyze)` + `make test-flutter` |
-| src/flutter/assets/skills/dsh-go-guide 用户指南 | `(cd src/flutter && flutter test ../../test/flutter/guide_bundle_test.dart)` |
-| 文档入口、设计稿登记与注释链接 | `核对仓库内相对链接，执行 git diff --check` |
-| 维护技能 .agents/skills/ | frontmatter、相对引用、脚本 self-test |
+## 可信执行环境
 
-具体脚本名从当前包清单/贡献指南搜索，不按表猜。
+外部 PR 的构建脚本、依赖和测试本身也是审查对象。对不可信代码先静态核对，获准执行后使用无密钥、无生产数据的隔离环境，限制网络和资源。不要为跑测试覆盖共享工作树。
 
-## 选择算法
-依次：diff 列行为/owner/公共契约/用户可见面 → 各找最近已有回归 → 核 CI/聚合调用或明本地补证 → 先最小聚焦，再依失败/风险扩大聚合 → 真机/平台敏感补真实演练（桌面绿不足）→ 报告分静态证明/自动回归/人工演练/未执行。
+## 如何判断测试有效
 
-## 不可信 fork 执行门
-若未来重新接受外部 PR：head 任意命令都可能执行贡献者改过的脚本或构建配置。默认静态；须用户明确许可，隔离工作树/容器，无仓库 secrets/生产凭据，只用最小只读凭据，限网络/CPU/内存/磁盘/时间。
-
-## 反假绿检查
-### 坏基线
-回归须在未修实现失败；优先隔离树反向 patch、最小故障注入破被保护不变量；不改坏共享树、不破坏性 reset 回滚。
-
-### 独立 oracle
-oracle 不以实现同 helper 算 expected、不复制实现或同源自比；不恒真/只验符号字符串存在、不用本地化文案/随机内容/宽松子串替结构断言；事件/exports/features 白名单直比官方/目标全集；字段白名单直比真实响应。
-
-### 真实路径
-按脚本设计 import 真实源码或干净构建产物，走真实注册/调用/销毁路径；mock 仅替不可控外部边界；读写隔离临时目录、恢复 env/listener。
-
-### CI 挂载
-脚本存在不证保护：须 workflow/package script 实引、路径过滤不误跳、上游 failed/cancelled/空输出时 fail-closed、最新 head checks 非空且符当前 SHA。
-
-## 报告记录模板
-| 命令/核验 | 类型 | SHA | 结果 | 说明 |
-|---|---|---|---|---|
-| `...` | static / regression / manual | `...` | exit / pass / fail / blocked | 失败归因、环境、覆盖不变量 |
-
-静态确定的阻断机制直接报告，不藏"建议补跑测试"；测试用来证明影响/修复。
+- 在可用的隔离环境比较修改前后，确认旧实现能触发问题。无法复现时说明证据边界。
+- 预期值独立于被测实现。不要靠复制同一函数、放宽断言、扩大豁免范围或更新快照让检查通过。
+- 记录检查对象、命令和结果。静态审查、自动测试与真机验证分别说明。CI 只认当前提交上可核实的检查；缺少工作流、未执行或跳过不等于通过。

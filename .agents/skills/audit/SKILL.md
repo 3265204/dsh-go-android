@@ -1,13 +1,15 @@
 ---
 name: audit
-description: Audit the ccch1mneyyy/dsh-Go repository or a broad subsystem for security, correctness, and maintainability risks. Use for audit requests or /audit; use review for a specific change and vuln-check for a security-only assessment.
+description: "对 DSH Go Android 全仓或完整子系统做跨模块审查，核对运行行为、资源生命周期与维护成本。具体补丁用 review，安全专项用 vuln-check。"
 ---
 
-Establish the audit scope, then trace the relevant runtime paths. For a findings-only request, leave code unchanged; carry out fixes when the user has requested them.
+# 跨模块审查
 
-1. Identify entry points, state owners, external inputs, and teardown paths within the requested scope.
-2. Follow inputs through validation and consumers. In this app, inspect applicable host connections (local engine, SSH, relay), session APIs, bridge routes, plugin capabilities, file access, permission flows, and long-session resource bounds. Prioritize paths whose failure can lose state, cross a trust boundary, or leave the terminal unusable.
-   Check dependencies and lockfiles for known vulnerabilities against advisory data.
-3. Confirm suspected defects against callers, existing guards, and focused regressions. Check exports, registries, and supported compatibility paths before declaring code dead. Explain a simplification in terms of current requirements and the behavior it preserves.
-4. Report confirmed findings by severity with location, trigger, impact, and a concrete remedy. Keep unverified leads separate. For a cross-layer failure, a short input → boundary → effect trace may be enough to explain it.
-5. State the areas examined, checks actually run, and material gaps. No findings means none found in that scope, not proof that the whole project is safe. An audit can finish without findings or a forced list of healthy areas.
+从[架构图](../../../docs/architecture.md)定位入口、状态所有者和外部依赖。按用户指定范围追踪实际调用，不以文件数量代替覆盖范围。
+
+- **启动和会话**：区分运行时就绪、客户端连接和会话订阅。检查切换会话、恢复、重连和销毁时旧回调能否写回新状态。
+- **权限和手机操控**：分别检查应用开关、系统授权、服务连接、执行与停止。验证权限被撤回或服务重启后，界面与真实状态一致。
+- **插件和资源**：核对 DSH 插件入口与手机端适配的边界，检查动态注册、平台通道、清单和资源引用。运行时归档是外部输入，不能仅凭仓库源码判断归档内容。
+- **维护性**：从反向依赖、重复状态或具体的修改成本说明问题。清理前按[删除依据](../review/references/deslop-gates.md)核实调用方和副作用。
+
+全仓审查可以按模块并行。每组记录检查范围、跨模块依赖、证据和测试；由一人核对接口、合并同源问题并补查空白。若只要求审查，不写文件。报告按影响排序，明确哪些路径没有执行、哪些还需要真机确认。

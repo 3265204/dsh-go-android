@@ -181,6 +181,7 @@ Future<void> deleteSessionsFlow(
   final navigator = Navigator.of(context, rootNavigator: true);
   final progress = DialogRoute<void>(
     context: context,
+    barrierColor: Theme.of(context).dialogTheme.barrierColor ?? Colors.black54,
     barrierDismissible: false,
     builder: (context) => PopScope(
       canPop: false,

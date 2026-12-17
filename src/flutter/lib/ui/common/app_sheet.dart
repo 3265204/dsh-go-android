@@ -12,7 +12,6 @@ import '../shell/adaptive/adaptive_layout.dart' show WindowClass;
 import '../theme/surface.dart';
 import '../theme/motion.dart';
 import '../theme/semantic_colors.dart';
-import '../theme/shapes.dart';
 import '../theme/surfaces.dart';
 import '../theme/theme_style.dart';
 import './sheet_title_bar.dart';
@@ -24,7 +23,7 @@ export './sheet_dismissal.dart' show SheetDismissal, SheetDismissScope, SheetDra
 // SPDX-License-Identifier: MIT
 // See THIRD_PARTY_NOTICES.md.
 
-/// 弹层内容的左右留白(弹层圆角 28,内容左右 20)。
+/// 弹层内容与标题共用的左右留白。
 ///
 /// [SheetHeader] 的标题与关闭钮、弹层里默认的 [SheetGroup] 都对齐到它;
 /// 弹层里自己画的内容也用它。
@@ -61,8 +60,7 @@ class SheetKeyboardArea extends StatelessWidget {
 
 /// 统一的底部弹层入口。
 ///
-/// [glass] = true 时弹层是模糊玻璃(背后的聊天内容透出来、被柔化);
-/// 主题关闭模糊时自动退回不透明面,调用方无需判断。
+/// 路由只负责遮罩和裁剪，背景由 [DshSurface] 按主题绘制。
 ///
 /// [dismissal] selects one affordance: drag handle, or an explicit title key.
 /// Fixed-height sheets default to button; content-sized sheets default to drag.
@@ -142,7 +140,7 @@ Future<T?> showAppSheet<T>(
       );
       Widget surface() => DshSurface(
         tier: SurfaceTier.sheet,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(AppShape.xl)),
+        borderRadius: DshThemeStyle.of(context).sheetCorners,
         child: Material(type: MaterialType.transparency, child: content),
       );
       return holds == null ? surface() : _HeldSheetDrag(holds: holds, builder: (_) => surface());
@@ -337,7 +335,7 @@ class _HeldDragRecognizer extends VerticalDragGestureRecognizer {
   bool isPointerAllowed(PointerEvent event) => holds.held && super.isPointerAllowed(event);
 }
 
-/// 玻璃弹层顶部的拖把手(36×4,次级文字色 35%)。
+/// 底部弹层与自适应详情页共用拖动手柄。
 class SheetDragHandle extends StatelessWidget {
   const SheetDragHandle({super.key, this.onDismiss});
 
@@ -346,12 +344,15 @@ class SheetDragHandle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.35);
+    final theme = Theme.of(context);
+    final sheet = theme.bottomSheetTheme;
+    final color = sheet.dragHandleColor ?? theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.35);
+    final size = sheet.dragHandleSize ?? const Size(36, 4);
     final mark = Padding(
       padding: const EdgeInsets.only(top: 10, bottom: 12),
       child: Container(
-        width: 36,
-        height: 4,
+        width: size.width,
+        height: size.height,
         decoration: ShapeDecoration(color: color, shape: const StadiumBorder()),
       ),
     );
@@ -391,8 +392,7 @@ class SheetHeader extends StatelessWidget {
   Widget build(BuildContext context) => SheetTitleBar(title, actions: actions, maxLines: maxLines);
 }
 
-/// 弹层内的分组:一块 card 玻璃,组内项之间 2px 间隙,不画分隔线
-/// (靠留白与材质分组)。
+/// 弹层分组使用卡片背景，组内项之间保留 2dp 间距。
 class SheetGroup extends StatelessWidget {
   const SheetGroup({super.key, required this.children, this.title, this.margin});
 
@@ -428,7 +428,7 @@ class SheetGroup extends StatelessWidget {
             tier: SurfaceTier.card,
             borderRadius: radius,
             child: Material(
-              // 水波画在玻璃之上,而不是被半透明填充盖住。
+              // 让水波纹显示在分组背景上方。
               type: MaterialType.transparency,
               clipBehavior: Clip.antiAlias,
               shape: shape,

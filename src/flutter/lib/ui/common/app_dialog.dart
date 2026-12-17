@@ -25,6 +25,7 @@ Future<T?> showAppDialog<T>({
     return showDialog<T>(
       context: context,
       builder: content,
+      animationStyle: AppMotion.reduced(context) ? AnimationStyle.noAnimation : null,
       barrierDismissible: barrierDismissible,
       routeSettings: settings,
     );
