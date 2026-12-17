@@ -25,6 +25,12 @@ flowchart LR
 | 系统集成 | [更新](../src/flutter/lib/update/)、[诊断与脱敏](../src/flutter/lib/diagnostics/)、[通知](../src/flutter/lib/notify/) 都有独立模块，必要时在 Android 宿主实现系统操作。 |
 | 文案 | Flutter 和 Android 原生资源分别维护；见[本地化](i18n.md)。 |
 
+## 上下文与跨对话记忆
+
+两者互不控制。长对话优化由 DSH 的原生压缩处理当前会话；跨对话记忆默认关闭，由 [自动提取与匹配](../src/flutter/lib/state/chat/automatic_memory_policy.dart) 从新发送的用户文字识别支持的事实，不扫旧聊天，也不另发模型请求。原消息仍保留在原聊天，记忆只存结构化条目及来源标识。
+
+[本机记忆库](../src/flutter/lib/state/chat/automatic_memory_store.dart) 按账号、工作区和主题应用更新。替换同一规则时保留完整的条件和例外，可能改口但无法明确提取的旧规则先停止召回。新对话首条消息只在主题、身份和预算可核实的情况下选取完整条目，以临时上下文交给匹配的主模型，不写入聊天正文，也不参与标题生成；无法核实就照常发送原消息。健康等敏感条目只有独立开启出站选项后才可随相关请求发给云端。关闭会停止新召回，清除不会改写已经发送的对话。
+
 ## RuntimeStatus
 
 `RuntimeStatus` 是 Kotlin 向 Dart 提供的运行时快照，不是聊天连接状态。[RuntimeBridge](../src/flutter/lib/runtime/runtime_bridge.dart) 通过 `dsh/runtime` 调用生命周期方法，通过 `dsh/runtime/events` 接收事件；[RuntimeController](../src/kotlin/dsh/app/runtime/RuntimeController.kt) 负责安装、进程和故障状态。

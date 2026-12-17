@@ -1,0 +1,17 @@
+{
+  "aiPersonalizationTitle": "AI personalization",
+  "setupAiPersonalizationHint": "These features are off by default. Change them anytime in Settings › Personalization.",
+  "homeAiSuggestionsTitle": "AI suggestions on Home",
+  "homeAiSuggestionsHint": "Use a supported API-key model to suggest next steps from recent chat titles. No chat messages are sent. This uses extra tokens.",
+  "aiPersonalizationSaveFailed": "Could not save your changes. Try again.",
+  "contextOptimizationTitle": "Optimize long-chat context",
+  "contextOptimizationHint": "Reduce older tool results first and summarize earlier context when needed. Recent messages stay intact and chat history is not deleted. Applies on the next DSH engine start and may use extra tokens.",
+  "crossChatMemoryTitle": "Memory across chats",
+  "crossChatMemoryHint": "Save supported preferences and project decisions from new messages on this device, by topic and project. Old chats are not scanned. Relevant notes may go to the model and use extra tokens. With an official DeepSeek API key, memory lasts only for the current connection.",
+  "sensitiveMemoryCloudTitle": "Let cloud models use sensitive memory",
+  "sensitiveMemoryCloudHint": "Sensitive notes, such as health information, stay on this device by default. If enabled, matching notes may go to the model provider only when you ask about their topic. Context already sent remains part of its chat.",
+  "crossChatMemoryClear": "Clear memory across chats",
+  "crossChatMemoryClearBody": "Delete all cross-chat memories saved on this device. This does not delete chats or recall context already sent to a model.",
+  "crossChatMemoryCleared": "Cross-chat memory cleared.",
+  "crossChatMemoryClearFailed": "Could not clear cross-chat memory. Try again."
+}

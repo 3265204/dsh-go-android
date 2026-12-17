@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:dsh_client/dsh_client.dart' show ProviderApi;
@@ -41,6 +42,24 @@ final class PhoneOperatorModel {
   final bool requiresFinishReason;
   final Map<String, Object?> completionsOptions;
   final bool supportsImages;
+
+  /// Reuses the verified route without copying its credentials into an engine
+  /// session. The original model limit remains an upper bound.
+  PhoneOperatorModel withOutputLimit(int ceiling) => PhoneOperatorModel(
+    endpoint: endpoint,
+    protocol: protocol,
+    model: model,
+    apiKey: apiKey,
+    headers: headers,
+    thinkingOptions: thinkingOptions,
+    maxTokensField: maxTokensField,
+    maxOutputTokens: math.min(maxOutputTokens, ceiling),
+    supportsStore: supportsStore,
+    supportsUsageInStreaming: supportsUsageInStreaming,
+    requiresFinishReason: requiresFinishReason,
+    completionsOptions: completionsOptions,
+    supportsImages: supportsImages,
+  );
 
   Object _userContent(String context, Uint8List? jpeg) {
     if (!supportsImages || jpeg == null || jpeg.isEmpty) return context;

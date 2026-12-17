@@ -45,6 +45,8 @@ OnboardingStep? initialOnboardingStep({
     switch (prefs.setupStep) {
       case SetupStep.appearance:
         return OnboardingStep.appearance;
+      case SetupStep.aiPersonalization:
+        return OnboardingStep.aiPersonalization;
       case SetupStep.access:
         return OnboardingStep.access;
       case SetupStep.connect when !connected:
@@ -145,6 +147,8 @@ class _RootGateState extends ConsumerState<RootGate> {
         _startEngine();
         return _resume();
       case OnboardingStep.appearance:
+        return OnboardingStep.aiPersonalization;
+      case OnboardingStep.aiPersonalization:
         return OnboardingStep.access;
       case OnboardingStep.access:
         final connected = ref.read(settingsProvider).hasModelAccess || ref.read(onboardingPrefsProvider).keySkipped;
@@ -161,7 +165,8 @@ class _RootGateState extends ConsumerState<RootGate> {
     OnboardingStep.welcome || OnboardingStep.officialChannels => OnboardingStep.welcome,
     OnboardingStep.runtime => OnboardingStep.officialChannels,
     OnboardingStep.appearance => OnboardingStep.runtime,
-    OnboardingStep.access => OnboardingStep.appearance,
+    OnboardingStep.aiPersonalization => OnboardingStep.appearance,
+    OnboardingStep.access => OnboardingStep.aiPersonalization,
     OnboardingStep.installing || OnboardingStep.apiKey => OnboardingStep.access,
   };
 
@@ -179,6 +184,7 @@ class _RootGateState extends ConsumerState<RootGate> {
         _returnToSummary = back && next == OnboardingStep.access && !_skippedAccess;
         final checkpoint = switch (next) {
           OnboardingStep.appearance => SetupStep.appearance,
+          OnboardingStep.aiPersonalization => SetupStep.aiPersonalization,
           OnboardingStep.access => SetupStep.access,
           OnboardingStep.installing || OnboardingStep.apiKey => SetupStep.connect,
           _ => null,

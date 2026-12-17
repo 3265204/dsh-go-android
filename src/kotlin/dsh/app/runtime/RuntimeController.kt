@@ -732,6 +732,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                         null
                     }
                 }
+                RuntimeContextOptimization.applyLaunchEnvironment(env, safe) {
+                    app.getSharedPreferences(RuntimeContextOptimization.PREFS, Context.MODE_PRIVATE)
+                        .getBoolean(RuntimeContextOptimization.PREF_ENABLED, false)
+                }
                 // Only the installed native endpoint may advertise SIWC for this launch.
                 env.remove(SiwcStoreBridge.ENV)
                 val launchStore = if (authOverlay && AppAuthGuest.writeSiwcFiles(app, installer.rootfs)) {

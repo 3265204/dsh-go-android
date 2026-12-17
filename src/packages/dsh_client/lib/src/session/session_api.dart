@@ -450,6 +450,7 @@ class DshClient {
     String? requestId,
     PromptMode mode = PromptMode.queue,
     String? timeZone,
+    String? crossChatMemoryV1,
   }) async {
     final id = requestId ?? uuidV4();
     // A routed subagent child takes messages through its parent.
@@ -467,6 +468,9 @@ class DshClient {
           for (final receipt in fileReceiptIds) {'type': 'file', 'receiptId': receipt},
         ],
         'clientTimeZone': ?timeZone,
+        // Transient, optional metadata for the supported local runtime. Never
+        // put it into content: that is logged, shared and reused by retries.
+        if (crossChatMemoryV1 != null && carrier.tracer == null) 'crossChatMemoryV1': crossChatMemoryV1,
       },
     });
     return id;

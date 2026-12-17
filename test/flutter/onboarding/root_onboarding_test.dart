@@ -11,6 +11,7 @@ import 'package:dsh_app/state/phone/access_state.dart';
 import 'package:dsh_app/state/settings/settings_state.dart';
 import 'package:dsh_app/ui/onboarding/access_step.dart';
 import 'package:dsh_app/ui/onboarding/api_key_page.dart';
+import 'package:dsh_app/ui/onboarding/ai_personalization_step.dart';
 import 'package:dsh_app/ui/onboarding/appearance_step.dart';
 import 'package:dsh_app/ui/onboarding/connect_page.dart';
 import 'package:dsh_app/ui/onboarding/local_install.dart';
@@ -156,7 +157,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(RuntimeSetupPage), findsOneWidget);
-    expect(tester.widget<OnboardingStepBar>(find.byType(OnboardingStepBar)).step, 4);
+    expect(tester.widget<OnboardingStepBar>(find.byType(OnboardingStepBar)).step, 5);
     expect(account.logins, 0);
   }
 
@@ -199,6 +200,27 @@ void main() {
     await tap(tester, install);
     expect(find.byType(AppearanceStepPage), findsOneWidget);
     await tap(tester, find.text(appL10n.commonContinue));
+    expect(find.byType(AiPersonalizationStep), findsOneWidget);
+    final homeAi = find.byKey(const ValueKey('home-ai-suggestions'));
+    final contextOptimization = find.byKey(const ValueKey('context-optimization'));
+    final crossChatMemory = find.byKey(const ValueKey('cross-chat-memory'));
+    final sensitiveCloud = find.byKey(const ValueKey('sensitive-memory-cloud'));
+
+    expect(tester.getTopLeft(homeAi).dy, lessThan(tester.getTopLeft(contextOptimization).dy));
+    bool enabled(Finder row) =>
+        tester.widget<Switch>(find.descendant(of: row, matching: find.byType(Switch))).value;
+    expect(enabled(homeAi), false);
+    expect(enabled(contextOptimization), false);
+    expect(enabled(crossChatMemory), false);
+    expect(sensitiveCloud, findsNothing);
+    await tap(tester, crossChatMemory);
+    expect(enabled(crossChatMemory), true);
+    expect(enabled(sensitiveCloud), false);
+    expect(enabled(contextOptimization), false);
+    await tap(tester, homeAi);
+    expect(enabled(homeAi), true);
+    expect(enabled(contextOptimization), false);
+    await tap(tester, find.text(appL10n.commonContinue));
     expect(find.byType(AccessStepPage), findsOneWidget);
     expect(runtime.starts, 0);
     await finish(tester);
@@ -216,11 +238,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('review-intro')), findsOneWidget);
     await tap(tester, back);
+    expect(find.byType(AiPersonalizationStep), findsOneWidget);
+    expect(enabled(homeAi), true);
+    expect(enabled(contextOptimization), false);
+    await tap(tester, back);
     expect(find.byType(AppearanceStepPage), findsOneWidget);
     expect(runtime.installs, 1);
     expect(runtime.starts, 1);
     final storage = await SharedPreferences.getInstance();
     expect(storage.getString('onboarding_setup_step'), 'appearance');
+    await tap(tester, find.text(appL10n.commonContinue));
     await tap(tester, find.text(appL10n.commonContinue));
     await tap(tester, skip);
     await tap(tester, find.text(appL10n.shellSetUpLater));
@@ -307,6 +334,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AppearanceStepPage), findsOneWidget);
     await tap(tester, find.text(appL10n.commonContinue));
+    await tap(tester, find.text(appL10n.commonContinue));
     await tap(tester, skip);
     await chooseWhileInstalling(tester, appL10n.shellSetUpLater);
     expect(runtime.installs, 1);
@@ -330,7 +358,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(RuntimeSetupPage), findsOneWidget);
-    expect(tester.widget<OnboardingStepBar>(find.byType(OnboardingStepBar)).step, 4);
+    expect(tester.widget<OnboardingStepBar>(find.byType(OnboardingStepBar)).step, 5);
     await tap(tester, back);
     expect(find.byType(AccessStepPage), findsOneWidget);
     await finish(tester);

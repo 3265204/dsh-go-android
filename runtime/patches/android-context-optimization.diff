@@ -1,0 +1,99 @@
+--- a/node_modules/@deepseek-ai/dsh-compaction-basic/lib/index.js
++++ b/node_modules/@deepseek-ai/dsh-compaction-basic/lib/index.js
+@@ -44,6 +44,8 @@
+ */
+ /** Default request-pressure fraction for every routed model. */
+ const DEFAULT_THRESHOLD_RATIO = .8;
++const ANDROID_THRESHOLD_RATIO = .7;
++const ANDROID_SUMMARY_MAX_TOKENS = 8192;
+ /** Default verbatim-tail fraction for every routed model. */
+ const DEFAULT_RETAIN_RATIO = .16;
+ /** Fields shared by top-level defaults and exact-target overrides. */
+@@ -113,7 +115,10 @@
+ 		compactionRetries: config.compactionRetries ?? 1,
+ 		maxOverflowRetries: config.maxOverflowRetries ?? 1,
+ 		modelPolicies,
+-		auto: config.auto ?? true
++		auto: config.auto ?? true,
++		androidOptimizedDefaults: process.env.DSH_GO_CONTEXT_OPTIMIZATION === "1"
++			&& process.env.DSH_APP_SAFE_MODE !== "1" && config.auto !== false
++			&& POLICY_CONFIG_KEYS.every((key) => config[key] === void 0)
+ 	});
+ }
+ /**
+@@ -124,18 +129,20 @@
+ */
+ function resolveTargetPolicy(config, target) {
+ 	const override = config.modelPolicies.find((policy) => policy.provider === target.provider && policy.model === target.model);
++	// An exact model policy is authoritative, including its unchanged inherited defaults.
++	const optimized = override === void 0 && config.androidOptimizedDefaults;
+ 	const inheritedRetention = config.retainTokens === void 0 ? { retainRatio: config.retainRatio } : { retainTokens: config.retainTokens };
+ 	return deepFreeze({
+ 		target: {
+ 			provider: target.provider,
+ 			model: target.model
+ 		},
+-		thresholdRatio: override?.thresholdRatio ?? config.thresholdRatio,
++		thresholdRatio: optimized ? ANDROID_THRESHOLD_RATIO : override?.thresholdRatio ?? config.thresholdRatio,
+ 		headroomTokens: override?.headroomTokens ?? config.headroomTokens,
+ 		...resolveRetention(override ?? {}, inheritedRetention),
+ 		summarizationProvider: override?.summarizationProvider ?? config.summarizationProvider,
+ 		summarizationModel: override?.summarizationModel ?? config.summarizationModel,
+-		maxTokens: override?.maxTokens ?? config.maxTokens,
++		maxTokens: optimized ? ANDROID_SUMMARY_MAX_TOKENS : override?.maxTokens ?? config.maxTokens,
+ 		compactionRetries: override?.compactionRetries ?? config.compactionRetries,
+ 		maxOverflowRetries: override?.maxOverflowRetries ?? config.maxOverflowRetries
+ 	});
+--- a/node_modules/@deepseek-ai/dsh-compaction-basic/src/config.ts
++++ b/node_modules/@deepseek-ai/dsh-compaction-basic/src/config.ts
+@@ -18,6 +18,8 @@
+ 
+ /** Default request-pressure fraction for every routed model. */
+ const DEFAULT_THRESHOLD_RATIO = 0.8
++const ANDROID_THRESHOLD_RATIO = 0.7
++const ANDROID_SUMMARY_MAX_TOKENS = 8192
+ 
+ /** Default verbatim-tail fraction for every routed model. */
+ const DEFAULT_RETAIN_RATIO = 0.16
+@@ -106,6 +108,9 @@
+     maxOverflowRetries: config.maxOverflowRetries ?? 1,
+     modelPolicies,
+     auto: config.auto ?? true,
++    androidOptimizedDefaults: process.env.DSH_GO_CONTEXT_OPTIMIZATION === '1'
++      && process.env.DSH_APP_SAFE_MODE !== '1' && config.auto !== false
++      && POLICY_CONFIG_KEYS.every(key => config[key] === undefined),
+   })
+ }
+ 
+@@ -122,17 +127,19 @@
+   const override = config.modelPolicies.find(policy => (
+     policy.provider === target.provider && policy.model === target.model
+   ))
++  // An exact model policy is authoritative, including its unchanged inherited defaults.
++  const optimized = override === undefined && config.androidOptimizedDefaults
+   const inheritedRetention: ResolvedRetention = config.retainTokens === undefined
+     ? { retainRatio: config.retainRatio }
+     : { retainTokens: config.retainTokens }
+   return deepFreeze({
+     target: { provider: target.provider, model: target.model },
+-    thresholdRatio: override?.thresholdRatio ?? config.thresholdRatio,
++    thresholdRatio: optimized ? ANDROID_THRESHOLD_RATIO : override?.thresholdRatio ?? config.thresholdRatio,
+     headroomTokens: override?.headroomTokens ?? config.headroomTokens,
+     ...resolveRetention(override ?? {}, inheritedRetention),
+     summarizationProvider: override?.summarizationProvider ?? config.summarizationProvider,
+     summarizationModel: override?.summarizationModel ?? config.summarizationModel,
+-    maxTokens: override?.maxTokens ?? config.maxTokens,
++    maxTokens: optimized ? ANDROID_SUMMARY_MAX_TOKENS : override?.maxTokens ?? config.maxTokens,
+     compactionRetries: override?.compactionRetries ?? config.compactionRetries,
+     maxOverflowRetries: override?.maxOverflowRetries ?? config.maxOverflowRetries,
+   })
+--- a/node_modules/@deepseek-ai/dsh-compaction-basic/src/types.ts
++++ b/node_modules/@deepseek-ai/dsh-compaction-basic/src/types.ts
+@@ -70,6 +70,7 @@
+ export type ResolvedConfig = ResolvedPolicyFields & ResolvedRetention & {
+   readonly modelPolicies: readonly Readonly<ModelCompactPolicyConfig>[]
+   readonly auto: boolean
++  readonly androidOptimizedDefaults: boolean
+ }
+ 
+ /** Fully merged policy for one routed conversation target, before capacity scaling. */

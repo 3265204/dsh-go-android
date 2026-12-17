@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../common/step_transition.dart';
 import 'access_step.dart';
+import 'ai_personalization_step.dart';
 import 'appearance_step.dart';
 import 'connect_page.dart';
 import 'local_install.dart';
@@ -10,7 +11,7 @@ import 'onboarding_scaffold.dart';
 import 'runtime_setup_page.dart';
 import 'welcome_page.dart';
 
-enum OnboardingStep { welcome, officialChannels, runtime, appearance, access, installing, apiKey }
+enum OnboardingStep { welcome, officialChannels, runtime, appearance, aiPersonalization, access, installing, apiKey }
 
 /// The gate owns the current step. No page is built before the gate enters it.
 class OnboardingFlow extends StatefulWidget {
@@ -59,6 +60,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       OnboardingStep.runtime => LocalInstallConfirmation(onInstall: next, firstRun: true, review: widget.reviewInstall),
       OnboardingStep.installing => RuntimeSetupPage(onDone: next),
       OnboardingStep.appearance => AppearanceStepPage(onDone: next),
+      OnboardingStep.aiPersonalization => AiPersonalizationStep(onDone: next),
       OnboardingStep.access => AccessStepPage(
         onDone: next,
         onBack: back,
@@ -73,14 +75,15 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       OnboardingStep.welcome || OnboardingStep.officialChannels => 0,
       OnboardingStep.runtime => 1,
       OnboardingStep.appearance => 2,
-      OnboardingStep.access => 3,
-      OnboardingStep.installing || OnboardingStep.apiKey => 4,
+      OnboardingStep.aiPersonalization => 3,
+      OnboardingStep.access => 4,
+      OnboardingStep.installing || OnboardingStep.apiKey => 5,
     };
     // Permission review and sign-in own their own PopScope for nested pages.
     final ownsBack = step == OnboardingStep.access || step == OnboardingStep.apiKey;
     return OnboardingProgress(
       step: number,
-      steps: 4,
+      steps: 5,
       since: _since,
       child: OnboardingChrome(
         showProgress: number != 0,

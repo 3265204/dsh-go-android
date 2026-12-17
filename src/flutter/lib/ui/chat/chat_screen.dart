@@ -22,6 +22,8 @@ import '../../runtime/runtime_state.dart' show localRuntimeProvider;
 
 import '../../state/plugins/agents_state.dart' show subagentParentProvider;
 import '../../state/chat/attachments.dart';
+import '../../state/chat/automatic_memory_dispatch.dart' show composerMemoryConsent;
+import '../../state/chat/automatic_memory_route.dart' show automaticMemoryRoutesProvider;
 import '../../state/account/balance_state.dart';
 import '../../state/chat/chat_error_text.dart';
 import '../../state/chat/chat_state.dart';
@@ -38,6 +40,7 @@ import '../../state/engine/engine_settings_state.dart' show engineSettingsProvid
 
 import '../../state/plugins/features_state.dart' show agentPresetsProvider, jobsProvider, permissionStateProvider;
 import '../../state/chat/fork_prompt_receipt.dart';
+import '../../state/chat/home_ai_suggestions.dart';
 import '../../state/engine/hosts_state.dart' show HostKind, HostRef, activeHostProvider, hostLabel;
 import '../../state/content/media_generation.dart';
 import '../../state/chat/mention_state.dart';
@@ -843,6 +846,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       }
     }
 
+    final memoryConsent = drafts.isEmpty && quote == null && generate == null && mode == SendMode.now
+        ? composerMemoryConsent(ref, text)
+        : null;
     final sessionId = await _ensureSession(isCurrent: ownsDraft);
     if (sessionId == null || !ownsDraft() || _draftKey != sessionId) return;
     final chat = ref.read(chatProvider(sessionId).notifier);
@@ -894,7 +900,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             current.openApproval == null) {
       ok = await chat.answer(request, [QuestionAnswer(request.questions.single.id, custom: text)]);
     } else {
-      ok = await _sendVersionPrompt(chat, sessionId, text, client, attachments: drafts, mode: mode);
+      ok = await _sendVersionPrompt(
+        chat,
+        sessionId,
+        text,
+        client,
+        attachments: drafts,
+        mode: mode,
+        allowCrossChatMemory: memoryConsent?.call() == true,
+      );
     }
     // The send sound once it has really gone: not for a slash command, an @ pick, or a failed send.
     if (ok) Feel.cue(Cue.send);
@@ -943,11 +957,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     DshClient client, {
     required List<DraftAttachment> attachments,
     SendMode mode = SendMode.now,
+    bool allowCrossChatMemory = false,
   }) async {
     final host = ref.read(activeHostProvider);
     final index = ref.read(replyVersionsProvider).value;
     if (index == null || index.host != host || !index.needsPrompt(sessionId)) {
-      return chat.send(text, attachments: attachments, mode: mode);
+      return chat.send(text, attachments: attachments, mode: mode, allowCrossChatMemory: allowCrossChatMemory);
     }
     final container = ProviderScope.containerOf(context, listen: false);
     final versions = ref.read(replyVersionsProvider.notifier);
@@ -1685,6 +1700,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       ref.read(currentSessionProvider.notifier).select(sessionId);
       return;
     }
+    // A suggested draft must not replace text the user already entered.
+    if (_input.text.trim().isNotEmpty) {
+      _focus.requestFocus();
+      return;
+    }
     _input.value = TextEditingValue(
       text: suggestion.prompt,
       selection: TextSelection.collapsed(offset: suggestion.prompt.length),
@@ -1748,6 +1768,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final connected = conn != null;
     final host = ref.watch(activeHostProvider);
     final local = host.isLocal;
+    // A new chat has no controller until the first send. Warm only the local
+    // route proof here; the provider itself stays dormant without consent.
+    if (local && connected) ref.listen(automaticMemoryRoutesProvider, (_, _) {});
     final starting = local && ref.watch(localRuntimeProvider.select((s) => s.status.phase == RuntimePhase.starting));
     final tidying = starting && ref.watch(localRuntimeProvider.select((s) => s.status.tidyingFiles));
     // The engine stopped on its own: the failure card above the empty state
@@ -2053,6 +2076,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     );
     final headerHeight = typing ? MediaQuery.paddingOf(context).top + AppSpace.sm : ChatHeader.heightOf(context);
 
+    final showSuggestions =
+        (sessionId == null || idleBlank) && ref.watch(settingsProvider.select((s) => s.chatSuggestions));
+    final aiSuggestions =
+        showSuggestions && sessionId == null && connected && !readOnly && ModalRoute.isCurrentOf(context) != false
+        ? ref.watch(homeAiSuggestionsProvider(Localizations.localeOf(context).languageCode))
+        : null;
+    final suggestions = showSuggestions
+        ? startPageSuggestions(
+            recent: ref.watch(sessionsProvider).value ?? const <SessionSummary>[],
+            generated: aiSuggestions?.isLoading == false ? aiSuggestions?.asData?.value ?? const [] : const [],
+            aiHint: l10n.viewAiSuggestionHint,
+          )
+        : const <ChatSuggestion>[];
+
     Widget backdrop(Widget child) => widget.backdrop ? WallpaperBackdrop(child: child) : child;
 
     final screen = AnnotatedRegion<SystemUiOverlayStyle>(
@@ -2085,11 +2122,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                   if (failureCard) const EngineFailureCard(padding: EdgeInsets.fromLTRB(16, 0, 16, 20)),
                                   ChatEmptyState(
                                     connected: connected,
-                                    suggestions: ref.watch(settingsProvider.select((s) => s.chatSuggestions))
-                                        ? recentHistorySuggestions(
-                                            ref.watch(sessionsProvider).value ?? const <SessionSummary>[],
-                                          )
-                                        : const [],
+                                    suggestions: suggestions,
                                     tips: const [],
                                     connecting: connAsync.isLoading,
                                     starting: starting,

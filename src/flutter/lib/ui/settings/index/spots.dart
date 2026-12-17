@@ -681,6 +681,24 @@ abstract final class Spots {
   );
 
   // 个性化.
+  static final homeAiSuggestions = SettingSpot(
+    'home-ai-suggestions',
+    page: SettingsPageId.personalization,
+    title: (l) => l.homeAiSuggestionsTitle,
+    condition: SpotCondition.localHost,
+  );
+  static final crossChatMemory = SettingSpot(
+    'cross-chat-memory',
+    page: SettingsPageId.personalization,
+    title: (l) => l.crossChatMemoryTitle,
+    condition: SpotCondition.localHost,
+  );
+  static final contextOptimization = SettingSpot(
+    'context-optimization',
+    page: SettingsPageId.personalization,
+    title: (l) => l.contextOptimizationTitle,
+    condition: SpotCondition.localHost,
+  );
   static final visualReplies = SettingSpot(
     'visual-replies',
     page: SettingsPageId.personalization,
@@ -1141,6 +1159,9 @@ final _rows = <SettingSpot>[
   Spots.permissionCurrent,
   Spots.permissionDefault,
   Spots.phoneFiles,
+  Spots.homeAiSuggestions,
+  Spots.contextOptimization,
+  Spots.crossChatMemory,
   Spots.visualReplies,
   Spots.phoneLocalOcr,
   Spots.phoneA11yRestore,

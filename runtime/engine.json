@@ -4,6 +4,8 @@
   "requiredPatches": [
     "dsh-app-boot.diff",
     "dsh-host-webserver.diff",
-    "android-no-desktop-cua.diff"
+    "android-no-desktop-cua.diff",
+    "android-context-optimization.diff",
+    "android-automatic-memory-context.diff"
   ]
 }

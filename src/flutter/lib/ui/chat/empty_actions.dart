@@ -125,7 +125,7 @@ class EmptyPrimaryPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: EmptyActions.inset + 4, vertical: EmptyActions.padV),
       child: Text(
         label,
-        maxLines: 1,
+        textAlign: TextAlign.center,
         style: EmptyActions.labelStyle(context)?.copyWith(color: scheme.onPrimary, fontWeight: FontWeight.w600),
       ),
     );
@@ -204,12 +204,7 @@ class QuietChip extends StatelessWidget {
             const SizedBox(width: EmptyActions.iconGap),
           ],
           Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: EmptyActions.labelStyle(context)?.copyWith(color: muted),
-            ),
+            child: Text(label, style: EmptyActions.labelStyle(context)?.copyWith(color: muted)),
           ),
           if (trailing != null) ...[
             const SizedBox(width: 2),
@@ -262,40 +257,23 @@ Color quietCardRim(ThemeData theme) => theme.brightness == Brightness.dark
     ? Colors.white.withValues(alpha: 0.08)
     : theme.colorScheme.onSurface.withValues(alpha: 0.06);
 
-/// One suggestion: a tinted glyph badge at the start, and beside it a short
-/// title over one line of what it will do, in a low quiet card. The whole
-/// card is the target.
+/// A full-card tap target showing the question or conversation title.
 class SuggestionCard extends StatelessWidget {
-  const SuggestionCard({
-    super.key,
-    required this.suggestion,
-    required this.onTap,
-    this.enabled = true,
-    this.showDetail = true,
-    this.detailMaxLines = 1,
-  });
+  const SuggestionCard({super.key, required this.suggestion, required this.onTap, this.enabled = true});
 
   final ChatSuggestion suggestion;
   final VoidCallback onTap;
   final bool enabled;
 
-  /// The line under the title; the grid turns it off for every card at once
-  /// when one of them would wrap (a narrow phone, large text). Screen readers
-  /// hear it either way.
-  final bool showDetail;
-
-  /// 2 under a theme pack whose type is too wide for one line (see [SuggestionCards]).
-  final int detailMaxLines;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final dsh = DshColors.of(context);
     final scheme = theme.colorScheme;
     final themeStyle = DshThemeStyle.of(context);
     final cardVariant = themeStyle.components.suggestionCardStyle;
     final tint = suggestionTintColor(context, suggestion.tint);
-    final detail = suggestion.detail;
+    final preview = suggestion.showDraftPreview;
+    final title = preview ? suggestion.prompt : suggestion.label;
     // The pack's card radius, when it names one, replaces each variant's own step.
     OutlinedBorder themed(Color color, double step, double width) => themeStyle.shapeFor(
       BorderRadius.all(Radius.circular(themeStyle.shapes.cardRadius ?? themeStyle.scaleRadius(step))),
@@ -337,7 +315,8 @@ class SuggestionCard extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: tap != null,
-      label: detail == null ? suggestion.label : '${suggestion.label}, $detail',
+      label: title,
+      hint: tap == null ? null : suggestion.onTapHint,
       onTap: tap,
       excludeSemantics: true,
       child: Pressable(
@@ -368,27 +347,7 @@ class SuggestionCard extends StatelessWidget {
                   ),
                   const SizedBox(width: SuggestionCardMetrics.badgeGap),
                   Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          suggestion.label,
-                          maxLines: showDetail && detail != null ? 1 : 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onSurface),
-                        ),
-                        if (showDetail && detail != null) ...[
-                          const SizedBox(height: 1),
-                          Text(
-                            detail,
-                            maxLines: detailMaxLines,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(color: dsh.textTertiary),
-                          ),
-                        ],
-                      ],
-                    ),
+                    child: Text(title, style: theme.textTheme.titleSmall?.copyWith(color: scheme.onSurface)),
                   ),
                 ],
               ),
@@ -402,9 +361,7 @@ class SuggestionCard extends StatelessWidget {
 
 /// The suggestions as cards: two equal columns edge to edge with the
 /// composer, [SuggestionCardMetrics.gap] apart both ways, each row as tall as
-/// its taller card. Titles wrap to two lines, so large text keeps two columns
-/// until a cell is narrower than [SuggestionCardMetrics.minCell]; then every
-/// card takes the full width, one per row.
+/// its taller card. Longer content uses full-width rows without truncation.
 class SuggestionCards extends StatelessWidget {
   const SuggestionCards({
     super.key,
@@ -430,31 +387,29 @@ class SuggestionCards extends StatelessWidget {
         final preferGrid = DshThemeStyle.of(context).emptyState.suggestionsDisplay == ThemeSuggestionsDisplay.grid;
         final minCell = preferGrid ? 128.0 : SuggestionCardMetrics.minCell;
         final cell = (constraints.maxWidth - gap) / 2;
-        final columns = cell >= minCell ? 2 : 1;
-        // The room beside the badge; every detail on one line, or none.
+        final theme = Theme.of(context);
+        final scaler = MediaQuery.textScalerOf(context);
+        final direction = Directionality.of(context);
         final textWidth =
-            (columns == 2 ? cell : constraints.maxWidth) -
-            2 * SuggestionCardMetrics.padH -
-            SuggestionCardMetrics.badge -
-            SuggestionCardMetrics.badgeGap;
-        final detailStyle = Theme.of(context).textTheme.bodySmall;
-        bool fits(String text) {
+            cell - 2 * SuggestionCardMetrics.padH - SuggestionCardMetrics.badge - SuggestionCardMetrics.badgeGap;
+        bool fits(String text, TextStyle? style, int maxLines) {
+          if (textWidth <= 0) return false;
           final painter = TextPainter(
-            text: TextSpan(text: text, style: detailStyle),
-            textDirection: Directionality.of(context),
-            textScaler: MediaQuery.textScalerOf(context),
-            maxLines: 1,
-          )..layout(maxWidth: math.max(0, textWidth));
-          final ok = !painter.didExceedMaxLines;
+            text: TextSpan(text: text, style: style),
+            textDirection: direction,
+            textScaler: scaler,
+            maxLines: maxLines,
+          )..layout(maxWidth: textWidth);
+          final fits = !painter.didExceedMaxLines;
           painter.dispose();
-          return ok;
+          return fits;
         }
 
-        final oneLine = suggestions.every((s) => s.detail == null || fits(s.detail!));
-        // A pack's type can be wider than the app's (a mono UI font): on a phone
-        // that would drop every detail, so there they wrap once instead.
-        final wrapDetails = !oneLine && DshThemeStyle.of(context).pack != null;
-        final showDetails = oneLine || wrapDetails;
+        final useGrid =
+            cell >= minCell &&
+            scaler.scale(14) < 20 &&
+            suggestions.every((s) => !s.showDraftPreview && fits(s.label, theme.textTheme.titleSmall, 2));
+        final columns = useGrid ? 2 : 1;
 
         Widget card(int i) {
           final s = suggestions[i];
@@ -463,13 +418,7 @@ class SuggestionCards extends StatelessWidget {
             child: AnimatedOpacity(
               opacity: enabled ? 1 : 0.5,
               duration: AppMotion.of(context, AppMotion.quick),
-              child: SuggestionCard(
-                suggestion: s,
-                enabled: enabled,
-                showDetail: showDetails,
-                detailMaxLines: wrapDetails ? 2 : 1,
-                onTap: () => onSuggestion(s),
-              ),
+              child: SuggestionCard(suggestion: s, enabled: enabled, onTap: () => onSuggestion(s)),
             ),
           );
         }
@@ -735,12 +684,7 @@ class SetupItem extends StatelessWidget {
                   Icon(icon, size: 14, color: muted),
                   const SizedBox(width: 5),
                   Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(fontSize: 13, color: muted),
-                    ),
+                    child: Text(label, style: theme.textTheme.bodySmall?.copyWith(fontSize: 13, color: muted)),
                   ),
                   const SizedBox(width: 2),
                   Icon(AppIcons.expand, size: 14, color: dsh.textTertiary),

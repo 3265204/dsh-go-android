@@ -12,6 +12,7 @@ import '../../state/engine/hosts_state.dart';
 import '../../state/settings/settings_state.dart';
 import '../features/agent_presets_page.dart';
 import '../shell/page_frame.dart';
+import './ai_personalization_section.dart';
 import './reply_prefs_page.dart';
 import './settings_widgets.dart';
 
@@ -65,6 +66,7 @@ class PersonalizationPage extends ConsumerWidget {
     return AppPage.list(
       title: l10n.hubPersonalization,
       children: [
+        if (local) const AiPersonalizationSection(),
         if (prefs)
           SettingsSection(
             title: l10n.hubPersonalizationAboutYou,

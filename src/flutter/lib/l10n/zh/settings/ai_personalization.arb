@@ -1,0 +1,17 @@
+{
+  "aiPersonalizationTitle": "AI 个性化",
+  "setupAiPersonalizationHint": "以下功能默认关闭，可在「设置 › 个性化」更改。",
+  "homeAiSuggestionsTitle": "主页 AI 建议",
+  "homeAiSuggestionsHint": "使用支持的 API 密钥模型分析最近的对话标题，推荐下一步。不读取聊天正文，会增加 token 消耗。",
+  "aiPersonalizationSaveFailed": "未能保存更改，请重试。",
+  "contextOptimizationTitle": "优化长对话上下文",
+  "contextOptimizationHint": "优先缩减旧工具结果，必要时摘要早期内容，保留最近对话的原文。聊天记录不删，下次启动 DSH 引擎生效，可能消耗额外的 token。",
+  "crossChatMemoryTitle": "跨对话记忆",
+  "crossChatMemoryHint": "在本机提取你新发送的偏好、项目决定等信息，按项目和主题保存，不扫描旧聊天。相关条目可随新对话发给模型，消耗少量额外 token。DeepSeek 官方 API 密钥模式仅在当前连接中保留。",
+  "sensitiveMemoryCloudTitle": "允许云端模型使用敏感记忆",
+  "sensitiveMemoryCloudHint": "健康等敏感条目默认仅留在本机。开启后，只有当你主动询问相关主题时，匹配的条目才可能发给模型服务。已发送的内容仍属于原对话。",
+  "crossChatMemoryClear": "清除跨对话记忆",
+  "crossChatMemoryClearBody": "删除此设备上保存的所有跨对话记忆。不会删除聊天记录，也不能撤回此前已发送给模型的内容。",
+  "crossChatMemoryCleared": "已清除跨对话记忆。",
+  "crossChatMemoryClearFailed": "未能清除跨对话记忆，请重试。"
+}

@@ -1,6 +1,7 @@
 import 'package:dsh_client/dsh_client.dart';
 
 import '../../l10n/l10n.dart';
+import '../../state/chat/home_ai_suggestions.dart' show HomeAiSuggestion;
 import '../theme/app_icons.dart';
 import './empty_actions.dart' show SuggestionTint;
 import './empty_state.dart' show ChatSuggestion;
@@ -20,7 +21,7 @@ List<ChatSuggestion> recentHistorySuggestions(Iterable<SessionSummary> sessions,
         index.isEven ? AppIcons.conversations : AppIcons.history,
         title,
         '',
-        detail: appL10n.viewRecentChatHint,
+        onTapHint: appL10n.viewRecentChatHint,
         tint: SuggestionTint.values[index % SuggestionTint.values.length],
         sessionId: session.sessionId,
       ),
@@ -28,4 +29,26 @@ List<ChatSuggestion> recentHistorySuggestions(Iterable<SessionSummary> sessions,
     if (suggestions.length >= limit) break;
   }
   return suggestions;
+}
+
+/// A generated card only prepares an editable request; existing chats remain
+/// reachable whether generation succeeds, is unavailable or has not finished.
+List<ChatSuggestion> startPageSuggestions({
+  required Iterable<SessionSummary> recent,
+  required List<HomeAiSuggestion> generated,
+  required String aiHint,
+}) {
+  final ai = generated.take(3).toList();
+  return [
+    for (final (i, item) in ai.indexed)
+      ChatSuggestion(
+        AppIcons.tip,
+        item.title,
+        item.prompt,
+        onTapHint: aiHint,
+        showDraftPreview: true,
+        tint: SuggestionTint.values[i % SuggestionTint.values.length],
+      ),
+    ...recentHistorySuggestions(recent, limit: 4 - ai.length),
+  ];
 }

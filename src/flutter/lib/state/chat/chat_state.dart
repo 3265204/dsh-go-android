@@ -11,6 +11,7 @@ import '../../diagnostics/diagnostics_channel.dart' show modelEventLog;
 import '../../diagnostics/model_events.dart';
 import '../../l10n/l10n.dart';
 import './attachments.dart';
+import './automatic_memory_dispatch.dart';
 import './chat_error_text.dart';
 import '../engine/connection_state.dart';
 import '../engine/hosts_state.dart';
@@ -70,6 +71,8 @@ class ChatController extends Notifier<ChatState> {
   bool _dirty = false;
   final _modelEvents = ModelTurnEvents(modelEventLog.record);
   ModelSelection? _model;
+  ModelSelection? _memoryModel;
+  Object? _memoryRoute;
   Object? _modelChange;
   bool _defaultModelSaveFailed = false;
   int? _conversationContinuation;
@@ -347,6 +350,7 @@ class ChatController extends Notifier<ChatState> {
     _followEpoch?.retire();
     _followEpoch = epoch;
     _syncScope = Object();
+    _memoryRoute = null;
     _historyRead = null;
     _synchronized = false;
     if (_syncReady.isCompleted) _syncReady = Completer<bool>();
@@ -788,8 +792,18 @@ class ChatController extends Notifier<ChatState> {
   void _trackModel(DshEvent event) {
     switch (event) {
       case ModelSelectedEvent(:final selection?):
-        _model = selection;
+        _model = _memoryModel = selection;
+        if (_memoryRoute != null) _memoryRoute = Object();
+      case UnknownEvent(type: 'request/header', :final data):
+        final header = data['header'];
+        _memoryModel = ModelSelection.fromJson(header is Map ? header['config'] : null);
+        if (_memoryModel == null) _memoryRoute = null;
+      case UnknownEvent(type: 'workspace-root/change' || 'agent-preset/selected') || ModelSelectedEvent():
+        // Only a fresh baseline can prove the new directory, host and preset.
+        _memoryRoute = null;
       case SessionSnapshotEvent(:final events, :final projections, :final isResync):
+        _memoryModel = projections.nextModel;
+        _memoryRoute ??= Object();
         ModelSelection? latest;
         for (final e in events) {
           if (e is ModelSelectedEvent && e.selection != null) {
@@ -968,6 +982,7 @@ class ChatController extends Notifier<ChatState> {
   ///
   /// [verbatim] sends [text] exactly as given (trimmed only to decide it is
   /// empty): the pending bubble, the retry key and the prompt all carry it.
+  /// [allowCrossChatMemory] is only for new, user-written composer messages.
   /// [beforeDeliver] runs once this send has chosen its request id (a retry of
   /// an unsettled send keeps the old one) and before anything goes out, for a
   /// side channel keyed by that id. Its failure fails the
@@ -977,6 +992,7 @@ class ChatController extends Notifier<ChatState> {
     List<DraftAttachment> attachments = const [],
     SendMode mode = SendMode.now,
     bool verbatim = false,
+    bool allowCrossChatMemory = false,
     String? originalRequestId,
     Future<bool> Function(String requestId)? beforeDeliver,
     bool Function()? deliveryAllowed,
@@ -1004,6 +1020,25 @@ class ChatController extends Notifier<ChatState> {
     }
 
     final running = state.running;
+    final route = _memoryRoute;
+    final memory = allowCrossChatMemory && !retrying && !verbatim && !running &&
+            !_transcript.running && mode == SendMode.now && attachments.isEmpty && route != null
+        ? AutomaticMemoryDispatch.begin(
+            ref: ref,
+            client: client,
+            sessionId: sessionId,
+            messageId: requestId,
+            text: body,
+            snapshot: () => _currentOperation(operation) && identical(route, _memoryRoute) && _modelChange == null
+                ? followSnapshot
+                : null,
+            selected: () => _memoryModel,
+            blank: () => !_transcript.running && !_transcript.hasMoreHistory && _transcript.turns.isEmpty &&
+                _transcript.items.isEmpty && _transcript.inbox.isEmpty &&
+                !_pending.any((p) => p.requestId != requestId),
+          )
+        : null;
+    var accepted = false;
     final effective = running ? (mode == SendMode.now ? SendMode.steer : mode) : SendMode.now;
     _pending = List.unmodifiable([
       ..._pending,
@@ -1076,6 +1111,9 @@ class ChatController extends Notifier<ChatState> {
         }
       }
       if (settledAttachmentRetry()) return true;
+      final recall = memory?.recall;
+      final handoff = recall == null ? null : await recall();
+      if (!_currentOperation(operation)) return retire();
       final notice = await _deliver(
         operation,
         body,
@@ -1084,7 +1122,9 @@ class ChatController extends Notifier<ChatState> {
         requestId: requestId,
         mode: promptMode,
         deliveryAllowed: deliveryAllowed,
+        memory: handoff,
       );
+      accepted = true;
       _sent();
       // Delivered: sent, even if the watch moved on meanwhile (its echo comes on the new one).
       if (!_currentOperation(operation)) return true;
@@ -1114,6 +1154,7 @@ class ChatController extends Notifier<ChatState> {
       state = state.copyWith(pending: _placePending(), error: failure.text, errorDetail: failure.detail);
       return false;
     } finally {
+      memory?.settle?.call(accepted);
       _delivering.remove(requestId);
     }
   }
@@ -1187,6 +1228,7 @@ class ChatController extends Notifier<ChatState> {
     required String requestId,
     required PromptMode mode,
     bool Function()? deliveryAllowed,
+    MemoryHandoff? memory,
   }) async {
     final client = operation.client;
     final images = [
@@ -1203,6 +1245,7 @@ class ChatController extends Notifier<ChatState> {
         text,
         images: images,
         fileReceiptIds: receipts,
+        crossChatMemoryV1: memory?.call(),
         requestId: requestId,
         mode: mode,
         // No clientTimeZone: DSH needs an IANA name, which Dart can't provide; the
@@ -1360,7 +1403,8 @@ class ChatController extends Notifier<ChatState> {
         reasoningEffort: selection.reasoningEffort,
       );
       if (!current()) return false;
-      _model = result.selected;
+      _model = _memoryModel = result.selected;
+      if (_memoryRoute != null) _memoryRoute = Object();
       _modelEvents.selected(result);
       switch (result.defaultSave?.status) {
         case ModelDefaultSaveStatus.failed:

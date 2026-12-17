@@ -23,9 +23,23 @@ Future<PhoneOperatorModel?> loadPhoneOperatorModel(Ref ref, String sessionId) as
   final officialKey = ref.read(settingsProvider).apiKey;
   final vault = ref.read(providerKeyVaultProvider);
   final (projections, catalog) = await (client.projections(sessionId), client.listModels()).wait;
-  if (projections == null) return null;
+  if (!ref.mounted || projections == null) return null;
   final model = findModel(catalog, preferred);
   if (model == null) return null;
+  return _resolveDirectModel(client, model, officialKey, vault);
+}
+
+/// Resolves an exact model already approved for this device's direct HTTP path.
+/// Account/subscription and unsupported credential routes must stay on the engine.
+Future<PhoneOperatorModel?> loadVerifiedDirectModel(Ref ref, DshClient client, ModelInfo model) =>
+    _resolveDirectModel(client, model, ref.read(settingsProvider).apiKey, ref.read(providerKeyVaultProvider));
+
+Future<PhoneOperatorModel?> _resolveDirectModel(
+  DshClient client,
+  ModelInfo model,
+  String officialKey,
+  ProviderKeyVault vault,
+) async {
   if (model.provider == 'deepseek-official') {
     if (officialKey.trim().isEmpty) return null;
     final section = await client.settingsSection('llm-deepseek');
