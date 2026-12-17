@@ -18,12 +18,13 @@ BRAND = ROOT / "assets" / "brand"
 OUT = ROOT / "lib" / "ui" / "shell" / "brand_glyph.g.dart"
 ANDROID_RES = ROOT / "android/app/src/main/res"
 ANDROID_OUT = ANDROID_RES / "values" / "brand_path.xml"
-LAUNCHER_DRAWABLES = (
+BRAND_DRAWABLES = (
     "ic_launcher_foreground.xml",
     "ic_launcher_frost_foreground.xml",
     "ic_launcher_ink_foreground.xml",
     "ic_launcher_night_foreground.xml",
     "ic_launcher_monochrome.xml",
+    "ic_stat_dsh.xml",
 )
 
 
@@ -215,7 +216,7 @@ abstract final class BrandGlyph {{
         emit(BRAND / name, svg, check=check)
     emit(OUT, dart, check=check)
     emit(ANDROID_OUT, android, check=check)
-    for name in LAUNCHER_DRAWABLES:
+    for name in BRAND_DRAWABLES:
         path = ANDROID_RES / "drawable" / name
         text, count = re.subn(
             r'android:strokeWidth="[^"]+"',
