@@ -1,0 +1,17 @@
+--- a/node_modules/@deepseek-ai/dsh-web-app/package.json
++++ b/node_modules/@deepseek-ai/dsh-web-app/package.json
+@@ -54,5 +54,4 @@
+       "patch": [
+         "./cordis.patch.yml",
+-        "./cua.patch.yml",
+         "./presets/standard.patch.yml",
+         "./presets/chat.patch.yml",
+--- a/node_modules/@deepseek-ai/dsh-app-boot/lib/index.js
++++ b/node_modules/@deepseek-ai/dsh-app-boot/lib/index.js
+@@ -1315,5 +1315,5 @@
+ 	const selected = bundles.includes(retired);
+ 	if (!selected && !Object.hasOwn(manifest.dependencies ?? {}, retired)) return manifest;
+-	if (selected) {
++	if (selected && (process.platform === "darwin" || process.platform === "win32")) {
+ 		const path = join(dir, "cordis.patch.yml");
+ 		const { document, rows } = sequence(existsSync(path) ? readFileSync(path, "utf8") : "[]", path);

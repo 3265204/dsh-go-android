@@ -51,6 +51,8 @@ make test
 
 ## 构建 APK
 
+当前运行时使用 [DSH 0.3.0-rc.3](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.3) 和 Node.js 24.22.3，版本和必要补丁见 [engine.json](../runtime/engine.json)。不能直接用桌面 npm 包替换 Android 运行时。构建方需保留 Android 适配，在 `dsh-app-boot.diff` 后应用[手机端补丁](../runtime/patches/android-no-desktop-cua.diff)，并在清单的 `dshPatches` 中列出。该补丁不加载桌面电脑操控，也不在迁移旧配置时自动开启它；手机操控仍由本机权限控制。
+
 选择**目标设备**的 ABI。Gradle 风味 `arm64` 对应 `arm64-v8a`，`x64` 对应 `x86_64`。仓库不分发运行时归档或生成器。向可信构建方取得与版本和 ABI 匹配的完整输入，核对校验和，按[构建脚本](../src/flutter/android/app/build.gradle.kts)放置：
 
 ```text
@@ -65,7 +67,7 @@ runtime/out/<abi>/
     └── libandroid-shmem.so
 ```
 
-合并资源前，Gradle 校验 ABI、运行时版本格式、启动配置、分层元数据和归档的大小及 SHA-256。四个原生库都必须存在且非空；清单提供 `jniLibs` 时还会核验大小及摘要。这些检查验证文件与清单是否一致，不能证明清单来源可信。
+合并资源前，Gradle 校验 ABI、引擎和 Node.js 版本、必要补丁、运行时版本格式、启动配置、分层元数据和归档的大小及 SHA-256。四个原生库都必须存在且非空；清单提供 `jniLibs` 时还会核验大小及摘要。这些检查验证文件与清单是否一致，不能证明清单来源可信。
 
 先用 `make setup-flutter` 准备 Flutter 依赖，再选择以下目标。直接调用 Gradle 的 Flutter 编译任务会重新合并最新分片，不会重新解析 Pub 依赖。
 

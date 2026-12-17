@@ -304,6 +304,8 @@ abstract class VerifyRuntimeBundle : DefaultTask() {
     @get:Input abstract val abi: Property<String>
     @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val bundle: DirectoryProperty
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE)
+    abstract val engineSpec: RegularFileProperty
 
     private fun Map<*, *>.section(key: String) = this[key] as? Map<*, *> ?: error("Missing runtime object: $key")
     private fun Map<*, *>.string(key: String) =
@@ -340,6 +342,15 @@ abstract class VerifyRuntimeBundle : DefaultTask() {
         val data = JsonSlurper().parse(manifest) as? Map<*, *> ?: error("Invalid manifest: $manifest")
         check(data["abi"] == target) { "Expected $target in $manifest" }
         check(data.string("runtimeVersion").matches(Regex("[A-Za-z0-9._-]+"))) { "Invalid runtimeVersion" }
+        val spec = JsonSlurper().parse(engineSpec.get().asFile) as Map<*, *>
+        for (key in listOf("dshVersion", "nodeVersion")) {
+            val expected = spec.string(key)
+            check(data.string(key) == expected) { "Expected $key=$expected in $manifest, got ${data[key]}" }
+        }
+        val patches = data["dshPatches"] as? List<*> ?: error("Missing Android patches in $manifest")
+        for (patch in spec["requiredPatches"] as List<*>) {
+            check(patch in patches) { "Missing Android patch $patch in $manifest" }
+        }
         val launch = data.section("launch")
         val argv = launch["argv"] as? List<*>
         check(!argv.isNullOrEmpty() && argv.all { it is String }) { "Missing or invalid runtime launch.argv" }
@@ -415,6 +426,7 @@ androidComponents.onVariants(androidComponents.selector().all()) { variant ->
         group = "verification"
         abi.set(targetAbi)
         bundle.set(runtimeOut.resolve(targetAbi))
+        engineSpec.set(runtimeOut.resolveSibling("engine.json"))
     }
     val release = variant.buildType == "release"
     tasks.matching { it.name == "merge${suffix}Assets" }.configureEach {

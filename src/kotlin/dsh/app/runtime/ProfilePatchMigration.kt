@@ -4,21 +4,13 @@ import dsh.app.files.GuestFiles
 import org.json.JSONArray
 import java.io.File
 
-/**
- * Strips DSH 0.2.x config keys that DSH 0.3.0-rc.1 rejects with `z.never()` from user
- * `cordis.patch.yml` layers before engine launch.
- *
- * In DSH 0.2.x, editing any volatile setting (such as `agent-loop.maxParallelToolCalls`)
- * persisted inherited non-volatile defaults (`agent-loop.agents: []`) into the profile patch.
- * Running this in the App before launch heals existing 1.9.0 installations without requiring
- * a runtime tarball rebuild.
- */
+/** Removes inherited DSH 0.2.x defaults from user patches before the newer engine rejects them. */
 object ProfilePatchMigration {
     data class Result(val text: String, val removed: List<String>) {
         val changed: Boolean get() = removed.isNotEmpty()
     }
 
-    // Keys changed to `z.never()` in DSH 0.3.0-rc.1 across dsh-base / dsh-web-app rows.
+    // Only these keys became `z.never()`; keep user overrides on the same rows.
     private val REMOVED_KEYS: Map<String, Set<String>> = mapOf(
         "agent-loop" to setOf("agents"),
         "tools" to setOf("mode", "maxParallelSubCalls"),
