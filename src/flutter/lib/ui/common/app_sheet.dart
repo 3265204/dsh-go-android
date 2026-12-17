@@ -67,6 +67,8 @@ class SheetKeyboardArea extends StatelessWidget {
 /// Button-only sheets cannot be dismissed by a drag or barrier tap.
 /// A draggable sheet holding unsaved input ([SheetDragHolds], e.g. a dirty
 /// `DiscardGuard`) asks before a drag closes it, like the handle and back do.
+/// Use [scrollable] for finite content without its own scroll view or flex
+/// layout. It lets that content grow to the available height, then scroll.
 /// Set [waitUntilClosed] when the result leads straight to another sheet or
 /// system prompt. A normal push resolves as soon as the exit animation starts.
 ///
@@ -77,6 +79,7 @@ Future<T?> showAppSheet<T>(
   required WidgetBuilder builder,
   double? heightFactor,
   bool isScrollControlled = false,
+  bool scrollable = false,
   bool waitUntilClosed = false,
   SheetDismissal? dismissal,
   void Function(ModalRoute<Object?> route, Route<dynamic>? nextRoute)? onRouteChanged,
@@ -113,7 +116,7 @@ Future<T?> showAppSheet<T>(
     barrierOnTapHint: localizations.scrimOnTapHint(localizations.bottomSheetLabel),
     modalBarrierColor: Theme.of(context).bottomSheetTheme.modalBarrierColor,
     useSafeArea: true,
-    isScrollControlled: isScrollControlled || heightFactor != null,
+    isScrollControlled: isScrollControlled || scrollable || heightFactor != null,
     scrollControlDisabledMaxHeightRatio: short ? 1 : 9 / 16,
     // One shared handle supplies the same dismiss action on both surfaces.
     showDragHandle: false,
@@ -131,11 +134,12 @@ Future<T?> showAppSheet<T>(
             reverseCurve: AppMotion.sheetFall,
           ),
     builder: sized((context) {
+      final body = builder(context);
       final content = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (draggable) SheetDragHandle(onDismiss: () => Navigator.of(context).maybePop()),
-          Flexible(child: builder(context)),
+          Flexible(child: scrollable ? SingleChildScrollView(child: body) : body),
         ],
       );
       Widget surface() => DshSurface(

@@ -69,6 +69,7 @@ class LocalUninstallRow extends ConsumerWidget {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.localEnvUninstallTitle),
         content: Text(harmony ? l10n.harmonyUninstallBody : l10n.localEnvUninstallBody),
         actions: [

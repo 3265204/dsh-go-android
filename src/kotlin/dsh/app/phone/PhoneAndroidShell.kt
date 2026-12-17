@@ -49,13 +49,14 @@ object PhoneAndroidShell {
 
     fun run(request: Request, owner: PhoneTasks.Owner, tasks: PhoneTasks, scope: SerialWorker.Scope,
             executor: PhoneShellExecutor?, enabled: () -> Boolean, locked: () -> Boolean,
-            gate: () -> UserGate?, ui: PhoneUiText): Map<String, Any?> {
-        fun live() = tasks.isCurrent(owner) && !tasks.isPaused && enabled() && !locked() &&
+            gate: () -> UserGate?, ui: PhoneUiText, promptsAllowed: () -> Boolean = { true }): Map<String, Any?> {
+        fun live() = tasks.isCurrent(owner) && !tasks.isPaused && enabled() && !locked() && promptsAllowed() &&
             !Thread.currentThread().isInterrupted
         // 通道未开启 / 锁屏 / 本轮已结束 refuse this one command; they never end the turn.
         if (!enabled()) return failure("disabled")
         if (locked()) return failure("locked")
         if (!tasks.isCurrent(owner) || tasks.isPaused || Thread.currentThread().isInterrupted) return failure("stopped")
+        if (!promptsAllowed()) return failure("confirmationSuppressed")
         if (executor == null) return failure("unsupported")
         val result = executor.execute(owner.taskId, request.command, request.timeoutMs, ::live) { backend, uid ->
             if (!live()) Decision.STOP
@@ -73,6 +74,7 @@ object PhoneAndroidShell {
                 if (live()) decision else Decision.STOP
             }
         }
+        if (result["started"] != true && !promptsAllowed()) return failure("confirmationSuppressed")
         return if (result["errorCode"] == "confirmationTimeout")
             result + ("message" to "用户未回应确认卡；命令没有执行。") else result // l10n:keep agent tool result
     }

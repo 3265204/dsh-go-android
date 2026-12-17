@@ -10,6 +10,7 @@ import 'package:dsh_app/state/plugins/features_state.dart';
 import 'package:dsh_app/state/session/session_modes.dart';
 import 'package:dsh_app/state/settings/settings_state.dart';
 import 'package:dsh_app/ui/app_navigation.dart';
+import 'package:dsh_app/ui/common/hold_to_confirm.dart';
 import 'package:dsh_app/ui/chat/widgets/plus_panel.dart';
 import 'package:dsh_app/ui/phone/phone_control_screen.dart';
 import 'package:dsh_app/ui/settings/index/spot_anchor.dart';
@@ -25,6 +26,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 const _session = 'settings-test-session';
 
 class _Phone extends PhoneController {
+  _Phone(this.modeWrites);
+  final List<PhoneConfirmMode>? modeWrites;
+
   @override
   PhoneState build() => const PhoneState(
     status: PhoneStatus(
@@ -39,12 +43,20 @@ class _Phone extends PhoneController {
 
   @override
   Future<bool> refresh() async => true;
+
+  @override
+  Future<bool> setConfirmMode(PhoneConfirmMode mode) async {
+    modeWrites?.add(mode);
+    state = state.copyWith(policies: state.policies!.withConfirmMode(mode));
+    return true;
+  }
 }
 
 Future<void> _show(
   WidgetTester tester,
   Widget home, {
   bool connected = false,
+  List<PhoneConfirmMode>? modeWrites,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final client = connected
@@ -69,7 +81,7 @@ Future<void> _show(
           (ref, _) => const LocalRuntimeState(),
         ),
         settingsProvider.overrideWithBuild((ref, _) => const AppSettings()),
-        phoneProvider.overrideWith(_Phone.new),
+        phoneProvider.overrideWith(() => _Phone(modeWrites)),
         phoneBlockerProvider.overrideWithValue(null),
         nativeComposerToolsProvider.overrideWithValue(const []),
         askAiAvailableProvider.overrideWithValue(false),
@@ -125,13 +137,61 @@ void main() {
       expect(destination.target, spot.id);
       expect(destination.child, isA<PhoneControlScreen>());
 
-      await _show(tester, destination);
+      final modes = <PhoneConfirmMode>[];
+      await _show(tester, destination, modeWrites: modes);
       final row = find.byKey(SpotKey(spot.id));
       expect(row.hitTestable(), findsOneWidget);
       await tester.tap(row);
       await tester.pumpAndSettle();
       expect(find.text(appL10n.phoneConfirmAsk), findsWidgets);
       expect(find.text(appL10n.phoneConfirmAlways), findsOneWidget);
+      Future<Finder> openUnrestricted() async {
+        final silent = find.text(appL10n.phoneConfirmSilent);
+        expect(silent, findsOneWidget);
+        await tester.ensureVisible(silent);
+        await tester.tap(silent);
+        await tester.pumpAndSettle();
+        expect(find.text(appL10n.phoneConfirmSilentTitle), findsOneWidget);
+        expect(find.text(appL10n.phoneConfirmSilentBody), findsOneWidget);
+        expect(find.byKey(const ValueKey('risk-silence')), findsNothing);
+        expect(find.byKey(const ValueKey('risk-confirm')), findsNothing);
+        return find.byKey(const ValueKey('hold-to-confirm'));
+      }
+
+      var button = await openUnrestricted();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(modes, isEmpty);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text(appL10n.phoneConfirmAsk), findsWidgets);
+
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      button = await openUnrestricted();
+      var press = await tester.startGesture(tester.getCenter(button));
+      await tester.pump();
+      await tester.pump(HoldToConfirmButton.hold - const Duration(milliseconds: 100));
+      await press.up();
+      await tester.pump(const Duration(milliseconds: 1));
+      press = await tester.startGesture(tester.getCenter(button));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(modes, isEmpty, reason: 'A second hold cannot inherit old progress.');
+      await press.up();
+      await tester.pumpAndSettle();
+      expect(find.text(appL10n.phoneConfirmSilentTitle), findsOneWidget);
+
+      press = await tester.startGesture(tester.getCenter(button));
+      await tester.pump();
+      await tester.pump(HoldToConfirmButton.hold - const Duration(milliseconds: 1));
+      expect(modes, isEmpty);
+      await tester.pump(const Duration(milliseconds: 2));
+      await press.up();
+      await tester.pumpAndSettle();
+      expect(modes, [PhoneConfirmMode.silent]);
+      expect(find.text(appL10n.phoneConfirmSilentTitle), findsNothing);
+      expect(find.text(appL10n.phoneConfirmSilent), findsOneWidget);
     },
   );
 

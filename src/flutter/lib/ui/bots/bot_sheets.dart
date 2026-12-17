@@ -245,6 +245,7 @@ Future<bool> confirmDelete(BuildContext context, {required String title, require
   final ok = await showAppDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
+      scrollable: true,
       title: Text(title),
       content: Text(body),
       actions: [

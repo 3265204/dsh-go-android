@@ -751,6 +751,7 @@ class _ManualModelDialogState extends State<_ManualModelDialog> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return AlertDialog(
+      scrollable: true,
       title: Text(l10n.engineProviderManualModel),
       content: TextField(
         controller: _controller,

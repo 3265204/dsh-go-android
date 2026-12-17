@@ -23,6 +23,7 @@ class PhonePrompts(
     private val displaySelection: PhoneDisplaySelection,
     private val onUserIntervened: (PhoneTasks.Owner) -> Unit = {},
     private val foregroundPause: (PhoneTasks, PhoneTasks.Owner) -> (() -> Boolean)? = { _, _ -> null },
+    private val promptsAllowed: () -> Boolean = { true },
     private val resolveTask: (Long, String?) -> PhoneTasks? = { id, _ -> tasks.takeIf { it.snapshot().id == id } },
 ) : UserGate {
     private val main = Handler(Looper.getMainLooper())
@@ -42,6 +43,7 @@ class PhonePrompts(
 
     fun present(request: EnginePhonePrompt, owner: Any, sourceCurrent: () -> Boolean = { true },
                 reply: (Map<String, Any?>) -> Unit) {
+        if (!promptsAllowed()) { reply(unavailable(PromptArbiter.SUPPRESSED)); return }
         if (!enabled()) { reply(unavailable("disabled")); return }
         val bound = request.taskId?.let { resolveTask(it, request.sessionId) } ?: if (request.taskId == null) tasks else null
         if (bound == null) { reply(unavailable("stale")); return }
@@ -52,10 +54,11 @@ class PhonePrompts(
         val ticket = arbiter.begin(request.requestId, owner,
             PromptContent(request.kind, request.text, sessionId = request.sessionId, host = request.host,
                 foregroundPause = foregroundPause(bound, taskOwner)), 30_000,
-            { sourceCurrent() && enabled() && !locked() && bound.admissionEpoch() == promptEpoch && !bound.pausedByForegroundUser() && bound.isCurrent(taskOwner) })
-        if (ticket == null) { reply(unavailable("busy")); return }
+            { sourceCurrent() && promptsAllowed() && enabled() && !locked() && bound.admissionEpoch() == promptEpoch && !bound.pausedByForegroundUser() && bound.isCurrent(taskOwner) })
+        if (ticket == null) { reply(unavailable(if (promptsAllowed()) "busy" else PromptArbiter.SUPPRESSED)); return }
         ticket.onFinished {
             onMain {
+                if (!promptsAllowed()) { reply(unavailable(PromptArbiter.SUPPRESSED)); return@onMain }
                 val result = ticket.finalResult()
                 // OPEN is a choice plus a navigation attempt, not proof of OS visibility.
                 // Dispatch the exact route before replying: Dart may immediately cancel
@@ -70,13 +73,14 @@ class PhonePrompts(
     fun cancel(requestId: String) = arbiter.cancel(requestId)
     fun detachOwner(owner: Any) { arbiter.cancelOwner(owner); attachActivity(owner, null) }
     fun stopAll() = arbiter.stopAll()
+    fun suppressAll() = arbiter.suppressAll()
     fun check() = arbiter.check()
 
     override fun confirm(request: ConfirmRequest): Decision = confirmFor(tasks, null, request)
 
     private fun confirmFor(task: PhoneTasks, sessionId: String?, request: ConfirmRequest,
                            enabled: () -> Boolean = this.enabled): Decision {
-        if (Looper.myLooper() == Looper.getMainLooper()) return Decision.UNAVAILABLE
+        if (!promptsAllowed() || Looper.myLooper() == Looper.getMainLooper()) return Decision.UNAVAILABLE
         val promptEpoch = task.admissionEpoch()
         val taskOwner = request.owner ?: task.activeOwner() ?: return Decision.STOP
         if (!task.isCurrent(taskOwner)) return Decision.STOP
@@ -87,9 +91,10 @@ class PhonePrompts(
         val ticket = arbiter.begin(null, task,
             PromptContent(PromptKind.NATIVE_CONFIRM, text, request, sessionId = sessionId,
                 foregroundPause = foregroundPause(task, taskOwner)), request.timeoutMs.coerceIn(1, 120_000),
-            { enabled() && !locked() && task.admissionEpoch() == promptEpoch && !task.pausedByForegroundUser() && task.isCurrent(taskOwner) }) ?: return Decision.UNAVAILABLE
+            { promptsAllowed() && enabled() && !locked() && task.admissionEpoch() == promptEpoch && !task.pausedByForegroundUser() && task.isCurrent(taskOwner) }) ?: return Decision.UNAVAILABLE
         schedule(ticket)
         val result = ticket.await()
+        if (!promptsAllowed() || result.reason == PromptArbiter.SUPPRESSED) return Decision.UNAVAILABLE
         // Revocation/lock is not a user STOP. Reuse the worker interruption path.
         if (result.outcome == PromptOutcome.STOPPED && result.reason != null) throw InterruptedException()
         return when (result.outcome) {
@@ -117,15 +122,16 @@ class PhonePrompts(
 
     private fun handoffFor(task: PhoneTasks, sessionId: String?, reason: String, timeoutMs: Long, cause: HandoffCause?, owner: PhoneTasks.Owner?,
                            enabled: () -> Boolean = this.enabled, takeover: HandoffTakeover? = null): HandoffResult {
-        if (Looper.myLooper() == Looper.getMainLooper()) return HandoffResult.UNAVAILABLE
+        if (!promptsAllowed() || Looper.myLooper() == Looper.getMainLooper()) return HandoffResult.UNAVAILABLE
         val promptEpoch = task.admissionEpoch()
         val taskOwner = owner ?: return HandoffResult.UNAVAILABLE
         if (!task.isCurrent(taskOwner) || task.pausedByForegroundUser()) return HandoffResult.UNAVAILABLE
         val ticket = arbiter.begin(null, task, PromptContent(PromptKind.HANDOFF, labelled(sessionId, taskOwner, reason.take(4096)), cause = cause, sessionId = sessionId,
                 takeover = PhoneControl.peek()?.takeOverCandidate(takeover), foregroundPause = foregroundPause(task, taskOwner)),
-            timeoutMs.coerceIn(1, 600_000), { enabled() && !locked() && task.admissionEpoch() == promptEpoch && !task.pausedByForegroundUser() && task.isCurrent(taskOwner) }) ?: return HandoffResult.UNAVAILABLE
+            timeoutMs.coerceIn(1, 600_000), { promptsAllowed() && enabled() && !locked() && task.admissionEpoch() == promptEpoch && !task.pausedByForegroundUser() && task.isCurrent(taskOwner) }) ?: return HandoffResult.UNAVAILABLE
         schedule(ticket)
         val result = ticket.await()
+        if (!promptsAllowed() || result.reason == PromptArbiter.SUPPRESSED) return HandoffResult.UNAVAILABLE
         // Revocation/lock is not a user STOP. Reuse the worker interruption path.
         if (result.outcome == PromptOutcome.STOPPED && result.reason != null) throw InterruptedException()
         return when (result.outcome) {
@@ -223,7 +229,7 @@ class PhonePrompts(
             if (!show(ticket, PromptSurface.APP) { PhonePromptUi.showDialog(host, it) }) ticket.unavailable()
             return
         }
-        if (!alreadyLaunching && !reopen(ticket.content.sessionId, ticket.content.host)) {
+        if (!promptsAllowed() || (!alreadyLaunching && !reopen(ticket.content.sessionId, ticket.content.host))) {
             ticket.unavailable(); return
         }
         val deadline = minOf(ticket.deadline, SystemClock.elapsedRealtime() + 3_000)

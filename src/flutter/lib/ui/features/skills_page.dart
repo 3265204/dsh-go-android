@@ -66,6 +66,7 @@ class SkillsPage extends ConsumerWidget {
 
   Future<void> _show(BuildContext context, SkillInfo skill) => showAppSheet<void>(
     context,
+    scrollable: true,
     builder: (sheet) {
       final theme = Theme.of(sheet);
       final colors = DshColors.of(sheet);
@@ -75,7 +76,7 @@ class SkillsPage extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SheetHeader('/${skill.name}'),
+            SheetHeader('/${skill.name}', maxLines: null),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Column(

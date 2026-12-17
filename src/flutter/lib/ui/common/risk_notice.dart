@@ -10,6 +10,7 @@ import '../../state/misc/risk_notice_store.dart';
 import '../theme/theme.dart';
 import './app_sheet.dart';
 import './ask_ai.dart';
+import './hold_to_confirm.dart';
 
 /// Dismissing a prompt never grants consent, regardless of its risk level.
 enum RiskLevel {
@@ -30,7 +31,8 @@ class RiskNotice {
     required this.body,
     required this.action,
     this.ask,
-  });
+    this.holdHint,
+  }) : assert(holdHint == null || level == RiskLevel.high);
 
   /// Stable: 「不再提示」 is stored under it.
   final String id;
@@ -47,12 +49,15 @@ class RiskNotice {
 
   /// The question 「不确定？问 AI」 asks; none where the guide is silent.
   final AskAiTopic? ask;
+
+  /// When present, only a sustained hold can approve this high-risk notice.
+  final String? holdHint;
 }
 
 /// Every notice in one place, so the ids stay stable and the copy is read
 /// together.
 abstract final class RiskNotices {
-  /// 手机操控 › 确认方式 › 始终免确认.
+  /// 手机操控 › 确认方式 › 跳过常规确认.
   static RiskNotice get phoneConfirmAlways => RiskNotice(
     id: 'phone.confirm-always',
     level: RiskLevel.high,
@@ -60,6 +65,16 @@ abstract final class RiskNotices {
     body: appL10n.phoneConfirmAlwaysBody,
     action: appL10n.riskConfirmAlwaysAction,
     ask: AskAiTopic.phoneAlways,
+  );
+
+  /// 手机操控 › 确认方式 › 无限制模式.
+  static RiskNotice get phoneConfirmSilent => RiskNotice(
+    id: 'phone.confirm-silent',
+    level: RiskLevel.high,
+    title: appL10n.phoneConfirmSilentTitle,
+    body: appL10n.phoneConfirmSilentBody,
+    action: appL10n.phoneConfirmSilentAction,
+    holdHint: appL10n.phoneUnlockHoldHint,
   );
 
   /// 应用名单: 不碰 → 照常 ([fromDeny]) or 每一步都确认 → 照常.
@@ -205,6 +220,7 @@ class _RiskNoticeSheetState extends State<RiskNoticeSheet> {
     final colors = DshColors.of(context);
     final notice = widget.notice;
     final high = notice.level == RiskLevel.high;
+    final holdHint = notice.holdHint;
     return SafeArea(
       top: false,
       child: Column(
@@ -235,18 +251,26 @@ class _RiskNoticeSheetState extends State<RiskNoticeSheet> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(kSheetGutter, 20, kSheetGutter, 0),
-            child: FilledButton(
-              key: const ValueKey('risk-confirm'),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(RiskNoticeSheet.buttonHeight),
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-                backgroundColor: high ? colors.danger : null,
-                foregroundColor: high ? colors.onDanger : null,
-              ),
-              onPressed: () =>
-                  Navigator.pop(context, !high && _silence ? RiskChoice.proceedSilenced : RiskChoice.proceed),
-              child: Text(notice.action, textAlign: TextAlign.center),
-            ),
+            child: holdHint != null
+                ? HoldToConfirmButton(
+                    label: notice.action,
+                    hint: holdHint,
+                    onConfirmed: () {
+                      if (ModalRoute.of(context)?.isCurrent == true) Navigator.pop(context, RiskChoice.proceed);
+                    },
+                  )
+                : FilledButton(
+                    key: const ValueKey('risk-confirm'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(RiskNoticeSheet.buttonHeight),
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                      backgroundColor: high ? colors.danger : null,
+                      foregroundColor: high ? colors.onDanger : null,
+                    ),
+                    onPressed: () =>
+                        Navigator.pop(context, !high && _silence ? RiskChoice.proceedSilenced : RiskChoice.proceed),
+                    child: Text(notice.action, textAlign: TextAlign.center),
+                  ),
           ),
           if (widget.canAsk)
             Padding(

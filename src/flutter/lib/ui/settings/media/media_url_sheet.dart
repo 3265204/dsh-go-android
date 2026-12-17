@@ -26,6 +26,7 @@ Future<bool> confirmMediaTarget(BuildContext context, String before, String afte
   return await showAppDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
+          scrollable: true,
           title: Text(l10n.mediaConfigTargetTitle),
           content: Text(l10n.mediaConfigTargetBody(target(before), target(after))),
           actions: [

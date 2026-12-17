@@ -1448,22 +1448,21 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       final edited = await showAppDialog<String>(
         context: context,
         builder: (dialog) => AlertDialog(
+          scrollable: true,
           title: Text(appL10n.chatEditFailedSubmission),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextFormField(
-                  initialValue: text,
-                  onChanged: (value) => text = value,
-                  autofocus: true,
-                  minLines: 2,
-                  maxLines: 8,
-                ),
-                if (prompt.attachments.isNotEmpty) SentAttachments.pending(prompt.attachments),
-              ],
-            ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextFormField(
+                initialValue: text,
+                onChanged: (value) => text = value,
+                autofocus: true,
+                minLines: 2,
+                maxLines: 8,
+              ),
+              if (prompt.attachments.isNotEmpty) SentAttachments.pending(prompt.attachments),
+            ],
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialog), child: Text(appL10n.commonCancel)),

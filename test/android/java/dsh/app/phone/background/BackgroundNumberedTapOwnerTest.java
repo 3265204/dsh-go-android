@@ -92,12 +92,10 @@ public final class BackgroundNumberedTapOwnerTest {
                 null, null, PhoneScreen.BACKGROUND, null, false, null);
     }
 
-    private static void requiresOneApproval(TargetInfo target, String reason) {
+    private static void requiresNewObservation(TargetInfo target) {
         SafetyGate.Verdict verdict = decide(target, ConfirmMode.ALWAYS, List.of(), List.of());
-        assertTrue(verdict instanceof SafetyGate.Verdict.Confirm);
-        SafetyGate.Verdict.Confirm confirm = (SafetyGate.Verdict.Confirm) verdict;
-        assertEquals(reason, confirm.getReason());
-        assertFalse(confirm.getRequest().getAllowRound());
+        assertTrue(verdict instanceof SafetyGate.Verdict.Refuse);
+        assertEquals("verify-target", ((SafetyGate.Verdict.Refuse) verdict).getRule());
     }
 
     @Test public void onlyActualNativeNodeOfTheCapturedAppSkipsRoutineConfirmation() {
@@ -113,31 +111,31 @@ public final class BackgroundNumberedTapOwnerTest {
         assertTrue(decide(verified, ConfirmMode.ASK, List.of(), List.of()) instanceof SafetyGate.Verdict.Confirm);
         assertTrue(decide(verified, ConfirmMode.ALWAYS, List.of(APP), List.of()) instanceof SafetyGate.Verdict.Refuse);
         assertTrue(decide(verified, ConfirmMode.ALWAYS, List.of(), List.of(APP)) instanceof SafetyGate.Verdict.Confirm);
-        for (int i = 1; i < 4; i++) requiresOneApproval(target(response, i, OWNER), "verify-target");
+        for (int i = 1; i < 4; i++) requiresNewObservation(target(response, i, OWNER));
         // Not a numbered tap scope, or a different/stale owning app instance.
-        requiresOneApproval(target(response, 0, null), "verify-target");
-        requiresOneApproval(target(response, 0, new PhoneAppIdentity(APP, UID + 1)), "verify-target");
+        requiresNewObservation(target(response, 0, null));
+        requiresNewObservation(target(response, 0, new PhoneAppIdentity(APP, UID + 1)));
     }
 
     @Test public void optionalProofFailsClosedForLegacyMalformedOrMismatchedReceipts() {
         int proved = nodeFlags(APP, WINDOW.getId(), Proto.FLAG_CLICKABLE);
         Map<String, Object> response = wire(proved);
         response.remove(Proto.NUMBERED_TAP_OWNER_VERSION);
-        requiresOneApproval(target(response, 0, OWNER), "verify-target");
-        response.put(Proto.NUMBERED_TAP_OWNER_VERSION, 2);
-        requiresOneApproval(target(response, 0, OWNER), "verify-target");
+        requiresNewObservation(target(response, 0, OWNER));
+        response.put(Proto.NUMBERED_TAP_OWNER_VERSION, 999);
+        requiresNewObservation(target(response, 0, OWNER));
         response.put(Proto.NUMBERED_TAP_OWNER_VERSION, BackgroundElements.TAP_OWNER_VERSION);
         response.put(Proto.TARGET_UID, UID + 1);
-        requiresOneApproval(target(response, 0, OWNER), "verify-target");
+        requiresNewObservation(target(response, 0, OWNER));
         response.put(Proto.TARGET_UID, UID);
         response.put(Proto.PKG, "foreign.widget");
-        requiresOneApproval(target(response, 0, OWNER), "verify-target");
+        requiresNewObservation(target(response, 0, OWNER));
         response.put(Proto.PKG, APP);
         response.put(Proto.A_FLAGS, new int[]{proved, proved});
-        requiresOneApproval(target(response, 0, OWNER), "verify-target");
+        requiresNewObservation(target(response, 0, OWNER));
         response.put(Proto.A_FLAGS, new int[]{proved});
         response.put(Proto.OK, false);
-        requiresOneApproval(target(response, 0, OWNER), "verify-target");
+        requiresNewObservation(target(response, 0, OWNER));
     }
 
     @Test public void freshNodeCheckRefusesUnsafeOrDisplacedNodes() {
@@ -149,6 +147,59 @@ public final class BackgroundNumberedTapOwnerTest {
             assertFalse(BackgroundElements.INSTANCE.canProveTapOwner(APP, WINDOW, APP, 7,
                     Proto.FLAG_CLICKABLE | flag, BOUNDS));
         }
+    }
+
+    @Test public void topDialogMustOwnTheActualNativeWindowAndHaveARealActionName() {
+        var lower = new BackgroundElements.DialogLayer(6, 1, APP);
+        var top = new BackgroundElements.DialogLayer(7, 3, APP);
+        var foreign = new BackgroundElements.DialogLayer(8, 4, "example.other");
+        assertTrue(BackgroundElements.INSTANCE.ownsTopDialog(APP, 7, List.of(lower, top)));
+        assertFalse(BackgroundElements.INSTANCE.ownsTopDialog(APP, 6, List.of(lower, top)));
+        assertFalse(BackgroundElements.INSTANCE.ownsTopDialog(APP, 7, List.of(lower, top, foreign)));
+        assertFalse(BackgroundElements.INSTANCE.ownsTopDialog(APP, 7, List.of(lower, top,
+                new BackgroundElements.DialogLayer(8, 3, APP))));
+        assertFalse(BackgroundElements.INSTANCE.ownsTopDialog(APP, 7, List.of(lower, top,
+                new BackgroundElements.DialogLayer(8, 2, null))));
+        assertFalse(BackgroundElements.INSTANCE.ownsTopDialog(APP, 7, List.of(lower, top, top)));
+
+        var response = wire(nodeFlags(APP, 7, Proto.FLAG_CLICKABLE));
+        response.put(Proto.NUMBERED_TAP_OWNER_VERSION, BackgroundElements.DIALOG_TAP_OWNER_VERSION);
+        TargetInfo labelled = target(response, 0, OWNER);
+        assertSame(SafetyGate.Verdict.Allow.INSTANCE, decide(labelled, ConfirmMode.ALWAYS, List.of(), List.of()));
+        response.put(Proto.A_LABEL, new String[]{"按钮"});
+        response.put(Proto.A_VIEW_ID, new String[]{"android:id/button1"});
+        requiresNewObservation(target(response, 0, OWNER));
+        assertNull(BackgroundElements.INSTANCE.ordinaryActionLabel("Click"));
+        assertNull(BackgroundElements.INSTANCE.ordinaryActionLabel("Confirm payment"));
+        assertNull(BackgroundElements.INSTANCE.ordinaryActionLabel("允许"));
+        String nextMonth = BackgroundElements.INSTANCE.ordinaryActionLabel("下个月");
+        assertEquals("下个月", nextMonth);
+        response.put(Proto.A_LABEL, new String[]{nextMonth});
+        assertSame(SafetyGate.Verdict.Allow.INSTANCE, decide(target(response, 0, OWNER), ConfirmMode.ALWAYS, List.of(), List.of()));
+        assertTrue(decide(target(response, 0, OWNER), ConfirmMode.ASK, List.of(), List.of()) instanceof SafetyGate.Verdict.Confirm);
+        assertTrue(decide(target(response, 0, OWNER), ConfirmMode.ALWAYS, List.of(APP), List.of()) instanceof SafetyGate.Verdict.Refuse);
+        assertTrue(decide(target(response, 0, OWNER), ConfirmMode.ALWAYS, List.of(), List.of(APP)) instanceof SafetyGate.Verdict.Confirm);
+    }
+
+    @Test public void semanticDialogDoesNotRetargetAMovedOrChangedNode() {
+        var response = wire(nodeFlags(APP, 7, Proto.FLAG_CLICKABLE));
+        response.put(Proto.NUMBERED_TAP_OWNER_VERSION, BackgroundElements.DIALOG_TAP_OWNER_VERSION);
+        response.put(Proto.A_LABEL, new String[]{"下个月"});
+        var captured = BackgroundElements.INSTANCE.decode(response::get, false, Set.of(), true, OWNER);
+        var request = BackgroundTargetMatch.INSTANCE.request(captured.get(0), captured);
+        var expected = BackgroundTargetMatch.INSTANCE.expected(request::get);
+        assertEquals(expected, BackgroundTargetMatch.INSTANCE.reference(captured.get(0)));
+        response.put(Proto.A_NATIVE_BOUNDS, new int[]{5, 8, 44, 20});
+        assertNotEquals(expected, BackgroundTargetMatch.INSTANCE.reference(
+                BackgroundElements.INSTANCE.decode(response::get, false, Set.of(), true, OWNER).get(0)));
+        response.put(Proto.A_NATIVE_BOUNDS, new int[]{5, 8, 39, 20});
+        response.put(Proto.A_WINDOW_ID, new int[]{8});
+        assertNotEquals(expected, BackgroundTargetMatch.INSTANCE.reference(
+                BackgroundElements.INSTANCE.decode(response::get, false, Set.of(), true, OWNER).get(0)));
+        response.put(Proto.A_WINDOW_ID, new int[]{7});
+        response.put(Proto.A_LABEL, new String[]{"上个月"});
+        assertNotEquals(expected, BackgroundTargetMatch.INSTANCE.reference(
+                BackgroundElements.INSTANCE.decode(response::get, false, Set.of(), true, OWNER).get(0)));
     }
 
     @Test public void acceptedImageAndProvenNativeNodePermitOnlyThisRoutineTap() {

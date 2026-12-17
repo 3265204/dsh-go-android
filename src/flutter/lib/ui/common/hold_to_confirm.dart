@@ -74,7 +74,8 @@ class _HoldToConfirmButtonState extends State<HoldToConfirmButton> with SingleTi
     if (!widget.enabled || _pointer != null || _done) return;
     _pointer = e.pointer;
     Feel.tick();
-    unawaited(_fill.forward());
+    // A quick second press must not inherit progress from the first.
+    unawaited(_fill.forward(from: 0));
   }
 
   void _up(PointerEvent e) {

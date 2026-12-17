@@ -142,6 +142,7 @@ Future<bool> confirmRemoveWorkspace(BuildContext context, String name) async {
   final ok = await showAppDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
+      scrollable: true,
       title: Text(l10n.remoteWorkspaceRemoveTitle(name)),
       content: Text(l10n.remoteWorkspaceRemoveBody),
       actions: [

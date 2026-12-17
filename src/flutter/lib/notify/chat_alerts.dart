@@ -440,8 +440,9 @@ TurnOutcome? outcomeFromEvents(List<SessionLogEvent> events, {String? title}) {
 /// and repeated turn ends, routes subagent requests to their conversation, and
 /// withdraws what was answered elsewhere.
 class _RequestScope {
-  _RequestScope(this.provenance);
+  _RequestScope(this.provenance, this.phoneApproval);
   final MuxEventProvenance? provenance;
+  final ApprovalRequest? phoneApproval;
   static int _next = 0;
   final int petToken = ++_next;
 }
@@ -542,6 +543,10 @@ class HostAlertTracker {
 
   ({ApprovalRequest request, String text})? phoneApprovalFor(String eventId) =>
       requestScope(eventId) == null ? null : _phoneApprovals[eventId];
+
+  /// An exact phone-tool approval can be refused even when its arguments are not safe to display.
+  ApprovalRequest? directPhoneApprovalFor(String eventId) =>
+      (requestScope(eventId) as _RequestScope?)?.phoneApproval;
 
   Iterable<ChatAlert> get pendingAlerts =>
       _requestAlerts.entries.where((entry) => requestScope(entry.key) != null).map((entry) => entry.value);
@@ -667,7 +672,8 @@ class HostAlertTracker {
     _stale = _stale.difference({eventId});
     if (_requestScopes.containsKey(eventId)) return;
     final reannounce = _requests.containsKey(eventId);
-    final scope = _requestScopes[eventId] = _RequestScope(provenance);
+    final phoneApproval = approval?.toolName.startsWith('mcp__phone__') == true ? approval : null;
+    final scope = _requestScopes[eventId] = _RequestScope(provenance, phoneApproval);
     bool current() =>
         !_disposed &&
         source.connected &&

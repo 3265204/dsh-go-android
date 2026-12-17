@@ -47,8 +47,8 @@
     }
   },
   "shellInterfaceConfig": "界面配置",
-  "shellInstallInterfaceSkill": "安装界面技能",
-  "shellInstallInterfaceSkillMessage": "安装后，可以在对话中告诉 AI 你想怎样调整界面。",
+  "shellInstallInterfaceSkill": "安装界面技能？",
+  "shellInstallInterfaceSkillMessage": "将界面技能安装到当前连接的主机。安装后，可在对话中通过 AI 调整界面。",
   "shellNoUiJson": "未找到 ui.json",
   "shellConfigUsingPrevious": "未生效，沿用上次配置",
   "shellConfigDroppedHeading": "未生效",

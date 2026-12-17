@@ -502,10 +502,6 @@ internal object BallGeometry {
  * the previous rotation for a moment after a cold start.
  */
 internal object CardMetrics {
-    /** Window cap of the confirm card and of the handoff card, in dp. */
-    const val CONFIRM_DP = 472
-    const val HANDOFF_DP = 492
-
     /** The window width in px for a display [displayW] px wide ([density] as DisplayMetrics has it). */
     fun windowWidthPx(displayW: Int, density: Float, capDp: Int): Int =
         minOf(displayW - (CapsuleMetrics.EDGE_DP * density).roundToInt(), (capDp * density).roundToInt())

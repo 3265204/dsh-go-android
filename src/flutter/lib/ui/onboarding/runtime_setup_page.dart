@@ -67,6 +67,7 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
     final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.setupDiscardKeptTitle),
         content: Text(l10n.setupDiscardKeptBody),
         actions: [

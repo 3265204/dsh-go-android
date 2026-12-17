@@ -36,6 +36,9 @@ class NotificationGate(
 ) : UserGate, PhonePromptPresenter {
     private val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private val ids = AtomicInteger(4200)
+    private val pendingFallbacks = java.util.concurrent.ConcurrentHashMap<Int, () -> Unit>()
+
+    internal fun suppressFallbacks() = pendingFallbacks.values.toList().forEach { it() }
 
     fun available(): Boolean = runCatching {
         ensureChannel()
@@ -52,6 +55,7 @@ class NotificationGate(
     }
 
     override fun confirm(request: ConfirmRequest): Decision {
+        if (!PhoneRegistry.promptsAllowed()) return Decision.UNAVAILABLE
         PhoneRegistry.promptGate?.let { return it.confirm(request) }
         if (!available()) return Decision.UNAVAILABLE
         // A heads-up fits three answers: 允许一次 / 本轮允许 / 取消. A visual scope only ever
@@ -71,6 +75,7 @@ class NotificationGate(
             dismissed = "deny",
             channel = CHANNEL_CONFIRM,
         )
+        if (!PhoneRegistry.promptsAllowed() || choice == SUPPRESSED) return Decision.UNAVAILABLE
         return when (choice) {
             "allow" -> Decision.ALLOW_ONCE
             "round" -> Decision.ALLOW_APP_FOR_TASK
@@ -82,6 +87,7 @@ class NotificationGate(
     override fun handoff(reason: String, timeoutMs: Long): HandoffResult = handoff(reason, timeoutMs, null)
 
     override fun handoff(reason: String, timeoutMs: Long, cause: HandoffCause?): HandoffResult {
+        if (!PhoneRegistry.promptsAllowed()) return HandoffResult.UNAVAILABLE
         PhoneRegistry.promptGate?.let { return it.handoff(reason, timeoutMs, cause) }
         if (!available()) return HandoffResult.STOP
         val limit = timeoutMs.coerceIn(10_000, 600_000)
@@ -89,11 +95,13 @@ class NotificationGate(
         val title = cause?.let { PhonePromptUi.handoffCause(app, it) } ?: AppStrings.get(app, R.string.overlay_handoff_phone)
         // Re-post if the person swipes it away: the buttons are the only way to answer.
         repeat(3) {
+            if (!PhoneRegistry.promptsAllowed()) return HandoffResult.UNAVAILABLE
             val left = deadline - System.currentTimeMillis()
             if (left <= 0) return HandoffResult.TIMEOUT
             when (ask(title, reason, listOf(AppStrings.get(app, R.string.overlay_continue) to "continue", AppStrings.get(app, R.string.overlay_stop) to "stop"), left, "dismissed", CHANNEL_CONFIRM, ongoing = true)) {
                 "continue" -> return HandoffResult.CONTINUE
                 "stop" -> return HandoffResult.STOP
+                SUPPRESSED -> return HandoffResult.UNAVAILABLE
                 null -> return HandoffResult.TIMEOUT
             }
         }
@@ -108,13 +116,16 @@ class NotificationGate(
 
     /** Announce an overlay/app prompt without duplicating its buttons or exposing request text. */
     fun showWaiting(p: PromptPresentation) = p.showNotice {
-        if (!available()) return@showNotice null
+        if (!PhoneRegistry.promptsAllowed() || !available()) return@showNotice null
+        // The visible card is already the answering surface. A status notice
+        // should not interrupt it; the actual notification fallback remains high priority.
+        if (!channelAvailable(CHANNEL_STATUS, NotificationManager.IMPORTANCE_LOW)) return@showNotice null
         val id = ids.incrementAndGet()
         runCatching {
-            nm.notify(TAG, id, builder(CHANNEL_CONFIRM).setSmallIcon(R.drawable.ic_stat_dsh)
+            nm.notify(TAG, id, builder(CHANNEL_STATUS).setSmallIcon(R.drawable.ic_stat_dsh)
                 .setContentTitle(PhoneNotificationMarker.label(AppStrings.APP_NAME))
-                .setContentText(PhonePromptUi.title(app, p.ticket.content))
-                .setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setContentText(PhonePromptUi.heading(app, p.ticket.content))
+                .setCategory(Notification.CATEGORY_STATUS).setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setOngoing(true).setTimeoutAfter(p.ticket.remainingMs).build())
             ({ runCatching { nm.cancel(TAG, id) }; Unit })
         }.getOrNull()
@@ -123,7 +134,7 @@ class NotificationGate(
     /** Non-blocking presentation for the shared arbiter. Open uses an Activity PendingIntent. */
     override fun showPrompt(presentation: PromptPresentation): (() -> Unit)? {
         val p = presentation
-        if (!p.live || !available()) return null
+        if (!PhoneRegistry.promptsAllowed() || !p.live || !available()) return null
         val id = ids.incrementAndGet()
         val action = "${app.packageName}.PHONE_PROMPT.${p.nonce}"
         val pendingIntents = mutableListOf<PendingIntent>()
@@ -155,11 +166,11 @@ class NotificationGate(
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_CANCEL_CURRENT).also { pendingIntents += it }
             val content = p.ticket.content
             val b = builder(CHANNEL_CONFIRM).setSmallIcon(R.drawable.ic_stat_dsh)
-                .setContentTitle(PhoneNotificationMarker.label(PhonePromptUi.title(app, content))).setContentText(content.text)
+                .setContentTitle(PhoneNotificationMarker.label(PhonePromptUi.heading(app, content))).setContentText(content.text)
                 .setStyle(Notification.BigTextStyle().bigText(content.text))
                 .setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setPublicVersion(builder(CHANNEL_CONFIRM).setSmallIcon(R.drawable.ic_stat_dsh)
-                    .setContentTitle(PhoneNotificationMarker.label(PhonePromptUi.title(app, content.kind))).build())
+                    .setContentTitle(PhoneNotificationMarker.label(PhonePromptUi.heading(app, content.kind))).build())
                 .setContentIntent(open).setDeleteIntent(broadcast("dismiss", 7)).setAutoCancel(false)
             if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(p.ticket.remainingMs)
             val choices = content.notificationChoices
@@ -213,6 +224,7 @@ class NotificationGate(
         channel: String,
         ongoing: Boolean = false,
     ): String? {
+        if (!PhoneRegistry.promptsAllowed()) return SUPPRESSED
         ensureChannel()
         val id = ids.incrementAndGet()
         val action = "${app.packageName}.PHONE_GATE." + PhoneBridge.hex(16)
@@ -220,6 +232,7 @@ class NotificationGate(
         val latch = CountDownLatch(1)
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
+                if (!PhoneRegistry.promptsAllowed()) return
                 val raw = intent.getStringExtra(EXTRA_CHOICE) ?: return
                 if (raw != "dismiss" && injectGuard.blocksNotificationChoice()) return
                 val choice = if (raw == "dismiss") dismissed else raw
@@ -237,6 +250,11 @@ class NotificationGate(
             Intent(action).setPackage(app.packageName).putExtra(EXTRA_CHOICE, choice),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        pendingFallbacks[id] = {
+            answer.set(SUPPRESSED)
+            latch.countDown()
+            nm.cancel(TAG, id)
+        }
         try {
             val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 Notification.Builder(app, channel)
@@ -262,10 +280,12 @@ class NotificationGate(
             buttons.forEachIndexed { i, (label, choice) ->
                 b.addAction(Notification.Action.Builder(null, PhoneNotificationMarker.label(label), pending(choice, i)).build())
             }
+            if (!PhoneRegistry.promptsAllowed() || answer.get() == SUPPRESSED) return SUPPRESSED
             nm.notify(TAG, id, b.build())
             latch.await(timeoutMs, TimeUnit.MILLISECONDS) // InterruptedException = stop: propagate
-            return answer.get()
+            return if (PhoneRegistry.promptsAllowed()) answer.get() else SUPPRESSED
         } finally {
+            pendingFallbacks.remove(id)
             runCatching { app.unregisterReceiver(receiver) }
             nm.cancel(TAG, id)
         }
@@ -273,6 +293,10 @@ class NotificationGate(
 
     private fun ensureChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_STATUS, AppStrings.get(app, R.string.phone_prompt_status_channel),
+                NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
+        )
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_CONFIRM, AppStrings.get(app, R.string.overlay_channel), NotificationManager.IMPORTANCE_HIGH).apply {
                 description = AppStrings.get(app, R.string.overlay_channel_description)
@@ -282,8 +306,10 @@ class NotificationGate(
     }
 
     companion object {
+        private const val SUPPRESSED = PromptArbiter.SUPPRESSED
         private const val TAG = "dsh-phone-gate"
         const val CHANNEL_CONFIRM = "dsh-phone-confirm"
+        private const val CHANNEL_STATUS = "dsh-phone-prompt-status"
         const val CHANNEL_RESULT = "dsh-phone-result"
         private const val RESULT_TAG = "dsh-phone-result"
         // Keep the full Long identity: truncating to a notification Int id can collide.

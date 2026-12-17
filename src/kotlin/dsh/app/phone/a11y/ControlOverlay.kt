@@ -15,14 +15,11 @@ import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -31,7 +28,6 @@ import android.os.Looper
 import android.os.SystemClock
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.TextUtils
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.util.DisplayMetrics
@@ -47,8 +43,6 @@ import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import dsh.app.phone.ConfirmRequest
 import dsh.app.phone.Decision
@@ -68,6 +62,7 @@ import dsh.app.phone.PhonePromptUi
 import dsh.app.phone.PromptPresentation
 import dsh.app.phone.MainThreadCall
 import kotlin.math.roundToInt
+import dsh.app.theme.NativePopupChrome
 import dsh.app.theme.ThemeAccent
 import android.animation.ValueAnimator
 import android.graphics.Rect
@@ -335,7 +330,13 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
         }
     }
 
+    internal fun suppressFallbackPrompts() = main.post {
+        pendingConfirm?.let { it.resolve(Decision.UNAVAILABLE); dismissConfirm() }
+        pendingHandoff?.let { it.resolve(HandoffResult.UNAVAILABLE); dismissHandoff() }
+    }
+
     override fun confirm(request: ConfirmRequest): Decision {
+        if (!PhoneRegistry.promptsAllowed()) return Decision.UNAVAILABLE
         PhoneRegistry.promptGate?.let { return it.confirm(request) }
         if (Looper.myLooper() == Looper.getMainLooper()) { Log.w(TAG, "confirm() on the main thread: denied"); return Decision.DENY }
         val pending = Pending<Decision>()
@@ -355,7 +356,7 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
             pending.value!!
         }
         main.post { if (pendingConfirm === pending) dismissConfirm() }
-        return decision
+        return if (PhoneRegistry.promptsAllowed()) decision else Decision.UNAVAILABLE
     }
 
     override fun handoff(reason: String, timeoutMs: Long): HandoffResult = handoff(reason, timeoutMs, null)
@@ -367,6 +368,7 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
         PhoneRegistry.promptGate?.handoff(reason, timeoutMs, cause, owner, takeover) ?: localHandoff(reason, timeoutMs, cause, takeover)
 
     private fun localHandoff(reason: String, timeoutMs: Long, cause: HandoffCause?, takeover: HandoffTakeover?): HandoffResult {
+        if (!PhoneRegistry.promptsAllowed()) return HandoffResult.UNAVAILABLE
         if (Looper.myLooper() == Looper.getMainLooper()) return HandoffResult.STOP
         val limit = timeoutMs.coerceIn(5_000, 10 * 60_000)
         val pending = Pending<HandoffResult>()
@@ -384,7 +386,7 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
             pending.value!!
         }
         main.post { if (pendingHandoff === pending) dismissHandoff() }
-        return result
+        return if (PhoneRegistry.promptsAllowed()) result else HandoffResult.UNAVAILABLE
     }
 
     // ---- hooks for the driver ---------------------------------------------------------------------
@@ -546,9 +548,10 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
                 }
                 beam.relayout()
                 screen?.relayout()
-                confirmCard?.let { place(it.root, it.params, top = false) }
-                handoffCard?.let { place(it.root, it.params, top = true) }
             }
+            if (confirmCard != null || handoffCard != null) imeTop = imeWindowTop()
+            confirmCard?.let { place(it.root, it.params, top = false) }
+            handoffCard?.let { place(it.root, it.params, top = true) }
         }
     }
 
@@ -1093,10 +1096,12 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
 
     /** The service's windows changed: a keyboard may have come or gone. */
     fun onWindowsChanged() {
-        if (pill == null) return
+        if (pill == null && confirmCard == null && handoffCard == null) return
         val top = imeWindowTop()
         if (top == imeTop) return
         imeTop = top
+        confirmCard?.let { place(it.root, it.params, top = false, fitWidth = false) }
+        handoffCard?.let { place(it.root, it.params, top = true, fitWidth = false) }
         avoidObstacles()
     }
 
@@ -1285,9 +1290,10 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
     override fun showPrompt(presentation: PromptPresentation): (() -> Unit)? {
         val p = presentation
         if (Looper.myLooper() != Looper.getMainLooper() || !p.live || confirmCard != null || handoffCard != null) return null
+        imeTop = imeWindowTop()
         val root = FrameLayout(service).apply {
             setPadding(dp(6), dp(6), dp(6), dp(6))
-            addView(PhonePromptUi.card(service, p), FrameLayout.LayoutParams(
+            addView(PhonePromptUi.card(service, p, ::popupContentHeight), FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
         }
         showWindow(root)
@@ -1310,80 +1316,67 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
     }
 
     private fun showConfirm(request: ConfirmRequest, pending: Pending<Decision>): Boolean {
+        if (!PhoneRegistry.promptsAllowed()) return false
         if (sharedPrompt != null || pending.value != null) return false
         pendingConfirm?.resolve(Decision.DENY)
         dismissConfirm()
-        val c = colors()
+        val chrome = NativePopupChrome(service)
         darkBuilt = isDark()
+        imeTop = imeWindowTop()
         val deadline = SystemClock.uptimeMillis() + request.timeoutMs
-        val root = FrameLayout(service).apply { setPadding(dp(6), dp(8), dp(6), dp(6)); clipToPadding = false }
-        val card = LinearLayout(service).apply {
-            orientation = LinearLayout.VERTICAL
-            background = surface(c, dp(24).toFloat())
-            elevation = dp(8).toFloat()
-            setPadding(dp(18), dp(16), dp(18), dp(14))
-        }
-        val head = LinearLayout(service).apply { gravity = Gravity.CENTER_VERTICAL }
+        val root = FrameLayout(service).apply { setPadding(dp(6), dp(6), dp(6), dp(6)) }
+        val countdown = chrome.hint()
         val app = request.appLabel?.takeIf { it.isNotBlank() }
-        head.addView(TextView(service).apply {
-            text = if (request.firstInApp && app != null) AppStrings.get(service, R.string.overlay_first_app, app) else AppStrings.get(service, R.string.overlay_action_title)
-            textSize = 12f; setTextColor(c.accent); typeface = Typeface.DEFAULT_BOLD
-        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        val countdown = TextView(service).apply { textSize = 12f; setTextColor(c.muted) }
-        head.addView(countdown)
-        card.addView(head)
-        val body = TextView(service).apply {
-            text = request.sentence
-            textSize = 16f; setTextColor(c.ink); setLineSpacing(0f, 1.3f)
-            setPadding(0, dp(8), 0, dp(4))
-        }
-        card.addView(ScrollView(service).apply { addView(body); isVerticalScrollBarEnabled = false },
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        card.addView(TextView(service).apply {
-            text = AppStrings.get(service, R.string.overlay_timeout_hint)
-            textSize = 12f; setTextColor(c.faint); setLineSpacing(0f, 1.2f); setPadding(0, 0, 0, dp(10))
-        })
+        val title = if (request.firstInApp && app != null) s(R.string.overlay_first_app, app)
+            else s(R.string.overlay_action_title)
 
         val armedAt = SystemClock.uptimeMillis() + ARM_MS
         val guarded = mutableListOf<GuardedButton>()
-        fun decide(d: Decision) { if (pending.resolve(d)) main.post { if (pendingConfirm === pending) dismissConfirm() } }
-        // 允许一次 is the main answer; 本轮允许 (same app and kind, this turn only) stays beside 取消.
-        // A visual scope is its own grant: allow visual taps for this task, or only this one step.
+        fun decide(d: Decision) {
+            val choice = if (PhoneRegistry.promptsAllowed()) d else Decision.UNAVAILABLE
+            if (pending.resolve(choice)) main.post { if (pendingConfirm === pending) dismissConfirm() }
+        }
+        // Both grants still have their original scope. Emphasize one step over a broader grant.
         val visual = request.visualScope != null
         val round = !visual && request.allowRound
         val once = request.appPackages.isEmpty()
         val primary = GuardedButton(service, armedAt).apply {
             text = AppStrings.get(service, when {
-                visual -> R.string.phone_prompt_allow_visual
                 once -> R.string.overlay_allow_once
+                visual -> R.string.phone_prompt_allow_visual
                 else -> R.string.overlay_allow_round
             })
-            style(this, c.accent, c.onAccent, c)
+            chrome.action(this, primary = true)
             setOnClickListener { decide(when {
-                visual -> Decision.ALLOW_VISUAL_FOR_TASK
                 once -> Decision.ALLOW_ONCE
+                visual -> Decision.ALLOW_VISUAL_FOR_TASK
                 else -> Decision.ALLOW_APP_FOR_TASK
             }) }
         }
         guarded += primary
-        card.addView(primary, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)).apply { bottomMargin = dp(8) })
-        val decline = textButton(AppStrings.get(service, R.string.overlay_decline), c.ink, c) { decide(Decision.DENY) }
-        decline.background = outlined(c)
-        if (round && once || visual) {
-            val second = GuardedButton(service, armedAt).apply {
-                text = AppStrings.get(service, if (round) R.string.overlay_allow_round else R.string.overlay_allow_once)
-                style(this, c.accentSoft, c.onAccentSoft, c)
-                setOnClickListener { decide(if (round) Decision.ALLOW_APP_FOR_TASK else Decision.ALLOW_ONCE) }
-            }
-            guarded += second
-            val row = LinearLayout(service).apply { gravity = Gravity.CENTER_VERTICAL }
-            row.addView(second, LinearLayout.LayoutParams(0, dp(46), 1f))
-            row.addView(decline, LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginStart = dp(8) })
-            card.addView(row)
-        } else {
-            card.addView(decline, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)))
-        }
-        root.addView(card, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+        val decline = popupTextButton(chrome, R.string.overlay_decline) { decide(Decision.DENY) }
+        val secondary = if (round && once || visual) GuardedButton(service, armedAt).apply {
+            text = s(when {
+                round -> R.string.overlay_allow_round
+                once -> R.string.phone_prompt_allow_visual
+                else -> R.string.overlay_allow_once
+            })
+            chrome.action(this, primary = false)
+            setOnClickListener { decide(when {
+                round -> Decision.ALLOW_APP_FOR_TASK
+                once -> Decision.ALLOW_VISUAL_FOR_TASK
+                else -> Decision.ALLOW_ONCE
+            }) }
+        }.also { guarded += it } else null
+        root.addView(chrome.card(::popupContentHeight) {
+            addView(chrome.heading(title))
+            addView(chrome.body(request.sentence))
+            addView(countdown)
+            addView(chrome.hint(s(R.string.overlay_timeout_hint)))
+            addView(primary, chrome.actionLayout())
+            secondary?.let { addView(it, chrome.actionLayout()) }
+            addView(decline, chrome.actionLayout())
+        }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
 
         guarded.forEach { it.alpha = 0.5f }
         main.postDelayed({ guarded.forEach { it.animate().alpha(1f).setDuration(120).start() } }, ARM_MS)
@@ -1426,52 +1419,39 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
     // ---- handoff --------------------------------------------------------------------------------
 
     private fun showHandoff(reason: String, timeoutMs: Long, pending: Pending<HandoffResult>, cause: HandoffCause?, takeover: HandoffTakeover?): Boolean {
+        if (!PhoneRegistry.promptsAllowed()) return false
         if (sharedPrompt != null || pending.value != null) return false
         pendingHandoff?.resolve(HandoffResult.STOP)
         dismissHandoff()
-        val c = colors()
+        val chrome = NativePopupChrome(service)
         darkBuilt = isDark()
+        imeTop = imeWindowTop()
         val deadline = SystemClock.uptimeMillis() + timeoutMs
-        val root = FrameLayout(service).apply { setPadding(dp(6), dp(4), dp(6), dp(8)); clipToPadding = false }
-        val card = LinearLayout(service).apply {
-            orientation = LinearLayout.VERTICAL
-            background = surface(c, dp(22).toFloat())
-            elevation = dp(8).toFloat()
-            setPadding(dp(18), dp(14), dp(14), dp(10))
-        }
-        val head = LinearLayout(service).apply { gravity = Gravity.CENTER_VERTICAL }
-        head.addView(TextView(service).apply {
-            text = cause?.let { PhonePromptUi.handoffCause(service, it) } ?: AppStrings.get(service, R.string.overlay_handoff_title)
-            textSize = 12f; setTextColor(c.accent); typeface = Typeface.DEFAULT_BOLD
-        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        val countdown = TextView(service).apply { textSize = 12f; setTextColor(c.muted) }
-        head.addView(countdown)
-        card.addView(head)
-        card.addView(TextView(service).apply {
-            text = reason; textSize = 15f; setTextColor(c.ink); maxLines = 4; ellipsize = TextUtils.TruncateAt.END
-            setLineSpacing(0f, 1.25f); setPadding(0, dp(6), 0, dp(2))
-        })
-        // The app stays on the background screen with its progress; the person may bring it over.
+        val root = FrameLayout(service).apply { setPadding(dp(6), dp(6), dp(6), dp(6)) }
+        val title = cause?.let { PhonePromptUi.handoffCause(service, it) } ?: s(R.string.overlay_handoff_title)
+        val countdown = chrome.hint()
         val takeOverTask = PhoneControl.peek()?.takeOverCandidate(takeover)
-        val hint = TextView(service).apply {
-            text = AppStrings.get(service, if (takeOverTask != null) R.string.overlay_handoff_hint_background else R.string.overlay_handoff_hint)
-            textSize = 12f; setTextColor(c.faint); setPadding(0, 0, 0, dp(6))
+        val hint = chrome.hint(s(if (takeOverTask != null) R.string.overlay_handoff_hint_background
+            else R.string.overlay_handoff_hint))
+        fun finish(r: HandoffResult) {
+            val choice = if (PhoneRegistry.promptsAllowed()) r else HandoffResult.UNAVAILABLE
+            if (pending.resolve(choice)) main.post { if (pendingHandoff === pending) dismissHandoff() }
         }
-        card.addView(hint)
-        fun finish(r: HandoffResult) { if (pending.resolve(r)) main.post { if (pendingHandoff === pending) dismissHandoff() } }
-        val row = LinearLayout(service).apply { gravity = Gravity.CENTER_VERTICAL }
-        row.addView(textButton(AppStrings.get(service, R.string.overlay_stop), c.danger, c) { finish(HandoffResult.STOP) })
-        row.addView(View(service), LinearLayout.LayoutParams(0, 1, 1f))
-        if (takeOverTask != null) row.addView(takeOverButton(takeOverTask, hint, pending, c))
         val armedAt = SystemClock.uptimeMillis() + ARM_MS
         val go = GuardedButton(service, armedAt).apply {
-            text = AppStrings.get(service, R.string.overlay_continue)
-            style(this, c.accent, c.onAccent, c)
+            text = s(R.string.overlay_continue)
+            chrome.action(this, primary = true)
             setOnClickListener { finish(HandoffResult.CONTINUE) }
         }
-        row.addView(go, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)))
-        card.addView(row)
-        root.addView(card, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+        root.addView(chrome.card(::popupContentHeight) {
+            addView(chrome.heading(title))
+            addView(chrome.body(reason.take(4096)))
+            addView(hint)
+            addView(countdown)
+            if (takeOverTask != null) addView(takeOverButton(takeOverTask, hint, pending, chrome), chrome.actionLayout())
+            addView(go, chrome.actionLayout())
+            addView(popupTextButton(chrome, R.string.overlay_stop) { finish(HandoffResult.STOP) }, chrome.actionLayout())
+        }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
 
         val tick = object : Runnable {
             override fun run() {
@@ -1498,7 +1478,7 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
     }
 
     /** Moves the handed-off app to the main screen. The card stays: Continue still ends the handoff. */
-    private fun takeOverButton(takeover: HandoffTakeover, hint: TextView, pending: Pending<HandoffResult>, c: OverlayPalette): TextView {
+    private fun takeOverButton(takeover: HandoffTakeover, hint: TextView, pending: Pending<HandoffResult>, chrome: NativePopupChrome): TextView {
         val idle = AppStrings.get(service, R.string.overlay_take_over)
         lateinit var button: TextView
         fun ready() { button.text = idle; button.isEnabled = true; button.alpha = 1f }
@@ -1516,9 +1496,9 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
                 else -> { hint.text = AppStrings.get(service, R.string.overlay_take_over_failed); ready() }
             }
         }
-        button = textButton(idle, c.accent, c) {
+        button = popupTextButton(chrome, R.string.overlay_take_over) {
             val control = PhoneControl.peek()
-            if (!button.isEnabled || control == null) return@textButton
+            if (!button.isEnabled || control == null) return@popupTextButton
             button.isEnabled = false; button.alpha = 0.55f
             button.text = AppStrings.get(service, R.string.overlay_taking_over)
             // The move waits for the task's own lane; keep it off the main thread.
@@ -1931,18 +1911,27 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
         if (Build.VERSION.SDK_INT >= 30) setFitInsetsTypes(0)
     }
 
-    /** The confirm and handoff cards: nearly the screen's width, at the top or the bottom. */
-    private fun place(root: View, params: WindowManager.LayoutParams, top: Boolean) {
-        // Let the window manager lay the window out at the display's real width, then fix the card's
-        // own width from what it got. Sizing it from metrics() (WindowManager.getCurrentWindowMetrics)
-        // is what made this card 1192 px wide on a 1080 px screen: right after a cold start the
-        // service can still hold a configuration from before the display rotated (it reported
-        // 2207 × 1080 there), and the window manager's own layout cannot be that stale snapshot.
-        params.width = WindowManager.LayoutParams.MATCH_PARENT
-        fitCardWidth(root, params, if (top) CardMetrics.HANDOFF_DP else CardMetrics.CONFIRM_DP)
-        val (_, insetTop, insetBottom) = metrics()
-        params.y = if (top) insetTop + dp(2) else insetBottom + dp(6)
-        if (root.isAttachedToWindow) update(root, params)
+    private fun popupBottom(area: SafeArea): Int =
+        NativePopupChrome.popupBottom(area.screenH - area.bottom, area.top, imeTop, dp(120))
+
+    private fun popupContentHeight(): Int {
+        val area = safeArea()
+        return popupBottom(area) - area.top - dp(28)
+    }
+
+    /** Place above the keyboard and system bars without changing the open ticket. */
+    private fun place(root: View, params: WindowManager.LayoutParams, top: Boolean, fitWidth: Boolean = true) {
+        if (fitWidth) {
+            // Width is based on the window manager's actual first measurement after rotation.
+            params.width = WindowManager.LayoutParams.MATCH_PARENT
+            fitCardWidth(root, params, NativePopupChrome.MAX_WIDTH_DP)
+        }
+        val area = safeArea()
+        params.y = if (top) area.top + dp(2) else area.screenH - popupBottom(area) + dp(6)
+        if (root.isAttachedToWindow) {
+            root.requestLayout()
+            update(root, params)
+        }
     }
 
     /**
@@ -1960,7 +1949,9 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
                 val displayW = root.width
                 if (displayW <= 0) return true
                 root.viewTreeObserver.removeOnPreDrawListener(this)
-                params.width = CardMetrics.windowWidthPx(displayW, service.resources.displayMetrics.density, capDp)
+                val area = safeArea()
+                val room = (displayW - 2 * maxOf(area.left, area.right)).coerceAtLeast(1)
+                params.width = CardMetrics.windowWidthPx(room, service.resources.displayMetrics.density, capDp).coerceAtLeast(1)
                 // This update also schedules the next traversal: the false below cancels the draw,
                 // and without a fresh pass a hidden (screenshot) window would stay unsized.
                 update(root, params)
@@ -2033,59 +2024,21 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
         return call.await(timeoutMs)
     }
 
-    private fun metrics(): Triple<Int, Int, Int> {
-        if (Build.VERSION.SDK_INT >= 30) {
-            val m = wm.currentWindowMetrics
-            val insets = m.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            return Triple(m.bounds.width(), insets.top, insets.bottom)
-        }
-        val res = Resources.getSystem()
-        fun dimen(name: String) = res.getIdentifier(name, "dimen", "android").takeIf { it != 0 }?.let(res::getDimensionPixelSize) ?: 0
-        @Suppress("DEPRECATION")
-        val width = wm.defaultDisplay.width
-        return Triple(width, dimen("status_bar_height"), dimen("navigation_bar_height"))
-    }
-
     // ---- look -----------------------------------------------------------------------------------
 
     private fun isDark() = debugDark
         ?: (service.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
-    private fun colors() = if (isDark()) OverlayPalette.DARK else OverlayPalette.LIGHT
 
     /** The capsule, the card, the ball and the background-screen window: one dark island in either theme. */
     private fun islandColors() = OverlayPalette.island(ThemeAccent.notificationColor(service))
 
-    /** The confirm and handoff cards' surface: the control's, as a drawable. */
-    private fun surface(c: OverlayPalette, radius: Float) = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(c.surfaceTop, c.surfaceBottom)).apply {
-        cornerRadius = radius
-        setStroke(1, c.hairline)
-    }
-
-    private fun outlined(c: OverlayPalette) = RippleDrawable(ColorStateList.valueOf(c.ripple), GradientDrawable().apply {
-        cornerRadius = dp(14).toFloat(); setStroke(dp(1), c.outline); setColor(Color.TRANSPARENT)
-    }, null)
-
-    private fun style(button: TextView, fill: Int, ink: Int, c: OverlayPalette) {
-        button.textSize = 15f
-        button.setTextColor(ink)
-        button.typeface = Typeface.DEFAULT_BOLD
-        button.setPadding(dp(18), 0, dp(18), 0)
-        button.background = RippleDrawable(ColorStateList.valueOf(c.ripple), GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(fill) }, null)
-    }
-
-    private fun textButton(label: String, ink: Int, c: OverlayPalette, action: () -> Unit) = TextView(service).apply {
-        text = label
-        textSize = 14f
-        setTextColor(ink)
-        gravity = Gravity.CENTER
-        minimumHeight = dp(48)
-        minimumWidth = dp(48)
-        setPadding(dp(12), 0, dp(12), 0)
-        background = RippleDrawable(ColorStateList.valueOf(c.ripple), null, GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(Color.WHITE) })
-        isClickable = true
-        isFocusable = true
-        setOnClickListener { action() }
-    }
+    private fun popupTextButton(chrome: NativePopupChrome, label: Int, action: () -> Unit) =
+        android.widget.Button(service).apply {
+            text = s(label)
+            isAllCaps = false
+            chrome.action(this, primary = false)
+            setOnClickListener { action() }
+        }
 
     private fun animationsOn() = OverlayMotion.on()
 

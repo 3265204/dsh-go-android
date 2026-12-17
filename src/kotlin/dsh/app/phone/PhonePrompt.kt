@@ -150,6 +150,15 @@ class PromptArbiter(
     }
 
     fun stopAll() { synchronized(lock) { active }?.stop("stale") }
+
+    /** Also retire completed engine choices whose replies are still queued. */
+    fun suppressAll() {
+        val (ticket, cells) = synchronized(lock) { active to recent.values.map { it.second } }
+        cells.forEach { it.retire(SUPPRESSED) }
+        ticket?.stop(SUPPRESSED)
+    }
+
+    internal companion object { const val SUPPRESSED = "confirmation-suppressed" }
     fun check() { synchronized(lock) { active }?.check() }
     fun current(): PromptTicket? = synchronized(lock) { active }
 }

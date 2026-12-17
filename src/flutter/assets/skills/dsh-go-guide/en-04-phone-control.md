@@ -90,7 +90,8 @@ Your first agreement and activation uses **Skip routine prompts** if you have no
 
 - **Confirm key actions**: asks before entering a new app or taking a sensitive action.
 - **Confirm per task**: choose the task approval shown on the card. It applies only to the scope listed and does not carry over to the next task.
-- **Skip routine prompts**: skips routine prompts only in recognized apps not subject to restrictions. Sensitive actions, non-search submissions, unverified targets, retries, and apps set to require step-by-step confirmation still need approval. System safeguards do not change.
+- **Skip routine prompts**: skips routine prompts only in recognized apps not subject to restrictions. Sensitive actions, non-search submissions, retries, and step-by-step app rules still need approval. An unidentified numbered control is not tapped.
+- **Unrestricted mode**: select it in Settings and press and hold to enable it. Only verified routine actions run. Actions that would need confirmation, unverified targets, and agent requests to take over are stopped without showing a card or notification. You can still pause or stop yourself; the app blocklist, system protections, and lock screen remain in effect.
 
 **Allow once** covers only this action. Task approvals cover only the scope shown. Canceling or letting the prompt expire leaves the action unperformed. To prevent ongoing access to an app, add it to the **App blocklist** instead.
 

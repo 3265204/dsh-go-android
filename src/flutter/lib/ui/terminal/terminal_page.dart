@@ -137,6 +137,7 @@ class _TerminalPageState extends ConsumerState<TerminalPage> {
       final ok = await showAppDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
+          scrollable: true,
           title: Text(appL10n.botsTerminalCloseNamed(tab.title.isEmpty ? appL10n.botsTerminal : tab.title)),
           content: Text(appL10n.botsTerminalCloseBody),
           actions: [

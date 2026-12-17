@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="phone_title_separator">" · "</string>
-    <string name="phone_prompt_approval_title">DSH Go · Approval</string>
-    <string name="phone_prompt_review_title">DSH Go · Review needed</string>
-    <string name="phone_prompt_native_title">DSH Go · Phone control</string>
+    <string name="phone_prompt_approval_title">Confirm permission</string>
+    <string name="phone_prompt_review_title">Review action</string>
+    <string name="phone_prompt_native_title">Confirm phone action</string>
     <string name="phone_prompt_task">Task %1$d: %2$s</string>
     <string name="phone_prompt_verify_target">The target could not be verified. Check it before continuing.</string>
     <string name="phone_prompt_each_action">This app is set to ask before each action.</string>
@@ -12,19 +12,20 @@
     <string name="phone_prompt_coordinate">This gesture uses screen coordinates. Check the position.</string>
     <string name="phone_prompt_retry">The previous result is uncertain. Confirm before retrying.</string>
     <string name="phone_confirm_plan_apps">Allow DSH to operate these apps during this task?\n%1$s</string>
-    <string name="phone_prompt_handoff_title">DSH Go · Your turn</string>
+    <string name="phone_prompt_handoff_title">Take over manually</string>
     <string name="phone_prompt_allow_once">Allow once</string>
-    <string name="phone_prompt_allow_app">Allow this turn</string>
+    <string name="phone_prompt_allow_app">Allow for this task</string>
     <string name="phone_prompt_reject">Cancel</string>
     <string name="phone_prompt_open">Review in app</string>
     <string name="phone_prompt_later">Later</string>
     <string name="phone_prompt_stop">Stop task</string>
     <string name="phone_prompt_continue">Continue</string>
-    <string name="phone_prompt_remaining">%1$d s remaining · no response will not allow an action</string>
+    <string name="phone_prompt_remaining">%1$d s remaining. No action is allowed if time runs out.</string>
     <string name="phone_prompt_result_channel">Phone control results</string>
     <string name="phone_prompt_result_title">DSH Go · Task complete</string>
     <string name="phone_prompt_result_text">View results</string>
     <string name="phone_skill_draft_title">DSH learned a new procedure: %1$s</string>
     <string name="phone_skill_draft_open">Tap to review the draft in this chat.</string>
     <string name="phone_prompt_pause">Pause</string>
+    <string name="phone_prompt_status_channel">Phone control status</string>
 </resources>

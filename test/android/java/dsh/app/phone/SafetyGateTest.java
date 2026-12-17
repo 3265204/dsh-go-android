@@ -31,6 +31,11 @@ public final class SafetyGateTest {
         assertFalse(prompt.getRequest().getAllowRound());
     }
 
+    private static void requireNoWrite(SafetyGate.Verdict verdict) {
+        assertTrue(verdict instanceof SafetyGate.Verdict.Refuse);
+        assertEquals("verify-target", ((SafetyGate.Verdict.Refuse) verdict).getRule());
+    }
+
     @Test public void automaticAllowsOrdinaryActionsOnly() {
         assertSame(SafetyGate.Verdict.Allow.INSTANCE, tap(APP, "Next"));
         assertSame(SafetyGate.Verdict.Allow.INSTANCE, tap("example.reader", "Next"));
@@ -49,9 +54,15 @@ public final class SafetyGateTest {
     @Test public void unknownTargetsAndPerStepRulesCannotReuseApproval() {
         tasks.begin(null);
         tasks.approve(APP);
-        requireOnce(tap(null, "Next"), "verify-target");
-        requireOnce(tap("invalid", "Next"), "verify-target");
-        requireOnce(tap(APP, ""), "verify-target");
+        requireNoWrite(tap(null, "Next"));
+        requireNoWrite(tap("invalid", "Next"));
+        requireNoWrite(tap(APP, ""));
+        requireNoWrite(tap(APP, "按钮"));
+        var generic = new TargetInfo("screen", 1, "button", "按钮", APP, null, false, false, false,
+                "android:id/button1", null, null, false, null, null, null, Set.of());
+        requireNoWrite(gate.checkWrite(WriteKind.TAP, generic, APP, null, null,
+                false, null, null, PhoneScreen.MAIN, null, false, null));
+        requireOnce(tap(CHAT, "按钮"), "every-write");
         requireOnce(gate.checkWrite(WriteKind.TAP_XY, null, APP, null, null,
                 false, null, null, PhoneScreen.MAIN, null, false, null), "tap_xy");
         requireOnce(gate.confirmation("Open?", null, null, "unknown-app", false), "unknown-app");
@@ -76,6 +87,49 @@ public final class SafetyGateTest {
         requireOnce(gate.checkVisual(hold, proved, owner), "tap_xy");
         var denied = new VisualTarget(new VisualScope.Main(new Object(), new Object(), 8, BANK), target(BANK, "Next"), false);
         assertTrue(gate.checkVisual(click, denied, owner) instanceof SafetyGate.Verdict.Refuse);
+    }
+
+    @Test public void silentModeAllowsOnlyVerifiedRoutineWritesAndNeverReusesPriorGrants() {
+        policy = PhonePolicies.Companion.fromMap(Map.of("confirmMode", "silent"), policy);
+        tasks.begin(null);
+        tasks.approve(APP);
+        tasks.approve(CHAT);
+        tasks.waive();
+        assertEquals(ConfirmMode.SILENT, policy.getConfirmMode());
+        assertEquals("silent", policy.toMap().get("confirmMode"));
+        assertEquals(policy, PhonePolicies.Companion.fromMap(policy.toMap(), new PhonePolicies()));
+        assertSame(SafetyGate.Verdict.Allow.INSTANCE, tap(APP, "Next"));
+        requireRefused(tap(APP, "按钮"), "silent:verify-target");
+        requireRefused(tap(null, "Next"), "silent:verify-target");
+        requireRefused(tap(CHAT, "Next"), "silent:every-write");
+        requireRefused(tap(APP, "发送"), "silent:sensitive");
+        requireRefused(tap(BANK, "Next"), "deny-list");
+        requireRefused(tap("com.android.settings", "Next"), "system-page");
+        requireRefused(gate.checkWrite(WriteKind.TYPE, target(APP, "Text"), APP, null, "test",
+                true, null, null, PhoneScreen.MAIN, null, false, null), "silent:submit");
+        requireRefused(gate.checkWrite(WriteKind.TAP, target(APP, "Next"), APP, null, null,
+                false, null, null, PhoneScreen.MAIN, null, false, (pkg, word) -> true), "silent:retry");
+        requireRefused(gate.confirmation("Open?", null, null, "unknown-app", false), "silent:unknown-app");
+        requireRefused(gate.confirmation("Insert?", APP, null, "focus_text", true), "silent:focus_text");
+
+        var scope = new VisualScope.Main(new Object(), new Object(), 7, APP);
+        var click = new PhoneAction.TapXY("screen", 5, 6, PhoneAction.CoordinateGesture.TAP, null, null, 400L, null);
+        var stale = new PhoneAction.TapXY("other-screen", 5, 6, PhoneAction.CoordinateGesture.TAP, null, null, 400L, null);
+        var known = new VisualTarget(scope, target(APP, "Next"), false);
+        var owner = tasks.activeOwner(null);
+        assertSame(SafetyGate.Verdict.Allow.INSTANCE, gate.checkVisual(click, known, owner));
+        requireRefused(gate.checkVisual(stale, known, owner), "silent:tap_xy");
+        requireRefused(gate.checkVisual(click, new VisualTarget(null, target(APP, "Next"), false), owner), "silent:tap_xy");
+        requireRefused(gate.checkVisual(click, new VisualTarget(scope, target(APP, "Next"), true), owner), "silent:tap_xy");
+
+        policy = PhonePolicies.Companion.fromMap(Map.of("confirmMode", "always"), policy);
+        requireOnce(tap(CHAT, "Next"), "every-write");
+        requireOnce(tap(APP, "发送"), "sensitive:发送");
+    }
+
+    private static void requireRefused(SafetyGate.Verdict verdict, String reason) {
+        assertTrue(verdict instanceof SafetyGate.Verdict.Refuse);
+        assertEquals(reason, ((SafetyGate.Verdict.Refuse) verdict).getRule());
     }
 
     @Test public void migrationAndModeChangesKeepListsAndTaskScope() {

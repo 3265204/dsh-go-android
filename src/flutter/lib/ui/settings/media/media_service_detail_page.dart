@@ -384,14 +384,13 @@ class _MediaServiceDetailBody extends ConsumerWidget {
                   showAppDialog<void>(
                     context: context,
                     builder: (dialog) => AlertDialog(
+                      scrollable: true,
                       title: Text(l10n.mediaConfigCheck),
-                      content: SingleChildScrollView(
-                        child: Text(
-                          [
-                            ...issues.isEmpty ? [l10n.mediaConfigCheckReady] : issues,
-                            l10n.mediaConfigCheckNote,
-                          ].join('\n\n'),
-                        ),
+                      content: Text(
+                        [
+                          ...issues.isEmpty ? [l10n.mediaConfigCheckReady] : issues,
+                          l10n.mediaConfigCheckNote,
+                        ].join('\n\n'),
                       ),
                       actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonDone))],
                     ),
@@ -440,6 +439,7 @@ class _MediaServiceDetailBody extends ConsumerWidget {
     final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.mediaSettingsDeleteTitle(title)),
         content: Text(l10n.mediaSettingsDeleteBody),
         actions: [

@@ -189,7 +189,8 @@ class PrivilegedDisplayCore internal constructor(
                     request::get)) throw Fault("invalidArguments")
             if (request.containsKey(Proto.NUMBERED_TAP_OWNER_VERSION) &&
                 (op != Proto.OP_TAP || request.getBoolean(Proto.LONG) ||
-                    request.get(Proto.NUMBERED_TAP_OWNER_VERSION) != BackgroundElements.TAP_OWNER_VERSION ||
+                    request.get(Proto.NUMBERED_TAP_OWNER_VERSION) !in
+                    setOf(BackgroundElements.TAP_OWNER_VERSION, BackgroundElements.DIALOG_TAP_OWNER_VERSION) ||
                     (request.get(Proto.EXPECT_WINDOW_ID) as? Int)?.let { it >= 0 } != true ||
                     (request.get(Proto.TARGET_UID) as? Int)?.let { it >= 0 } != true))
                 throw Fault("invalidArguments")
@@ -1411,7 +1412,10 @@ class PrivilegedDisplayCore internal constructor(
         val dismissalContext = tree?.let {
             BackgroundLocalDismiss.contextSafe(it.complete, it.visualWindow != null, it.hasSecrets)
         } == true
-        val tapWindow = tree?.visualWindow?.takeIf { shown.uidFromTask && !tree.hasSecrets }
+        val tapWindow = tree?.tapWindow?.takeIf {
+            shown.uidFromTask && !tree.hasSecrets &&
+                (it.version == BackgroundElements.TAP_OWNER_VERSION || !tree.hasSensitive)
+        }
         if (detail) response.putAll(detailedElements(elements, tree?.complete == true, dismissalContext, tapWindow, pkg))
         else {
             emitElements(elements, response, dismissalContext = dismissalContext, tapWindow = tapWindow, tapPackage = pkg)
@@ -1507,7 +1511,7 @@ class PrivilegedDisplayCore internal constructor(
 
     /** Only encodes copied tree facts; never starts another accessibility transaction. */
     private fun detailedElements(elements: List<BgNode>, complete: Boolean, dismissalContext: Boolean = false,
-                                 tapWindow: BackgroundVisualObservation.Window? = null, tapPackage: String? = null): Bundle {
+                                 tapWindow: BackgroundElements.TapWindow? = null, tapPackage: String? = null): Bundle {
         val models = elements.mapIndexed { index, e ->
             Element(index + 1, e.role, e.label, Region.MIDDLE, indent = e.indent,
                 states = e.states, sensitive = e.flags and Proto.FLAG_SENSITIVE != 0,
@@ -1538,7 +1542,7 @@ class PrivilegedDisplayCore internal constructor(
     }
 
     private fun emitElements(elements: List<BgNode>, response: Bundle, count: Int = BackgroundTree.COMPACT_ELEMENT_LIMIT, detail: Boolean = false,
-                             dismissalContext: Boolean = false, tapWindow: BackgroundVisualObservation.Window? = null,
+                             dismissalContext: Boolean = false, tapWindow: BackgroundElements.TapWindow? = null,
                              tapPackage: String? = null) {
         val capped = elements.take(count)
         val n = capped.size
@@ -1595,11 +1599,13 @@ class PrivilegedDisplayCore internal constructor(
         response.putIntArray(Proto.A_WINDOW_ID, windows)
         response.putIntArray(Proto.A_NATIVE_BOUNDS, nativeBounds)
         response.putIntArray(Proto.A_CHECKED, checked)
-        if (hasTapOwner) response.putInt(Proto.NUMBERED_TAP_OWNER_VERSION, BackgroundElements.TAP_OWNER_VERSION)
+        if (hasTapOwner && tapWindow != null) response.putInt(Proto.NUMBERED_TAP_OWNER_VERSION, tapWindow.version)
     }
 
-    private fun provesTapOwner(pkg: String?, window: BackgroundVisualObservation.Window?, node: BgNode): Boolean =
-        BackgroundElements.canProveTapOwner(pkg, window, node.packageName, node.sourceWindowId, node.flags,
+    private fun provesTapOwner(pkg: String?, window: BackgroundElements.TapWindow?, node: BgNode): Boolean =
+        window != null && (window.version == BackgroundElements.TAP_OWNER_VERSION ||
+            node.routineNativeClick && SafetyRules.namedTapTarget(node.label, node.viewId)) &&
+            BackgroundElements.canProveTapOwner(pkg, window.area, node.packageName, node.sourceWindowId, node.flags,
             ElementBounds(node.bounds.left, node.bounds.top, node.bounds.right, node.bounds.bottom))
 
     private fun appLabel(pkg: String): String? {
@@ -1861,6 +1867,7 @@ class PrivilegedDisplayCore internal constructor(
             return digest.digest().joinToString("") { "%02x".format(it) }
         }
         var visualWindow: BackgroundVisualObservation.Window? = null
+        var tapWindow: BackgroundElements.TapWindow? = null
         var hasSensitive = false
         val elements = ArrayList<BgNode>()
         var visited = 0
@@ -1959,17 +1966,28 @@ class PrivilegedDisplayCore internal constructor(
                 targetWitness = targetWitness, retainTargets = chooseTarget != null, captureCoverage = captureCoverage)
             tree.nativeWindowId = windows[selected.index].id
             tree.targetWindowId = windows[selected.index].id
-            if (displayWindows.size == 1 && windows.size == 1) {
-                val window = windows[selected.index]
-                tree.visualWindow = try {
+            val window = windows[selected.index]
+            val single = displayWindows.size == 1 && windows.size == 1
+            val ownedDialog = displayWindows.size == windows.size && windows.size in 2..8 &&
+                BackgroundElements.ownsTopDialog(pkg, window.id, windows.indices.map { i ->
+                    BackgroundElements.DialogLayer(windows[i].id, windows[i].layer, roots[i]?.packageName?.toString())
+                })
+            if (single || ownedDialog) {
+                val area = try {
                     val bounds = Rect().also { window.getBoundsInScreen(it) }
                     BackgroundVisualObservation.Window(window.id, bounds.left, bounds.top, bounds.right, bounds.bottom)
                 } catch (_: Exception) { null } // Extra metadata failure only disables the local summary.
+                if (single) tree.visualWindow = area
+                tree.tapWindow = area?.let {
+                    BackgroundElements.TapWindow(it, if (single) BackgroundElements.TAP_OWNER_VERSION
+                        else BackgroundElements.DIALOG_TAP_OWNER_VERSION)
+                }
             }
             if (!scanOtherWindows && roots.size > 1) tree.complete = false
             try {
-                walk(roots[selected.index]!!, tree, 0, 600, navigation = navigation,
+                val primaryComplete = walk(roots[selected.index]!!, tree, 0, 600, navigation = navigation,
                     readWindow = if (captureCoverage) runCatching { windows[selected.index].id }.getOrNull() else null, readPackage = pkg)
+                if (ownedDialog && !primaryComplete) tree.tapWindow = null
                 assignRegions(tree.elements)
                 if (verifyInputFocus) tree.targetFocused = inputFocusMatches(
                     windows[selected.index], roots[selected.index], tree.target)
@@ -2044,7 +2062,8 @@ class PrivilegedDisplayCore internal constructor(
         }
         if (node.isVisibleToUser && isSecret(node)) tree.hasSecrets = true
         val text = if (emitElements || tree.inspectVisual) bestText(node) else ""
-        if (tree.inspectVisual && node.isVisibleToUser && !tree.hasSensitive) {
+        val nativeDialog = tree.tapWindow?.version == BackgroundElements.DIALOG_TAP_OWNER_VERSION
+        if ((tree.inspectVisual || nativeDialog) && node.isVisibleToUser && !tree.hasSensitive) {
             tree.hasSensitive = try {
                 // Check raw text too: bestText may drop an oversized blank value.
                 backgroundVisualSensitive(node.text, node.contentDescription, node.hintText, node.viewIdResourceName)
@@ -2069,7 +2088,8 @@ class PrivilegedDisplayCore internal constructor(
             val emit = actionable || (text.isNotEmpty() && node.isVisibleToUser)
             if (emit && node.isVisibleToUser) {
                 val rect = Rect().also { node.getBoundsInScreen(it) }
-                tree.elements.add(toElement(node, text, rect, indent, tree.captureSources, checkNotNull(tree.nativeWindowId), readNode = readIndex))
+                tree.elements.add(toElement(node, text, rect, indent, tree.captureSources, checkNotNull(tree.nativeWindowId),
+                    readNode = readIndex, nativeDialog = nativeDialog))
                 if (coordinateIndex >= 0) {
                     tree.coordinateElementIds[coordinateIndex] = tree.elements.size
                     BackgroundCoordinateTarget.from(tree.elements.size,
@@ -2101,7 +2121,7 @@ class PrivilegedDisplayCore internal constructor(
     }
 
     private fun toElement(node: AccessibilityNodeInfo, text: String, rect: Rect, indent: Int, captureSources: Boolean = false,
-                          windowId: Int = node.windowId, readNode: Int = -1): BgNode {
+                          windowId: Int = node.windowId, readNode: Int = -1, nativeDialog: Boolean = false): BgNode {
         val cls = node.className?.toString().orEmpty()
         val password = node.isPassword || secretInput(node)
         val hint = node.hintText?.toString().orEmpty()
@@ -2109,7 +2129,16 @@ class PrivilegedDisplayCore internal constructor(
         val secret = isSecret(node)
         val role = role(node, cls)
         val filled = !node.isShowingHintText && !node.text.isNullOrBlank()
-        val label = BackgroundTree.label(text, description.ifBlank { hint }, filled, password, secret)
+        val viewId = node.viewIdResourceName
+        val originalLabel = BackgroundTree.label(text, description.ifBlank { hint }, filled, password, secret)
+        val generic = !SafetyRules.namedTapTarget(originalLabel, viewId)
+        val click = if ((nativeDialog || generic) && node.isClickable && node.isEnabled && !secret && !node.isEditable)
+            node.actionList.singleOrNull { it.id == AccessibilityNodeInfo.ACTION_CLICK } else null
+        val routineClick = click != null && !node.isPassword && !node.isCheckable &&
+            !backgroundVisualSensitive(text, description, hint, viewId) &&
+            click.label?.let { !backgroundVisualSensitive(it, null, null, null) } != false
+        val actionLabel = if (generic && routineClick) BackgroundElements.ordinaryActionLabel(click?.label) else null
+        val label = actionLabel ?: originalLabel
         val states = ArrayList<String>()
         // l10n:keep privileged screen protocol
         if (node.isFocused) states.add("已聚焦")
@@ -2133,7 +2162,6 @@ class PrivilegedDisplayCore internal constructor(
         if (node.isLongClickable) flags = flags or Proto.FLAG_LONGCLICK
         if (node.isScrollable) flags = flags or Proto.FLAG_SCROLLABLE
         if (node.isFocused) flags = flags or Proto.FLAG_FOCUSED
-        val viewId = node.viewIdResourceName
         if (SensitiveWords.confirmHit(label, viewId) != null) flags = flags or Proto.FLAG_SENSITIVE
         if (BackgroundLocalDismiss.descriptionSafe(description)) flags = flags or Proto.FLAG_DISMISS_DESCRIPTION_SAFE
         val inputLabel = if (node.isEditable) BackgroundTree.inputLabel(description, hint,
@@ -2142,8 +2170,8 @@ class PrivilegedDisplayCore internal constructor(
             label.endsWith("…") && it.length > ScreenFormat.LABEL_CAP }
         return BgNode(role, label, states, flags, indent, rect, node.packageName?.toString(), viewId, inputLabel, labelSource,
             windowId, if (node.isCheckable) node.isChecked else null,
-            BackgroundTree.labelHash(text, description.ifBlank { hint }, filled, password, secret), cls, readNode,
-            sourceWindowId = node.windowId)
+            BackgroundTree.labelHash(actionLabel ?: text, description.ifBlank { hint }, filled, password, secret), cls, readNode,
+            sourceWindowId = node.windowId, routineNativeClick = routineClick)
     }
 
     private fun role(node: AccessibilityNodeInfo, cls: String): String = when {
@@ -2213,8 +2241,9 @@ class PrivilegedDisplayCore internal constructor(
             val selected = selectElement(pkg, request, tree)
             val fresh = tree.elements[selected - 1]
             if (request.containsKey(Proto.NUMBERED_TAP_OWNER_VERSION) &&
-                (tree.hasSecrets || tree.visualWindow?.id != request.get(Proto.EXPECT_WINDOW_ID) ||
-                    !provesTapOwner(pkg, tree.visualWindow, fresh))) {
+                (tree.hasSecrets || tree.tapWindow?.version != BackgroundElements.TAP_OWNER_VERSION ||
+                    tree.tapWindow?.area?.id != request.get(Proto.EXPECT_WINDOW_ID) ||
+                    !provesTapOwner(pkg, tree.tapWindow, fresh))) {
                 // A previously verified numbered tap may not turn into an unverified injection.
                 // Return a new observation without performing or replaying input.
                 throw TargetReply("targetMatchRefused", Reasons.of("staleSnapshot", null), targetFrame(pkg, request, tree))
@@ -2510,6 +2539,8 @@ class PrivilegedDisplayCore internal constructor(
 
     private fun tap(pkg: String, request: Bundle, onRead: ((TreeRead) -> Unit)? = null,
                     actionDeadline: ActionDeadline? = null, proofReply: Bundle? = null) {
+        if (request.get(Proto.NUMBERED_TAP_OWNER_VERSION) == BackgroundElements.DIALOG_TAP_OWNER_VERSION)
+            return tapProvenDialog(pkg, request, checkNotNull(proofReply), onRead, actionDeadline)
         val e = resolveElement(pkg, request, onRead = onRead)
         val cx = ((e.bounds.left.toLong() + e.bounds.right) / 2).toInt()
         val cy = ((e.bounds.top.toLong() + e.bounds.bottom) / 2).toInt()
@@ -2518,6 +2549,44 @@ class PrivilegedDisplayCore internal constructor(
             requireShown(pkg, request.getInt(Proto.TARGET_UID), beforeInputReply = proofReply, requireUid = true)
         else requireShown(pkg, null)
         injectTap(cx, cy, long, actionDeadline)
+    }
+
+    /** One native click on the exact restored node; never hit-test through a dialog. */
+    private fun tapProvenDialog(pkg: String, request: Bundle, response: Bundle, onRead: ((TreeRead) -> Unit)?,
+                                deadline: ActionDeadline?) {
+        response.putBoolean(Proto.ACTION_ATTEMPTED, false)
+        if (request.containsKey(Proto.LOCAL_DISMISS)) throw Fault("inputNotDispatched")
+        val expected = BackgroundTargetMatch.expected(request::get) ?: throw Fault("invalidArguments")
+        val vd = display ?: throw Fault("displayMissing")
+        withTreeConnection(vd.display, pkg, "treeUnavailable") { automation ->
+            val tree = readTree(automation, displayId(), pkg, inspectVisual = true,
+                captureSources = request.getBoolean(Proto.CAPTURE_DISPATCH_OBSERVATION),
+                chooseTarget = { selectElement(pkg, request, it) })
+            val selected = tree.dispatchTargetId
+            val observed = tree.elements[selected - 1]
+            val node = tree.target
+            try {
+                fun stale(): Nothing = throw TargetReply("targetMatchRefused", Reasons.of("staleSnapshot", null),
+                    targetFrame(pkg, request, tree))
+                val window = tree.tapWindow
+                if (window?.version != BackgroundElements.DIALOG_TAP_OWNER_VERSION ||
+                    window.area.id != expected.identity.windowId || tree.hasSecrets || tree.hasSensitive ||
+                    !provesTapOwner(pkg, window, observed) || node == null ||
+                    !node.refresh() || !node.isVisibleToUser) stale()
+                val bounds = Rect().also { node.getBoundsInScreen(it) }
+                val actual = toElement(node, bestText(node), bounds, observed.indent,
+                    windowId = window.area.id, nativeDialog = true)
+                if (!provesTapOwner(pkg, window, actual) ||
+                    BackgroundTargetMatch.reference(targetElement(selected, actual)) != expected) stale()
+                checkDispatchTarget(pkg, request, tree, WriteKind.TAP)
+                onRead?.invoke(tree)
+                requireShown(pkg, request.getInt(Proto.TARGET_UID), beforeInputReply = response, requireUid = true)
+                if (isKeyguardLocked()) throw Fault("locked")
+                deadline?.beforeAction()
+                response.putBoolean(Proto.ACTION_ATTEMPTED, true)
+                if (!node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) throw Fault("inputRejected")
+            } finally { node?.recycle() }
+        }
     }
 
     private fun scroll(pkg: String, request: Bundle, onRead: ((TreeRead) -> Unit)? = null, actionDeadline: ActionDeadline? = null) {

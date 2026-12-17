@@ -24,10 +24,7 @@ String diagnosticsStepText(DiagnosticsStep step, {required bool harmony}) => swi
   DiagnosticsStep.collecting => appL10n.phoneDiagnosticsCollecting,
   DiagnosticsStep.packing => appL10n.phoneDiagnosticsPacking,
   DiagnosticsStep.sharing => appL10n.phoneDiagnosticsSharing,
-  DiagnosticsStep.saving =>
-    harmony
-        ? appL10n.harmonySaving
-        : appL10n.phoneDiagnosticsSaving,
+  DiagnosticsStep.saving => harmony ? appL10n.harmonySaving : appL10n.phoneDiagnosticsSaving,
 };
 
 /// The two ways out for a diagnostics bundle — 「分享诊断包」 and
@@ -133,15 +130,8 @@ class _DiagnosticsExportCardState extends ConsumerState<DiagnosticsExportCard> {
     final rows = [
       row(
         icon: AppIcons.download,
-        title: _harmony
-            ? l10n.harmonySaveToFile
-            : l10n.phoneDiagnosticsSave,
-        subtitle: _subtitle(
-          _Action.save,
-          _harmony
-              ? l10n.harmonySaveChooseLocation
-              : l10n.phoneDiagnosticsSaveHint,
-        ),
+        title: _harmony ? l10n.harmonySaveToFile : l10n.phoneDiagnosticsSave,
+        subtitle: _subtitle(_Action.save, _harmony ? l10n.harmonySaveChooseLocation : l10n.phoneDiagnosticsSaveHint),
         action: _Action.save,
       ),
       row(
@@ -171,13 +161,14 @@ Future<void> showDiagnosticsExportSheet(BuildContext context) {
 
   return showAppSheet<void>(
     context,
+    scrollable: true,
     builder: (sheet) => SafeArea(
       top: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SheetHeader(context.l10n.phoneDiagnosticsExport),
+          SheetHeader(context.l10n.phoneDiagnosticsExport, maxLines: null),
           DiagnosticsExportCard(
             margin: const EdgeInsets.symmetric(horizontal: kSheetGutter),
             onSaved: (where) {

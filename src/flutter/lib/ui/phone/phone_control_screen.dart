@@ -131,9 +131,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
       ..showSnackBar(SnackBar(content: Text(text)));
   }
 
-  /// 确认方式: the three ways, then what stays with the person whichever is
-  /// picked (so 全程自动 stopping at a password isn't taken for a fault),
-  /// with the two places those are changed.
+  /// Pick a policy without changing the app list or other permission settings.
   Future<void> _pickConfirmMode(PhoneConfirmMode current) async {
     final picked = await showAppSheet<Object>(
       context,
@@ -189,8 +187,11 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     final next = picked is PhoneConfirmMode ? picked : null;
     if (next == null || next == current) return;
     // 本任务免确认 needs no notice: each task still asks once, at its start.
-    if (next == PhoneConfirmMode.always) {
-      final ok = await confirmRisk(context, RiskNotices.phoneConfirmAlways);
+    if (next == PhoneConfirmMode.always || next == PhoneConfirmMode.silent) {
+      final ok = await confirmRisk(
+        context,
+        next == PhoneConfirmMode.silent ? RiskNotices.phoneConfirmSilent : RiskNotices.phoneConfirmAlways,
+      );
       if (!ok || !mounted) return;
     }
     final done = await _phone.setConfirmMode(next);
@@ -768,10 +769,9 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
             onPressed: () => showAppDialog<void>(
               context: context,
               builder: (dialog) => AlertDialog(
+                scrollable: true,
                 title: Text(l10n.phoneLocalOcrPrivacyDetails),
-                content: SingleChildScrollView(
-                  child: Text('${l10n.phoneLocalOcrDisclosure}\n\n${l10n.phoneLocalOcrDetails}'),
-                ),
+                content: Text('${l10n.phoneLocalOcrDisclosure}\n\n${l10n.phoneLocalOcrDetails}'),
                 actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonClose))],
               ),
             ),

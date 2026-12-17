@@ -354,6 +354,7 @@ class _ShareLinkPageState extends State<ShareLinkPage> {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.viewShareStopTitle),
         content: Text(l10n.remoteHostedDeleteBody(title)),
         actions: [

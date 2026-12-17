@@ -1,7 +1,7 @@
 {
   "riskDontShowAgain": "Don’t show again",
   "riskAskAi": "Not sure? Ask AI",
-  "riskConfirmAlwaysAction": "Enable",
+  "riskConfirmAlwaysAction": "Skip routine prompts",
   "riskFullAccessAction": "Turn on Full access",
   "riskAutoReviewAction": "Turn on Auto review",
   "riskAllowForChatTitle": "Allow everything in this chat?",

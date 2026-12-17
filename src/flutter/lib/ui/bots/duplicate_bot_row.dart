@@ -70,6 +70,7 @@ class _DuplicateBotRowState extends ConsumerState<DuplicateBotRow> {
       final confirmed = await showAppDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
+          scrollable: true,
           title: Text(l10n.botsDuplicateNamed(widget.bot.name)),
           content: Text(l10n.botsDuplicateBody),
           actions: [

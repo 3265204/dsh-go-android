@@ -319,10 +319,7 @@ class _IslandViewState extends ConsumerState<IslandView> {
             maxWidth: IslandProbeMetrics.width,
             minHeight: IslandProbeMetrics.height,
             maxHeight: IslandProbeMetrics.height,
-            child: Opacity(
-              opacity: 0,
-              child: IgnorePointer(child: web),
-            ),
+            child: Opacity(opacity: 0, child: IgnorePointer(child: web)),
           ),
         ),
       ),
@@ -393,6 +390,7 @@ Future<bool> _confirmLink(BuildContext context, Uri url) async {
   final ok = await showAppDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
+      scrollable: true,
       title: Text(l10n.pluginsOpenBrowserHost(url.host)),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),

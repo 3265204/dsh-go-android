@@ -12,6 +12,7 @@ import org.junit.Test
 /** Exercise the real admission, operator and handoff paths with in-memory screens only. */
 class PhoneTaskRouteTest : PhoneEnv, UserGate {
     private var ready = true
+    private var policy = PhonePolicies()
     private var locked = false
     private var secure = false
     private var available = true
@@ -32,7 +33,7 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
         sessions.run(sessions.admit(null), name, args)
 
     override fun enabled() = true
-    override fun policies() = PhonePolicies()
+    override fun policies() = policy
     override fun isLocked() = locked
     override fun backgroundReady() = ready
     override fun ownsBackground(owner: PhoneTasks.Owner) =
@@ -87,6 +88,17 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
         assertTrue(reads.isEmpty())
         available = true
         assertFalse(call("screen").isError)
+        assertEquals(listOf(BACKGROUND), reads)
+    }
+
+    @Test fun silentRefusesAgentHandoffAndShellWithoutPresentingOrDispatching() {
+        policy = PhonePolicies(confirmMode = ConfirmMode.SILENT)
+        assertFalse(call("screen").isError)
+        onPrompt = { error("unexpected confirmation or handoff") }
+        assertTrue(call("handoff", handoffArgs).isError)
+        val shell = call("android_shell", mapOf("command" to "printf test"))
+        assertTrue(shell.isError)
+        assertTrue(shell.text.contains("confirmationSuppressed"))
         assertEquals(listOf(BACKGROUND), reads)
     }
 

@@ -107,6 +107,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('silent mode is explicit and its wire write leaves existing rules untouched', (tester) async {
+    final writes = <Object?>[];
+    final container = await _render(tester, writes, legacy: true);
+    final controller = container.read(phoneProvider.notifier);
+    expect(PhonePolicies.fromMap({}).confirmMode, PhoneConfirmMode.ask);
+    expect(PhonePolicies.fromMap({'confirmMode': 'unknown'}).confirmMode, PhoneConfirmMode.ask);
+    expect(PhoneStatus.fromMap({'confirmMode': 'silent'}).confirmMode, PhoneConfirmMode.silent);
+    expect(await controller.setConfirmMode(PhoneConfirmMode.silent), isTrue);
+    expect(writes.single, {'confirmMode': 'silent'});
+    final active = container.read(phoneProvider).policies!;
+    expect(active.confirmMode, PhoneConfirmMode.silent);
+    expect(active.ruleFor('demo.bank'), AppRule.deny);
+    expect(active.ruleFor('demo.chat'), AppRule.confirmEachStep);
+    expect(active.alwaysAllowPackages, ['demo.old']);
+    expect(PhonePromptResult.fromMap({
+      'decision': 'stopped',
+      'reason': 'confirmation-suppressed',
+      'presented': 'overlay',
+    }).suppressed, isTrue);
+    expect(const PhonePromptResult().suppressed, isFalse);
+  });
+
   testWidgets('upgrading keeps legacy exemptions visible and mode changes preserve both lists', (tester) async {
     final writes = <Object?>[];
     final container = await _render(tester, writes, legacy: true);

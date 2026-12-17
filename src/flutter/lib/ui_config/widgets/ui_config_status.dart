@@ -78,6 +78,7 @@ class UiConfigStatusTile extends ConsumerWidget {
 /// Asks before the skill goes onto a remote host.
 Future<bool?> confirmUiSkillInstall(BuildContext context) => showAppSheet<bool>(
   context,
+  scrollable: true,
   builder: (context) {
     final theme = Theme.of(context);
     return SafeArea(
@@ -86,7 +87,7 @@ Future<bool?> confirmUiSkillInstall(BuildContext context) => showAppSheet<bool>(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SheetHeader(context.l10n.shellInstallInterfaceSkill),
+          SheetHeader(context.l10n.shellInstallInterfaceSkill, maxLines: null),
           Padding(
             padding: const EdgeInsets.fromLTRB(kSheetGutter, 0, kSheetGutter, 20),
             child: Text(
@@ -102,7 +103,7 @@ Future<bool?> confirmUiSkillInstall(BuildContext context) => showAppSheet<bool>(
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                     onPressed: () => Navigator.of(context).pop(false),
-                    child: Text(context.l10n.commonCancel),
+                    child: Text(context.l10n.commonCancel, textAlign: TextAlign.center),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -111,7 +112,7 @@ Future<bool?> confirmUiSkillInstall(BuildContext context) => showAppSheet<bool>(
                     key: const ValueKey('ui-skill-install'),
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                     onPressed: () => Navigator.of(context).pop(true),
-                    child: Text(context.l10n.commonInstall),
+                    child: Text(context.l10n.commonInstall, textAlign: TextAlign.center),
                   ),
                 ),
               ],

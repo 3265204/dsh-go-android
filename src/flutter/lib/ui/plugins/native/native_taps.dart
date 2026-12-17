@@ -798,6 +798,7 @@ Future<void> openConfirmedLink(BuildContext context, Uri url, {bool Function()? 
   final ok = await showAppDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
+      scrollable: true,
       title: Text(l10n.pluginsOpenBrowserHost(url.host)),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
@@ -822,6 +823,7 @@ Future<bool> _askWants(BuildContext context, String title, Set<String> wants) as
   final ok = await showAppDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
+      scrollable: true,
       title: Text(heading),
       content: Text(l10n.plugslotsWantsWhen),
       actions: [

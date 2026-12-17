@@ -287,6 +287,7 @@ class _ScheduleDetailPageState extends ConsumerState<ScheduleDetailPage> {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(context.l10n.featuresScheduleDeleteTitle),
         content: Text(context.l10n.featuresScheduleDeleteHint),
         actions: [

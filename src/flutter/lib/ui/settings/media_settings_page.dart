@@ -75,31 +75,34 @@ Future<void> openMediaPluginMarket(BuildContext context, {PluginsTab tab = Plugi
 /// 生成 where the plugin runs but its catalogue is missing, damaged or of a
 /// version this app doesn't know (§4.3): no generation mode, and a word that
 /// chat works as usual. The installed plugins (to update it) are one tap away.
-Future<void> showMediaUnavailableSheet(BuildContext context) => showAppSheet<void>(
-  context,
-  builder: (sheet) => SafeArea(
-    top: false,
-    child: Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: EmptyView(
-        icon: AppIcons.generateMedia,
-        compact: true,
-        title: context.l10n.mediaUnavailableTitle,
-        message: context.l10n.mediaUnavailableBody,
-        actionLabel: context.l10n.mediaUnavailableAction,
-        onAction: () {
-          Navigator.of(sheet).pop();
-          openMediaPluginMarket(context, tab: PluginsTab.installed);
-        },
+Future<void> showMediaUnavailableSheet(BuildContext context) async {
+  final open = await showAppSheet<bool>(
+    context,
+    scrollable: true,
+    waitUntilClosed: true,
+    builder: (sheet) => SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: EmptyView(
+          icon: AppIcons.generateMedia,
+          compact: true,
+          title: context.l10n.mediaUnavailableTitle,
+          message: context.l10n.mediaUnavailableBody,
+          actionLabel: context.l10n.mediaUnavailableAction,
+          onAction: () => Navigator.of(sheet).pop(true),
+        ),
       ),
     ),
-  ),
-);
+  );
+  if (open == true && context.mounted) await openMediaPluginMarket(context, tab: PluginsTab.installed);
+}
 
 /// 生成 on a host without the plugin (§2.2, M7): the same prompt as a sheet,
 /// closed once the plugin is installed.
 Future<void> showMediaInstallSheet(BuildContext context) => showAppSheet<void>(
   context,
+  scrollable: true,
   builder: (sheet) => SafeArea(
     top: false,
     child: Padding(padding: const EdgeInsets.only(bottom: 16), child: MediaInstallPrompt(compact: true)),

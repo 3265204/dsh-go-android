@@ -299,7 +299,7 @@ Future<void> _publishNotifyColor(AppAccent accent) async {
 }
 
 /// Unlike a notification icon, a confirmation needs the final dialog and button
-/// colours, not the seed. PhonePromptPalette reads four consecutive ARGB words.
+/// colours, not the seed. NativePopupPalette reads four consecutive ARGB words.
 Future<void> publishPromptPalette(ThemeData theme) async {
   final scheme = theme.colorScheme;
   // A translucent pack must not reveal the app beneath a live consent card.

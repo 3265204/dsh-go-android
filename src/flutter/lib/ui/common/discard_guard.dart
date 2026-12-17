@@ -34,6 +34,7 @@ class DiscardGuard extends StatefulWidget {
     final discard = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(context.l10n.botsDiscardTitle),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l10n.botsKeepEditing)),

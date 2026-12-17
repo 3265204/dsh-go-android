@@ -19,7 +19,7 @@ import '../chat/chat_state.dart';
 import '../engine/connection_state.dart';
 import '../engine/hosts_state.dart';
 import '../phone/phone_turn_end.dart';
-import '../phone/phone_state.dart' show phoneChannelProvider;
+import '../phone/phone_state.dart' show phoneChannelProvider, phoneProvider;
 import '../session/sessions_state.dart';
 export '../../notify/chat_alerts.dart';
 export '../../notify/notify_channel.dart';
@@ -281,6 +281,7 @@ class _PhoneAlertPrompt {
   StreamSubscription<DshConnectionState>? mux;
   StreamSubscription<PhoneStatus>? status;
   bool submitted = false;
+  bool suppressed = false;
 
   void retire() {
     unawaited(mux?.cancel());
@@ -299,6 +300,7 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
   final Map<HostRef, (HostConnection, HostAlertTracker)> _trackers = {};
   Object _lifetime = Object();
   _PhoneAlertPrompt? _phonePrompt;
+  final Set<Object> _checkingPhoneApprovals = {};
 
   /// False while [build] runs (listeners fire immediately, before there is a
   /// state to read or replace).
@@ -327,6 +329,7 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
     ref.onDispose(() {
       _lifetime = Object();
       _cancelPhonePrompt();
+      _checkingPhoneApprovals.clear();
       unawaited(_actions?.cancel());
       for (final (_, tracker) in _trackers.values) {
         unawaited(tracker.dispose());
@@ -336,6 +339,16 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
     // Watching the phone task from the start, wherever alerts are (web mode too), so the turn
     // that drove the phone is known when it ends (_onAlert).
     ref.listen(phoneTurnEndProvider, (_, _) {});
+    ref.listen(phoneProvider.select((phone) => phone.status.confirmMode), (_, mode) {
+      if (mode != PhoneConfirmMode.silent) return;
+      final attached = _trackers[HostRef.local];
+      if (attached == null) return;
+      for (final alert in attached.$2.pendingAlerts) {
+        if (alert.eventId == null || attached.$2.directPhoneApprovalFor(alert.eventId!) == null) continue;
+        _hideDismissedPhoneApproval(alert);
+        _offerPhonePrompt(alert);
+      }
+    });
     ref.listen(localConnectionProvider, (_, next) {
       _attach(HostRef.local, next.value);
     }, fireImmediately: true);
@@ -386,6 +399,13 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
     final request = attached.$2.approvalFor(action.eventId);
     if (request == null) return NotifyActionResult.gone;
     try {
+      if (action.host.isLocal && attached.$2.directPhoneApprovalFor(action.eventId) != null) {
+        final status = await ref.read(phoneChannelProvider).status().timeout(const Duration(seconds: 2));
+        if (!ref.mounted || !status.ready || status.confirmMode == PhoneConfirmMode.silent ||
+            attached.$2.approvalFor(action.eventId) != request) {
+          return NotifyActionResult.gone;
+        }
+      }
       await attached.$1.client.respondApproval(request, action.decision);
       return NotifyActionResult.handled;
     } catch (_) {
@@ -629,18 +649,24 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
     prompt.retire();
   }
 
-  bool _offerPhonePrompt(ChatAlert alert) {
+  bool _offerPhonePrompt(ChatAlert alert, {PhoneStatus? checkedStatus}) {
     if (!alert.host.isLocal ||
         !alert.kind.attention ||
         alert.eventId == null ||
-        ref.read(appForegroundProvider) ||
-        _phonePrompt != null ||
         ref.read(dsBotSessionFilterProvider)(alert.host, alert.sessionId)) {
       return false;
     }
     final attached = _trackers[alert.host];
     final requestScope = attached?.$2.requestScope(alert.eventId!);
     if (attached == null || requestScope == null) return false;
+    final direct = attached.$2.directPhoneApprovalFor(alert.eventId!);
+    if (checkedStatus == null && direct != null && ref.read(operatingSystemProvider) == 'android') {
+      if (_checkingPhoneApprovals.add(requestScope)) {
+        unawaited(_routeDirectPhoneApproval(alert, direct, attached, requestScope));
+      }
+      return true;
+    }
+    if (ref.read(appForegroundProvider) || _phonePrompt != null) return false;
     final random = Random.secure();
     final prompt = _PhoneAlertPrompt(
       scope: ref,
@@ -657,12 +683,82 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
     prompt.mux = prompt.client.mux.states.listen((_) {
       if (identical(_phonePrompt, prompt)) _cancelPhonePrompt();
     });
-    unawaited(_runPhonePrompt(prompt));
+    unawaited(_runPhonePrompt(prompt, checkedStatus: checkedStatus));
     return true;
   }
 
-  Future<void> _phoneFallback(_PhoneAlertPrompt prompt) async {
+  /// Check exact engine phone requests independently of the one native display slot.
+  /// A concurrent approval or a visible chat must not fall through to a second prompt.
+  Future<void> _routeDirectPhoneApproval(
+    ChatAlert alert,
+    ApprovalRequest request,
+    (HostConnection, HostAlertTracker) attached,
+    Object requestScope,
+  ) async {
+    final scope = ref;
+    final life = _lifetime;
+    final generation = attached.$1.client.mux.generation;
+    final eventId = request.eventId;
+    bool current() =>
+        scope.mounted &&
+        identical(life, _lifetime) &&
+        identical(_trackers[alert.host]?.$2, attached.$2) &&
+        identical(attached.$1.client.mux.generation, generation) &&
+        identical(attached.$2.requestScope(eventId), requestScope);
+    try {
+      final status = await scope.read(phoneChannelProvider).status().timeout(const Duration(seconds: 2));
+      if (!current()) return;
+      if (status.confirmMode != PhoneConfirmMode.silent) {
+        if (!_offerPhonePrompt(alert, checkedStatus: status)) _deliver(alert);
+      } else {
+        _hideDismissedPhoneApproval(alert);
+        if (generation != null) {
+          await answerPhoneApproval(
+            client: attached.$1.client,
+            generation: generation,
+            request: request,
+            decision: ApprovalDecision.reject,
+            current: current,
+          );
+        }
+      }
+    } catch (_) {
+      // No established decision: don't convert a transport error into consent
+      // or create a second popup. The native action gate still rechecks policy.
+    } finally {
+      _checkingPhoneApprovals.remove(requestScope);
+    }
+  }
+
+  void _hideDismissedPhoneApproval(ChatAlert alert) {
+    unawaited(_channel.cancel(notifyGroup(alert.host, alert.sessionId), alert.key));
+    if (_banner?.host == alert.host && _banner?.key == alert.key) _banner = null;
+  }
+
+  Future<void> _finishSuppressedPhonePrompt(_PhoneAlertPrompt prompt) async {
     if (!_phoneCurrent(prompt)) return;
+    final eventId = prompt.alert.eventId!;
+    final approval = prompt.tracker.directPhoneApprovalFor(eventId);
+    if (approval == null) {
+      // The specialized phone surface used to relay unrelated engine requests too.
+      // Keep their ordinary chat delivery; never answer them from the phone setting.
+      _deliver(prompt.alert);
+      return;
+    }
+    _hideDismissedPhoneApproval(prompt.alert);
+    final generation = prompt.generation;
+    if (generation == null) return;
+    await answerPhoneApproval(
+      client: prompt.client,
+      generation: generation,
+      request: approval,
+      decision: ApprovalDecision.reject,
+      current: () => _phoneCurrent(prompt) && identical(prompt.tracker.directPhoneApprovalFor(eventId), approval),
+    );
+  }
+
+  Future<void> _phoneFallback(_PhoneAlertPrompt prompt) async {
+    if (!_phoneCurrent(prompt) || prompt.suppressed) return;
     if (prompt.scope.read(appForegroundProvider)) {
       // The native app fallback may already have brought the person here.
       final viewed = prompt.scope.read(viewedChatProvider);
@@ -687,15 +783,20 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
             kind: prompt.alert.kind.name,
             eventId: prompt.alert.eventId,
           ),
-          stillCurrent: () => _phoneCurrent(prompt) && !prompt.scope.read(appForegroundProvider),
+          stillCurrent: () => _phoneCurrent(prompt) && !prompt.suppressed && !prompt.scope.read(appForegroundProvider),
         );
   }
 
-  Future<void> _runPhonePrompt(_PhoneAlertPrompt prompt) async {
+  Future<void> _runPhonePrompt(_PhoneAlertPrompt prompt, {PhoneStatus? checkedStatus}) async {
     var enabled = false;
     try {
-      final status = await prompt.channel.status().timeout(const Duration(seconds: 2));
+      final status = checkedStatus ?? await prompt.channel.status().timeout(const Duration(seconds: 2));
       if (!_phoneCurrent(prompt)) return;
+      if (status.confirmMode == PhoneConfirmMode.silent) {
+        prompt.suppressed = true;
+        await _finishSuppressedPhonePrompt(prompt);
+        return;
+      }
       if (!status.ready || !status.enabled || status.task.stopped || prompt.scope.read(appForegroundProvider)) {
         _deliver(prompt.alert);
         return;
@@ -708,6 +809,10 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
       }
       prompt.status = prompt.channel.statusChanges.listen((next) {
         if (!identical(_phonePrompt, prompt)) return;
+        if (next.confirmMode == PhoneConfirmMode.silent) {
+          prompt.suppressed = true;
+          return;
+        }
         if (!next.ready ||
             !next.enabled ||
             next.task.stopped ||
@@ -726,6 +831,11 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
         canApprove: approval != null,
       );
       if (!_phoneCurrent(prompt)) return;
+      if (prompt.suppressed || result.suppressed) {
+        prompt.suppressed = true;
+        await _finishSuppressedPhonePrompt(prompt);
+        return;
+      }
       final decision = switch (result.decision) {
         PhonePromptDecision.allowOnce when result.presented != 'none' => ApprovalDecision.allowOnce,
         PhonePromptDecision.reject || PhonePromptDecision.timeout => ApprovalDecision.reject,
@@ -746,7 +856,7 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
           generation: generation,
           request: approval.request,
           decision: decision,
-          current: () => _phoneCurrent(prompt),
+          current: () => _phoneCurrent(prompt) && !prompt.suppressed,
         );
       } else if (result.decision != PhonePromptDecision.stopped) {
         // OPEN proves a navigation attempt, not that Android resumed the app.
@@ -754,7 +864,7 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
         await _phoneFallback(prompt);
       }
     } catch (_) {
-      if (_phoneCurrent(prompt)) {
+      if (_phoneCurrent(prompt) && !prompt.suppressed) {
         if (enabled) {
           await _phoneFallback(prompt);
         } else {

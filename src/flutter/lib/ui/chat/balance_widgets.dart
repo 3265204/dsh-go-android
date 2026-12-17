@@ -38,6 +38,7 @@ Future<void> openTopUp(BuildContext context) async {
   await showAppDialog<void>(
     context: context,
     builder: (dialog) => AlertDialog(
+      scrollable: true,
       content: Text(dialog.l10n.engineAccountBrowserFailed),
       actions: [TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(dialog.l10n.commonClose))],
     ),

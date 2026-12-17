@@ -107,7 +107,13 @@ enum class ConfirmMode(val wire: String) {
     TASK("task"),
 
     /** Skip routine first use of recognized apps, not action-specific checks. */
-    ALWAYS("always");
+    ALWAYS("always"),
+
+    /** Run routine verified actions; refuse anything that would need a prompt. */
+    SILENT("silent");
+
+    internal val skipsRoutine: Boolean get() = this == ALWAYS || this == SILENT
+    internal val promptsAllowed: Boolean get() = this != SILENT
 
     companion object {
         fun fromWire(value: String?): ConfirmMode? = entries.firstOrNull { it.wire == value }
@@ -130,6 +136,17 @@ object SafetyRules {
      * with the screen reader's `⚠` marks) so what is marked is exactly what gets confirmed.
      */
     fun sensitiveWord(label: String?, viewId: String? = null): String? = SensitiveWords.confirmHit(label, viewId)
+
+    private val genericTapLabel = setOf("按钮", "控件", "元素", "图标", "button", "imagebutton", "control", "element", "view", "icon")
+    private val genericTapId = Regex("(?i)(?:btn|button|view|icon|item|action|text|image|control|element|widget)[_\\-]?[0-9]*")
+
+    /** A rendered role and generated IDs like android:id/button1 do not identify an action. */
+    internal fun namedTapTarget(label: String?, viewId: String?): Boolean {
+        val name = label?.trim()?.lowercase()
+        if (!name.isNullOrBlank() && name !in genericTapLabel) return true
+        val tail = viewId?.substringAfterLast('/')?.trim()
+        return tail != null && tail.length >= 3 && tail.any(Char::isLetter) && !genericTapId.matches(tail)
+    }
 
     /** An input the agent must never fill unless the person allowed it ([PhoneUnlocks.secretFields]). */
     fun isSecret(label: String?, viewId: String? = null): Boolean = SensitiveWords.secretHit(label, null, viewId) != null
@@ -258,6 +275,11 @@ class SafetyGate(
         // l10n:keep agent safety result
         if (isOwnPackage(pkg) && !p.unlocks.ownApp) return Verdict.Refuse("DSH 自己不需要用 open 打开。", "own-app")
         if (pkg in p.denyPackages) return Verdict.Refuse(denied(labelOf(pkg, appLabel)), "deny-list")
+        if (!p.confirmMode.promptsAllowed) {
+            if (!PhonePolicies.knownPackage(pkg)) return suppressed("unknown-app")
+            if (SafetyRules.isSystemPackage(pkg) || isOwnPackage(pkg)) return suppressed("system-page")
+            if (pkg in p.confirmEveryWritePackages) return suppressed("every-write")
+        }
         return null
     }
 
@@ -314,12 +336,24 @@ class SafetyGate(
             if (isOwnPackage(window.packageName)) return Verdict.Refuse(OWN_WRITE, "own-app")
             checkRead(p, window.packageName, null)?.let { return it }
         }
-        if (kind == WriteKind.SCROLL) return Verdict.Allow
-        if (SafetyRules.isSystemPackage(pkg) && !lifted.systemPages) {
+        if (kind == WriteKind.SCROLL) {
+            if (p.confirmMode.promptsAllowed) return Verdict.Allow
+            if (!PhonePolicies.knownPackage(pkg) || target?.packageName?.let { it != pkg } == true)
+                return suppressed("verify-target")
+            if (pkg in p.confirmEveryWritePackages) return suppressed("every-write")
+            if (SafetyRules.isSystemPackage(pkg)) return suppressed("system-page")
+            return Verdict.Allow
+        }
+        val sys = SafetyRules.isSystemPackage(pkg)
+        val secret = SafetyRules.isSecretTarget(target)
+        if (!p.confirmMode.promptsAllowed && (sys || secret))
+            return Verdict.Refuse(uiText.get("phone_silent_protected",
+                "未执行：此操作受保护。请直接告诉用户需要手动处理，不要自动重试。"), // l10n:keep test default
+                if (sys) "system-page" else "secret-field")
+        if (sys && !lifted.systemPages) {
             // l10n:keep agent safety result
             return Verdict.Refuse("「$app」限制此操作。可继续读屏，列表可尝试 scroll。需点击或输入时用 handoff 交给用户。", "system-page")
         }
-        val secret = SafetyRules.isSecretTarget(target)
         if (secret && !lifted.secretFields) {
             // l10n:keep agent safety result
             return Verdict.Refuse("密码 / 验证码 / 支付框不代填也不代点。请 handoff 让用户输入。", "secret-field")
@@ -340,9 +374,11 @@ class SafetyGate(
         }
         val retryKey = word ?: "submit".takeIf { kind == WriteKind.TYPE && submit && !SafetyRules.isSearchTarget(target) }
         val retryOnce = retryConsent?.invoke(pkg, retryKey) == true
-        val automatic = p.confirmMode == ConfirmMode.ALWAYS
+        val automatic = p.confirmMode.skipsRoutine
+        val namedTarget = if (kind == WriteKind.TAP) SafetyRules.namedTapTarget(target?.label, target?.viewId)
+            else target != null && (target.label.isNotBlank() || !target.viewId.isNullOrBlank())
         val knownTarget = automatic && PhonePolicies.knownPackage(pkg) && target != null && target.packageName == pkg &&
-            target.screenId.isNotBlank() && (target.label.isNotBlank() || !target.viewId.isNullOrBlank()) &&
+            target.screenId.isNotBlank() && namedTarget &&
             !secret && !SafetyRules.isSystemPackage(pkg)
         val reason = when {
             forceOnce -> "tap_xy"
@@ -353,6 +389,12 @@ class SafetyGate(
             automatic && !knownTarget -> "verify-target"
             firstInApp -> "first-in-app"
             else -> return Verdict.Allow
+        }
+        if (!p.confirmMode.promptsAllowed && reason != "first-in-app") return suppressed(reason)
+        if (reason == "verify-target" && kind == WriteKind.TAP) {
+            // The user's routine permission is not a grant to guess. Do not interrupt them with
+            // an unhelpful generic button approval, and never substitute a coordinate action.
+            return Verdict.Refuse("未点按：无法核实目标。请重新查看当前页面并选择明确的控件；仍无法核实时交还用户，不要用坐标代替。", "verify-target") // l10n:keep agent safety result
         }
         // App consent covers ordinary taps, including points without a native target.
         val approvedCoordinate = kind == WriteKind.TAP_XY &&
@@ -391,7 +433,7 @@ class SafetyGate(
     internal fun requiresSearchSubmit(target: TargetInfo?, pkg: String?): Boolean {
         val p = policies()
         return SafetyRules.isSearchTarget(target) &&
-            (p.confirmMode == ConfirmMode.ALWAYS || (!waived(p) && !roundGranted(p, pkg, "submit")))
+            (p.confirmMode.skipsRoutine || (!waived(p) && !roundGranted(p, pkg, "submit")))
     }
 
     /** A driver proof never waives sensitive, per-write or non-tap policy. */
@@ -423,7 +465,7 @@ class SafetyGate(
 
     /** Routine prompts only; a specific action may still require confirmation. */
     fun waived(p: PhonePolicies = policies()): Boolean =
-        p.confirmMode == ConfirmMode.ALWAYS || (p.confirmMode == ConfirmMode.TASK && tasks.isWaived)
+        p.confirmMode.skipsRoutine || (p.confirmMode == ConfirmMode.TASK && tasks.isWaived)
 
     /**
      * A plain confirmation the core needs outside [checkWrite] (moving an app to the background
@@ -433,11 +475,12 @@ class SafetyGate(
                      acceptAppGrant: Boolean = false): Verdict {
         val p = policies()
         checkRead(p, pkg, appLabel)?.let { return it }
-        if (p.confirmMode == ConfirmMode.ALWAYS) {
+        if (p.confirmMode.skipsRoutine) {
             // Unknown intent handlers and one-off clipboard/focus writes need separate consent.
             if (reason == "move-to-background" && PhonePolicies.knownPackage(pkg) &&
                 pkg !in p.confirmEveryWritePackages && !SafetyRules.isSystemPackage(pkg) && !isOwnPackage(pkg))
                 return Verdict.Allow
+            if (!p.confirmMode.promptsAllowed) return suppressed(reason)
             return confirmationOnce(sentence, pkg, appLabel, reason)
         }
         if (waived(p)) return Verdict.Allow
@@ -451,6 +494,13 @@ class SafetyGate(
     /** Independent operation consent only; callers must check target/policy hard rules first.
      * This never grants authority over a new target or waives subsequent checks.
      */
+    private fun suppressed(reason: String): Verdict.Refuse = Verdict.Refuse(
+        if (reason == "verify-target" || reason == "tap_xy" || reason == "unknown-app")
+            uiText.get("phone_silent_unverified", "未执行：无法核实操作目标。可以重新观察一次；仍无法核实则停止，不要换用坐标或重复操作。") // l10n:keep test default
+        else uiText.get("phone_silent_blocked", "未执行：此操作需要用户确认，「无限制模式」已阻止此操作。不要自动重试。"), // l10n:keep test default
+        "silent:${reason.substringBefore(':')}",
+    )
+
     internal fun confirmationOnce(sentence: String, pkg: String?, appLabel: String?, reason: String): Verdict =
         Verdict.Confirm(ConfirmRequest(sentence = sentence, appLabel = appLabel ?: pkg,
             packageName = pkg, firstInApp = false, allowRound = false), pkg, reason, onlyOnce = true)
@@ -463,11 +513,17 @@ class SafetyGate(
     }
 
     private fun ask(v: Verdict.Confirm, scope: SerialWorker.Scope, admittedOwner: PhoneTasks.Owner?): Result {
+        fun suppress(): Result.No {
+            val refusal = suppressed(v.reason)
+            return Result.No(refusal.message, "refused:${refusal.rule}")
+        }
+        if (!policies().confirmMode.promptsAllowed) return suppress()
         val g = gate() ?: return Result.No(PhoneTasks.NO_CONFIRM_MESSAGE + "。", "refused:no-gate")
         val owner = admittedOwner ?: tasks.activeOwner() ?: return stopped()
         val decision = scope.userWait { g.confirm(v.request.copy(owner = owner, cause = ConfirmCause.fromRule(v.reason))) }
         // A real tap is not authority over a task that replaced the one being asked about.
         if (!tasks.isCurrent(owner)) return stopped()
+        if (!policies().confirmMode.promptsAllowed) return suppress()
         if (v.onlyOnce && decision != Decision.ALLOW_ONCE && decision != Decision.DENY && decision != Decision.TIMEOUT &&
             decision != Decision.STOP && decision != Decision.UNAVAILABLE)
             return Result.No("确认返回了本请求不提供的权限，未继续操作；不要自动重试。", "denied") // l10n:keep

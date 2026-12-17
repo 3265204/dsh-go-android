@@ -107,6 +107,7 @@ class _CordisPluginSheetState extends ConsumerState<CordisPluginSheet> {
       builder: (dialog) {
         final l10n = dialog.l10n;
         return AlertDialog(
+          scrollable: true,
           title: Text(l10n.catalogCordisRemoveTitle(plugin.name)),
           content: Text(versions > 1 ? l10n.catalogCordisRemoveVersions(versions) : l10n.catalogCordisRemoveOne),
           actions: [

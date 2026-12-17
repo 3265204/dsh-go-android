@@ -16,6 +16,8 @@ import '../engine/connection_state.dart';
 import '../engine/hosts_state.dart';
 import '../plugins/models_state.dart';
 import '../account/notify_state.dart' show appForegroundProvider, callChatProvider;
+import '../core/android_features.dart' show operatingSystemProvider;
+import '../phone/phone_state.dart' show PhoneConfirmMode, phoneChannelProvider;
 import './run_pulse.dart';
 import '../session/sessions_state.dart';
 import '../session/session_detail_state.dart';
@@ -680,7 +682,9 @@ class ChatController extends Notifier<ChatState> {
     _autoAnswered = Set.unmodifiable({..._autoAnswered, request.eventId});
     state = state.copyWith(autoAnswered: _autoAnswered);
     try {
-      await client.respondApproval(request, ApprovalDecision.allowOnce);
+      final decision = await _respectPhonePromptPolicy(client, request, ApprovalDecision.allowOnce);
+      if (!ref.mounted || !identical(scope, _approvalScope) || !identical(client, _client)) return;
+      await client.respondApproval(request, decision);
     } catch (e) {
       if (!ref.mounted || !identical(scope, _approvalScope)) return;
       // Put the card back so the person can answer it by hand.
@@ -1261,10 +1265,34 @@ class ChatController extends Notifier<ChatState> {
 
   /// 「正在停止」 until the turn ends; a turn still going after 10 s gets its
   /// stop key back.
+  /// Chat-wide auto-approval and an old inline approval cannot override local phone policy.
+  Future<ApprovalDecision> _respectPhonePromptPolicy(
+    DshClient client,
+    ApprovalRequest request,
+    ApprovalDecision decision,
+  ) async {
+    if (decision == ApprovalDecision.reject ||
+        !request.toolName.startsWith('mcp__phone__') ||
+        ref.read(operatingSystemProvider) != 'android' ||
+        !identical(client, ref.read(localConnectionProvider).value?.client)) {
+      return decision;
+    }
+    try {
+      final policy = await ref.read(phoneChannelProvider).status().timeout(const Duration(seconds: 2));
+      return !policy.ready || policy.confirmMode == PhoneConfirmMode.silent ? ApprovalDecision.reject : decision;
+    } catch (_) {
+      return ApprovalDecision.reject;
+    }
+  }
+
   Future<void> respond(ApprovalRequest request, ApprovalDecision decision) async {
     final scope = _approvalScope;
+    final client = _client;
+    if (client == null) return;
     try {
-      await _client?.respondApproval(request, decision);
+      final guarded = await _respectPhonePromptPolicy(client, request, decision);
+      if (!ref.mounted || !identical(scope, _approvalScope) || !identical(client, _client)) return;
+      await client.respondApproval(request, guarded);
     } catch (e) {
       if (!ref.mounted || !identical(scope, _approvalScope)) return;
       _showError(chatError(e, action: appL10n.stateChatApprovalFailed));

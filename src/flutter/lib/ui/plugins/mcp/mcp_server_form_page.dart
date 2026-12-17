@@ -195,6 +195,7 @@ class _McpServerFormPageState extends ConsumerState<McpServerFormPage> {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.mcpDeleteTitle(existing.name)),
         content: Text(l10n.mcpDeleteBody),
         actions: [

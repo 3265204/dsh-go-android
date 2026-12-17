@@ -7,6 +7,7 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/phone/phone_state.dart';
 import '../common/brief_notice.dart';
+import '../common/hold_to_confirm.dart';
 import '../common/list_page_row.dart';
 import '../features/feature_kit.dart';
 import '../providers/provider_widgets.dart' show FormBottomBar;
@@ -14,7 +15,6 @@ import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import './app_rules_page.dart';
-import './hold_to_confirm.dart';
 import './phone_widgets.dart';
 
 // Restrictions are lifted individually and only after a sustained hold.

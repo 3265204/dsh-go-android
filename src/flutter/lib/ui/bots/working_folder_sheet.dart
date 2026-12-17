@@ -101,13 +101,12 @@ class _WorkingFolderSheetState extends ConsumerState<WorkingFolderSheet> {
       final confirmed = await showAppDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
+          scrollable: true,
           title: Text(context.l10n.botsFolderConfirm),
-          content: SingleChildScrollView(
-            child: Text(
-              selected.isEmpty
-                  ? '$_defaultLabel${widget.botId != null && _catalog?.team != null ? '\n${_catalog!.team}' : ''}'
-                  : selected,
-            ),
+          content: Text(
+            selected.isEmpty
+                ? '$_defaultLabel${widget.botId != null && _catalog?.team != null ? '\n${_catalog!.team}' : ''}'
+                : selected,
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l10n.commonCancel)),

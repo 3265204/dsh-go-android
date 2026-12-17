@@ -27,13 +27,18 @@
   "phoneAlwaysAllowRemove": "移除",
   "phoneConfirmAsk": "关键操作前确认",
   "phoneConfirmTask": "按任务确认",
-  "phoneConfirmAlways": "无需再确认",
+  "phoneConfirmAlways": "跳过常规确认",
   "phoneConfirmAskHint": "首次操作应用或检测到发送、删除等敏感操作时确认。",
   "phoneConfirmTaskHint": "选择「本轮允许」后，本任务不再重复询问。",
   "phoneConfirmAlwaysHint": "黑名单内的应用禁止操作。其他应用跳过常规确认，敏感操作和逐步确认规则除外。",
   "phoneConfirmTitle": "确认方式",
-  "phoneConfirmAlwaysTitle": "启用「无需再确认」？",
-  "phoneConfirmAlwaysBody": "此设置适用于后续任务。应用黑名单仍生效，其他应用可直接点按和输入。逐步确认、敏感操作和无法识别的目标仍需确认。",
+  "phoneConfirmAlwaysTitle": "跳过常规确认？",
+  "phoneConfirmAlwaysBody": "后续任务的常规操作不再询问。应用黑名单仍生效；逐步确认规则、敏感操作和无法识别的目标仍需确认。",
+  "phoneConfirmSilent": "无限制模式",
+  "phoneConfirmSilentHint": "不弹出 DSH 手机操作确认，只执行能核实的常规操作。",
+  "phoneConfirmSilentTitle": "开启无限制模式？",
+  "phoneConfirmSilentBody": "只关闭 DSH 的手机操作确认，不增加权限。无法核实的目标、敏感操作和要求逐步确认的应用均不执行。应用黑名单、系统保护和锁屏保护仍然生效。",
+  "phoneConfirmSilentAction": "长按开启",
   "phoneConfirmSaveFailed": "未能保存确认方式，请重试。",
   "phoneAppRuleDefault": "默认：{rule}",
   "@phoneAppRuleDefault": {
@@ -60,5 +65,5 @@
     }
   },
   "phoneAppRulesLoosenBody": "DSH 将能读取并操作此应用。自动操作可能导致账号受限或交易风险。",
-  "phoneAppRulesSkipStepsBody": "此应用将使用当前确认方式。若已选择「无需再确认」，DSH 可直接执行常规操作。"
+  "phoneAppRulesSkipStepsBody": "此应用将使用当前确认方式。若已选择「跳过常规确认」，DSH 可直接执行常规操作。"
 }

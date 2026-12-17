@@ -1,7 +1,7 @@
 {
   "riskDontShowAgain": "不再提示",
   "riskAskAi": "向 AI 了解风险",
-  "riskConfirmAlwaysAction": "确认启用",
+  "riskConfirmAlwaysAction": "跳过常规确认",
   "riskFullAccessAction": "开启完全权限",
   "riskAutoReviewAction": "开启自动审查",
   "riskAllowForChatTitle": "允许本对话中的所有命令和文件改动？",
@@ -28,7 +28,7 @@
   "askAiNoGuide": "当前主机没有 DSH Go 使用说明，AI 的回答可能不准确。",
   "askAiQuestionOverview": "DSH Go 能做什么？我该从哪里开始？",
   "askAiQuestionPhoneControl": "AI 如何操作我的手机？有哪些风险？",
-  "askAiQuestionPhoneAlways": "「无需再确认」和「关键操作前确认」有什么区别？应用黑名单如何生效？",
+  "askAiQuestionPhoneAlways": "「跳过常规确认」和「关键操作前确认」有什么区别？应用黑名单如何生效？",
   "askAiQuestionAppRules": "如何管理应用黑名单？允许操作银行和支付应用有哪些风险？",
   "askAiQuestionFullAccess": "开启「完全权限」后，AI 能做什么？有哪些风险？",
   "askAiQuestionPhoneFiles": "开启「访问手机文件」后，AI 能读写哪些文件？如何关闭？",

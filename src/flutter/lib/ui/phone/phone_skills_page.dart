@@ -370,6 +370,7 @@ Future<void> confirmDeleteSkill(BuildContext context, WidgetRef ref, String name
   final yes = await showAppDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
+      scrollable: true,
       title: Text(l10n.phoneSkillDeleteTitle(display)),
       content: Text(l10n.phoneSkillDeleteBody),
       actions: [

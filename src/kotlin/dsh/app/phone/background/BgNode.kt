@@ -19,6 +19,7 @@ class BgNode(
     internal val readNode: Int = -1,
     /** Android's ID for the node itself; [windowId] is the traversal's root window. */
     internal val sourceWindowId: Int? = null,
+    internal val routineNativeClick: Boolean = false,
 ) {
     var region: Int = 1
 }

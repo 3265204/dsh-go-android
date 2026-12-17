@@ -78,14 +78,16 @@ Future<MessageAction?> showMessageMenu(
   required String text,
   required List<MessageAction> actions,
   List<MenuGroup> extra = const [],
-}) {
+}) async {
   Feel.press();
   final ordered = [
     for (final action in MessageAction.values)
       if (actions.contains(action)) action,
   ];
-  return showAppSheet<MessageAction>(
+  VoidCallback? extraAction;
+  final action = await showAppSheet<MessageAction>(
     context,
+    waitUntilClosed: true,
     // As tall as the rows need (up to the screen), not the default 9/16:
     // a reply's full menu would otherwise hide its last rows below a scroll.
     isScrollControlled: true,
@@ -111,8 +113,8 @@ Future<MessageAction?> showMessageMenu(
                 label: item.label,
                 hint: item.hint,
                 onTap: () {
+                  extraAction = item.onTap;
                   Navigator.pop(sheet);
-                  item.onTap();
                 },
               ),
           ],
@@ -120,6 +122,8 @@ Future<MessageAction?> showMessageMenu(
       titles: [null, null, for (final group in extra) group.title],
     ),
   );
+  if (context.mounted) extraAction?.call();
+  return action;
 }
 
 /// The menu of a picture in a message: [image] as the preview, named [name].

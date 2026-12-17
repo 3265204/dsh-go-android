@@ -206,6 +206,7 @@ class NewChatOptions extends ConsumerWidget {
     final pick = await showAppSheet<String>(
       context,
       isScrollControlled: true,
+      waitUntilClosed: true,
       builder: (sheet) => _ChoiceSheet(
         title: sheet.l10n.viewNewChatPermissionTitle,
         rows: [

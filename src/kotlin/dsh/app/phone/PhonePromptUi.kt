@@ -3,10 +3,6 @@ package dsh.app.phone
 import android.app.Activity
 import android.app.Dialog
 import android.content.Context
-import android.content.res.ColorStateList
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -14,31 +10,30 @@ import android.os.SystemClock
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
-import android.view.Window
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
-import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import dsh.app.R
 import dsh.app.i18n.AppStrings
 import dsh.app.phone.a11y.injectGuard
+import dsh.app.theme.NativePopupChrome
 
 /** Fixed application chrome; request text is never parsed as markup, links or actions. */
 internal object PhonePromptUi {
-    fun title(ctx: Context, kind: PromptKind): String = AppStrings.get(ctx, when (kind) {
+    fun heading(ctx: Context, kind: PromptKind): String = AppStrings.get(ctx, when (kind) {
         PromptKind.APPROVAL -> R.string.phone_prompt_approval_title
         PromptKind.REVIEW -> R.string.phone_prompt_review_title
         PromptKind.NATIVE_CONFIRM -> R.string.phone_prompt_native_title
         PromptKind.HANDOFF -> R.string.phone_prompt_handoff_title
     })
 
-    /** The card's title: a handoff behind a hard rule names the rule (「密码和验证码需要你来输入」). */
-    fun title(ctx: Context, content: PromptContent): String =
-        content.cause?.let {
-            AppStrings.APP_NAME + AppStrings.get(ctx, R.string.phone_title_separator) + handoffCause(ctx, it)
-        } ?: title(ctx, content.kind)
+    /** The card names the underlying rule, not a model-supplied title. */
+    fun heading(ctx: Context, content: PromptContent): String =
+        content.cause?.let { handoffCause(ctx, it) } ?: heading(ctx, content.kind)
+
+    private fun title(ctx: Context, content: PromptContent): String =
+        AppStrings.APP_NAME + AppStrings.get(ctx, R.string.phone_title_separator) + heading(ctx, content)
 
     fun handoffCause(ctx: Context, cause: HandoffCause): String = AppStrings.get(ctx, when (cause) {
         HandoffCause.SECRET -> R.string.overlay_handoff_secret
@@ -66,104 +61,75 @@ internal object PhonePromptUi {
         PromptChoice.CONTINUE -> R.string.phone_prompt_continue
     })
 
-    fun card(ctx: Context, p: PromptPresentation): View {
-        val (bg, ink, accent, onAccent) = PhonePromptPalette.read(ctx)
+    fun card(ctx: Context, p: PromptPresentation, availableHeight: (() -> Int)? = null): View {
+        val chrome = NativePopupChrome(ctx)
         val main = Handler(Looper.getMainLooper())
-        val card = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(ctx, 20), dp(ctx, 16), dp(ctx, 20), dp(ctx, 16))
-            background = GradientDrawable().apply { setColor(bg); cornerRadius = dp(ctx, 24).toFloat() }
-            filterTouchesWhenObscured = true
-        }
-        card.addView(TextView(ctx).apply {
-            text = title(ctx, p.ticket.content)
-            textSize = 14f; setTextColor(ink); typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, 0, 0, dp(ctx, 8))
-        })
-        // Keep attribution outside the scroll area, including short landscape windows/large text.
-        val content = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        content.addView(TextView(ctx).apply {
-            text = p.ticket.content.text
-            textSize = 16f; setTextColor(ink); setLineSpacing(0f, 1.2f)
-            setPadding(0, 0, 0, dp(ctx, 12))
-        })
-        val time = TextView(ctx).apply { textSize = 12f; setTextColor(ink); setPadding(0, 0, 0, dp(ctx, 12)) }
-        content.addView(time)
+        val prompt = p.ticket.content
+        val remaining = chrome.hint()
         val tick = object : Runnable {
+            private var lastSecond = -1
             override fun run() {
                 if (!p.live) return
-                time.text = AppStrings.get(ctx, R.string.phone_prompt_remaining, ((p.ticket.remainingMs + 999) / 1000).toInt())
+                val seconds = ((p.ticket.remainingMs + 999) / 1000).toInt()
+                if (seconds != lastSecond) {
+                    lastSecond = seconds
+                    remaining.text = AppStrings.get(ctx, R.string.phone_prompt_remaining, seconds)
+                }
                 main.postDelayed(this, 500)
             }
         }
         tick.run()
         p.ticket.onFinished { main.removeCallbacks(tick) }
         val armedAt = SystemClock.elapsedRealtime() + 600
-        fun style(b: TextView, primary: Boolean) = b.apply {
-            val foreground = if (primary) onAccent else ink
-            textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(foreground)
-            minimumHeight = dp(ctx, 48); minimumWidth = dp(ctx, 48)
-            setPadding(dp(ctx, 16), dp(ctx, 10), dp(ctx, 16), dp(ctx, 10))
-            background = RippleDrawable(ColorStateList.valueOf((foreground and 0xFFFFFF) or 0x1F000000),
-                GradientDrawable().apply {
-                    cornerRadius = dp(ctx, 24).toFloat()
-                    setColor(if (primary) accent else bg)
-                    if (!primary) setStroke(dp(ctx, 1), ink)
-                }, null)
-        }
-        p.ticket.content.foregroundPause?.let { pause ->
-            // Same Pause action as the capsule. Keep it reachable above the scroll area.
-            card.addView(PromptButton(ctx, armedAt = 0L) { p.live && p.shown }.apply {
-                text = AppStrings.get(ctx, R.string.phone_prompt_pause)
-                contentDescription = AppStrings.get(ctx, R.string.overlay_pause_description)
-                style(this, false)
-                setOnClickListener {
-                    if (!pause()) announceForAccessibility(AppStrings.get(ctx, R.string.overlay_control_rejected))
-                }
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(ctx, 8) })
-        }
-        p.ticket.content.takeover?.let { takeover ->
-            content.addView(takeOverButton(ctx, p, takeover, armedAt, main) { style(it, false) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(ctx, 8) })
-        }
-        for (choice in p.ticket.content.choices) {
-            val primary = choice in setOf(PromptChoice.ALLOW_ONCE, PromptChoice.ALLOW_APP, PromptChoice.ALLOW_VISUAL,
-                PromptChoice.OPEN, PromptChoice.CONTINUE)
-            val b = PromptButton(ctx, armedAt) { p.live }.apply {
-                text = label(ctx, choice)
-                style(this, primary)
-                setOnClickListener { p.choose(choice) }
+        val choices = prompt.choices
+        val primary = primaryChoice(choices)
+        val build: android.widget.LinearLayout.() -> Unit = {
+            addView(chrome.heading(title(ctx, prompt)))
+            prompt.foregroundPause?.let { pause ->
+                addView(PromptButton(ctx, armedAt = 0L) { p.live && p.shown }.apply {
+                    text = AppStrings.get(ctx, R.string.phone_prompt_pause)
+                    contentDescription = AppStrings.get(ctx, R.string.overlay_pause_description)
+                    chrome.action(this, primary = false)
+                    setOnClickListener {
+                        if (!pause()) announceForAccessibility(AppStrings.get(ctx, R.string.overlay_control_rejected))
+                    }
+                }, chrome.actionLayout(gap = 0, bottom = 8))
             }
-            content.addView(b, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(ctx, 8) })
-        }
-        val max = (ctx.resources.displayMetrics.heightPixels * 0.72).toInt().coerceAtLeast(dp(ctx, 80))
-        card.addView(object : ScrollView(ctx) {
-            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-                val limit = minOf(max, if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) max else MeasureSpec.getSize(heightMeasureSpec))
-                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(limit, MeasureSpec.AT_MOST))
+            addView(chrome.body(prompt.text))
+            addView(remaining)
+            prompt.takeover?.let { takeover ->
+                addView(takeOverButton(ctx, p, takeover, armedAt, main) { chrome.action(it, primary = false) }, chrome.actionLayout())
             }
-        }.apply { addView(content); isFillViewport = false },
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        return card
+            for (choice in choices) {
+                addView(PromptButton(ctx, armedAt) { p.live }.apply {
+                    text = label(ctx, choice)
+                    chrome.action(this, primary = choice == primary)
+                    setOnClickListener { p.choose(choice) }
+                }, chrome.actionLayout())
+            }
+        }
+        return if (availableHeight == null) chrome.card(content = build) else chrome.card(availableHeight, build)
     }
+
+    /** Emphasise the smallest grant when both one step and a broader grant are offered. */
+    internal fun primaryChoice(choices: List<PromptChoice>): PromptChoice? =
+        listOf(PromptChoice.ALLOW_ONCE, PromptChoice.OPEN, PromptChoice.CONTINUE,
+            PromptChoice.ALLOW_APP, PromptChoice.ALLOW_VISUAL).firstOrNull { it in choices }
 
     fun showDialog(activity: Activity, p: PromptPresentation): (() -> Unit)? {
         if (!p.live || activity.isFinishing || activity.isDestroyed || !AppVisibility.isResumed(activity)) return null
         val dialog = Dialog(activity)
         return try {
-            dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+            val chrome = NativePopupChrome(activity)
+            chrome.prepareWindow(dialog)
             dialog.setContentView(card(activity, p))
             dialog.setCanceledOnTouchOutside(false)
             dialog.setOnCancelListener { p.dismiss() }
             dialog.window?.apply {
-                setBackgroundDrawableResource(android.R.color.transparent)
                 addFlags(WindowManager.LayoutParams.FLAG_SECURE)
             }
             dialog.show()
-            dialog.window?.setLayout(minOf(activity.resources.displayMetrics.widthPixels - dp(activity, 24), dp(activity, 472)),
-                WindowManager.LayoutParams.WRAP_CONTENT)
+            chrome.fitWindow(dialog)
             if (!p.markShown()) { dialog.dismiss(); null } else ({ runCatching { dialog.dismiss() } })
         } catch (_: Exception) {
             runCatching { dialog.dismiss() }
@@ -212,8 +178,6 @@ internal object PhonePromptUi {
         return button
     }
 
-    private fun dp(ctx: Context, value: Int) = (ctx.resources.displayMetrics.density * value).toInt()
-
     /** Same injected/obscured-input boundary as ControlOverlay, also used by the Activity fallback. */
     internal class PromptButton(ctx: Context, private val armedAt: Long, private val live: () -> Boolean) : TextView(ctx) {
         private val a11y = ctx.getSystemService(AccessibilityManager::class.java)
@@ -235,6 +199,11 @@ internal object PhonePromptUi {
         override fun performClick(): Boolean {
             if (!PromptInputPolicy.allows(SystemClock.elapsedRealtime(), armedAt, live(), injectGuard.active(), false)) return false
             return super.performClick()
+        }
+
+        override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
+            super.onInitializeAccessibilityNodeInfo(info)
+            info.className = "android.widget.Button"
         }
 
         override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean {

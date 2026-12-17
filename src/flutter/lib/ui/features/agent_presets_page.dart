@@ -60,6 +60,7 @@ class AgentPresetsPage extends ConsumerWidget {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.featuresPresetDeleteTitle(agentPresetName(preset))),
         content: Text(l10n.featuresPresetDeleteHint),
         actions: [

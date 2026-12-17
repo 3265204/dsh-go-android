@@ -11,8 +11,9 @@ import '../../common/app_dialog.dart';
 Future<void> dshAppAlert(BuildContext context, String title, String message) => showAppDialog<void>(
   context: context,
   builder: (dialog) => AlertDialog(
+    scrollable: true,
     title: Text(title),
-    content: SingleChildScrollView(child: Text(message)),
+    content: Text(message),
     actions: [FilledButton(onPressed: () => Navigator.pop(dialog), child: Text(dialog.l10n.viewAppOk))],
   ),
 );
@@ -22,8 +23,9 @@ Future<bool> dshAppConfirm(BuildContext context, String title, String message) a
     await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(title),
-        content: SingleChildScrollView(child: Text(message)),
+        content: Text(message),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(dialog.l10n.commonCancel)),
           FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(dialog.l10n.viewAppOk)),
@@ -60,6 +62,7 @@ class _PromptDialogState extends State<_PromptDialog> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return AlertDialog(
+      scrollable: true,
       title: Text(widget.title),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -82,6 +85,7 @@ Future<bool> dshAppOpenLink(BuildContext context, Uri url) async {
   final ok = await showAppDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
+      scrollable: true,
       title: Text(dialog.l10n.viewAppOpenLink(url.host)),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(dialog.l10n.commonCancel)),

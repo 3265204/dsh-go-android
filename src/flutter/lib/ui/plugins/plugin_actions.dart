@@ -67,6 +67,7 @@ Future<void> offerEngineRestart(BuildContext context, ProviderContainer containe
   final restart = await showAppDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
+      scrollable: true,
       title: Text(l10n.pluginsRestartRequired),
       content: Text(l10n.pluginsRestartExplanation(name)),
       actions: [
@@ -85,6 +86,7 @@ Future<void> offerEngineRestart(BuildContext context, ProviderContainer containe
   await showAppDialog<void>(
     context: context,
     builder: (dialog) => AlertDialog(
+      scrollable: true,
       content: Text(l10n.pluginsReloadFailed),
       actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonClose))],
     ),
@@ -216,6 +218,7 @@ Future<bool> confirmPluginUpdate(
       await showAppDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
+          scrollable: true,
           title: Text(l10n.pluginsUpdateNamed(name)),
           content: Text(
             from == null ? l10n.pluginsUpdateCurrentWarning(to) : l10n.pluginsUpdateVersionWarning(from, to),
@@ -259,6 +262,7 @@ Future<bool> removePluginBundle(BuildContext context, PluginBundle bundle, {Rout
   final ok = await showAppDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
+      scrollable: true,
       title: Text(l10n.pluginsUninstallNamed(title)),
       content: Text(l10n.pluginsUninstallExplanation(host?.label ?? l10n.pluginsThisHost)),
       actions: [

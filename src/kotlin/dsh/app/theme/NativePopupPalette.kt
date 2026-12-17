@@ -1,14 +1,13 @@
-package dsh.app.phone
+package dsh.app.theme
 
 import android.content.Context
 import android.content.res.Configuration
-import dsh.app.phone.a11y.OverlayPalette
 import kotlin.math.pow
 
-/** Native prompts can outlive Flutter. Never let a theme pack hide text or a consent button. */
-internal data class PhonePromptPalette(val surface: Int, val ink: Int, val accent: Int, val onAccent: Int) {
+/** Native dialogs can outlive Flutter. Never let a theme pack hide text or a consent button. */
+internal data class NativePopupPalette(val surface: Int, val ink: Int, val accent: Int, val onAccent: Int) {
     companion object {
-        fun read(context: Context): PhonePromptPalette {
+        fun read(context: Context): NativePopupPalette {
             val saved = runCatching {
                 context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
                     .getString("flutter.appearance.phone_prompt_palette", null)
@@ -18,17 +17,19 @@ internal data class PhonePromptPalette(val surface: Int, val ink: Int, val accen
         }
 
         /** Four opaque ARGB words from publishPromptPalette, in the app's chosen brightness. */
-        fun resolve(saved: String?, night: Boolean): PhonePromptPalette {
-            val fallback = if (night) OverlayPalette.DARK else OverlayPalette.LIGHT
-            fun default() = PhonePromptPalette(fallback.surfaceBottom, fallback.ink, fallback.accent, fallback.onAccent)
-            if (saved == null || saved.length != 32) return default()
+        fun resolve(saved: String?, night: Boolean): NativePopupPalette {
+            val fallback = if (night) DARK else LIGHT
+            if (saved == null || saved.length != 32) return fallback
             val (surface, ink, primary, onPrimary) = saved.chunked(8).map {
-                it.toUIntOrNull(16)?.toInt()?.takeIf { color -> color ushr 24 == 255 } ?: return default()
+                it.toUIntOrNull(16)?.toInt()?.takeIf { color -> color ushr 24 == 255 } ?: return fallback
             }
             val text = readable(ink, surface)
             val accent = if (contrast(primary, surface) >= 3) primary else text
-            return PhonePromptPalette(surface, text, accent, readable(onPrimary, accent))
+            return NativePopupPalette(surface, text, accent, readable(onPrimary, accent))
         }
+
+        private val DARK = NativePopupPalette(0xFF262A34.toInt(), 0xFFE6E9F0.toInt(), 0xFF97B1F0.toInt(), 0xFF121C34.toInt())
+        private val LIGHT = NativePopupPalette(0xFFF5F7FC.toInt(), 0xFF1E232E.toInt(), 0xFF4B67B4.toInt(), 0xFFFFFFFF.toInt())
 
         private fun readable(fg: Int, bg: Int): Int = when {
             contrast(fg, bg) >= 4.5 -> fg

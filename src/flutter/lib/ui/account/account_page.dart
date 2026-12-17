@@ -87,6 +87,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(context.l10n.engineAccountSignOutTitle),
         content: Text(switch (running) {
           true => context.l10n.engineAccountSignOutBusy,
@@ -439,7 +440,8 @@ class ApiKeyTile extends ConsumerWidget {
       tint: tint,
       tinted: tinted,
       title: 'DeepSeek API Key',
-      onTap: () => manageApiKey(context, ref));
+      onTap: () => manageApiKey(context, ref),
+    );
   }
 }
 
@@ -491,6 +493,7 @@ Future<void> manageApiKey(BuildContext context, WidgetRef ref) async {
       final ok = await showAppDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
+          scrollable: true,
           title: Text(l10n.engineAccountClearKeyTitle),
           content: Text(l10n.engineAccountClearKeyBody),
           actions: [

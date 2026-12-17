@@ -73,17 +73,21 @@ class SheetActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (secondary == null) return SizedBox(height: height, child: primary);
-    return SizedBox(
-      height: height,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(child: secondary!),
-          const SizedBox(width: 12),
-          Expanded(child: primary),
-        ],
-      ),
+    final secondary = this.secondary;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: height),
+      child: secondary == null
+          ? primary
+          : IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: secondary),
+                  const SizedBox(width: 12),
+                  Expanded(child: primary),
+                ],
+              ),
+            ),
     );
   }
 }

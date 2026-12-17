@@ -68,6 +68,8 @@ data class Element(
     internal val selectorResolvedRecordable: Boolean? = null,
     /** Scope-bound native evidence for a numbered ordinary tap only. */
     internal val numberedTapOwner: dsh.app.phone.PhoneAppIdentity? = null,
+    /** The dialog proof is semantic-only and is never borrowed by the image/coordinate route. */
+    internal val numberedTapOwnerVersion: Int? = null,
 )
 
 object BackgroundTree {

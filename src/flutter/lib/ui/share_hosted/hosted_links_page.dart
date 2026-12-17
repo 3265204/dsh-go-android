@@ -73,6 +73,7 @@ class _HostedLinksPageState extends ConsumerState<HostedLinksPage> {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(context.l10n.remoteHostedDeleteTitle),
         content: Text(context.l10n.remoteHostedDeleteBody(link.title)),
         actions: [
@@ -98,10 +99,7 @@ class _HostedLinksPageState extends ConsumerState<HostedLinksPage> {
       context,
       context.l10n.remoteHostedLinkDeleted,
       duration: HostedLinksController.undoWindow,
-      action: SnackBarAction(
-        label: context.l10n.remoteUndo,
-        onPressed: () => unawaited(links.undo(link.id)),
-      ),
+      action: SnackBarAction(label: context.l10n.remoteUndo, onPressed: () => unawaited(links.undo(link.id))),
     );
   }
 

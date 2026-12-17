@@ -18,6 +18,7 @@ Future<void> confirmCredentialRecovery(BuildContext context, WidgetRef ref) asyn
   final ok = await showAppDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
+      scrollable: true,
       title: Text(l10n.harmonyCredentialsUnreadable),
       content: Text(l10n.harmonyCredentialsClearBody),
       actions: [

@@ -47,6 +47,7 @@ abstract final class SafeModeActions {
       final ok = await showAppDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
+          scrollable: true,
           title: Text(l10n.harmonySafeEnterTitle),
           content: Text([l10n.harmonySafeEnterBody, ?note].join('\n\n')),
           actions: [
@@ -80,24 +81,23 @@ abstract final class SafeModeActions {
     return showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.phoneSafeMoveAsideTitle),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.phoneSafeMoveAsideIntro),
-              const SizedBox(height: 10),
-              for (final h in hazards) ...[
-                Text(h.path, style: theme.textTheme.labelLarge),
-                Padding(
-                  padding: const EdgeInsets.only(top: 2, bottom: 8),
-                  child: Text(h.detail, style: theme.textTheme.bodySmall),
-                ),
-              ],
-              Text(l10n.phoneSafeMoveAsideNote),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.phoneSafeMoveAsideIntro),
+            const SizedBox(height: 10),
+            for (final h in hazards) ...[
+              Text(h.path, style: theme.textTheme.labelLarge),
+              Padding(
+                padding: const EdgeInsets.only(top: 2, bottom: 8),
+                child: Text(h.detail, style: theme.textTheme.bodySmall),
+              ),
             ],
-          ),
+            Text(l10n.phoneSafeMoveAsideNote),
+          ],
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonCancel)),
@@ -130,8 +130,9 @@ abstract final class SafeModeActions {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.phoneSafeRestoreTitle),
-        content: SingleChildScrollView(child: Text([describeRestore(lkg), ?note].join('\n\n'))),
+        content: Text([describeRestore(lkg), ?note].join('\n\n')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
           FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l10n.phoneSafeRestoreStart)),
@@ -193,8 +194,9 @@ abstract final class SafeModeActions {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.phoneSafeDisableThirdPartyTitle),
-        content: SingleChildScrollView(child: Text([describeDisableThirdParty(plugins), ?note].join('\n\n'))),
+        content: Text([describeDisableThirdParty(plugins), ?note].join('\n\n')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
           FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l10n.phoneSafeDisableThirdPartyStart)),
@@ -237,6 +239,7 @@ abstract final class SafeModeActions {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.phoneSafeLeaveTitle),
         content: Text([l10n.phoneSafeLeaveBody, ?note].join('\n\n')),
         actions: [

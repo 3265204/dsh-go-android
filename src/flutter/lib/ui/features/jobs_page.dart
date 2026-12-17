@@ -193,6 +193,7 @@ class _JobOutputPageState extends ConsumerState<JobOutputPage> {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.featuresJobStopTitle),
         content: Text(_job.label, maxLines: 4, overflow: TextOverflow.ellipsis),
         actions: [

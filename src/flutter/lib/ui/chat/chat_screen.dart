@@ -1122,6 +1122,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     }
     final mode = await showAppSheet<SendMode>(
       context,
+      scrollable: true,
       builder: (sheet) => SafeArea(
         top: false,
         child: Column(

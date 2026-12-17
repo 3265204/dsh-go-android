@@ -92,6 +92,7 @@ Future<void> showResetOutcome(BuildContext context, RuntimeResetFailure failure)
   final again = await showAppDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
+      scrollable: true,
       title: Text(title),
       content: Text(body),
       actions: [

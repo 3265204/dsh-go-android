@@ -245,6 +245,7 @@ class _PhoneAppRulesPageState extends ConsumerState<PhoneAppRulesPage> {
       final confirmed = await showAppDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
+          scrollable: true,
           content: Text(context.l10n.phoneAlwaysAllowWarning),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l10n.commonCancel)),

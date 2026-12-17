@@ -509,6 +509,9 @@ object PhoneRegistry {
     /** Process-wide arbiter for native and engine questions; presenters do not call one another. */
     @Volatile var promptGate: UserGate? = null
 
+    /** A fallback surface cannot offer consent the active phone policy suppresses. */
+    @Volatile internal var promptsAllowed: () -> Boolean = { true }
+
     /** Set by the core; see [ControlListener]. */
     @Volatile var controlListener: ControlListener? = null
 

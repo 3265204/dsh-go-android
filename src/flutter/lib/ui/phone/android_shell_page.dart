@@ -389,41 +389,40 @@ class _AdbInputDialogState extends State<_AdbInputDialog> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return AlertDialog(
+      scrollable: true,
       title: Text(widget.pairing ? l10n.androidShellPair : l10n.androidShellConnect),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(widget.pairing ? l10n.androidShellPairPortHint : l10n.androidShellConnectPortHint),
-            if (widget.pairing)
-              TextField(
-                key: const ValueKey('android-shell-pair-code'),
-                controller: _code,
-                autofocus: true,
-                keyboardType: TextInputType.number,
-                obscureText: true,
-                autocorrect: false,
-                enableSuggestions: false,
-                enableIMEPersonalizedLearning: false,
-                maxLength: 6,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: InputDecoration(labelText: l10n.androidShellPairCode),
-                onChanged: (_) => setState(() {}),
-              ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(widget.pairing ? l10n.androidShellPairPortHint : l10n.androidShellConnectPortHint),
+          if (widget.pairing)
             TextField(
-              key: ValueKey(widget.pairing ? 'android-shell-pair-port' : 'android-shell-connect-port'),
-              controller: _port,
-              autofocus: !widget.pairing,
+              key: const ValueKey('android-shell-pair-code'),
+              controller: _code,
+              autofocus: true,
               keyboardType: TextInputType.number,
-              maxLength: 5,
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              enableIMEPersonalizedLearning: false,
+              maxLength: 6,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(
-                labelText: widget.pairing ? l10n.androidShellPairPort : l10n.androidShellConnectPort,
-              ),
+              decoration: InputDecoration(labelText: l10n.androidShellPairCode),
               onChanged: (_) => setState(() {}),
             ),
-          ],
-        ),
+          TextField(
+            key: ValueKey(widget.pairing ? 'android-shell-pair-port' : 'android-shell-connect-port'),
+            controller: _port,
+            autofocus: !widget.pairing,
+            keyboardType: TextInputType.number,
+            maxLength: 5,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: InputDecoration(
+              labelText: widget.pairing ? l10n.androidShellPairPort : l10n.androidShellConnectPort,
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.commonCancel)),

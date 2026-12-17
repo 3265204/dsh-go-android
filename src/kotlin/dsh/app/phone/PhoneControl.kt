@@ -120,6 +120,11 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             "phone_system_unknown_app" -> R.string.phone_system_unknown_app
             "phone_system_confirm_unknown" -> R.string.phone_system_confirm_unknown
             "phone_system_attempt_stopped" -> R.string.phone_system_attempt_stopped
+            "phone_silent_unverified" -> R.string.phone_silent_unverified
+            "phone_silent_blocked" -> R.string.phone_silent_blocked
+            "phone_silent_protected" -> R.string.phone_silent_protected
+            "phone_silent_handoff" -> R.string.phone_silent_handoff
+            "phone_silent_manual_takeover" -> R.string.phone_silent_manual_takeover
             "phone_system_review_notice" -> R.string.phone_system_review_notice
             "phone_system_review_unavailable" -> R.string.phone_system_review_unavailable
             "phone_system_review_timeout" -> R.string.phone_system_review_timeout
@@ -244,7 +249,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         onExecution = { owner -> selectExecution(tasks, owner) })
     val notificationGate = NotificationGate(app) { text, ifCurrent -> setStatusLine(text, ifCurrent) }
     val prompts: PhonePrompts = PhonePrompts(app, tasks, ::isEnabled, ::isLocked, notificationGate, ::reopen, displaySelection,
-        skillTrace::userIntervened, ::foregroundPause) { id, session ->
+        skillTrace::userIntervened, ::foregroundPause, ::phonePromptsAllowed) { id, session ->
         sessions.task(id)?.takeIf { it.sessionId == null || it.sessionId == session }?.tasks
     }
     private val sessions: PhoneTaskSessions = PhoneTaskSessions(SystemClock::elapsedRealtime, taskIds::incrementAndGet, ::createSessionCore, tasks, core, ::emitStatus,
@@ -527,6 +532,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
 
     init {
         flutterPrefs.registerOnSharedPreferenceChangeListener(operatorPreferenceListener)
+        PhoneRegistry.promptsAllowed = ::phonePromptsAllowed
         PhoneRegistry.notificationGate = notificationGate
         PhoneRegistry.promptGate = prompts
         PhoneRegistry.controlListener = this
@@ -597,6 +603,8 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
 
     override fun policies(): PhonePolicies = policiesCache
 
+    private fun phonePromptsAllowed() = policiesCache.confirmMode.promptsAllowed
+
     /** Construction only, before any registry/worker can read the published cache. */
     private fun readPolicies(): PhonePolicies {
         val stored = prefs.getString(K_POLICIES, null)
@@ -624,8 +632,18 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         )?.let { return it }
         // Partial updates keep what they don't mention (the 免确认 switch sends only its flag).
         // 解除限制 is refused while any task, selected or not, may still act; restoring never is.
+        val before = policiesCache.confirmMode
         val p = sessions.updatePolicies(map, { policiesCache }, { policiesCache = it }) ?: return false
         // The plugin serializes setters on its IO executor; never hold admission over preferences IO.
+        if (before != p.confirmMode) {
+            if (!p.confirmMode.promptsAllowed) {
+                prompts.suppressAll()
+                notificationGate.suppressFallbacks()
+                (PhoneRegistry.overlayGate as? ControlOverlay)?.suppressFallbackPrompts()
+                nm.cancel(NOTIFY_FIX_ID)
+            }
+            emitStatus()
+        }
         prefs.edit().putString(K_POLICIES, Json.write(p.toMap())).apply()
         return true
     }
@@ -1189,6 +1207,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             "overlay" to (PhoneRegistry.overlayGate != null),
             "notifications" to nm.areNotificationsEnabled(),
             "confirmationNotifications" to notificationGate.available(),
+            "confirmMode" to policiesCache.confirmMode.wire,
             "background" to backgroundStatus(bgSnapshot),
             "a11yKeeper" to keeperStatus(bgSnapshot),
             "task" to tasks.snapshot().toMap(),
@@ -1526,7 +1545,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     override fun notifyFix(kind: String) = notifyFixFor(tasks, kind)
 
     private fun notifyFixFor(task: PhoneTasks, kind: String) {
-        if (!task.firstNotice(kind)) return
+        if (!phonePromptsAllowed() || !task.firstNotice(kind)) return
         if (!nm.areNotificationsEnabled()) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL_FIX, AppStrings.get(app, R.string.phone_fix_channel), NotificationManager.IMPORTANCE_HIGH))
@@ -1536,6 +1555,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         val pi = PendingIntent.getActivity(app, NOTIFY_FIX_ID, target, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(app, CHANNEL_FIX) else @Suppress("DEPRECATION") Notification.Builder(app)
         val text = if (disconnected) AppStrings.get(app, R.string.phone_a11y_disconnected_notice) else AppStrings.get(app, R.string.phone_a11y_enable_notice)
+        if (!phonePromptsAllowed()) return
         nm.notify(
             NOTIFY_FIX_ID,
             b.setSmallIcon(R.drawable.ic_stat_dsh).setContentTitle(AppStrings.get(app, R.string.phone_a11y_title)).setContentText(text)

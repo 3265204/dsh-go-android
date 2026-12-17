@@ -1,0 +1,7 @@
+<resources>
+    <string name="phone_silent_unverified">未执行：无法核实操作目标。可以重新观察一次；仍无法核实则停止，不要换用坐标或重复操作。</string>
+    <string name="phone_silent_blocked">未执行：此操作需要用户确认，「无限制模式」已阻止此操作。不要自动重试。</string>
+    <string name="phone_silent_handoff">已停止这一步，没有发送接手请求。请直接在对话中说明需要用户手动完成什么，不要自动重试。</string>
+    <string name="phone_silent_manual_takeover">已切到主屏并暂停，稍后可手动继续。</string>
+    <string name="phone_silent_protected">未执行：此操作受保护。请直接告诉用户需要手动处理，不要自动重试。</string>
+</resources>

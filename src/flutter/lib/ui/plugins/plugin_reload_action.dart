@@ -65,6 +65,7 @@ class PluginReloadAction extends ConsumerWidget {
             await showAppDialog<bool>(
                   context: context,
                   builder: (dialog) => AlertDialog(
+                    scrollable: true,
                     title: Text(l10n.pluginsReloadConfirm(title)),
                     content: Text(l10n.pluginsReloadExplanation),
                     actions: [

@@ -255,6 +255,7 @@ class EngineActions extends ConsumerWidget {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(context.l10n.phoneEngineStopTitle),
         content: Text(context.l10n.phoneEngineStopBody),
         actions: [
@@ -479,6 +480,7 @@ class _ResetDialogState extends State<_ResetDialog> {
     final l10n = context.l10n;
     final colors = DshColors.of(context);
     return AlertDialog(
+      scrollable: true,
       title: Text(l10n.phoneEngineResetTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,

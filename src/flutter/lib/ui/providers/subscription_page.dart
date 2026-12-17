@@ -45,6 +45,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(context.l10n.engineSubscriptionSignOutTitle(_label)),
         content: Text(context.l10n.engineSubscriptionSignOutBody),
         actions: [

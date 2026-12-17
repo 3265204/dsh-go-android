@@ -643,6 +643,7 @@ class PhoneStatus {
     this.overlay = false,
     this.notifications = false,
     this.confirmationNotifications,
+    this.confirmMode,
     this.background = const PhoneBackgroundStatus(),
     this.task = const PhoneTaskStatus(),
     this.taskProtocol = 0,
@@ -666,6 +667,7 @@ class PhoneStatus {
       overlay = false,
       notifications = false,
       confirmationNotifications = null,
+      confirmMode = null,
       background = const PhoneBackgroundStatus(),
       task = const PhoneTaskStatus(),
       taskProtocol = 0,
@@ -686,6 +688,7 @@ class PhoneStatus {
     overlay: _flag(m['overlay']),
     notifications: _flag(m['notifications']),
     confirmationNotifications: _maybeFlag(m['confirmationNotifications']),
+    confirmMode: PhoneConfirmMode.values.asNameMap()[m['confirmMode']],
     background: PhoneBackgroundStatus.fromMap(_map(m['background'])),
     task: _selectedPhoneTask(m),
     taskProtocol: m['taskProtocol'] == 1 ? 1 : 0,
@@ -726,6 +729,7 @@ class PhoneStatus {
   /// Dedicated phone-confirmation channel is available at high importance.
   /// Null on older native modules; it does not replace the global switch.
   final bool? confirmationNotifications;
+  final PhoneConfirmMode? confirmMode;
   final PhoneBackgroundStatus background;
   final PhoneTaskStatus task;
   final int taskProtocol;
@@ -754,6 +758,7 @@ class PhoneStatus {
     overlay: overlay,
     notifications: notifications,
     confirmationNotifications: confirmationNotifications,
+    confirmMode: confirmMode,
     background: background,
     task: task,
     taskProtocol: taskProtocol,
@@ -847,7 +852,11 @@ class PhoneOverlayPrefs {
 enum PhonePromptDecision { allowOnce, reject, open, dismissed, timeout, stopped, unavailable }
 
 class PhonePromptResult {
-  const PhonePromptResult({this.decision = PhonePromptDecision.unavailable, this.presented = 'none'});
+  const PhonePromptResult({
+    this.decision = PhonePromptDecision.unavailable,
+    this.presented = 'none',
+    this.suppressed = false,
+  });
 
   factory PhonePromptResult.fromMap(Map<Object?, Object?> map) => PhonePromptResult(
     decision: switch (map['decision']) {
@@ -859,6 +868,7 @@ class PhonePromptResult {
       'stopped' => PhonePromptDecision.stopped,
       _ => PhonePromptDecision.unavailable,
     },
+    suppressed: map['reason'] == 'confirmation-suppressed',
     presented: switch (map['presented']) {
       'overlay' => 'overlay',
       'notification' => 'notification',
@@ -869,6 +879,7 @@ class PhonePromptResult {
 
   final PhonePromptDecision decision;
   final String presented;
+  final bool suppressed;
 }
 
 /// Reply of `finishTask`.
@@ -1024,8 +1035,7 @@ enum PhoneUnlock {
 }
 
 /// How much the person is asked before DSH acts (`confirmMode`; the wire
-/// value is the name). The hard rules refuse in every mode, unless lifted
-/// ([PhoneUnlock]).
+/// value is the name). Phone control never gains permission from a mode name.
 enum PhoneConfirmMode {
   /// 每次都询问: a new app, sending, deleting, paying… ask first.
   ask,
@@ -1035,9 +1045,12 @@ enum PhoneConfirmMode {
   task,
 
   /// Skip routine actions only. The app blocklist and action-specific checks stay active.
-  always;
+  always,
 
-  /// Unknown or missing values read as [ask], the strictest.
+  /// Refuse anything that needs a phone prompt, rather than granting consent.
+  silent;
+
+  /// Unknown or missing values fall back to asking.
   static PhoneConfirmMode parse(Object? wire) => values.firstWhere((m) => m.name == wire, orElse: () => ask);
 }
 

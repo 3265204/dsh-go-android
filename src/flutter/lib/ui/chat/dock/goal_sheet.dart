@@ -171,6 +171,7 @@ class _GoalEditorState extends State<_GoalEditor> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return AlertDialog(
+      scrollable: true,
       title: Text(l10n.chatEditGoal),
       content: TextField(
         controller: _controller,
@@ -199,6 +200,7 @@ Future<bool> confirmClearGoal(BuildContext context, String objective) async {
   final ok = await showAppDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
+      scrollable: true,
       title: Text(l10n.chatClearGoalTitle),
       content: Text(objective, maxLines: 4, overflow: TextOverflow.ellipsis),
       actions: [

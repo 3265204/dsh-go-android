@@ -254,6 +254,7 @@ class _McpHostServerFormPageState extends ConsumerState<McpHostServerFormPage> {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.mcpDeleteTitle(existing.name)),
         content: Text(l10n.mcpHostDeleteBody),
         actions: [

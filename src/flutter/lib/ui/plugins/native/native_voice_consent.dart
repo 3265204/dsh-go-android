@@ -25,6 +25,7 @@ Future<bool> askNativeVoiceConsent(BuildContext context, WidgetRef ref, String p
   final answer = await showAppDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
+      scrollable: true,
       title: Text(l10n.plugslotsVoiceAsk(title)),
       content: Text(l10n.plugslotsVoiceWhen),
       actions: [

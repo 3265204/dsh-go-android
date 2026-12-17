@@ -211,6 +211,7 @@ class ConnectorAccountTile extends ConsumerWidget {
       final ok = await showAppDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
+          scrollable: true,
           title: Text(_text(confirm['title'])),
           content: Text(_text(confirm['body'])),
           actions: [
@@ -378,6 +379,7 @@ Future<void> offerConnectorActivation(
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(_text(copy['title'])),
         content: Text(_text(copy['body'])),
         actions: [

@@ -280,6 +280,7 @@ class _SubscriptionRow extends ConsumerWidget {
         final choice = await showAppDialog<bool>(
           context: context,
           builder: (dialog) => AlertDialog(
+            scrollable: true,
             title: Text(l10n.engineSubscriptionSignIn(label)),
             actions: [
               TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonCancel)),

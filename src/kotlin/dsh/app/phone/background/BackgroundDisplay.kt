@@ -475,7 +475,7 @@ class BackgroundDisplay internal constructor(
         // same-capture package/window proof; neither the app on top nor image geometry can supply it.
         val owner = scope.target.takeIf {
             it == native.target && it == currentTarget && scope.resourceOwner == ownerToken &&
-                resourceIo.peer() != null
+                resourceIo.peer() != null && element.numberedTapOwnerVersion == BackgroundElements.TAP_OWNER_VERSION
         }
         return VisualTarget(scope,
             BackgroundElements.target(action.screenId, element, owner, native.frame.snapshot.appLabel))
@@ -787,8 +787,9 @@ class BackgroundDisplay internal constructor(
                 request.putInt(Proto.ELEMENT, action.elementId)
                 request.putBoolean(Proto.LONG, action.long)
                 fingerprint(action.elementId, request, checkNotNull(original))
-                if (!action.long && original.getOrNull(action.elementId - 1)?.numberedTapOwner == target)
-                    request.putInt(Proto.NUMBERED_TAP_OWNER_VERSION, BackgroundElements.TAP_OWNER_VERSION)
+                if (!action.long) original.getOrNull(action.elementId - 1)
+                    ?.takeIf { it.numberedTapOwner == target }?.numberedTapOwnerVersion
+                    ?.let { request.putInt(Proto.NUMBERED_TAP_OWNER_VERSION, it) }
             }
             is PhoneAction.Type -> {
                 request.putString(Proto.OP, Proto.OP_TEXT)

@@ -1443,6 +1443,7 @@ Future<void> _act(
   final messenger = ScaffoldMessenger.maybeOf(context);
   choice ??= await showAppSheet<_Choice>(
     context,
+    waitUntilClosed: true,
     builder: (_) => _ActionsSheet(tree: tree, task: task, status: status),
   );
   if (choice == null || !context.mounted) return;

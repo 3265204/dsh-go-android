@@ -28,8 +28,9 @@ abstract final class FileSharingActions {
     final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.fileSharingEnableRootTitle),
-        content: SingleChildScrollView(child: Text(l10n.fileSharingEnableRootBody)),
+        content: Text(l10n.fileSharingEnableRootBody),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
           FilledButton(
@@ -103,9 +104,10 @@ abstract final class FileSharingActions {
     return showAppDialog<void>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         key: const ValueKey('file-sharing-mount-guide'),
         title: Text(l10n.fileSharingMountGuideTitle),
-        content: SingleChildScrollView(child: Text(body)),
+        content: Text(body),
         actions: [FilledButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonClose))],
       ),
     );

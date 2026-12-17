@@ -44,7 +44,8 @@ class _WorkspaceRecoverySettingsState extends ConsumerState<WorkspaceRecoverySet
           spot: Spots.workspaceRecovery,
           title: active ? l10n.workspaceRecoveryDisable : l10n.workspaceRecoveryEnable,
           subtitle: active ? l10n.workspaceRecoveryActive : l10n.workspaceRecoveryHint,
-          onTap: enabled ? () => unawaited(_change()) : null),
+          onTap: enabled ? () => unawaited(_change()) : null,
+        ),
         if (_failure case final failure?)
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
@@ -92,11 +93,10 @@ class _WorkspaceRecoverySettingsState extends ConsumerState<WorkspaceRecoverySet
       final confirmed = await showAppDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
+          scrollable: true,
           title: Text(initial.workspaceRecovery ? l10n.workspaceRecoveryDisable : l10n.workspaceRecoveryEnable),
-          content: SingleChildScrollView(
-            child: Text(
-              initial.workspaceRecovery ? l10n.workspaceRecoveryDisableBody : l10n.workspaceRecoveryEnableBody,
-            ),
+          content: Text(
+            initial.workspaceRecovery ? l10n.workspaceRecoveryDisableBody : l10n.workspaceRecoveryEnableBody,
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),

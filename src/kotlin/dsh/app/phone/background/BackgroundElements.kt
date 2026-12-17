@@ -2,11 +2,32 @@ package dsh.app.phone.background
 
 import dsh.app.phone.PhoneAppIdentity
 import dsh.app.phone.PhonePolicies
+import dsh.app.phone.SafetyRules
 import dsh.app.phone.TargetInfo
 
 /** Host decoding of the ordinary observation arrays. Foreground app identity alone is not node evidence. */
 internal object BackgroundElements {
     const val TAP_OWNER_VERSION = 1
+    const val DIALOG_TAP_OWNER_VERSION = 2
+
+    data class TapWindow(val area: BackgroundVisualObservation.Window, val version: Int)
+    data class DialogLayer(val id: Int, val layer: Int, val packageName: String?)
+
+    /** A top same-app dialog may offer a semantic click, never a pass-through coordinate tap. */
+    fun ownsTopDialog(app: String, selected: Int, layers: List<DialogLayer>): Boolean {
+        if (layers.size !in 2..8 || !PhonePolicies.knownPackage(app) ||
+            layers.any { it.id < 0 || it.packageName != app } || layers.map { it.id }.toSet().size != layers.size)
+            return false
+        val top = layers.singleOrNull { it.id == selected } ?: return false
+        return layers.none { it.id != selected && it.layer >= top.layer }
+    }
+
+    /** A platform-reported action name can distinguish calendar navigation from a nameless button. */
+    fun ordinaryActionLabel(label: CharSequence?): String? =
+        label?.toString()?.trim()?.takeIf { it.lowercase() in calendarNavigation }
+
+    private val calendarNavigation = setOf("上个月", "下个月", "上一月", "下一月", "切换到上个月", "切换到下个月",
+        "previous month", "next month", "go to previous month", "go to next month")
 
     private fun routineTapFlags(flags: Int): Boolean =
         flags and Proto.FLAG_CLICKABLE != 0 && flags and (Proto.FLAG_EDITABLE or Proto.FLAG_PASSWORD or
@@ -48,9 +69,11 @@ internal object BackgroundElements {
         val bounds = (value(Proto.A_BOUNDS) as? IntArray)?.takeIf { it.size == n * 4 }
         val native = BackgroundTargetMatch.native(n, value)
         if (hasNativeMetadata && native == null) return emptyList()
+        val tapVersion = (value(Proto.NUMBERED_TAP_OWNER_VERSION) as? Int)
+            ?.takeIf { it == TAP_OWNER_VERSION || it == DIALOG_TAP_OWNER_VERSION }
         val tapOwner = expected?.takeIf {
             native != null && flags.size == n && value(Proto.OK) == true &&
-                value(Proto.NUMBERED_TAP_OWNER_VERSION) == TAP_OWNER_VERSION &&
+                tapVersion != null &&
                 PhonePolicies.knownPackage(it.packageName) &&
                 TargetIdentity.receipt(it, value(Proto.TARGET_IDENTITY_VERSION), value(Proto.PKG), value(Proto.TARGET_UID))
         }
@@ -58,6 +81,11 @@ internal object BackgroundElements {
         for (i in 0 until n) {
             val lbl = label[i].orEmpty()
             val f = flags.getOrElse(i) { 0 }
+            val nativeRow = native?.get(i)
+            val owner = tapOwner?.takeIf {
+                f and Proto.FLAG_NUMBERED_TAP_OWNED != 0 && routineTapFlags(f) && (nativeRow?.windowId ?: -1) >= 0 &&
+                    (tapVersion != DIALOG_TAP_OWNER_VERSION || SafetyRules.namedTapTarget(lbl, viewIds?.getOrNull(i)))
+            }
             out.add(
                 Element(
                     id = i + 1,
@@ -83,10 +111,8 @@ internal object BackgroundElements {
                     nativeClassName = native?.get(i)?.className,
                     nativeIdentityCount = native?.get(i)?.identityCount,
                     nativeCaptureComplete = native?.get(i)?.complete == true,
-                    numberedTapOwner = tapOwner?.takeIf {
-                        f and Proto.FLAG_NUMBERED_TAP_OWNED != 0 && routineTapFlags(f) &&
-                            (native?.get(i)?.windowId ?: -1) >= 0
-                    },
+                    numberedTapOwner = owner,
+                    numberedTapOwnerVersion = tapVersion.takeIf { owner != null },
                 ),
             )
         }

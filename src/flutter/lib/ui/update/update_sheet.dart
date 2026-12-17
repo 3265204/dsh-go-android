@@ -145,6 +145,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
     final save = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.updateExportApkTitle),
         content: Text(l10n.updateExportApkMessage),
         actions: [

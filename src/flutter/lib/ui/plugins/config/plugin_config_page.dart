@@ -292,6 +292,7 @@ class _PluginConfigPageState extends ConsumerState<PluginConfigPage> {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.botsDiscardTitle),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.botsKeepEditing)),
@@ -313,6 +314,7 @@ class _PluginConfigPageState extends ConsumerState<PluginConfigPage> {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.pluginConfigResetAllTitle),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),

@@ -1,9 +1,11 @@
 package dsh.app.update
 
 import android.app.Activity
-import android.app.AlertDialog
+import android.app.Dialog
 import android.os.Handler
+import android.widget.Button
 import dsh.app.i18n.AppStrings
+import dsh.app.theme.NativePopupChrome
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
@@ -13,7 +15,7 @@ internal class SelfUpdateConfirmation(
     private val activity: () -> Activity?,
 ) {
     private class Request(val host: Activity, val answer: CompletableFuture<Boolean>) {
-        var dialog: AlertDialog? = null
+        var dialog: Dialog? = null
     }
     // Only the main thread owns the visible request.
     private var visible: Request? = null
@@ -32,23 +34,37 @@ internal class SelfUpdateConfirmation(
             request = current
             visible = current
             try {
-                current.dialog = AlertDialog.Builder(host)
-                    .setTitle(AppStrings.get(host, title))
-                    .setMessage(message)
-                    .setPositiveButton(AppStrings.get(host, positive)) { dialog, _ ->
-                        val valid = allowed() && visible === current && activity() === host &&
-                            !host.isFinishing && !host.isDestroyed
-                        answer.complete(valid)
-                        dialog.dismiss()
-                    }
-                    .setNegativeButton(AppStrings.context(host).getString(android.R.string.cancel)) { _, _ -> answer.complete(false) }
-                    .setOnCancelListener { answer.complete(false) }
-                    .setOnDismissListener {
-                        answer.complete(false)
-                        if (visible === current) visible = null
-                    }
-                    .create()
-                current.dialog?.show()
+                val chrome = NativePopupChrome(host)
+                val dialog = Dialog(host)
+                current.dialog = dialog
+                chrome.prepareWindow(dialog)
+                dialog.setContentView(chrome.card {
+                    addView(chrome.heading(AppStrings.get(host, title)))
+                    addView(chrome.body(message))
+                    addView(chrome.action(Button(host).apply {
+                        text = AppStrings.get(host, positive)
+                        isAllCaps = false
+                        setOnClickListener {
+                            val valid = allowed() && visible === current && activity() === host &&
+                                !host.isFinishing && !host.isDestroyed
+                            answer.complete(valid)
+                            dialog.dismiss()
+                        }
+                    }, primary = true), chrome.actionLayout())
+                    addView(chrome.action(Button(host).apply {
+                        text = AppStrings.context(host).getString(android.R.string.cancel)
+                        isAllCaps = false
+                        setOnClickListener { answer.complete(false); dialog.dismiss() }
+                    }, primary = false), chrome.actionLayout())
+                })
+                dialog.setCanceledOnTouchOutside(true)
+                dialog.setOnCancelListener { answer.complete(false) }
+                dialog.setOnDismissListener {
+                    answer.complete(false)
+                    if (visible === current) visible = null
+                }
+                dialog.show()
+                chrome.fitWindow(dialog)
             } catch (_: RuntimeException) {
                 if (visible === current) visible = null
                 answer.complete(false)

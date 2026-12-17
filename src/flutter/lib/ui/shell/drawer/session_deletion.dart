@@ -146,16 +146,15 @@ Future<void> deleteSessionsFlow(
         );
         final current = owner.isCurrent(ref);
         return AlertDialog(
+          scrollable: true,
           key: const ValueKey('session-delete-confirmation'),
           title: Text(
             ids.length == 1
                 ? context.l10n.shellDeleteChatConfirmation(titles[ids.single] ?? ids.single)
                 : context.l10n.shellDeleteChatsConfirmation(ids.length),
           ),
-          content: SingleChildScrollView(
-            child: Text(
-              current ? [context.l10n.shellDeleteWarning, ?reason].join('\n\n') : context.l10n.shellDeleteOwnerChanged,
-            ),
+          content: Text(
+            current ? [context.l10n.shellDeleteWarning, ?reason].join('\n\n') : context.l10n.shellDeleteOwnerChanged,
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l10n.commonCancel)),
@@ -238,22 +237,21 @@ Future<void> deleteSessionsFlow(
   await showAppDialog<void>(
     context: context,
     builder: (dialog) => AlertDialog(
+      scrollable: true,
       key: const ValueKey('session-delete-failures'),
       title: Text(context.l10n.shellDeletePartial(deleted.length, failures.length)),
-      content: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final entry in failures.entries)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  '${titles[entry.key] ?? entry.key}\n${entry.key}\n${sessionDeletionFailureText(context, entry.value)} (${entry.value})',
-                ),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final entry in failures.entries)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                '${titles[entry.key] ?? entry.key}\n${entry.key}\n${sessionDeletionFailureText(context, entry.value)} (${entry.value})',
               ),
-          ],
-        ),
+            ),
+        ],
       ),
       actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: Text(context.l10n.commonDone))],
     ),

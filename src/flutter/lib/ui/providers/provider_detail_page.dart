@@ -87,6 +87,7 @@ class _ProviderDetailPageState extends ConsumerState<ProviderDetailPage> {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(context.l10n.engineProviderDeleteTitle(provider.displayName)),
         content: Text(context.l10n.engineProviderDeleteBody),
         actions: [
