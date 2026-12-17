@@ -44,10 +44,12 @@ internal class BackgroundTaskSlot<D : Any, P : Any>(private val lock: Any) {
 
     fun cleanupCandidates(): List<TaskResource<D, P>> = synchronized(lock) { resources.filter { it.sealed } }
 
+    fun ownersOn(peer: P): List<PhoneTasks.Owner> =
+        synchronized(lock) { resources.filter { it.peer === peer }.map { it.owner } }
+
     fun deadPeerOwners(resourcesGone: (P) -> Boolean): List<PhoneTasks.Owner> {
         val peer = boundPeer ?: return emptyList()
-        if (!resourcesGone(peer)) return emptyList()
-        return synchronized(lock) { resources.filter { it.peer === peer }.map { it.owner } }
+        return if (resourcesGone(peer)) ownersOn(peer) else emptyList()
     }
 
     /** Cleanup does not require an active Owner; cancellation is why it is often needed. */

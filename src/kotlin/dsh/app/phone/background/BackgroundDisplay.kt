@@ -1134,7 +1134,7 @@ class BackgroundDisplay internal constructor(
     fun release(): Boolean {
         val acknowledged = try {
             resourceIo.release { pinned ->
-                pinned.resourcesGone || OwnerScopeProtocol.release(pinned, ownerToken, displayObserved)
+                OwnerScopeProtocol.release(pinned, ownerToken, displayObserved)
             }
         } catch (_: Exception) { false }
         // Once release starts no further observation can be committed, even if the screen still exists.
@@ -1579,7 +1579,7 @@ class BackgroundDisplay internal constructor(
 
     private fun placementNote(placement: String?): String = when (placement) {
         // l10n:keep agent target identity
-        "leftDisplay" -> "；${openedTarget?.packageName} 已离开后台屏，现在在主屏上（可能已在主屏运行，或不支持在后台屏运行），可改在主屏操作，或请用户在主屏关掉它后重新打开"
+        "leftDisplay" -> "；${openedTarget?.packageName} 不在本任务的后台屏上；任务不会自动切换到其他屏幕"
         // l10n:keep agent target identity
         "closed" -> "；${openedTarget?.packageName} 已经退出，需要时重新打开"
         else -> ""

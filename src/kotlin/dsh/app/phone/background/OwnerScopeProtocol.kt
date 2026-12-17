@@ -32,20 +32,15 @@ internal object OwnerScopeProtocol {
     fun execute(peer: PrivilegedChannel, owner: String, source: Bundle, beforeSend: () -> Unit = {}): Bundle =
         response(owner, peer.execute(request(source), beforeSend))
 
-    /** RELEASE of one owner's screen; true only when the service confirmed it. */
+    /** Only this owner's strict reply or proof the original peer is gone discharges the pin. */
     fun release(peer: PrivilegedChannel, owner: String, displayObserved: Boolean): Boolean {
-        val reply = peer.execute(request(Bundle().apply {
-            putString(Proto.OP, Proto.OP_RELEASE)
-            putString(Proto.OWNER, owner)
-            putInt(Proto.RELEASE_RECEIPT, 1)
-        }))
-        if (!matches(owner, reply) || reply.containsKey(Proto.SCOPE_ACCEPTED)) return false
-        if (reply.get(Proto.OK) != true || reply.get(Proto.RELEASE_RECEIPT) != 1 || reply.containsKey(Proto.ERROR)) return false
-        return if (reply.containsKey("neverCreated")) {
-            !displayObserved && reply.get("neverCreated") == true && !reply.containsKey("released") && !reply.containsKey(Proto.TASK_SCOPE_EMPTY)
-        } else {
-            reply.get("released") == true && reply.get(Proto.TASK_SCOPE_EMPTY) == true
-        }
+        if (peer.resourcesGone) return true
+        val acknowledged = try {
+            val reply = peer.releaseOwnedDisplay(owner)
+            OwnerScopeReply.released(owner, displayObserved, reply.keySet(), reply::get)
+        } catch (_: Exception) { false }
+        // The Binder can die after the preflight or while the release is in flight.
+        return acknowledged || peer.resourcesGone
     }
 
     private fun matches(owner: String, source: Bundle): Boolean = OwnerScopeReply.matches(owner, source.get(Proto.OWNER_SCOPE_VERSION), source.get(Proto.OWNER))

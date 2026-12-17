@@ -424,6 +424,9 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             // Never enter registry from a BackgroundControl callback's ownership monitor.
             bg.onStatusChanged = { ticker.execute { sessions.backgroundCapacityChanged() } }
             bg.onPreviewChanged = { main.post { if (previewLazy.isInitialized()) preview.refresh() } }
+            bg.onScopedCleanupRequired = { owners ->
+                cleanupIo.execute { owners.forEach(sessions::backgroundPeerLost) }
+            }
             bg.localOcrAllowed = { target ->
                 isEnabled() && !isLocked() && target.packageName != app.packageName &&
                     target.packageName !in policies().denyPackages
@@ -1365,7 +1368,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             sessions.expireParkedDisplays { cleanup -> cleanupIo.execute(cleanup) }
             val lost = background.deadPeerOwners()
             if (lost.isNotEmpty() && checkingDeadPeer.compareAndSet(false, true)) cleanupIo.execute {
-                try { lost.forEach(sessions::backgroundPeerDied) }
+                try { lost.forEach(sessions::backgroundPeerLost) }
                 finally { checkingDeadPeer.set(false) }
             }
             if (isEnabled()) A11yKeeper.check(app)

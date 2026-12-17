@@ -326,7 +326,9 @@ object Reasons {
         // l10n:keep privileged protocol
         "notLaunchable" -> "此应用没有可启动的界面"
         // l10n:keep privileged protocol
-        "launchUnconfirmed" -> "已请求在后台屏打开，但 4 秒内后台屏上没有出现应用界面；可以重新读后台屏确认，或再打开一次"
+        "launchUnconfirmed" -> "未能确认后台屏上的应用状态。请先重新读取后台屏核对，不要直接重复打开。"
+        // l10n:keep privileged protocol
+        "backgroundSwitchUnconfirmed" -> "已请求切换后台应用，但未确认目标在后台屏前台。请先重新读取后台屏，不要重复切换。"
         // l10n:keep privileged protocol
         "displayUnsupported" -> "此系统不支持所需的独立焦点虚拟屏，未改用主屏"
         // l10n:keep privileged protocol
@@ -344,7 +346,7 @@ object Reasons {
         // l10n:keep agent target identity
         "foregroundChanged" -> "后台屏上的应用已经换了，这次没有执行。请先重新读后台屏，按新界面再操作"
         // l10n:keep agent target identity
-        "targetLeftDisplay" -> "应用离开了后台屏，现在在主屏上（它可能已在主屏运行，或不支持在后台屏运行）。可以改在主屏操作，或请用户先在主屏关掉这个应用后再打开"
+        "targetLeftDisplay" -> "应用未留在后台屏，任务没有切换到主屏。请先重新读取后台屏核对；需要主屏操作时，请交由用户接手。"
         // l10n:keep privileged protocol
         "secureWindow" -> "此页面受保护（支付或密码），请交还用户在主屏完成"
         // l10n:keep privileged protocol

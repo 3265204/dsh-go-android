@@ -390,12 +390,22 @@ class PrivilegedDisplayCore internal constructor(
         when (op) {
             Proto.OP_CREATE, Proto.OP_LAUNCH -> {
                 // A task keeps the screen it opened first; its driver always asks for the same viewport.
+                response.putBoolean(Proto.ACTION_ATTEMPTED, false)
                 if (display == null) createDisplay(request, BackgroundDisplayPurpose.TASK, actionDeadline)
                 response.putInt(Proto.DISPLAY_ID, displayId())
-                launchPackage(pkg, checkNotNull(launch), actionDeadline)
-                sleepChecked(300)
-                observe(openedPackage(request, pkg), request.getBoolean(Proto.WANT_IMAGE), response,
-                    detail = request.getBoolean(Proto.DETAIL), localVisual = localVisual, waitForReady = true)
+                launchPackage(pkg, checkNotNull(launch), response, actionDeadline)
+                fun checkObservation() {
+                    if (released.get() || Thread.currentThread().isInterrupted) throw Fault("cancelled")
+                    if (isKeyguardLocked()) throw Fault("locked")
+                    actionDeadline?.check()
+                }
+                // A deadline or lock after dispatch keeps the dispatch fact but not the partial read.
+                val captured = Bundle()
+                checkObservation()
+                observe(openedPackage(request, pkg), request.getBoolean(Proto.WANT_IMAGE), captured,
+                    detail = request.getBoolean(Proto.DETAIL), localVisual = localVisual, waitForReady = ::checkObservation)
+                checkObservation()
+                response.putAll(captured)
             }
             // A read never refuses over which app is on top: it reports what is there.
             Proto.OP_OBSERVE -> observe(openedPackage(request, pkg), request.getBoolean(Proto.WANT_IMAGE), response,
@@ -1012,27 +1022,27 @@ class PrivilegedDisplayCore internal constructor(
     }
 
     /** Cross-check the leaf IDs of the owned display against its front-to-back running tasks. */
-    private fun existingOpenTask(displayId: Int, pkg: String, uid: Int): BackgroundOpenTasks.Found? {
+    private fun existingOpenTask(displayId: Int, pkg: String, uid: Int): BackgroundOpenTasks {
         try {
             val users = mutableMapOf<Int, Int>()
             for (root in rootTaskInfos(displayId, allowRemoved = false)) {
-                if (rootTaskInfoType.getField("displayId").getInt(root) != displayId) throw Fault("launchUnconfirmed")
+                if (rootTaskInfoType.getField("displayId").getInt(root) != displayId) return BackgroundOpenTasks.Unconfirmed
                 val ids = rootTaskInfoType.getField("childTaskIds").get(root) as? IntArray ?: throw Fault("launchUnconfirmed")
                 val userIds = rootTaskInfoType.getField("childTaskUserIds").get(root) as? IntArray ?: throw Fault("launchUnconfirmed")
                 if (ids.size != userIds.size || ids.isEmpty() && rootTaskInfoType.getField("topActivity").get(root) != null)
-                    throw Fault("launchUnconfirmed")
+                    return BackgroundOpenTasks.Unconfirmed
                 for (i in ids.indices) {
                     if (ids[i] < 0 || userIds[i] < 0 || users.put(ids[i], userIds[i]) != null)
-                        throw Fault("launchUnconfirmed")
+                        return BackgroundOpenTasks.Unconfirmed
                 }
             }
-            if (users.isEmpty()) return null
             val integer = Int::class.javaPrimitiveType
             val bool = Boolean::class.javaPrimitiveType
             val query = Class.forName("android.app.IActivityTaskManager").getMethod("getTasks", integer, bool, bool, integer)
             val rows = query.invoke(taskManager, users.size + 1, false, false, displayId) as? List<*>
                 ?: throw Fault("launchUnconfirmed")
-            if (rows.size != users.size) throw Fault("launchUnconfirmed")
+            if (rows.size != users.size) return BackgroundOpenTasks.Unconfirmed
+            if (rows.isEmpty()) return BackgroundOpenTasks.Absent
             val displayField = taskDisplayIdField ?: throw Fault("launchUnconfirmed")
             val targetUser = android.os.UserHandle::class.java.getMethod("getUserId", integer).invoke(null, uid) as Int
             val taskType = ActivityManager.RunningTaskInfo::class.java
@@ -1042,16 +1052,11 @@ class PrivilegedDisplayCore internal constructor(
             val token = taskType.getField("token")
             val tasks = rows.map { value ->
                 val task = value as? ActivityManager.RunningTaskInfo ?: throw Fault("launchUnconfirmed")
-                if (users[task.taskId] != userId.getInt(task)) throw Fault("launchUnconfirmed")
+                if (users[task.taskId] != userId.getInt(task)) return BackgroundOpenTasks.Unconfirmed
                 BackgroundOpenTasks.Row(task.taskId, displayField.getInt(task), task.baseActivity?.packageName,
                     task.topActivity?.packageName, taskUid(task), focused.getBoolean(task), visible.getBoolean(task), token.get(task))
             }
-            return when (val result = BackgroundOpenTasks.select(displayId, pkg, uid, targetUser, users, tasks)) {
-                is BackgroundOpenTasks.Found -> result
-                BackgroundOpenTasks.Absent -> null
-                BackgroundOpenTasks.IdentityChanged -> throw Fault("targetIdentityChanged")
-                BackgroundOpenTasks.Unconfirmed -> throw Fault("launchUnconfirmed")
-            }
+            return BackgroundOpenTasks.select(displayId, pkg, uid, targetUser, users, tasks)
         } catch (_: ReflectiveOperationException) {
             throw Fault("launchUnconfirmed")
         } catch (error: Fault) {
@@ -1060,29 +1065,50 @@ class PrivilegedDisplayCore internal constructor(
         }
     }
 
-    private fun launchPackage(pkg: String, target: OpenTarget, actionDeadline: ActionDeadline?) {
+    private fun launchPackage(pkg: String, target: OpenTarget, response: Bundle, actionDeadline: ActionDeadline?) {
         val display = this.display ?: throw Fault("displayMissing")
         val id = display.display.displayId
-        if (!display.display.isValid || id <= Display.DEFAULT_DISPLAY) throw Fault("displayMissing")
-        val existing = existingOpenTask(id, pkg, target.uid)
-        if (existing != null) {
-            val current = existingOpenTask(id, pkg, target.uid)
-            if (current?.id != existing.id || current.token != existing.token) throw Fault("targetIdentityChanged")
-            resolveLaunch(pkg, PhoneAppIdentity(pkg, target.uid))
+        fun checkOpenScope() {
+            if (released.get() || Thread.currentThread().isInterrupted) throw Fault("cancelled")
+            if (this.display !== display || id <= Display.DEFAULT_DISPLAY || !display.display.isValid)
+                throw Fault("displayMissing")
+            if (isKeyguardLocked()) throw Fault("locked")
             actionDeadline?.check()
+        }
+        fun checkSelection(result: BackgroundOpenTasks): BackgroundOpenTasks.Found? = when (result) {
+            is BackgroundOpenTasks.Found -> result
+            BackgroundOpenTasks.Absent -> null
+            BackgroundOpenTasks.IdentityChanged -> throw Fault("targetIdentityChanged")
+            BackgroundOpenTasks.Unconfirmed -> throw Fault("launchUnconfirmed")
+        }
+        fun sample(): BackgroundOpenTasks {
+            checkOpenScope()
+            val selected = existingOpenTask(id, pkg, target.uid)
+            checkOpenScope()
+            return selected
+        }
+        fun awaitSelection(ms: Long, expected: BackgroundOpenTasks.Found? = null, front: Boolean = false) =
+            checkSelection(BackgroundOpenTasks.await(ms, SystemClock::uptimeMillis,
+                ::sleepChecked, expected, requireFront = front, sample = ::sample))
+        val existing = awaitSelection(600)
+        if (existing != null) {
+            val current = awaitSelection(600, existing) ?: throw Fault("launchUnconfirmed")
+            resolveLaunch(pkg, PhoneAppIdentity(pkg, target.uid))
+            checkOpenScope()
             if (!current.inFront) {
                 actionDeadline?.beforeAction()
+                response.putBoolean(Proto.ACTION_ATTEMPTED, true)
                 try { activities.moveTaskToFront(current.id, 0) }
                 catch (_: SecurityException) { throw Fault("launchDenied") }
-                val until = SystemClock.uptimeMillis() + 4000
-                while (true) {
-                    actionDeadline?.check()
-                    val shown = existingOpenTask(id, pkg, target.uid)
-                    if (shown?.id != current.id || shown.token != current.token) throw Fault("launchUnconfirmed")
-                    if (shown.inFront) break
-                    if (SystemClock.uptimeMillis() >= until) throw Fault("launchUnconfirmed")
-                    sleepChecked(120)
+                sleepChecked(300)
+                try { awaitSelection(3700, current, front = true) }
+                catch (e: Fault) {
+                    if (e.code == "launchUnconfirmed") throw Fault("backgroundSwitchUnconfirmed")
+                    throw e
                 }
+            } else {
+                sleepChecked(300)
+                awaitSelection(600, current, front = true)
             }
             return
         }
@@ -1100,9 +1126,11 @@ class PrivilegedDisplayCore internal constructor(
                 PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE,
             )
             val launchOptions = options.toBundle()
-            if (existingOpenTask(id, pkg, target.uid) != null) throw Fault("launchUnconfirmed")
+            if (checkSelection(sample()) != null) throw Fault("launchUnconfirmed")
             resolveLaunch(pkg, PhoneAppIdentity(pkg, target.uid))
+            checkOpenScope()
             actionDeadline?.beforeAction()
+            response.putBoolean(Proto.ACTION_ATTEMPTED, true)
             pending.send(privileged, 0, null, null, null, null, launchOptions)
         } catch (_: SecurityException) { throw Fault("launchDenied") }
         catch (_: PendingIntent.CanceledException) { throw Fault("launchCancelled") }
@@ -1112,20 +1140,23 @@ class PrivilegedDisplayCore internal constructor(
         // display, means the open did not happen here.
         val deadline = SystemClock.uptimeMillis() + 4000
         while (true) {
+            checkOpenScope()
             val top = foregroundTask()
             if (top?.topActivity?.packageName == pkg) {
                 // As in requireShown, a uid that cannot be read is not compared.
                 val uid = taskUid(top)
                 if (uid != null && uid != target.uid) throw Fault("targetIdentityChanged")
-                return
+                break
             }
             if (SystemClock.uptimeMillis() >= deadline) {
-                if (foregroundTask() != null) return
+                if (foregroundTask() != null) break
                 val placement = taskRows()?.let { TargetIdentity.placement(pkg, display.display.displayId, it) }
                 throw Fault(if (placement == TargetIdentity.Placement.OTHER_DISPLAY) "targetLeftDisplay" else "launchUnconfirmed")
             }
             sleepChecked(120)
         }
+        sleepChecked(300)
+        checkOpenScope()
     }
 
     /** Legacy success shape stays unchanged; failed physical cleanup retains its original handles. */
@@ -1260,7 +1291,7 @@ class PrivilegedDisplayCore internal constructor(
     private fun observe(requested: String, wantImage: Boolean, response: Bundle, requireTree: Boolean = false, detail: Boolean = false,
                         localVisual: Boolean = false, coordinates: Boolean = false,
                         coordinatePost: BackgroundCoordinateObservation? = null, targetRequest: Bundle? = null,
-                        waitForReady: Boolean = false) {
+                        waitForReady: (() -> Unit)? = null) {
         // Even an empty/protected observation carries a read-only result, never a write acknowledgement.
         if (targetRequest != null) attachObserveTarget(BackgroundObserveTarget.Result.Missing, response)
         response.putInt(Proto.COORDINATE_SCOPE_VERSION, 1)
@@ -1289,11 +1320,14 @@ class PrivilegedDisplayCore internal constructor(
         val shot = captureResult.getOrNull()
         val label = runCatching { appLabel(pkg) }.getOrNull()
         label?.let { response.putString(Proto.APP_LABEL, if (detail) BackgroundTree.cap(it) else it) }
-        fun readOnce() = runCatching { readTree(id, pkg, scanOtherWindows = wantImage && shot != null,
-            inspectVisual = (localVisual || coordinates || coordinatePost != null) && shot?.local != null,
-            coordinates = coordinates, captureCoverage = true) }
+        fun readOnce(): Result<TreeRead> {
+            waitForReady?.invoke()
+            return runCatching { readTree(id, pkg, scanOtherWindows = wantImage && shot != null,
+                inspectVisual = (localVisual || coordinates || coordinatePost != null) && shot?.local != null,
+                coordinates = coordinates, captureCoverage = true) }
+        }
         var treeResult = readOnce()
-        if (waitForReady) {
+        if (waitForReady != null) {
             val until = SystemClock.uptimeMillis() + 3500
             while (SystemClock.uptimeMillis() < until &&
                 (treeResult.isFailure || treeResult.getOrNull()?.elements.isNullOrEmpty())) {

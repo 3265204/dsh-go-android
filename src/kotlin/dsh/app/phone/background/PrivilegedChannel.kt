@@ -1,7 +1,12 @@
 package dsh.app.phone.background
 
 import android.os.Bundle
+import android.os.DeadObjectException
+import android.os.RemoteException
+import android.os.TransactionTooLargeException
+import dsh.app.phone.selfcheck.TargetContract
 import io.github.muntashirakon.adb.AdbStream
+import java.io.IOException
 
 /**
  * One live link to the privileged engine. Three implementations, one contract: the driver
@@ -15,45 +20,78 @@ interface PrivilegedChannel {
     fun execute(request: Bundle): Bundle = execute(request) {}
     /** Actual admission commits the original resource pin before any transport write. */
     fun execute(request: Bundle, beforeSend: () -> Unit): Bundle
+    /** Releases only this owner on this peer; the caller must validate the scoped receipt. */
+    fun releaseOwnedDisplay(owner: String): Bundle = execute(ownedDisplayRelease(owner))
     fun tryExecute(request: Bundle): Bundle? = null
     fun alive(): Boolean
     /** Positive evidence that this peer no longer holds displays. A lost transport alone cannot establish that. */
     val resourcesGone: Boolean get() = false
+    /** A failed live peer can still settle its original owners. Not evidence that any display is gone. */
+    val needsScopedCleanup: Boolean get() = false
     fun close()
+}
+
+private fun ownedDisplayRelease(owner: String): Bundle {
+    require(TargetContract.validRun(owner))
+    return Bundle().apply {
+        putString(Proto.OP, Proto.OP_RELEASE)
+        putString(Proto.OWNER, owner)
+        putInt(Proto.RELEASE_RECEIPT, 1)
+        putInt(Proto.OWNER_SCOPE_VERSION, 1)
+    }
 }
 
 class ShizukuChannel(private val remote: IPrivilegedDisplay, private val peer: String?,
                      @Volatile private var supportedBackgroundLimit: Int,
+                     private val isReleaseCurrent: (PrivilegedChannel) -> Boolean,
                      private val onLoss: (PrivilegedChannel, String) -> Unit) : PrivilegedChannel {
+    private val binder = remote.asBinder()
     private val calls = PrivilegedCalls(if (peer == null) 1 else 3)
     override val backgroundLimit: Int get() = if (calls.alive()) supportedBackgroundLimit else 0
     private val ids = java.util.concurrent.atomic.AtomicLong(1)
     override fun execute(request: Bundle, beforeSend: () -> Unit): Bundle =
         calls.execute(MuxProtocol.global(request), beforeSend, { MuxProtocol.destroyed(request, it) }) { exchange(request) }
+    override fun releaseOwnedDisplay(owner: String): Bundle {
+        val request = ownedDisplayRelease(owner)
+        return calls.release { retired ->
+            // Check the original binding outside the call gate: retirement holds the binding lock
+            // while it seals this gate. A newer server or revoked grant cannot authorize a retry.
+            if (retired && (!binder.isBinderAlive || !isReleaseCurrent(this) || !calls.releaseOnly())) {
+                close()
+                throw IOException("deviceUnavailable")
+            }
+            exchange(request)
+        }
+    }
     override fun tryExecute(request: Bundle): Bundle? = calls.tryPreview { exchange(request) }
-    override fun alive(): Boolean = calls.alive() && runCatching { remote.asBinder().pingBinder() }.getOrDefault(false)
-    override val resourcesGone: Boolean get() = calls.destroyConfirmed || !remote.asBinder().isBinderAlive
+    override fun alive(): Boolean = calls.alive() && runCatching { binder.pingBinder() }.getOrDefault(false)
+    override val resourcesGone: Boolean get() = calls.destroyConfirmed || !binder.isBinderAlive
+    override val needsScopedCleanup: Boolean get() = calls.releaseOnly() && binder.isBinderAlive
     override fun close() { calls.retire() }
     private fun exchange(request: Bundle): Bundle = try {
         val response = if (peer == null) remote.execute(request) else {
             val id = ids.getAndIncrement()
-            if (id <= 0 || id == Long.MAX_VALUE) throw java.io.IOException("identityChanged")
+            if (id <= 0 || id == Long.MAX_VALUE) throw IOException("identityChanged")
             val response = MuxProtocol.unwrap(remote.execute(MuxProtocol.request(request, peer, id)), peer)
-            if (response.id != id) throw java.io.IOException("identityChanged")
+            if (response.id != id) throw IOException("identityChanged")
             response.value
         }
         if (request.get(Proto.OP) == Proto.OP_PROBE)
             supportedBackgroundLimit = backgroundRequestLimit(response.get(Proto.OK), peer != null)
         response
     } catch (error: Exception) {
-        close()
-        // A negative service reply is not a transport loss. Never replay a failed transaction.
         val reason = when {
-            error is android.os.TransactionTooLargeException -> "transactionTooLarge"
+            error is TransactionTooLargeException -> "transactionTooLarge"
             error is InterruptedException -> "interrupted"
-            error is java.io.IOException && error.message == "identityChanged" -> "identityChanged"
+            error is IOException && error.message == "identityChanged" -> "identityChanged"
             else -> shizukuFailure("exchangeFailed", error)
         }
+        // Binder can reject a transaction without killing the peer. Never replay the action;
+        // a still-current mux peer can answer its original owner's idempotent release instead.
+        if (peer != null && binder.isBinderAlive && !MuxProtocol.global(request) &&
+            error is RemoteException && error !is DeadObjectException &&
+            reason in setOf("transactionTooLarge", "exchangeFailed")) calls.retireForRelease()
+        else close()
         runCatching { onLoss(this, reason) }
         throw error
     }

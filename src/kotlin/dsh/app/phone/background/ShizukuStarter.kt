@@ -154,7 +154,6 @@ class ShizukuStarter(
                     return cached
                 }
                 retire(it)
-                it.cleanup
             }
         }
         try {
@@ -222,7 +221,8 @@ class ShizukuStarter(
         return try {
             val peer = MuxProtocol.peer(probe)
             peer?.let { MuxProtocol.acknowledge(remote.execute(MuxProtocol.optIn(it)), it) }
-            ShizukuChannel(remote, peer, backgroundRequestLimit(probe.get(Proto.OK), peer != null)) { failed, reason ->
+            ShizukuChannel(remote, peer, backgroundRequestLimit(probe.get(Proto.OK), peer != null),
+                isReleaseCurrent = { link -> isPublished(link) && permitted() && isPublished(link) }) { failed, reason ->
                 if (owner.claimExchangeLoss(failed)) onLoss(failed, reason)
             }
         } catch (e: Exception) { failed(shizukuFailure("muxFailed", e)) }
@@ -250,28 +250,44 @@ class ShizukuStarter(
     }
 
     // Caller holds guard. Never reuse the tag while a worker or physical unbind is pending.
-    private fun retire(owner: ShizukuBinding) {
+    private fun retire(owner: ShizukuBinding): ShizukuCleanup? {
         owner.close()
-        if (owner.working || owner.cleanup != null) return
+        if (owner.working) return null
+        owner.cleanup?.let { return it }
         val cleanup = ShizukuCleanup().also { owner.cleanup = it }
         if (!main.post {
-            // API 13.1.5 remove=true alone leaves the local callback cache attached.
-            val failure = if (owner.issued) shizukuUnbind(
+            if (!synchronized(guard) { binding === owner && owner.cleanup === cleanup }) return@post
+            val retired = owner.retireService(
                 detach = { Shizuku.unbindUserService(args, owner, false) },
                 remove = { Shizuku.unbindUserService(args, owner, true) },
-            ) else null
-            val available = synchronized(guard) {
-                owner.cleanup = null
-                if (failure == null && binding === owner) binding = null
-                cleanup.complete(failure)
-                if (failure == null) owner.whenAvailable.also { owner.whenAvailable = null } else null
+            )
+            val dying = retired.awaitDeath
+            if (dying == null) {
+                completeRetirement(owner, cleanup, retired.failure)
+            } else {
+                try {
+                    dying.linkToDeath({ main.post { completeRetirement(owner, cleanup, null) } }, 0)
+                } catch (_: Exception) {
+                    completeRetirement(owner, cleanup, "unbindFailed".takeIf { dying.isBinderAlive })
+                }
             }
-            available?.invoke()
-            onChanged()
         }) {
             owner.cleanup = null
             cleanup.complete("unbindDispatchFailed")
         }
+        return cleanup
+    }
+
+    private fun completeRetirement(owner: ShizukuBinding, cleanup: ShizukuCleanup, failure: String?) {
+        val available = synchronized(guard) {
+            if (binding !== owner || owner.cleanup !== cleanup) return
+            owner.cleanup = null
+            if (failure == null) binding = null
+            cleanup.complete(failure)
+            if (failure == null) owner.whenAvailable.also { owner.whenAvailable = null } else null
+        }
+        available?.invoke()
+        onChanged()
     }
 }
 

@@ -10,6 +10,32 @@ internal sealed interface BackgroundOpenTasks {
     data object IdentityChanged : BackgroundOpenTasks
 
     companion object {
+        private const val POLL_MS = 120L
+
+        /** Task membership and ordering are sampled in separate Android calls. Give a transition
+         * time to settle, without repeating a launch, adopting a new task or treating unknown as absent. */
+        fun await(timeoutMs: Long, uptimeMs: () -> Long, sleep: (Long) -> Unit, expected: Found? = null,
+                  requireFront: Boolean = false, sample: () -> BackgroundOpenTasks): BackgroundOpenTasks {
+            val deadline = uptimeMs() + timeoutMs
+            while (true) {
+                val result = sample()
+                val remaining = deadline - uptimeMs()
+                if (remaining < 0L) return Unconfirmed // A slow platform query may finish past the local wait limit.
+                when (result) {
+                    is Found -> {
+                        if (expected != null && (result.id != expected.id || result.token != expected.token))
+                            return IdentityChanged
+                        if (!requireFront || result.inFront) return result
+                    }
+                    IdentityChanged -> return IdentityChanged
+                    Absent -> if (expected == null) return Absent
+                    Unconfirmed -> Unit
+                }
+                if (remaining == 0L) return Unconfirmed
+                sleep(minOf(POLL_MS, remaining))
+            }
+        }
+
         fun select(display: Int, pkg: String, uid: Int, targetUser: Int, users: Map<Int, Int>,
                    rows: List<Row>): BackgroundOpenTasks {
             val remaining = users.toMutableMap()

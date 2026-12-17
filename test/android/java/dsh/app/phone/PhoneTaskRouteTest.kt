@@ -17,6 +17,7 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
     private var available = true
     private var resource: PhoneTasks.Owner? = null
     private var onPrompt: () -> Unit = {}
+    private var onRelease: (Long) -> Unit = {}
     private val reads = mutableListOf<PhoneScreen>()
     private val revoked = mutableSetOf<PhoneScreen>()
     private val workers = mutableListOf<SerialWorker>()
@@ -25,7 +26,7 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
     private fun core(tasks: PhoneTasks) = PhoneCore(this, tasks, ActionLog(), main)
     private val legacy = core(PhoneTasks())
     private val sessions = PhoneTaskSessions(SerialWorker::now, { 10L }, { tasks, _ -> core(tasks) },
-        legacy.tasks, legacy, createBackgroundWorker = ::worker)
+        legacy.tasks, legacy, settleResources = { onRelease(it) }, createBackgroundWorker = ::worker, parkScreen = { true })
     private val handoffArgs = mapOf("reason" to "Review the page")
     private fun call(name: String, args: Map<String, Any?> = emptyMap()) =
         sessions.run(sessions.admit(null), name, args)
@@ -160,6 +161,60 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
         assertFalse(call("screen").isError)
         assertFalse(call("handoff", handoffArgs).isError)
         assertEquals(listOf(MAIN, MAIN), reads)
+    }
+
+    @Test fun channelLossDoesNotStopTheSamePublicIdWithAnOldGeneration() {
+        assertFalse(call("screen").isError)
+        val owner = checkNotNull(resource)
+        onRelease = { fail("a stale notification requested physical cleanup") }
+        sessions.backgroundPeerLost(PhoneTasks.Owner(owner.taskId, owner.lifecycle - 1L, true))
+        assertTrue(legacy.tasks.isCurrent(owner))
+        assertEquals(1, sessions.backgroundHeldSlots())
+        assertFalse(call("screen").isError)
+    }
+
+    @Test fun retiredPeerStopsOriginalTaskButKeepsLeaseUntilReleaseIsConfirmed() {
+        assertFalse(call("screen").isError)
+        val owner = checkNotNull(resource)
+        var releaseConfirmed = false
+        val attempts = mutableListOf<Long>()
+        onRelease = { id ->
+            attempts += id
+            check(releaseConfirmed) { "no death or matching release ACK" }
+        }
+        sessions.backgroundPeerLost(owner)
+        assertFalse(legacy.tasks.isCurrent(owner))
+        assertEquals(PhoneTasks.StopSource.ENVIRONMENT, legacy.tasks.snapshot().stopSource)
+        assertEquals(listOf(owner.taskId), attempts)
+        assertEquals(1, sessions.backgroundHeldSlots())
+        assertEquals(listOf(BACKGROUND), reads)
+        sessions.backgroundPeerLost(PhoneTasks.Owner(owner.taskId, owner.lifecycle - 1L, true))
+        assertEquals(listOf(owner.taskId), attempts) // A stale event must not retry another generation's failed cleanup.
+        releaseConfirmed = true
+        assertTrue(sessions.retryCleanup(owner.taskId))
+        assertEquals(0, sessions.backgroundHeldSlots())
+        sessions.backgroundPeerLost(owner)
+        assertEquals(listOf(owner.taskId, owner.taskId), attempts)
+    }
+
+    @Test fun parkedDisplayCanOnlyBeCleanedByItsExactLossNotice() {
+        val caller = PhoneCaller("park", "run", "call", 1)
+        assertFalse(sessions.run(sessions.admit(caller), "screen", emptyMap()).isError)
+        val owner = checkNotNull(resource)
+        val released = mutableListOf<Long>()
+        onRelease = { released += it }
+        sessions.settleEnd(checkNotNull(sessions.admitEnd(caller.sessionId, caller.runId, "completed")))
+        assertNotNull(sessions.parkedDisplay(owner.taskId))
+        assertTrue(released.isEmpty())
+
+        sessions.backgroundPeerLost(PhoneTasks.Owner(owner.taskId, owner.lifecycle - 1L, true))
+        assertNotNull(sessions.parkedDisplay(owner.taskId))
+        assertTrue(released.isEmpty())
+
+        sessions.backgroundPeerLost(owner)
+        assertNull(sessions.parkedDisplay(owner.taskId))
+        assertEquals(listOf(owner.taskId), released)
+        assertEquals(0, sessions.backgroundHeldSlots())
     }
 
     @Test fun quickOperatorStartsOnBackgroundAndLateStepCannotJoinTransferredTask() {

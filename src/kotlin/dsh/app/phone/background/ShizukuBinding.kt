@@ -20,6 +20,9 @@ internal class ShizukuBinding(
     private val ready = CountDownLatch(1)
     private var failure: String? = null
     private var lossReported = false
+    private var sdkDisconnected = false
+    private var detached = false
+    private var removeAccepted = false
     var service: IBinder? = null
         private set
     var issued = false
@@ -69,7 +72,24 @@ internal class ShizukuBinding(
 
     override fun onNullBinding(name: ComponentName?) = onServiceConnected(name, null)
     override fun onBindingDied(name: ComponentName?) = lost()
-    override fun onServiceDisconnected(name: ComponentName?) = lost()
+    override fun onServiceDisconnected(name: ComponentName?) = lost(sdkEvictsCallback = true)
+
+    /** Runs on the SDK's main queue after any onServiceDisconnected callback has returned. */
+    fun retireService(detach: () -> Unit, remove: () -> Unit): ShizukuRetirement {
+        if (!issued) return ShizukuRetirement()
+        val (oldService, sdkEvicted) = synchronized(guard) { service to sdkDisconnected }
+        // API 13.1.5 evicts its per-tag callback immediately after reporting death.
+        // Do not call unbind(false) on that path: it would create a new cache entry.
+        detached = detached || sdkEvicted
+        if (!detached && sameServer()) detached = runCatching(detach).isSuccess
+        if (detached && oldService?.isBinderAlive == false) return ShizukuRetirement()
+        if (!removeAccepted && sameServer()) removeAccepted = runCatching(remove).isSuccess
+        if (detached && oldService?.isBinderAlive == false) return ShizukuRetirement()
+        if (!detached || !removeAccepted) return ShizukuRetirement(failure = "unbindFailed")
+        // The manager's destroy is one-way. Retain this exact tag reservation until
+        // an observed peer actually dies, even after the manager accepted removal.
+        return ShizukuRetirement(awaitDeath = oldService?.takeIf { it.isBinderAlive })
+    }
 
     // A failed exchange and an SDK disconnect can race. Report the current peer exactly once;
     // the SDK path must still retire its own binding even if the exchange won.
@@ -78,9 +98,18 @@ internal class ShizukuBinding(
         else { lossReported = true; true }
     }
 
-    private fun lost(onlyIfReplaced: Boolean = false) {
+    private fun lost(onlyIfReplaced: Boolean = false, sdkEvictsCallback: Boolean = false) {
         val peer = synchronized(guard) {
-            if (failure != null || onlyIfReplaced && sameServer()) return
+            if (onlyIfReplaced && sameServer()) return
+            if (sdkEvictsCallback) {
+                if (!issued || sdkDisconnected) return
+                sdkDisconnected = true
+            }
+            if (failure != null) {
+                // A death receipt can finish retirement after an earlier unbind failed.
+                if (!sdkEvictsCallback || working || cleanup != null) return
+                return@synchronized null
+            }
             val current = channel.takeUnless { lossReported }
             close("binderDied")
             current
@@ -88,6 +117,8 @@ internal class ShizukuBinding(
         onLost(this, peer, if (onlyIfReplaced) "serverChanged" else "serviceDisconnected")
     }
 }
+
+internal data class ShizukuRetirement(val failure: String? = null, val awaitDeath: IBinder? = null)
 
 /** Completion belongs to one cleanup attempt, never to a later bind using the same tag. */
 internal class ShizukuCleanup {

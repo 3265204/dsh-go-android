@@ -159,6 +159,7 @@ class BackgroundControl private constructor(context: Context) {
     private val previewGuard = Any()
     @Volatile private var previewTargets = emptyMap<Long, BackgroundPreviewTarget>()
     @Volatile var onPreviewChanged: () -> Unit = {}
+    @Volatile internal var onScopedCleanupRequired: (List<PhoneTasks.Owner>) -> Unit = {}
     @Volatile internal var localOcrAllowed: (PhoneAppIdentity) -> Boolean = { false }
 
     internal fun hasTask(owner: PhoneTasks.Owner): Boolean = taskResource.find(owner) != null
@@ -772,7 +773,9 @@ class BackgroundControl private constructor(context: Context) {
     }
 
     internal fun parkSealedTask(taskId: Long): Boolean = synchronized(this) {
-        taskResource.cleanupCandidates().singleOrNull { it.owner.taskId == taskId }?.driver?.parkSealed() == true
+        val record = taskResource.cleanupCandidates().singleOrNull { it.owner.taskId == taskId } ?: return false
+        // A failed transport never hands its sealed display to an idle-session keeper.
+        !record.peer.needsScopedCleanup && record.driver.parkSealed()
     }
 
     internal fun deadPeerOwners(): List<PhoneTasks.Owner> = taskResource.deadPeerOwners { it.resourcesGone }
@@ -1205,12 +1208,15 @@ class BackgroundControl private constructor(context: Context) {
         evidence(selection.mode, "disconnect", reason, "closed")
         // SDK death already calls transportChanged. Exchange failures previously closed silently.
         if (reason == "serverChanged" || reason == "serviceDisconnected") return
+        val affected = if (peer.needsScopedCleanup) taskResource.ownersOn(peer) else emptyList()
+        if (affected.isNotEmpty()) onScopedCleanupRequired(affected)
         recovery.execute {
             if (channel !== peer || !keep.selectionCurrent(selection)) return@execute
             pruneDeadPreviews()
             notifyChanged()
-            val skip = exchangeRecoveryBlock(reason, keep.current(selection), taskResource.occupied,
-                MainActivity.inForeground, ::settingsActive)
+            val skip = if (affected.isNotEmpty()) "taskBound" else
+                exchangeRecoveryBlock(reason, keep.current(selection), taskResource.occupied,
+                    MainActivity.inForeground, ::settingsActive)
             if (skip != null) evidence(selection.mode, "recover", skip, "skipped")
             else if (restoreKeptChannel(peer, selection) == null) evidence(selection.mode, "recover", "restoreBusy", "skipped")
         }

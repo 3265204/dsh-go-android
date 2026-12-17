@@ -64,6 +64,8 @@ class PhoneTaskSessions(
         @Volatile internal var retired: PhoneTasks.Snapshot? = null
         @Volatile internal var resourcesReleased = true
         @Volatile internal var resourceTaskId = 0L
+        // Registry lock; set when granting the slot, never inferred from a newer task snapshot.
+        internal var backgroundOwner: PhoneTasks.Owner? = null
         internal var cleanupFailed = false
         internal var cleanupRetryTaskId: Long? = null
         // Full requested set while waiting; holders can change before this waiter wakes.
@@ -168,12 +170,13 @@ class PhoneTaskSessions(
     // Retired/paused/draining holders remain here until their original cleanup succeeds.
     private val backgroundHolders = linkedSetOf<Task>()
 
-    private class Parked(val launch: Long, val session: String, val taskId: Long, var lastRun: String, var idleSince: Long) {
+    private class Parked(val launch: Long, val session: String, val owner: PhoneTasks.Owner, var lastRun: String, var idleSince: Long) {
+        val taskId: Long get() = owner.taskId
         var releasing = false
         var closeRequested = false
         var cleanupFailed = false
     }
-    // The only physical identifier here is the retired task ID, used for cleanup. No driver or grant.
+    // Keep the retired lifetime for exact cleanup. No driver or grant.
     private val parked = linkedMapOf<Long, Parked>()
     // Only session IDs already occupying this launch's bounded run registry are retained here.
     private val removedHostSessions = hashSetOf<String>()
@@ -342,6 +345,7 @@ class PhoneTaskSessions(
             if (transfer !== task.runningAdmission || !live(transfer) || blocked(task) || task.closing ||
                 mainHolder !== task || task.resourceTaskId != owner.taskId || !task.tasks.isCurrent(owner) ||
                 !backgroundHolders.remove(task)) return false
+            task.backgroundOwner = null
             lock.notifyAll()
         }
         // The takeover still fences the task. Driver ledger callbacks must stay outside the registry.
@@ -723,7 +727,7 @@ class PhoneTaskSessions(
                 a.borrowedPromptApp = unknown && !task.holdsUnknownApp
             }
             if (PhoneScreen.MAIN in needed) mainHolder = task
-            if (PhoneScreen.BACKGROUND in needed) backgroundHolders += task
+            if (PhoneScreen.BACKGROUND in needed && backgroundHolders.add(task)) task.backgroundOwner = call.owner
             task.heldApps += known
             if (unknown) task.holdsUnknownApp = true
             if (known.isNotEmpty() || unknown) appHolders += task
@@ -793,12 +797,14 @@ class PhoneTaskSessions(
     /** End/stop/idle/retirement all keep physical leases until body AND resource cleanup drain. */
     fun settleInactive(task: Task) { settle(task, explicitFinish = false) }
 
-    private fun settle(task: Task, explicitFinish: Boolean, retryTaskId: Long? = null, expected: PhoneTasks.Snapshot? = null): PhoneTasks.Owner? {
+    private fun settle(task: Task, explicitFinish: Boolean, retryTaskId: Long? = null, expected: PhoneTasks.Snapshot? = null,
+                       lostBackground: PhoneTasks.Owner? = null): PhoneTasks.Owner? {
         val retry = retryTaskId != null
         val state: PhoneTasks.Snapshot
         val shouldFinish: Boolean
         val drainWorker: SerialWorker
         synchronized(lock) {
+            if (lostBackground != null && !sameLease(task.backgroundOwner, lostBackground)) return null
             if (retryTaskId != null) {
                 if ((task.retired ?: task.tasks.snapshot()).id != retryTaskId) return null
                 if (task.closing) {
@@ -918,12 +924,23 @@ class PhoneTaskSessions(
         skill.settled = true
     }
 
-    internal fun backgroundPeerDied(owner: PhoneTasks.Owner) {
-        val record = task(owner.taskId)
+    private fun sameLease(recorded: PhoneTasks.Owner?, expected: PhoneTasks.Owner) =
+        recorded != null && recorded.taskId == expected.taskId && recorded.lifecycle == expected.lifecycle
+
+    /** Loss of business admission stops the original task; only settleResources can discharge its display. */
+    internal fun backgroundPeerLost(owner: PhoneTasks.Owner) {
+        val record = synchronized(lock) { (entries.values + retiring).firstOrNull { sameLease(it.backgroundOwner, owner) } }
         if (record != null && stopCommitted(record) {
-                record.tasks.stopForOwner(owner, Reasons.of("deviceUnavailable"), PhoneTasks.StopSource.ENVIRONMENT)
+                if (!sameLease(record.backgroundOwner, owner)) null
+                else record.tasks.stopForOwner(owner, Reasons.of("deviceUnavailable"), PhoneTasks.StopSource.ENVIRONMENT)
             }) return
-        if (!stopParked(owner.taskId, peerGone = true)) retryCleanup(owner.taskId)
+        val screen = synchronized(lock) {
+            // The record may already have sealed its driver but not published the parked entry.
+            if (record != null && sameLease(record.backgroundOwner, owner)) record.parkEpoch = null
+            parked[owner.taskId]?.takeIf { sameLease(it.owner, owner) }
+        }
+        if (screen != null) releaseParked(screen)
+        else if (record != null) settle(record, explicitFinish = false, retryTaskId = owner.taskId, lostBackground = owner)
     }
 
     /** A user retry only repeats cleanup for the original physical task; it never resumes work. */
@@ -950,8 +967,9 @@ class PhoneTaskSessions(
             synchronized(lock) {
                 // A real delete, stop or retirement may have arrived while the original resource was sealing.
                 if (!eligible()) false else {
-                    parked[taskId] = Parked(callerLaunch, session, taskId, run, clock())
+                    parked[taskId] = Parked(callerLaunch, session, checkNotNull(task.backgroundOwner), run, clock())
                     backgroundHolders.remove(task)
+                    task.backgroundOwner = null
                     true
                 }
             }
@@ -961,6 +979,7 @@ class PhoneTaskSessions(
             task.resourcesReleased = true
             if (mainHolder === task) mainHolder = null
             backgroundHolders.remove(task)
+            task.backgroundOwner = null
             appHolders.remove(task)
             task.heldApps.clear()
             task.holdsUnknownApp = false
@@ -1023,14 +1042,8 @@ class PhoneTaskSessions(
         due.forEach { releaseParked(it, idleOnly = true, dispatch = dispatch) }
     }
 
-    internal fun stopParked(taskId: Long): Boolean = stopParked(taskId, peerGone = false)
-
-    private fun stopParked(taskId: Long, peerGone: Boolean): Boolean {
-        val screen = synchronized(lock) {
-            // The closing owner can have sealed its driver without publishing its parked record yet.
-            if (peerGone) backgroundHolders.firstOrNull { it.resourceTaskId == taskId }?.parkEpoch = null
-            parked[taskId]
-        } ?: return false
+    internal fun stopParked(taskId: Long): Boolean {
+        val screen = synchronized(lock) { parked[taskId] } ?: return false
         releaseParked(screen)
         return true
     }

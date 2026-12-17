@@ -59,9 +59,13 @@ public final class ShizukuConnectionTest {
 
     // No Binder IPC/Android runtime on the JVM. Also fail if the lifecycle lock starts pinging again.
     private static IBinder binder() {
+        return binder(new AtomicBoolean(true));
+    }
+
+    private static IBinder binder(AtomicBoolean alive) {
         return (IBinder) Proxy.newProxyInstance(IBinder.class.getClassLoader(), new Class<?>[]{IBinder.class},
             (proxy, method, args) -> {
-                if (method.getName().equals("isBinderAlive")) return true;
+                if (method.getName().equals("isBinderAlive")) return alive.get();
                 throw new AssertionError(method.getName());
             });
     }
@@ -190,5 +194,108 @@ public final class ShizukuConnectionTest {
         assertEquals("unbindTimeout", second.await(0, TimeUnit.MILLISECONDS));
         second.complete(null);
         assertNull(second.await(0, TimeUnit.MILLISECONDS));
+    }
+
+    @Test public void sdkDeathRetiresGoneServiceWithoutRecreatingTheSdkCallback() {
+        var owner = start();
+        var alive = new AtomicBoolean(true);
+        owner.onServiceConnected(null, binder(alive));
+        owner.setWorking(false);
+        var live = peer();
+        owner.setChannel(live);
+
+        alive.set(false);
+        owner.onServiceDisconnected(null);
+        server.set(binder());
+        var retired = owner.retireService(() -> { throw new AssertionError("detach"); },
+            () -> { throw new AssertionError("remove"); });
+        assertNull(retired.getFailure());
+        assertNull(retired.getAwaitDeath());
+        assertSame(live, reported.get());
+        assertEquals("serviceDisconnected", reasonCode.get());
+        assertNull(owner.getChannel());
+        var replacement = start();
+        replacement.onServiceConnected(null, binder());
+        owner.onServiceDisconnected(null);
+        assertNull(replacement.blocked());
+        assertEquals(1, losses.get());
+    }
+
+    @Test public void managerReplacementDoesNotProveTheOwnedServiceDied() {
+        var owner = start();
+        var alive = new AtomicBoolean(true);
+        owner.onServiceConnected(null, binder(alive));
+        owner.setWorking(false);
+        server.set(binder());
+        owner.serverChanged();
+        var calls = new AtomicInteger();
+        var one = owner.retireService(() -> { calls.incrementAndGet(); return Unit.INSTANCE; },
+            () -> { calls.incrementAndGet(); return Unit.INSTANCE; });
+        assertEquals("unbindFailed", one.getFailure());
+        assertEquals(0, calls.get());
+
+        // Late SDK receipt must wake the retired owner rather than its replacement.
+        alive.set(false);
+        owner.onServiceDisconnected(null);
+        assertEquals(2, losses.get());
+        assertNull(reported.get());
+        var two = owner.retireService(() -> { calls.incrementAndGet(); return Unit.INSTANCE; },
+            () -> { calls.incrementAndGet(); return Unit.INSTANCE; });
+        assertNull(two.getFailure());
+        assertNull(two.getAwaitDeath());
+        assertEquals(0, calls.get());
+    }
+
+    @Test public void removalAckDoesNotReleaseTagBeforeOwnedBinderDies() {
+        var owner = start();
+        var alive = new AtomicBoolean(true);
+        var service = binder(alive);
+        owner.onServiceConnected(null, service);
+        owner.close("cancelled");
+        var calls = new AtomicInteger();
+        var one = owner.retireService(() -> { calls.incrementAndGet(); return Unit.INSTANCE; },
+            () -> { calls.incrementAndGet(); return Unit.INSTANCE; });
+        assertNull(one.getFailure());
+        assertSame(service, one.getAwaitDeath());
+        assertEquals(2, calls.get());
+
+        alive.set(false);
+        var two = owner.retireService(() -> { calls.incrementAndGet(); return Unit.INSTANCE; },
+            () -> { calls.incrementAndGet(); return Unit.INSTANCE; });
+        assertNull(two.getFailure());
+        assertNull(two.getAwaitDeath());
+        assertEquals(2, calls.get());
+    }
+
+    @Test public void failedDetachWaitsForTheActualSdkCallbackEvenWithADeadPeer() {
+        var owner = start();
+        owner.onServiceConnected(null, binder(new AtomicBoolean(false)));
+        owner.close("cancelled");
+        var detach = new AtomicInteger();
+        var remove = new AtomicInteger();
+        var one = owner.retireService(() -> { detach.incrementAndGet(); throw new IllegalStateException(); },
+            () -> { remove.incrementAndGet(); return Unit.INSTANCE; });
+        assertEquals("unbindFailed", one.getFailure());
+        assertEquals(1, detach.get());
+        assertEquals(1, remove.get());
+
+        owner.onServiceDisconnected(null);
+        var two = owner.retireService(() -> { detach.incrementAndGet(); return Unit.INSTANCE; },
+            () -> { remove.incrementAndGet(); return Unit.INSTANCE; });
+        assertNull(two.getFailure());
+        assertNull(two.getAwaitDeath());
+        assertEquals(1, detach.get());
+        assertEquals(1, remove.get());
+    }
+
+    @Test public void aServerReplacedBetweenDetachAndRemoveIsNotUsedForRemoval() {
+        var owner = start();
+        owner.onServiceConnected(null, binder());
+        owner.close("cancelled");
+        var removals = new AtomicInteger();
+        var result = owner.retireService(() -> { server.set(binder()); return Unit.INSTANCE; },
+            () -> { removals.incrementAndGet(); return Unit.INSTANCE; });
+        assertEquals("unbindFailed", result.getFailure());
+        assertEquals(0, removals.get());
     }
 }
