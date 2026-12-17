@@ -1,0 +1,40 @@
+# 项目架构
+
+DSH Go Android 有三层源码：Flutter 应用、Kotlin Android 宿主和纯 Dart DSH 客户端。安装包另带本机 DSH 运行时，运行时不是这个仓库的源码。引擎在手机运行，模型请求仍按配置发给所选服务。
+
+```mermaid
+flowchart LR
+    UI["Flutter 页面与状态"] <-->|"RuntimeBridge：状态和生命周期"| Host["Kotlin Android 宿主"]
+    Host -->|"安装与启动"| Runtime["本机 DSH 运行时（dsh web）"]
+    UI <-->|"应用 API 与流式事件"| Client["dsh_client"]
+    Client <-->|"HTTP / WebSocket（回环）"| Runtime
+    Runtime -->|"模型请求"| Model["所选模型服务"]
+    UI <-->|"权限、预览与任务状态"| Phone["Android 手机操控"]
+    Runtime <-->|"手机工具桥接"| Phone
+```
+
+## 改哪里
+
+| 功能 | 源码入口与职责 |
+| --- | --- |
+| 应用入口、引导、界面 | [main.dart](../src/flutter/lib/main.dart) 和 [app.dart](../src/flutter/lib/app.dart) 初始化应用；[ui/onboarding](../src/flutter/lib/ui/onboarding/)、[ui/chat](../src/flutter/lib/ui/chat/) 和 [ui/settings](../src/flutter/lib/ui/settings/) 分别管理页面；业务状态放在 [state](../src/flutter/lib/state/) 的相应功能目录。 |
+| 聊天协议与连接 | [state/engine/connection_state.dart](../src/flutter/lib/state/engine/connection_state.dart) 根据运行时就绪状态建立本机连接。[dsh_client](../src/packages/dsh_client/README.md) 封装 DSH API、流式订阅与重连，不依赖 Flutter 或 Android。 |
+| Android 宿主与运行时 | [DshFlutterEngine.kt](../src/kotlin/dsh/app/DshFlutterEngine.kt) 注册原生通道；[runtime/](../src/kotlin/dsh/app/runtime/) 管理运行时解包、启动、升级、恢复和日志。[Manifest、资源与 Gradle 工程](../src/flutter/android/app/) 在 Flutter 工程内，通过 Gradle 源集接入独立的 Kotlin 目录。 |
+| 手机操控 | [Flutter 页面](../src/flutter/lib/ui/phone/) 展示授权与状态，[Android 实现](../src/kotlin/dsh/app/phone/) 管理无障碍、后台显示、任务与权限检查。系统授权状态与后台屏是否已连接分开处理。 |
+| 插件 | [插件入口与适配](../src/flutter/lib/plugins/) 管理界面挂载；[插件页面](../src/flutter/lib/ui/plugins/) 管理面向用户的交互。插件由 DSH 引擎加载；核心只管本机引擎，远程连接和执行主机放在插件层。不要让通用插件依赖 Android 界面。 |
+| 系统集成 | [更新](../src/flutter/lib/update/)、[诊断与脱敏](../src/flutter/lib/diagnostics/)、[通知](../src/flutter/lib/notify/) 都有独立模块，必要时在 Android 宿主实现系统操作。 |
+| 文案 | Flutter 和 Android 原生资源分别维护；见[本地化](i18n.md)。 |
+
+## RuntimeStatus
+
+`RuntimeStatus` 是 Kotlin 向 Dart 提供的运行时快照，不是聊天连接状态。[RuntimeBridge](../src/flutter/lib/runtime/runtime_bridge.dart) 通过 `dsh/runtime` 调用生命周期方法，通过 `dsh/runtime/events` 接收事件；[RuntimeController](../src/kotlin/dsh/app/runtime/RuntimeController.kt) 负责安装、进程和故障状态。
+
+- 首次安装将随包运行时解包到应用私有目录。开发机的 `runtime/out/` 是打包输入，不是手机上的运行时目录。
+- 进入 `running` 且已有本机地址与启动令牌后，Dart 才连接 `dsh web`。引擎进程存活不等于会话已连通；RPC 错误或事件重连应在客户端层处理。
+- 通道字段调整时同时修改原生生产者、Dart 解码与测试。不要把启动令牌、凭据或完整私有路径写进用户可分享的日志。
+
+Android `namespace` 为 `dsh.app`，正式安装的 `applicationId` 为 `dsh.go.android`；不要为了目录整理而改包标识。Gradle 有意将 `targetSdk` 设为 28，为应用私有目录中的 Linux 可执行文件保留兼容性；当前配置不面向 Google Play。改运行时或 SDK 前应在两个 ABI 验证编译，再上真机验证安装、启动和升级，不能只看 Flutter 测试。
+
+## 测试
+
+单元与组件测试跟目录放在 [test/flutter](../test/flutter/)，原生 JVM 测试放在 [test/android/java](../test/android/java/)。算法、状态机和通道数据先用本地测试；权限对话框、Shizuku 和后台屏行为应另用目标 Android 版本真机检查。命令见[开发环境与验证](development.md)。

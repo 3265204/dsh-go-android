@@ -5,16 +5,17 @@ dsh-go：Flutter UI + Kotlin Android 宿主 + Dart 客户端 + 内置 DSH runtim
 ## 目录
 
 ```text
-flutter/                 Flutter 工程（lib、assets、shaders、tool）
-flutter/android/         Android 工程胶水（Gradle、Manifest、res）
-kotlin/                 Kotlin 原生源码，包根 dsh.app
-packages/dsh_client Dart 客户端协议
-runtime/            内置运行时输出
-.agents/skills/     可复用检查技能
+src/flutter/              Flutter 工程：lib、android、assets、shaders、tool
+src/kotlin/dsh/app/       Android 原生源码（Kotlin）
+src/packages/dsh_client/  Dart 客户端协议
+test/flutter/             Flutter 测试，按功能分组
+test/android/java/        Android 本地 JVM 测试
+runtime/                  本地提供的运行时构建输入（不入库）
+.agents/skills/           可复用检查技能
 ```
 
-- **FL / KT 分离**：Kotlin 源码只放 `kotlin/`，通过 `flutter/android/app/build.gradle.kts` 的 `sourceSets` 接入；`flutter/android` 不再放 Kotlin 源码。
-- Kotlin 包统一 `dsh.app`，路径 `kotlin/dsh/app/...`；`applicationId` 保持 `dsh.go.android`，保证升级安装。
+- **FL / KT 分离**：Kotlin 源码只放 `src/kotlin/`，通过 `src/flutter/android/app/build.gradle.kts` 的 `sourceSets` 接入；`src/flutter/android` 不再放 Kotlin 源码。
+- Kotlin 包统一 `dsh.app`，路径 `src/kotlin/dsh/app/...`；`applicationId` 保持 `dsh.go.android`，保证升级安装。
 - 远程连接、执行主机、远程状态归插件层；核心只保留本地引擎 seam。不要重新引入 `dsh_remote`、`dartssh2` 或远程协议实现。
 
 ## 产品与视觉偏好
@@ -35,25 +36,19 @@ runtime/            内置运行时输出
 
 - 少写代码；短函数、短文件；按职责拆分，不为拆分制造空壳。
 - 删除功能时同步删除目录、Manifest 组件、Gradle/Kotlin 引用、资源与文档入口，不留兼容占位和死代码。
-- 不手改生成物：`flutter/lib/l10n/gen/` 由 l10n 工具生成；改 `flutter/lib/l10n/parts/*` 后运行 `flutter/tool/l10n_merge.py`。
+- 不手改生成物：`src/flutter/lib/l10n/gen/` 由 l10n 工具生成；改 `src/flutter/lib/l10n/parts/*` 后运行 `src/flutter/tool/l10n_merge.py`。
 - 只在真实边界做防御；内部路径信任类型与上层保证。
 - 注释写 Why / 不变量 / 坑点，不复述代码。
 
 ## 验证
 
-```bash
-export PATH=/home/admin/AI/cache/flutter-psync/bin:$PATH
-export PUB_CACHE=/home/admin/AI/cache/pub-cache
-cd flutter && flutter analyze --no-pub
-```
-
-Android 编译检查：
+在仓库根目录执行，先配置 Flutter、JDK 17 和 Android SDK。
 
 ```bash
-export JAVA_HOME=/home/admin/AI/cache/toolchain/jdk17
-export ANDROID_HOME=/home/admin/AI/cache/toolchain/android-sdk
-export GRADLE_USER_HOME=/home/admin/AI/cache/toolchain/gradle-home
-cd flutter/android && ./gradlew :app:compileX64DebugKotlin
+(cd src/flutter && flutter pub get && flutter analyze --no-pub)
+(cd src/flutter/android && ./gradlew :app:compileX64DebugKotlin)
+python3 src/flutter/tool/l10n_merge.py --check
+make test
 ```
 
 除非用户明确要求，不 build APK、不 commit、不 push。

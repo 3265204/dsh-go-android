@@ -4,6 +4,8 @@ DSH Go is the Android client for [DeepSeek Harness](https://github.com/deepseek-
 
 This repository, `dsh-go-android`, is a community-maintained Android-only fork and is not an official project.
 
+See the [developer docs index](docs/README.md) for the [architecture](docs/architecture.md), [setup and testing](docs/development.md), and [localization](docs/i18n.md) guides (Chinese).
+
 ## Features
 
 - **Local engine**: run the DSH runtime on the phone and manage local sessions, providers, and credentials.
@@ -18,24 +20,29 @@ The companion room, desktop pets, Whale Island, community, workshop, tavern, voi
 ## Repository layout
 
 ```text
-flutter/            Flutter UI, Android glue, and assets
-kotlin/             Kotlin native sources under dsh.app
-packages/dsh_client Dart client protocol
-runtime/            Embedded runtime output
+src/flutter/              Flutter app: lib, android, assets, shaders, tool
+src/kotlin/dsh/app/       Android host sources (Kotlin)
+src/packages/dsh_client/  Dart client protocol
+test/flutter/             Flutter tests, grouped by feature
+test/android/java/        Local Android JVM tests
+runtime/                  Local runtime build inputs (not checked in)
 ```
 
-- Kotlin sources live only in `kotlin/` and are wired into Gradle through `sourceSets`; `flutter/android` contains no Kotlin sources.
+- Kotlin sources live only in `src/kotlin/` and are wired into Gradle through `sourceSets`; `src/flutter/android` contains no Kotlin sources.
 - The application id remains `dsh.go.android`.
-- UI strings are maintained in `flutter/lib/l10n/parts/` and regenerated with `python3 flutter/tool/l10n_merge.py`.
+- UI strings are maintained in `src/flutter/lib/l10n/parts/` and regenerated with `python3 src/flutter/tool/l10n_merge.py`.
 
 ## Validation
 
-Use Flutter, Android SDK and JDK 17. Start at the repository root, put Flutter on PATH, set ANDROID_HOME and JAVA_HOME, and set flutter.sdk and sdk.dir to the absolute SDK paths in `flutter/android/local.properties`. The wrapper downloads and verifies Gradle 9.3.1 on first use.
+Use Flutter, Android SDK and JDK 17. Start at the repository root, put Flutter on PATH, set ANDROID_HOME and JAVA_HOME, and set flutter.sdk and sdk.dir to the absolute SDK paths in `src/flutter/android/local.properties`. The wrapper downloads and verifies Gradle 9.3.1 on first use.
 
 ```bash
-(cd flutter && flutter pub get && flutter analyze --no-pub)
-(cd flutter/android && ./gradlew :app:compileArm64DebugKotlin :app:compileX64DebugKotlin)
+(cd src/flutter && flutter pub get && flutter analyze --no-pub)
+(cd src/flutter/android && ./gradlew :app:compileArm64DebugKotlin :app:compileX64DebugKotlin)
+make test
 ```
+
+From the repository root, `make test` runs both suites. Use `make test-flutter` or `make test-android` to run just one. Flutter must be given `../../test/flutter` explicitly because tests live outside the app directory.
 
 Source compilation does not require a runtime. Before packaging, obtain and verify a matching runtime bundle from a trusted builder. This fork does not distribute the archives or their generator. ARM64 is not interchangeable with x64.
 
@@ -47,9 +54,9 @@ runtime/out/<abi>/jniLibs/<abi>/{libproot,libproot-loader,libtalloc,libandroid-s
 
 ```bash
 # arm64-v8a
-(cd flutter/android && ./gradlew :app:verifyArm64DebugRuntime)
+(cd src/flutter/android && ./gradlew :app:verifyArm64DebugRuntime)
 # x86_64
-(cd flutter/android && ./gradlew :app:verifyX64DebugRuntime)
+(cd src/flutter/android && ./gradlew :app:verifyX64DebugRuntime)
 ```
 
 Before merging assets, the preflight checks the ABI, runtime version, launch config, layered manifest fields, and each archive's byte count and SHA-256. If the manifest lists `jniLibs`, the four required native libraries are checked too. This does not authenticate the source or replace on-device first-launch and upgrade tests.
@@ -57,7 +64,7 @@ Before merging assets, the preflight checks the ABI, runtime version, launch con
 ## Before releasing
 
 - Android and Dart use the Flutter version from `pubspec.yaml` or an explicit `--build-name`. Choose an increasing `--build-number` and keep the release tag and update manifest consistent. Example filename: `dsh-go-android-1.0.1-arm64.apk`.
-- Debug builds use only the debug key. Release builds require a local `flutter/android/key.properties` containing `storeFile`, `storePassword`, `keyAlias`, and `keyPassword`. Use an absolute keystore path or one relative to `flutter/android/app/`. Keep the key and passwords out of Git. Run `(cd flutter/android && ./gradlew :app:verifyReleaseSigning)` to check for missing configuration; Android build tools validate signing itself.
+- Debug builds use only the debug key. Release builds require a local `src/flutter/android/key.properties` containing `storeFile`, `storePassword`, `keyAlias`, and `keyPassword`. Use an absolute keystore path or one relative to `src/flutter/android/app/`. Keep the key and passwords out of Git. Run `(cd src/flutter/android && ./gradlew :app:verifyReleaseSigning)` to check for missing configuration; Android build tools validate signing itself.
 - A previously debug-signed installation cannot be upgraded in place using a different key. Preserve the installation and its data until a migration plan is in place. Source checks do not refresh existing APKs under `dist/`.
 
 See [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md) for development rules, and [ASSETS.md](ASSETS.md) plus [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for assets and licenses.

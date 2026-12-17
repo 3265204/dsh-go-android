@@ -10,15 +10,14 @@
 ## 改动面 → 验证类别
 | 改动面 | 至少核对 |
 |---|---|
-| flutter/lib 界面/状态/Riverpod | `(cd app && flutter analyze)` + 聚焦 `flutter test test/<相关>` |
-| app 界面文案 ARB | `python3 flutter/tool/l10n_merge.py --check` |
-| packages/dsh_client 协议/API | `(cd packages/dsh_client && dart analyze && dart test)` |
-| packages/dsh_client 传输 | `(cd packages/dsh_client && dart analyze && dart test)` |
-| packages/dsh_client 酒馆引擎 | `(cd packages/dsh_client && dart analyze && dart test)` |
+| src/flutter/lib 界面/状态/Riverpod | `(cd src/flutter && flutter analyze)` + 聚焦 `(cd src/flutter && flutter test ../../test/flutter/<相关>)` |
+| src/kotlin 原生代码 | `make test-android` |
+| app 界面文案 ARB | `python3 src/flutter/tool/l10n_merge.py --check` |
+| src/packages/dsh_client 协议、API 与传输 | `(cd src/packages/dsh_client && dart analyze)` + `make test-flutter` |
 | runtime/bridge 路由与删除逻辑 | `node --test runtime/tests/*.test.mjs` |
 | runtime/patches | pins（含 `targetSets`）同步检查、`python3 -I runtime/tests/test_patch_dsh.py`、对应 node 测试 |
 | sdk/plugin-kit | `(cd sdk/plugin-kit && npm test)` + `node sdk/plugin-kit/scripts/sync-skill.mjs --check` |
-| docs/guide 用户指南 | `python3 flutter/tool/guide_sync.py --check` |
+| src/flutter/assets/skills/dsh-go-guide 用户指南 | `(cd src/flutter && flutter test ../../test/flutter/guide_bundle_test.dart)` |
 | 文档入口、设计稿登记与注释链接 | `python3 tooling/check_docs_hygiene.py` |
 | iOS 平台通道与工程归属 | `python3 -B tooling/ios/test-channel-contract.py` |
 | 鸿蒙 ArkTS / 运行时门禁 | `tooling/ohos/check-arkts.sh --sdk <SDK> --hms-stubs` / `bash tooling/ohos/run-gates.sh` |

@@ -2,10 +2,12 @@
 
 本文件集中列出 dsh-go 复制或改写进源码的第三方代码与素材，以及随 App 一起分发的字体、原生库和 Linux 运行时组件。源文件头用 `SPDX-FileCopyrightText` / `SPDX-License-Identifier` 标记版权与许可，并指向本文件；各项目的派生关系见各条目。
 
-- App 内「设置 › 开源许可」页随 APK 分发同样的声明（`flutter/lib/ui/common/third_party_licenses.dart`，字体在 `flutter/lib/ui/settings/font_licenses.dart`）。
-- Dart / Flutter 依赖应按 `flutter/pubspec.lock`（以及本地包的 lock）核对直接与传递依赖；Flutter 从包根 `LICENSE` 收集许可并显示在许可证页。这里不逐包重复，发行前仍须核验实际 APK 的许可资产，不能仅凭依赖声明认定已收录。
+- App 内「设置 › 开源许可」页随 APK 分发同样的声明（`src/flutter/lib/ui/common/third_party_licenses.dart`，字体在 `src/flutter/lib/ui/settings/font_licenses.dart`）。
+- Dart / Flutter 依赖应按 `src/flutter/pubspec.lock`（以及本地包的 lock）核对直接与传递依赖；Flutter 从包根 `LICENSE` 收集许可并显示在许可证页。这里不逐包重复，发行前仍须核验实际 APK 的许可资产，不能仅凭依赖声明认定已收录。
 - 许可证全文见文末「许可证全文」。
 - 本项目自己的许可见 `LICENSE`（AGPL-3.0）；品牌标识和吉祥物美术不属于第三方，也不在 AGPL 授权范围内，见 `ASSETS.md`。
+
+当前目录以 [README](README.md) 为准。历史声明和第三方许可原文中的旧路径仅用于标识来源。
 
 ## 一、复制或改写进源码的代码
 
@@ -18,7 +20,7 @@
 | 许可 | MIT：作者授权本项目按 MIT 许可使用 |
 | 用途 | 手机操控：无障碍读屏与操作、控制浮层，以及「不打扰模式」的特权虚拟屏 |
 
-上游路径前缀为 `android/flutter/src/main/kotlin/flutter/xiangyue/phase/`；本仓库路径前缀为 `flutter/android/flutter/src/main/kotlin/io/github/ccch1mneyyy/dsh_flutter/phone/`。
+上游路径前缀为 `android/flutter/src/main/kotlin/flutter/xiangyue/phase/`；本仓库路径前缀为 `src/kotlin/dsh/app/phone/`。
 
 | 本仓库文件 | 上游来源 |
 |---|---|
@@ -31,9 +33,9 @@
 | `background/PrivilegedDisplayEntry.kt` | `shizuku/ShizukuDeviceService.kt` |
 | `background/PrivilegedProtocol.kt` | 失败原因码集合 |
 | `background/ShizukuStarter.kt` | `shizuku/ShizukuConnection.kt` |
-| `flutter/android/flutter/src/main/res/xml/phone_accessibility_service.xml` | `accessibility_service.xml` |
+| `src/flutter/android/app/src/main/res/xml/phone_accessibility_service.xml` | `accessibility_service.xml` |
 | `a11y/ImageObservation.kt` | Phase 的视觉观察与截图路径 |
-| `flutter/android/flutter/src/main/res/xml-v33/phone_accessibility_service.xml` | `accessibility_service.xml`（API 33 变体） |
+| `src/flutter/android/app/src/main/res/xml-v33/phone_accessibility_service.xml` | `accessibility_service.xml`（API 33 变体） |
 
 声明原文：
 
@@ -54,7 +56,7 @@ used under the MIT License with the author's permission.
 
 | 本仓库文件 | 上游来源 |
 |---|---|
-| `kotlin/dsh/app/phone/background/VdmDisplay.kt` | `app/src/main/java/com/aliothmoon/maameow/remote/internal/VirtualDisplayManager.kt`、`VdmDisplayController.kt`（设备关联、虚拟屏建立与超时等待等路径） |
+| `src/kotlin/dsh/app/phone/background/VdmDisplay.kt` | `app/src/main/java/com/aliothmoon/maameow/remote/internal/VirtualDisplayManager.kt`、`VdmDisplayController.kt`（设备关联、虚拟屏建立与超时等待等路径） |
 
 本地改动：移除对 MaaFramework、原生桥和 Maa-Meow 服务层的依赖，改由本项目特权进程通过反射直接调用 VirtualDeviceManager 接口，并按本项目的显示所有权与生命周期管理虚拟屏。
 
@@ -78,7 +80,7 @@ used under the MIT License with the author's permission.
 | 许可 | MIT |
 | 用途 | 聊天界面、通用组件、抽屉外壳与主题的结构和部分实现 |
 
-均在 `flutter/lib/ui/` 下：
+均在 `src/flutter/lib/ui/` 下：
 
 - `chat/`：`chat_header.dart`、`chat_list.dart`、`chat_screen.dart`、`composer.dart`、`model_sheet.dart`
 - `chat/render/`：`ansi_text.dart`、`code_block.dart`、`diff_view.dart`、`markdown_body.dart`
@@ -105,14 +107,14 @@ used under the MIT License with the author's permission.
 
 | 本仓库文件 | 上游来源 | 用途 |
 |---|---|---|
-| `flutter/lib/ui/chat/secret_mask.dart` | `@deepseek-ai/dsh-client-ui-secret-mask` | 凭据格式、线性匹配与遮挡；眼睛图标 |
-| `flutter/lib/ui/chat/widgets/artifact_card.dart` | `@deepseek-ai/dsh-client-ui-deliverables`（`PresentedFileCard`、`Deliverables`） | 交付文件卡片 |
-| `flutter/lib/state/session_search.dart` | `@deepseek-ai/dsh-client-ui-workspace`（`deriveSearchResults`） | 对话搜索结果合并 |
-| `flutter/lib/ui/features/schedule_editor/cron.dart` | `@deepseek-ai/dsh-client-ui-schedule`（`task-cron.js`） | 定时任务的 cron 解析与中文描述 |
-| `flutter/lib/ui/engine_settings/namespace_copy.dart` | 官方设置页（`dsh-client-ui-settings-*`、`dsh-client-ui-chat`、`dsh-client-ui-conversation` 等）与各包 README 的中文文案 | 引擎设置项的中文文案 |
-| `flutter/lib/ui/common/think_glyph.dart` | `@deepseek-ai/dsh-web-frontend`（`IconThinkOutline`） | 思考图标轮廓 |
-| `packages/dsh_client/lib/src/binary_response.dart` | `@deepseek-ai/dsh-client-connection`（`parseBinaryResponse`） | 二进制结果解码 |
-| `packages/dsh_client/lib/src/deliverables.dart` | `@deepseek-ai/dsh-client-ui-deliverables`（`isPresentedData`、`isPresentedFile`、`presentedForClosing`） | 交付文件校验与按轮选取 |
+| `src/flutter/lib/ui/chat/secret_mask.dart` | `@deepseek-ai/dsh-client-ui-secret-mask` | 凭据格式、线性匹配与遮挡；眼睛图标 |
+| `src/flutter/lib/ui/chat/widgets/artifact_card.dart` | `@deepseek-ai/dsh-client-ui-deliverables`（`PresentedFileCard`、`Deliverables`） | 交付文件卡片 |
+| `src/flutter/lib/state/session/session_search.dart` | `@deepseek-ai/dsh-client-ui-workspace`（`deriveSearchResults`） | 对话搜索结果合并 |
+| `src/flutter/lib/ui/features/schedule_editor/cron.dart` | `@deepseek-ai/dsh-client-ui-schedule`（`task-cron.js`） | 定时任务的 cron 解析与中文描述 |
+| `src/flutter/lib/ui/engine_settings/namespace_copy.dart` | 官方设置页（`dsh-client-ui-settings-*`、`dsh-client-ui-chat`、`dsh-client-ui-conversation` 等）与各包 README 的中文文案 | 引擎设置项的中文文案 |
+| `src/flutter/lib/ui/common/think_glyph.dart` | `@deepseek-ai/dsh-web-frontend`（`IconThinkOutline`） | 思考图标轮廓 |
+| `src/packages/dsh_client/lib/src/core/binary_response.dart` | `@deepseek-ai/dsh-client-connection`（`parseBinaryResponse`） | 二进制结果解码 |
+| `src/packages/dsh_client/lib/src/session/deliverables.dart` | `@deepseek-ai/dsh-client-ui-deliverables`（`isPresentedData`、`isPresentedFile`、`presentedForClosing`） | 交付文件校验与按轮选取 |
 | `runtime/patches/route-guard.diff` | `dsh-host-webserver` | 运行时构建时打到 DSH 上的补丁 |
 | `runtime/bridge/dsh-go-bridge/PRESET-NOTICE.txt`、`cordis.patch.yml`（shared rows） | `@deepseek-ai/dsh-web-app@0.2.2-rc.1` 的 `presets/standard.patch.yml` | 标准工具集预置的 NOTICE 与拷贝来源 |
 
@@ -131,13 +133,13 @@ used under the MIT License with the author's permission.
 
 | 本仓库文件 | 上游来源 |
 |---|---|
-| `flutter/lib/ui/chat/dsh_ui/dsh_ui_model.dart` | `ds-bot/src/shared/views.js`（`normalizeView`、校验与上限、`viewSummary`） |
-| `flutter/lib/ui/chat/dsh_ui/dsh_ui_reply.dart` | `ds-bot/src/shared/views.js`（`validateOptions`） |
-| `flutter/lib/ui/chat/dsh_ui/dsh_ui_chart.dart` | `ds-bot/src/client/widget-chart.js`（`niceTicks`、数值轴、提示框） |
-| `flutter/test/chat/dsh_ui/dsh_ui_model_test.dart` | `ds-bot/test/views.test.js` 的用例 |
-| `packages/dsh_client/lib/src/dsbot_api.dart` | `src/client/inks.js`（配色表）、`src/client/characters.js`（`fnv1a`、`defaultColor`） |
-| `flutter/android/.../runtime/GuestSetup.kt` | `ds-bot/src/host/tools.js`、`prompt.js`（`show_view` 说明与提示规则） |
-| `flutter/lib/ui/bots/bot_mention.dart` | `ds-bot/src/shared/mentions.js`（「所有人」与地址判定等提及规则） |
+| `src/flutter/lib/ui/chat/dsh_ui/dsh_ui_model.dart` | `ds-bot/src/shared/views.js`（`normalizeView`、校验与上限、`viewSummary`） |
+| `src/flutter/lib/ui/chat/dsh_ui/dsh_ui_reply.dart` | `ds-bot/src/shared/views.js`（`validateOptions`） |
+| `src/flutter/lib/ui/chat/dsh_ui/dsh_ui_chart.dart` | `ds-bot/src/client/widget-chart.js`（`niceTicks`、数值轴、提示框） |
+| 历史测试 `flutter/test/chat/dsh_ui/dsh_ui_model_test.dart`（当前分支未保留） | `ds-bot/test/views.test.js` 的用例 |
+| `src/packages/dsh_client/lib/src/runtime/dsbot_api.dart` | `src/client/inks.js`（配色表）、`src/client/characters.js`（`fnv1a`、`defaultColor`） |
+| `src/kotlin/dsh/app/runtime/GuestSetup.kt` | `ds-bot/src/host/tools.js`、`prompt.js`（`show_view` 说明与提示规则） |
+| `src/flutter/lib/ui/bots/bot_mention.dart` | `ds-bot/src/shared/mentions.js`（「所有人」与地址判定等提及规则） |
 
 DS Bot 的 NOTICE 原文附在文末。
 
@@ -186,7 +188,7 @@ DS Bot 的 NOTICE 原文附在文末。
 | 许可 | MIT（只用代码；`LICENSE-MODEL.md` 管的模型文件 `Magnet.mfxl`、`VoicePosition.mfxl` 和 Pro 内容都没有用） |
 | 用途 | 界面特效：思考光球、边框流光、语音辉光、语音光环等，从作者的 TypeScript / Swift / Metal 源码翻译成 Dart、Flutter 着色器和 Kotlin；手机操控时屏幕边缘的色带取自 Distortion waves（`packages/distortion-waves`）着色器里留在屏幕边缘的那部分颜色（rim）和 `WaveRim.lumps`，叠加的贴边亮线、外晕和绕圈光束取自 Border beam（`packages/border-beam`）的 stroke、bloom 和 rotate |
 
-本仓库位置：`flutter/lib/ui/fx/`（每个文件第一行注明出处）及其 `flutter/shaders/fx/` 下的着色器；手机操控的边缘色带在 `flutter/android/flutter/src/main/kotlin/io/github/ccch1mneyyy/dsh_flutter/phone/a11y/EdgeBeam.kt`、`EdgeBeamModel.kt`，悬浮条（灵动岛）边上的光束在同目录的 `OverlayLook.kt`（同样在文件第一行注明出处）。
+本仓库位置：`src/flutter/lib/ui/fx/`（每个文件第一行注明出处）及其 `src/flutter/shaders/fx/` 下的着色器；手机操控的边缘色带在 `src/kotlin/dsh/app/phone/a11y/EdgeBeam.kt`、`EdgeBeamModel.kt`，悬浮条（灵动岛）边上的光束在同目录的 `OverlayLook.kt`（同样在文件第一行注明出处）。
 
 金属质感的着色器 `flutter/shaders/fx/metal_liquid.frag` 是 metal-fx 用的 Paper Shaders `liquidMetal`（Apache-2.0，Paper Design, Inc.，`@paper-design/shaders` 0.0.80）的 GLSL 翻译，按 metal-fx 的 NOTICE 原文保留：
 
@@ -211,7 +213,7 @@ Libraries.dev metal-fx, translated to Flutter GLSL.
 | 版权人 | Copyright (c) 2026 qiannianhuanxiang |
 | 许可 | MIT |
 | 用途 | 不打扰模式特权进程的 `app_process` 入口 |
-| 文件 | `flutter/android/flutter/src/main/kotlin/io/github/ccch1mneyyy/dsh_flutter/phone/background/PrivilegedDisplayEntry.kt` |
+| 文件 | `src/kotlin/dsh/app/phone/background/PrivilegedDisplayEntry.kt` |
 
 ### DSH-better-sidebar（MIT）
 
@@ -221,7 +223,7 @@ Libraries.dev metal-fx, translated to Flutter GLSL.
 | 版权人 | Copyright (c) 2026 dsh-external |
 | 许可 | MIT |
 | 用途 | 时间线的「时间脉络」：报告、任务演进、讨论合并到一条时间轴的做法（汇总报告收起下级、任务修订按 5 分钟成簇且不与报告重复、30 分钟以上的休止间隔、报告窗口内推进的任务），从 `src/client/timeline/chronicle-model.ts`、`model.ts` 改写成 Dart；卡片与详情页的信息组织参照其 `TimelineReports.tsx`、`TimelineDetailWindow.tsx` |
-| 文件 | `flutter/lib/state/timeline_chronicle.dart`；界面在 `flutter/lib/ui/chat/dock/timeline_chronicle_view.dart`、`timeline_detail.dart`（按手机重新排版，未复制样式代码） |
+| 文件 | `src/flutter/lib/state/chat/timeline_chronicle.dart`；界面在 `src/flutter/lib/ui/chat/dock/timeline_chronicle_view.dart`、`timeline_detail.dart`（按手机重新排版，未复制样式代码） |
 
 ### discourse_docker（MIT）
 
@@ -259,7 +261,7 @@ Libraries.dev metal-fx, translated to Flutter GLSL.
 | 上游文件 | `dsh-desktop-next/build/app-icon.icon/Assets/whale-cobalt.svg`（上游 `assets/app-icons.source.json` 将其记为来自 Whale App Icon Studies 的 02-Porcelain.icon） |
 | 用途 | 应用图标与应用内品牌鲸尾图形：将上游单笔画鲸尾路径重绘并适配到 108 单位图标网格，改用本项目配色，派生深色、浅色、单色和 Material You 启动图标 |
 
-本仓库位置：`flutter/assets/brand/` 下的 `glyph-light.svg`、`glyph-dark.svg`、`glyph-mono.svg`、`tile.svg`；Android 资源 `flutter/android/app/src/main/res/` 下的启动图标与自适应图标图层；由 `flutter/tool/make_brand_mark.py` 从上述源文件生成的 `flutter/lib/ui/shell/brand_glyph.g.dart`。
+本仓库位置：`src/flutter/assets/brand/` 下的 `glyph-light.svg`、`glyph-dark.svg`、`glyph-mono.svg`、`tile.svg`；Android 资源 `src/flutter/android/app/src/main/res/` 下的启动图标与自适应图标图层；由 `src/flutter/tool/make_brand_mark.py` 从上述源文件生成的 `src/flutter/lib/ui/shell/brand_glyph.g.dart`。
 
 声明原文：
 
@@ -279,8 +281,8 @@ Copyright (c) 2026 Anywhere Labs, used under the MIT License.
 | 用途 | 界面图标字体的字形；少数图标按它的网格与轮廓补画 |
 
 - `flutter/tool/icons/phosphor/`：图标源文件与 LICENSE
-- `flutter/assets/fonts/DshIcons.ttf`、`flutter/lib/ui/theme/dsh_glyphs.dart`：由 `flutter/tool/make_icon_font.py` 生成
-- `flutter/android/.../phone/a11y/ControlOverlay.kt`：收起键的路径取自 `arrows-in-simple`
+- `src/flutter/assets/fonts/DshIcons.ttf`、`src/flutter/lib/ui/theme/dsh_glyphs.dart`：由 `flutter/tool/make_icon_font.py` 生成
+- `src/kotlin/dsh/app/phone/a11y/ControlOverlay.kt`：收起键的路径取自 `arrows-in-simple`
 
 ### Material Icons（Apache-2.0）
 
@@ -291,7 +293,7 @@ Copyright (c) 2026 Anywhere Labs, used under the MIT License.
 | 许可 | Apache License 2.0 |
 | 用途 | 桌面快捷方式与快速设置磁贴的图标；按自适应图标画布缩放、居中 |
 
-均在 `flutter/android/flutter/src/main/res/drawable/` 下：`ic_shortcut_chat_glyph.xml`（`chat_bubble_outline_rounded`）、`ic_shortcut_new_chat_glyph.xml`（`add_comment_outlined`）、`ic_shortcut_voice_glyph.xml`（`mic_none_rounded`）、`ic_tile_new_chat.xml`（`add_comment_outlined`）、`ic_pet_mic.xml`（`mic_none_rounded`）、`ic_pet_send.xml`（`arrow_upward_rounded`）。鸿蒙的 `flutter/ohos/entry/src/main/resources/{base,dark}/media/shortcut_{new_chat,voice}_foreground.png` 由其中的 `ic_shortcut_new_chat_glyph.xml`、`ic_shortcut_voice_glyph.xml` 渲染（`tooling/ohos/make-launcher-icons.py`）。
+均在 `src/flutter/android/app/src/main/res/drawable/` 下：`ic_shortcut_chat_glyph.xml`（`chat_bubble_outline_rounded`）、`ic_shortcut_new_chat_glyph.xml`（`add_comment_outlined`）、`ic_shortcut_voice_glyph.xml`（`mic_none_rounded`）、`ic_tile_new_chat.xml`（`add_comment_outlined`）、`ic_pet_mic.xml`（`mic_none_rounded`）、`ic_pet_send.xml`（`arrow_upward_rounded`）。鸿蒙的 `flutter/ohos/entry/src/main/resources/{base,dark}/media/shortcut_{new_chat,voice}_foreground.png` 由其中的 `ic_shortcut_new_chat_glyph.xml`、`ic_shortcut_voice_glyph.xml` 渲染（`tooling/ohos/make-launcher-icons.py`）。
 
 ### discourse-emojis（MIT）
 
@@ -361,9 +363,9 @@ Copyright (c) 2026 Anywhere Labs, used under the MIT License.
 |---|---|
 | 项目 | JetBrains Mono，https://github.com/JetBrains/JetBrainsMono |
 | 版权人 | Copyright 2020 The JetBrains Mono Project Authors |
-| 许可 | SIL Open Font License 1.1，全文见 `flutter/assets/fonts/OFL.txt` |
+| 许可 | SIL Open Font License 1.1，全文见 `src/flutter/assets/fonts/OFL.txt` |
 | 用途 | 代码字体，随 App 分发，也注入网页版 |
-| 文件 | `flutter/assets/fonts/JetBrainsMono-*.ttf` |
+| 文件 | `src/flutter/assets/fonts/JetBrainsMono-*.ttf` |
 
 ### Noto Serif SC（SIL OFL 1.1）
 
@@ -371,7 +373,7 @@ Copyright (c) 2026 Anywhere Labs, used under the MIT License.
 |---|---|
 | 项目 | Noto Serif SC，https://github.com/notofonts/noto-cjk （与思源宋体同源） |
 | 版权人 | © 2017-2023 Adobe (http://www.adobe.com/) |
-| 许可 | SIL Open Font License 1.1，全文见 `flutter/assets/fonts/OFL.txt`（App 内「开源许可」页内嵌同一文本） |
+| 许可 | SIL Open Font License 1.1，全文见 `src/flutter/assets/fonts/OFL.txt`（App 内「开源许可」页内嵌同一文本） |
 | 用途 | 鲸屿卡片与 360° 盒庭的房间名、短句和落款（`flutter/lib/ui/whale_island/`） |
 | 文件 | `flutter/assets/fonts/WhaleIslandSerif-{Regular,SemiBold}.ttf` |
 
@@ -383,7 +385,7 @@ Copyright (c) 2026 Anywhere Labs, used under the MIT License.
 |---|---|
 | 项目 | Cormorant Garamond，https://github.com/CatharsisFonts/Cormorant |
 | 版权人 | Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant) |
-| 许可 | SIL Open Font License 1.1，全文见 `flutter/assets/fonts/OFL.txt`（App 内「开源许可」页内嵌同一文本） |
+| 许可 | SIL Open Font License 1.1，全文见 `src/flutter/assets/fonts/OFL.txt`（App 内「开源许可」页内嵌同一文本） |
 | 用途 | 鲸屿卡片上房间的英文名与英文短句（意大利斜体） |
 | 文件 | `flutter/assets/fonts/WhaleIslandItalic.ttf` |
 
@@ -412,7 +414,7 @@ Copyright (c) 2026 Anywhere Labs, used under the MIT License.
 | 用途 | 鲸屿 3D 微缩盒庭（`flutter/assets/whale_island/index.html`）的 WebGL2 渲染内核与 `three/addons` 组件（`OrbitControls`、`GLTFLoader`、`EffectComposer`、`RenderPass`、`UnrealBloomPass`、`OutputPass`、`RoomEnvironment` 等） |
 
 - 打包方式：`tooling/whale-island/build.mjs` 从 `tooling/whale-island/package.json` 锁定的 `three` npm 包离线打包进单文件 `flutter/assets/whale_island/index.html`（零外网 CDN 请求）；未修改 Three.js 源码，仅按需 tree-shake 打包。
-- 条款兼容性：MIT 与本项目 AGPL-3.0 兼容；发行前须核对打包产物中的 `three` 锁定版本与本声明一致，并按 `flutter/lib/ui/common/third_party_licenses.dart` 的约定同步 App 内「开源许可」页登记。
+- 条款兼容性：MIT 与本项目 AGPL-3.0 兼容；发行前须核对打包产物中的 `three` 锁定版本与本声明一致，并按 `src/flutter/lib/ui/common/third_party_licenses.dart` 的约定同步 App 内「开源许可」页登记。
 
 ## 三、随 App 分发的原生库
 
@@ -570,10 +572,10 @@ C710 新增的 `image` 4.12.0 是 MIT 许可 pub 依赖；其原许可由 Flutte
 ## 五、格式兼容与致谢（未复制代码）
 
 - **Clawd on Desk**（https://github.com/rullerzhou-afk/clawd-on-desk，AGPL-3.0）：桌宠的主题包格式、状态名、优先级与时长默认值与它兼容，宠物包可以在两边通用。本项目没有复制它的代码。
-- **Streamdown**（https://github.com/vercel/streamdown）：`flutter/lib/ui/chat/render/stream_repair.dart` 修补流式 Markdown 末尾的方式参照了它的 `remend`。
+- **Streamdown**（https://github.com/vercel/streamdown）：`src/flutter/lib/ui/chat/render/stream_repair.dart` 修补流式 Markdown 末尾的方式参照了它的 `remend`。
 - **DS Bot**：dsh-ui 组件的名称与 DS Bot 一致。
 - **Open-Meteo**（https://open-meteo.com，数据 CC BY 4.0）：示例插件 `examples/plugins/dsh-go-example-weather` 使用它的天气数据，卡片上注明来源。
-- **MAA-Meow**（https://github.com/Aliothmoon/MAA-Meow，AGPL-3.0）：`flutter/lib/ui/theme/design_tokens.dart` 的间距与圆角尺度参照其 compact Material token 设置，相关常量按本项目界面独立定义。
+- **MAA-Meow**（https://github.com/Aliothmoon/MAA-Meow，AGPL-3.0）：`src/flutter/lib/ui/theme/design_tokens.dart` 的间距与圆角尺度参照其 compact Material token 设置，相关常量按本项目界面独立定义。
 
 ## 六、OpenHarmony 虚拟进程与构建工具
 
@@ -1127,7 +1129,7 @@ of the date such litigation is filed.
 
 ### 其他许可证
 
-- SIL Open Font License 1.1：`flutter/assets/fonts/OFL.txt`
+- SIL Open Font License 1.1：`src/flutter/assets/fonts/OFL.txt`
 - CC0 1.0 Universal（KayKit: Furniture Bits (1.0)）：https://creativecommons.org/publicdomain/zero/1.0/ ；上游原始声明全文随 App 资产存放于 `flutter/assets/licenses/kaykit-furniture-bits.txt`
 - GNU LGPL-3.0（spake2-android、libtalloc）：https://www.gnu.org/licenses/lgpl-3.0.txt ；它以 GNU GPL-3.0 为基础，两份全文一并附在 App 内许可页的 spake2-android 条目里：https://www.gnu.org/licenses/gpl-3.0.txt
 - GNU GPL-2.0（proot）：随 APK 附带于 `assets/runtime/licenses/proot-COPYING.txt`

@@ -5,7 +5,7 @@ description: "Design, implement, and review Flutter animations and micro-interac
 
 # dsh-Go Flutter 动效设计与审查规范
 
-目标：**克制、安静、短促、跟手、不抢戏**。动效只用于交代空间关系与状态反馈，不为动而动。本规范整合 `docs/design/polish-guide.md` §2、`docs/design/libraries-fx.md` 与 `flutter/lib/ui/theme/motion.dart` 契约，作为本仓库编写与审查 Flutter 动效的统一标准。
+目标：**克制、安静、短促、跟手、不抢戏**。动效只用于交代空间关系与状态反馈，不为动而动。本规范整合 `docs/design/polish-guide.md` §2、`docs/design/libraries-fx.md` 与 `src/flutter/lib/ui/theme/motion.dart` 契约，作为本仓库编写与审查 Flutter 动效的统一标准。
 
 ## 1. 频次决策（先问每天触发多少次）
 
@@ -18,7 +18,7 @@ description: "Design, implement, and review Flutter animations and micro-interac
 
 - **退场快于进场**：进场用 `AppMotion.enter`（`emphasizedDecelerate`，快出慢停），退场用 `AppMotion.exit`（`emphasizedAccelerate`，慢起快走，时长减一档）；跟手后的长尾滑行用 `AppMotion.glide`（`Cubic(0.32, 0.72, 0.0, 1.0)`）；折叠展开用 `AppMotion.collapseCurve`（`Curves.easeInOutCubic`）。
 
-## 2. 时长预算与 Token 速查（`flutter/lib/ui/theme/motion.dart`）
+## 2. 时长预算与 Token 速查（`src/flutter/lib/ui/theme/motion.dart`）
 
 一律通过 `AppMotion.of(context, duration)` 取时长；系统或应用内关闭动画时自动归零。
 
@@ -67,7 +67,7 @@ description: "Design, implement, and review Flutter animations and micro-interac
 
 ## 5. 通用动效原语与 FX 约束
 
-优先复用 `flutter/lib/ui/common/` 既有原语，不重复造轮子：
+优先复用 `src/flutter/lib/ui/common/` 既有原语，不重复造轮子：
 
 - 边缘与材质：`ProgressiveBlur`、`BackdropVeil`、`TopFade`、`HorizontalEdgeFade`、`ScrollEdgeFade`。
 - 文本与状态：`TextShimmer`（长驻状态优先 `exclusive: true` 保证同屏只扫一条）、`TextScramble`、`FluidTextSwap`、`RollingCount`、`DrawnCheck`、`QuietArc`。

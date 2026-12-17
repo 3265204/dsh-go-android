@@ -1,0 +1,158 @@
+{
+  "themePackTitle": "主题包",
+  "themePackCreate": "创建主题包",
+  "themePackCreateHint": "调整配色、材质、字体和背景，实时预览效果",
+  "themePackImport": "导入主题包",
+  "themePackImportHint": "选择含有 theme.json 的 ZIP 压缩包",
+  "themePackCustomize": "自定义主题",
+  "themePackExport": "导出主题包（ZIP）",
+  "themePackRemove": "移除主题包",
+  "themePackMoreActions": "更多操作",
+  "themePackImported": "已导入并应用主题包。",
+  "themePackUpdated": "已更新并应用主题包。",
+  "themePackImportFailed": "无法导入主题包，请检查压缩包是否完整。",
+  "themePackExported": "已导出 {fileName}（{destination}）",
+  "@themePackExported": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "destination": {
+        "type": "String"
+      }
+    }
+  },
+  "themePackExportFailed": "无法导出主题包，请检查可用空间后重试。",
+  "themePackRemoved": "已移除「{name}」。",
+  "@themePackRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "themePackApplied": "已保存并应用「{name}」。",
+  "@themePackApplied": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "themePackNotAZip": "无法打开这个文件，请选择有效的 ZIP 压缩包。",
+  "themePackNoManifest": "压缩包中缺少 theme.json，请检查主题包是否完整。",
+  "themePackInvalidManifest": "请检查 theme.json 的格式（{detail}）。",
+  "@themePackInvalidManifest": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "themePackMissingAsset": "主题包中缺少素材：{name}。",
+  "@themePackMissingAsset": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "themePackMissingAssets": "主题包中缺少素材，请检查压缩包是否完整。",
+  "themePackInvalidAsset": "无法使用以下图片或字体：{name}。",
+  "@themePackInvalidAsset": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "themePackInvalidAssets": "主题包中有无法使用的图片或字体。",
+  "themePackTooLarge": "主题包或素材过大，请缩小文件后重试。",
+  "themePackStorageError": "无法保存主题包，请检查设备的可用空间。",
+  "themePackCustomName": "{name}（自定义）",
+  "@themePackCustomName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "themePackListSeparator": "、",
+  "themePackMoreOptions": "更多选项",
+  "themePackCurrentValue": "{source}，当前值为 {value}",
+  "@themePackCurrentValue": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "themePackReset": "恢复默认",
+  "themePackInvalidColor": "请输入 6 位或 8 位十六进制色值",
+  "themePackPickColor": "选择颜色",
+  "themePackChinese": "中文",
+  "themePackEnglish": "英文",
+  "themePackAssetLabel": "{title}：{fileName}",
+  "@themePackAssetLabel": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "themePackFileMissing": "找不到文件 {fileName}，请重新选择后再保存。",
+  "@themePackFileMissing": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "themePackAllColors": "全部颜色",
+  "themePackChangedColors": "全部颜色（已修改 {count} 项）",
+  "@themePackChangedColors": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "themePackReadImage": "无法读取图片，请重新选择。",
+  "themePackImageFormat": "请选择 PNG、WebP 或 GIF 图片。",
+  "themePackInvalidImage": "无法使用这张图片（{code}），请选择其他图片。",
+  "@themePackInvalidImage": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "themePackReadFont": "无法读取字体文件，请重新选择。",
+  "themePackFontFormat": "请选择有效的 TTF 或 OTF 字体文件。",
+  "themePackNameRequired": "请填写主题名称。",
+  "themePackInvalidId": "主题 ID 不能与内置主题重复。请用小写字母或数字，可用短横线分隔，最多 40 个字符。",
+  "themePackDuplicateId": "主题 ID「{id}」已被使用，请换一个。",
+  "@themePackDuplicateId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "themePackGlyphRequired": "使用文字或印章样式时，请输入 1 至 4 个字符。",
+  "themePackHeroRequired": "请为新对话页选择一张主图。",
+  "themePackFilesMissing": "找不到以下素材：{files}。请在对应设置中重新选择。",
+  "@themePackFilesMissing": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      }
+    }
+  }
+}

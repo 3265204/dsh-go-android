@@ -1,3 +1,5 @@
+# Finder metadata
+.DS_Store
 # references cloned for study (not part of the project)
 .refs/
 # toolchain logs and screenshots
@@ -12,12 +14,13 @@ runtime/.build-*.log
 # Dart / Flutter tool state
 **/.dart_tool/
 # Flutter ignores its own build/; Gradle also writes reports under android/.
-/flutter/android/build/
+/src/flutter/android/build/
 # build outputs never belong in git
 *.apk
 *.aab
 # golden-test failure dumps (flutter test writes them next to the goldens)
 **/test/**/failures/
+/test/flutter/_bundles/
 
 # local scratch (agent notes, review packets)
 AGENTS.local.md
