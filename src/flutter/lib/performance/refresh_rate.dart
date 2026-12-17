@@ -67,7 +67,7 @@ class RefreshRateService {
   /// so a UI thread that stops answering can't leave 120 running.
   static const renewEvery = Duration(seconds: 1);
 
-  RefreshRateMode _mode = defaultRefreshRateMode(operatingSystem);
+  RefreshRateMode _mode = defaultRefreshRateMode;
   bool _active = false;
   bool _started = false;
   Timer? _idle;
@@ -226,7 +226,7 @@ class RefreshRateService {
     _idle?.cancel();
     _idle = null;
     _idleClock = null;
-    _mode = defaultRefreshRateMode(operatingSystem);
+    _mode = defaultRefreshRateMode;
     _active = false;
     _started = false;
     _lastFrame = Duration.zero;

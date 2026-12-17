@@ -125,12 +125,11 @@ class PerformancePrefsController extends Notifier<PerformancePrefs> {
 
   @override
   PerformancePrefs build() {
-    final defaults = defaultRefreshRateMode(ref.watch(operatingSystemProvider));
-    ready = _load(defaults);
-    return PerformancePrefs(refreshRate: defaults);
+    ready = _load();
+    return const PerformancePrefs();
   }
 
-  Future<void> _load(RefreshRateMode defaults) async {
+  Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (!ref.mounted) return;
@@ -141,7 +140,7 @@ class PerformancePrefsController extends Notifier<PerformancePrefs> {
         textShimmer: prefs.getBool(textShimmerKey),
         textScramble: prefs.getBool(textScrambleKey),
         dynamicToolbar: prefs.getBool(dynamicToolbarKey),
-        refreshRate: RefreshRateMode.values.asNameMap()[prefs.getString(refreshRateKey)] ?? defaults,
+        refreshRate: RefreshRateMode.values.asNameMap()[prefs.getString(refreshRateKey)] ?? defaultRefreshRateMode,
         frameCache: prefs.getBool(frameCacheKey) ?? true,
         loaded: true,
       );

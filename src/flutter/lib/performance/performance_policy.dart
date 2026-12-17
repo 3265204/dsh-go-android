@@ -54,9 +54,8 @@ enum RefreshRateMode {
   system,
 }
 
-/// Android requests high refresh before the first gesture. Other platforms
-/// retain their own defaults; an explicitly saved option always wins.
-RefreshRateMode defaultRefreshRateMode(String os) => os == 'android' ? RefreshRateMode.max : RefreshRateMode.auto;
+/// Use adaptive refresh until an explicitly saved option is loaded.
+const defaultRefreshRateMode = RefreshRateMode.auto;
 
 /// Null per-feature values mean "use the current profile". Defaults are never persisted.
 class PerformancePrefs {
@@ -67,7 +66,7 @@ class PerformancePrefs {
     this.textShimmer,
     this.textScramble,
     this.dynamicToolbar,
-    this.refreshRate = RefreshRateMode.auto,
+    this.refreshRate = defaultRefreshRateMode,
     this.frameCache = true,
     this.loaded = false,
   });

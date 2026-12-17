@@ -10,13 +10,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('Android defaults to max without changing saved modes or the HarmonyOS default', () async {
+  test('Refresh rate defaults to auto without changing saved modes', () async {
     Future<void> check(String os, String? saved, RefreshRateMode expected) async {
       SharedPreferences.setMockInitialValues({PerformancePrefsController.refreshRateKey: ?saved});
       final container = ProviderContainer(overrides: [operatingSystemProvider.overrideWithValue(os)]);
       try {
         final notifier = container.read(performancePrefsProvider.notifier);
-        expect(container.read(performancePrefsProvider).refreshRate, defaultRefreshRateMode(os));
+        expect(container.read(performancePrefsProvider).refreshRate, RefreshRateMode.auto);
         await notifier.ready;
         expect(container.read(performancePrefsProvider).refreshRate, expected);
       } finally {
@@ -24,14 +24,15 @@ void main() {
       }
     }
 
-    await check('android', null, RefreshRateMode.max);
-    await check('android', 'bad', RefreshRateMode.max);
+    await check('android', null, RefreshRateMode.auto);
+    await check('android', 'bad', RefreshRateMode.auto);
+    await check('android', 'max', RefreshRateMode.max);
     await check('android', 'auto', RefreshRateMode.auto);
     await check('android', 'system', RefreshRateMode.system);
     await check('ohos', null, RefreshRateMode.auto);
   });
 
-  testWidgets('Android votes max at startup, and auto boosts before the first scroll frame', (tester) async {
+  testWidgets('Android starts in auto and boosts before the first scroll frame', (tester) async {
     final service = RefreshRateService.instance;
     final os = RefreshRateService.operatingSystem;
     final calls = <MethodCall>[];
@@ -49,9 +50,6 @@ void main() {
     });
 
     service.start();
-    expect(calls.single, isMethodCall('setRefreshRateMode', arguments: {'mode': 'max'}));
-    calls.clear();
-    await service.setMode(RefreshRateMode.auto);
     expect(calls.single, isMethodCall('setRefreshRateMode', arguments: {'mode': 'auto'}));
     calls.clear();
 
@@ -63,6 +61,10 @@ void main() {
     expect(calls, hasLength(1), reason: 'a scroll updates the idle deadline, not the native vote');
     await tester.pump(const Duration(milliseconds: 451));
     expect(calls.last, isMethodCall('setFrameActive', arguments: {'active': false}));
+
+    calls.clear();
+    await service.setMode(RefreshRateMode.max);
+    expect(calls.single, isMethodCall('setRefreshRateMode', arguments: {'mode': 'max'}));
 
     await service.setMode(RefreshRateMode.system);
     calls.clear();

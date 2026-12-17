@@ -258,7 +258,7 @@ class MainActivity : FlutterActivity() {
         private const val ENGINE_ID = "dsh-main"
 
         /** 设置 › 性能 › 刷新率; the Flutter side owns the stored choice. */
-        private var refreshMode = "max"
+        private var refreshMode = "auto"
 
         /** The app is on screen (resumed). */
         @Volatile var inForeground = false
