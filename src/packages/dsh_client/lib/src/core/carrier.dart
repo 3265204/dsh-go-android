@@ -76,6 +76,12 @@ abstract class DshCarrier {
   Future<void> close();
 }
 
+/// Check frame limits before allocating a base64 body for an inline upload.
+abstract interface class InlineFileUploadCarrier {
+  /// [args] contains the actual upload arguments with an empty data string.
+  bool canSendInlineFile(Map<String, Object?> args, int encodedDataBytes);
+}
+
 /// Downlink callback: `{type: item, streamId, value}`, `{type: end, streamId}`
 /// or `{type: error, streamId, error: {code, message, details}}`.
 typedef DshMuxFrameHandler = void Function(Map<String, Object?> frame);

@@ -6,7 +6,6 @@ import '../../state/content/artifacts.dart';
 import '../chat/artifact_preview.dart';
 import '../files/workspace_browser.dart';
 import './session_artifacts.dart';
-import './workspace_upload.dart';
 
 // The 对话详情 「文件」 tab — the conversation's deliverables over the workspace
 // browser (ui/files/, after the official file panel) — and the preview route
@@ -43,8 +42,6 @@ class _WorkspaceFilesTabState extends ConsumerState<WorkspaceFilesTab> with Auto
       // Delivered and generated files (possibly outside the workspace): on top at the root.
       header: (rel) => [
         if (rel.isEmpty) SliverToBoxAdapter(child: SessionArtifactsSection(sessionId: widget.sessionId)),
-        // Uploads land at the workspace root: offered there only.
-        if (rel.isEmpty) SliverToBoxAdapter(child: WorkspaceUploadRow(sessionId: widget.sessionId)),
       ],
       builder: (context, slivers, refresh) => RefreshIndicator(
         onRefresh: feelRefresh(refresh),

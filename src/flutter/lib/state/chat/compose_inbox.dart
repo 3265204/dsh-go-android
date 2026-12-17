@@ -197,10 +197,9 @@ final readyComposeProvider = Provider<ComposeRequest?>((ref) {
   return ref.watch(composeInboxProvider).firstOrNull;
 });
 
-/// The active host can stage attachments or publish into its workspace.
-/// Remote workspace uploads require a capability from the live connection.
+/// Local drafts can accept files while the engine is starting.
 bool canStageFiles(HostConnection? connection, HostRef host) =>
-    connection?.client.supportsFileUpload ?? host.kind != HostKind.relay;
+    connection?.client.supportsFileUpload ?? host.isLocal;
 
 /// The composer after a fill.
 class MergedDraft {

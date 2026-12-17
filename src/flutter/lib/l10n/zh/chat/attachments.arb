@@ -1,4 +1,6 @@
 {
+  "fileImageName": "图片",
+  "fileSharedText": "分享的文字.txt",
   "chatAttachmentLimit": "每条消息最多 {count} 个附件",
   "@chatAttachmentLimit": {
     "placeholders": {
@@ -29,7 +31,7 @@
   "chatImageSavedToPhotos": "已保存到相册",
   "stateShareFileTooLarge": "有文件太大，未添加",
   "stateShareFileUnreadable": "部分文件无法读取。",
-  "stateShareImagesOnly": "当前主机只能发送图片",
+  "stateShareImagesOnly": "当前仅支持添加图片，其他文件未添加。",
   "stateComposerInserted": "已放进输入框",
   "stateAttachmentEmpty": "「{name}」是空文件",
   "@stateAttachmentEmpty": {

@@ -1,4 +1,5 @@
 {
+  "fileChatFallback": "对话",
   "viewReplayContinue": "从这里继续对话",
   "viewReplayTurns": "第 {first}–{second} 轮",
   "@viewReplayTurns": {

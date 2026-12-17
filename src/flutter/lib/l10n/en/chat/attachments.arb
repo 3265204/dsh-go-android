@@ -1,4 +1,6 @@
 {
+  "fileImageName": "image",
+  "fileSharedText": "Shared text.txt",
   "chatAttachmentLimit": "{count, plural, =1{Up to 1 attachment per message} other{Up to {count} attachments per message}}",
   "chatAttachmentPermission": "Permission needed — enable it in system settings.",
   "chatOpenAttachmentFailed": "Couldn’t open attachment",
@@ -15,7 +17,7 @@
   "chatImageSavedToPhotos": "Saved to Photos",
   "stateShareFileTooLarge": "A file was too large and wasn’t added",
   "stateShareFileUnreadable": "Couldn’t read a file",
-  "stateShareImagesOnly": "This host can only send images",
+  "stateShareImagesOnly": "Only images can be attached here. Other files were skipped.",
   "stateComposerInserted": "Added to the composer",
   "stateAttachmentEmpty": "“{name}” is empty",
   "stateAttachmentImageLimit": "Image “{name}” exceeds 20 MB",

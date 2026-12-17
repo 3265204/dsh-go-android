@@ -38,7 +38,7 @@ Carriers can also narrow the surface:
 
 `listSessions()` includes archived rows and subagents. `listSessionsFor` requests a single partition if the carrier and Host can filter it; otherwise it returns the full inventory. Do not replace an all-session cache with a single partition.
 
-`tryStagePromptFile` returns a session-bound receipt or `null` when it is safe to use a workspace path instead. A missing reply is an error, not a fallback signal. `readFile` can consume a binary download incrementally; existing carriers keep the previous HTTP and windowed reads.
+`uploadFile` returns a session-bound receipt. Pass its ID to `prompt(fileReceiptIds: …)`. Only a missing binary route (HTTP 404) or a carrier without HTTP uses the inline `fileUploads/upload` RPC. A missing or invalid reply fails the upload. `readFile` can consume a binary download incrementally; existing carriers keep the previous HTTP and windowed reads.
 
 `DshClient.connection` is only available on the HTTP carrier; it throws `StateError` otherwise.
 

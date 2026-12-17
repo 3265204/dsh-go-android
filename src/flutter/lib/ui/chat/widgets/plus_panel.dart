@@ -83,7 +83,7 @@ abstract final class PlusPanelMetrics {
   static const square = 60.0;
 }
 
-/// The ＋ panel. [files] false (DSH Remote stages no files) leaves 文件 out;
+/// The ＋ panel. [files] false leaves 文件 out;
 /// [generate] adds 生成; [sessionId] adds 本对话 (a new
 /// chat has no conversation to set yet).
 Future<PlusChoice?> showPlusPanel(BuildContext context, {bool files = true, bool generate = false, String? sessionId}) {

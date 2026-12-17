@@ -1,4 +1,5 @@
 {
+  "fileChatFallback": "chat",
   "viewReplayContinue": "Continue chat",
   "viewReplayTurns": "Turns {first}–{second}",
   "viewReplaySeconds": "{count, plural, =1{1 sec} other{{count} sec}}",

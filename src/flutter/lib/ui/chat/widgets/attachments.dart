@@ -17,8 +17,7 @@ import './image_gallery.dart';
 import './plus_panel.dart';
 export './plus_panel.dart' show AttachSource;
 
-/// The ＋ panel's tiles alone: without [files] (DSH Remote stages no files)
-/// the two photo ones. The chat page opens the whole panel ([showPlusPanel]).
+/// The ＋ panel's attachment tiles. Without [files], only image sources remain.
 Future<AttachSource?> showAttachMenu(BuildContext context, {bool files = true}) async {
   final choice = await showPlusPanel(context, files: files);
   return choice is AttachChoice ? choice.source : null;

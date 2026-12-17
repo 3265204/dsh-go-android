@@ -957,8 +957,7 @@ class ChatController extends Notifier<ChatState> {
   }
 
   /// Sends [text] with [attachments]; resolves to `false` when it could not be
-  /// delivered. Files are staged for a receipt or referenced by their
-  /// uploaded workspace path; images go inline.
+  /// delivered. Files use session-bound receipts; images go inline.
   ///
   /// While a turn runs, [mode] picks how the message reaches the agent; when
   /// idle every mode just starts a turn.
@@ -1152,47 +1151,35 @@ class ChatController extends Notifier<ChatState> {
     [for (final a in attachments) a.id],
   ]);
 
-  /// Stage receipts or publish to the workspace when staging is unavailable.
-  /// Images stay inline unless [images] is set.
-  Future<({List<String> receipts, List<String> paths})> _stageFiles(
+  /// Images stay inline unless the model refused them.
+  Future<List<String>> _stageFiles(
     _ChatOperation operation,
     List<DraftAttachment> attachments, {
     bool images = false,
   }) async {
     final receipts = <String>[];
-    final paths = <String>[];
     final client = operation.client;
     for (final attachment in attachments) {
       if (attachment.isImage != images) continue;
       _requireCurrent(operation);
       try {
-        final receipt = await client.tryStagePromptFile(sessionId, attachment.bytes, name: attachment.name);
-        if (receipt != null) {
-          receipts.add(receipt.receiptId);
-        } else {
-          _requireCurrent(operation);
-          final file = await client.uploadWorkspaceFile(sessionId, attachment.bytes, name: attachment.name);
-          paths.add(file.path);
-        }
+        final receipt = await client.uploadFile(sessionId, attachment.bytes, name: attachment.name);
+        receipts.add(receipt.receiptId);
       } catch (e) {
         throw _UploadFailed(e);
       }
       _requireCurrent(operation);
     }
-    return (receipts: receipts, paths: paths);
+    return receipts;
   }
 
-  /// `session/prompt` with the images of [attachments] inline and [staged]
-  /// for its uploaded files. A model that reads text only (V4 Pro) refuses
-  /// images at admission, recording nothing: the same request goes again
-  /// with them staged as files, so the message still lands and tools can
-  /// open them, and the returned notice says so. Remote workspace uploads
-  /// supply paths instead of receipt IDs.
+  /// Only an explicit image refusal at admission permits a retry: stage the
+  /// images as files and reuse both the original request ID and file receipts.
   Future<String?> _deliver(
     _ChatOperation operation,
     String text,
     List<DraftAttachment> attachments,
-    ({List<String> receipts, List<String> paths}) staged, {
+    List<String> staged, {
     required String requestId,
     required PromptMode mode,
     bool Function()? deliveryAllowed,
@@ -1202,20 +1189,16 @@ class ChatController extends Notifier<ChatState> {
       for (final a in attachments)
         if (a.isImage) PromptImage.fromBytes(a.bytes, mediaType: a.mediaType!, name: a.name),
     ];
-    Future<void> prompt(List<PromptImage> images, ({List<String> receipts, List<String> paths}) files) {
+    Future<void> prompt(List<PromptImage> images, List<String> receipts) {
       _requireCurrent(operation);
       if (deliveryAllowed != null && !deliveryAllowed()) {
         throw const DshClosedException('Prepared phone route source changed');
       }
-      final paths = files.paths.map((path) => '- ${jsonEncode(path)}').join('\n');
-      final content = paths.isEmpty
-          ? text
-          : [if (text.isNotEmpty) text, '${appL10n.stateWorkspaceFilesHint}\n$paths'].join('\n\n');
       return client.prompt(
         sessionId,
-        content,
+        text,
         images: images,
-        fileReceiptIds: files.receipts,
+        fileReceiptIds: receipts,
         requestId: requestId,
         mode: mode,
         // No clientTimeZone: DSH needs an IANA name, which Dart can't provide; the
@@ -1232,10 +1215,7 @@ class ChatController extends Notifier<ChatState> {
       }
       _requireCurrent(operation);
       final uploaded = await _stageFiles(operation, attachments, images: true);
-      await prompt(const [], (
-        receipts: [...staged.receipts, ...uploaded.receipts],
-        paths: [...staged.paths, ...uploaded.paths],
-      ));
+      await prompt(const [], [...staged, ...uploaded]);
       return appL10n.stateChatTextOnlyModel;
     }
   }
@@ -1246,7 +1226,6 @@ class ChatController extends Notifier<ChatState> {
   /// The banner for a send that did not go through.
   static ChatError _sendFailure(Object e) => switch (e) {
     _UploadFailed(:final cause) => chatError(cause, action: appL10n.stateAttachmentUploadFailed),
-    // Older Remote Hosts may not support workspace uploads either.
     _ when _imagesRefused(e) => (text: appL10n.stateChatImageModelRequired, detail: null),
     _ => chatError(e, action: appL10n.stateSendFailed),
   };

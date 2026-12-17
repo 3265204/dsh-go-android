@@ -19,7 +19,6 @@ import '../core/models.dart';
 import '../core/mux.dart';
 import '../core/rpc.dart';
 import '../core/rpc_envelope.dart';
-import '../workspace/workspace_upload.dart';
 
 /// Optional Host-side narrowing, never part of the Typert arguments.
 enum SessionArchiveFilter {
@@ -309,23 +308,8 @@ class DshClient {
   /// Whether the carrier allows [endpoint], not whether the Host exports it.
   bool supportsEndpoint(String endpoint) => carrier.allowsEndpoint(endpoint);
 
-  /// Receipt staging or the current connection's workspace upload protocol.
-  bool get supportsFileUpload => supportsEndpoint('fileUploads/upload') || supportsWorkspaceUpload;
-
-  /// The live connection carries the workspace upload protocol
-  /// (ds-harness-remote `workspace.upload.v1`): [uploadWorkspaceFile] works.
-  bool get supportsWorkspaceUpload =>
-      carrier is WorkspaceUploadCarrier && (carrier as WorkspaceUploadCarrier).supportsWorkspaceUpload;
-
-  /// Publishes a file into this session's workspace, without a receipt.
-  /// The returned relative path must be included in the prompt instead.
-  Future<WorkspaceUploadedFile> uploadWorkspaceFile(String sessionId, List<int> bytes, {required String name}) {
-    final transport = carrier is WorkspaceUploadCarrier ? carrier as WorkspaceUploadCarrier : null;
-    if (transport == null || !transport.supportsWorkspaceUpload) {
-      throw const DshRemoteException('WORKSPACE_UPLOAD_UNSUPPORTED', 'This Host does not support workspace uploads.');
-    }
-    return transport.uploadWorkspaceFile(sessionId, bytes, name: name);
-  }
+  /// Whether this carrier can stage attachments for a session prompt.
+  bool get supportsFileUpload => supportsEndpoint('fileUploads/upload');
 
   /// All `$events` items (session added/status/error, approvals, ...).
   Stream<HostEvent> get hostEvents => mux.hostEvents;
@@ -507,25 +491,6 @@ class DshClient {
     'request': {'data': data, 'name': ?name},
   };
 
-  /// Null means no file was staged and the caller may publish it to the
-  /// workspace instead. Never guess after a lost or malformed response.
-  Future<FileReceipt?> tryStagePromptFile(String sessionId, List<int> bytes, {required String name}) async {
-    const endpoint = 'fileUploads/upload';
-    if (!supportsEndpoint(endpoint)) return null;
-    if (carrier case final InlineFileUploadCarrier tunnel) {
-      // subagents/prompt takes text and images, not session receipts.
-      if (subagentRoute(sessionId) != null || bytes.length > _maxInlineUploadBytes) return null;
-      final args = _uploadArgs(sessionId, name, '');
-      if (!tunnel.canSendInlineFile(args, ((bytes.length + 2) ~/ 3) * 4)) return null;
-    }
-    try {
-      return await uploadFile(sessionId, bytes, name: name);
-    } on DshRemoteException catch (error) {
-      if (!supportsWorkspaceUpload || !isOptionalEndpointAbsent(error, endpoint)) rethrow;
-      return null;
-    }
-  }
-
   /// The Host's raw-byte upload route (streamed to disk, not buffered).
   static const _fileUploadBinaryPath = '/api/session/uploadFileBinary';
 
@@ -541,12 +506,22 @@ class DshClient {
   /// the route and carriers without HTTP fall back to `fileUploads/upload`,
   /// whose single base64 frame is bounded by [_maxInlineUploadBytes].
   Future<FileReceipt> uploadFile(String sessionId, List<int> bytes, {String? name}) async {
+    // Routed subagents accept text and inline images, not session receipts.
+    if (!supportsFileUpload || subagentRoute(sessionId) != null) {
+      throw const DshProtocolException('File attachments are not supported for this session');
+    }
     final streamed = await _uploadFileBinary(sessionId, bytes, name: name);
     if (streamed != null) return streamed;
     if (bytes.length > _maxInlineUploadBytes) {
       throw const DshProtocolException(
         'Host has no streaming file upload route; a file this large cannot be staged inline',
       );
+    }
+    if (carrier case final InlineFileUploadCarrier transport) {
+      final args = _uploadArgs(sessionId, name, '');
+      if (!transport.canSendInlineFile(args, ((bytes.length + 2) ~/ 3) * 4)) {
+        throw const DshProtocolException('Attachment exceeds the inline upload limit');
+      }
     }
     final result = await rpc.call('fileUploads/upload', _uploadArgs(sessionId, name, base64Encode(bytes)));
     return _fileReceipt(result, 'fileUploads/upload');
@@ -568,8 +543,7 @@ class DshClient {
       query: {'sessionId': sessionId, 'name': ?name},
       followRedirects: false,
       maxResponseBytes: 64 * 1024,
-      // Uploading competes with the turn's own traffic, and a remote tunnel
-      // can be slow; do not cut a large file off at the 2 min request default.
+      // Large attachments can outlast the default two-minute request timeout.
       timeout: const Duration(minutes: 10),
     );
     // A Host from before the route answers 404: use the inline fallback.

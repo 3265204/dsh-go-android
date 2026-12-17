@@ -59,7 +59,6 @@ export 'src/workspace/terminal_api.dart';
 export 'src/session/timeline_api.dart';
 export 'src/session/transcript.dart';
 export 'src/workspace/workspace_api.dart';
-export 'src/workspace/workspace_upload.dart';
 export 'src/workspace/workspaces_api.dart';
 
 export 'src/core/lifecycle_api.dart';
