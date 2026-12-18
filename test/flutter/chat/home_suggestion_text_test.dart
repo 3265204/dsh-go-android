@@ -3,7 +3,6 @@ import 'package:dsh_app/ui/chat/empty_actions.dart';
 import 'package:dsh_app/ui/chat/empty_state.dart';
 import 'package:dsh_app/ui/chat/empty_suggestions.dart';
 import 'package:dsh_app/ui/theme/app_theme.dart';
-import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,7 +12,6 @@ void main() {
   const hint = 'AI 建议，点按填入，不会发送';
   const draft = '能不能帮我看一下打包脚本为什么没有保存符号文件，然后把复现步骤整理出来，顺便告诉我如何在新版本里确认这个问题已经修复？';
   final items = startPageSuggestions(
-    recent: [],
     generated: [
       (title: '检查打包脚本', prompt: draft),
       (title: '验证发布包', prompt: '这个发布包要怎么检查签名和版本号？'),
@@ -170,7 +168,6 @@ void main() {
       await pumpEnglish(
         tester,
         items: startPageSuggestions(
-          recent: [],
           generated: [
             (title: 'Check signing', prompt: english),
             (title: 'Review diagnostics', prompt: mixed),
@@ -201,55 +198,15 @@ void main() {
     },
   );
 
-  testWidgets(
-    'a long recent chat title wraps without showing a subtitle',
-    (tester) async {
-      final l10n = lookupL10n(AppLocale.en);
-      const long =
-          'Troubleshooting the signed Android package, Python dependency lockfiles, and 中文 release diagnostics';
-      final items = [
-        SessionSummary.fromJson({
-          'sessionId': 'release',
-          'updatedAt': 2,
-          'projections': {
-            'values': {'title': long},
-          },
-        }),
-        SessionSummary.fromJson({
-          'sessionId': 'other',
-          'updatedAt': 1,
-          'projections': {
-            'values': {'title': 'Another chat'},
-          },
-        }),
-      ];
-      AppLocale.use(AppLocale.en);
-      addTearDown(() => AppLocale.use(AppLocale.zhCN));
-      ChatSuggestion? picked;
-      await pumpEnglish(
-        tester,
-        items: recentHistorySuggestions(items),
-        onSuggestion: (item) => picked = item,
-        width: 400,
-        scale: 1,
-      );
-      expect(tester.takeException(), isNull);
-      expectUnclipped(tester, long);
-      expectUnclipped(tester, 'Another chat');
-      final cards = find.byType(SuggestionCard);
-      expect(
-        tester.getTopLeft(cards.at(1)).dx,
-        tester.getTopLeft(cards.first).dx,
-      );
-      expect(
-        tester.getTopLeft(cards.at(1)).dy,
-        greaterThan(tester.getTopLeft(cards.first).dy),
-      );
-      expect(find.text(l10n.viewRecentChatHint), findsNothing);
-      await tester.ensureVisible(find.text(long));
-      await tester.tap(find.text(long));
-      await tester.pump();
-      expect(picked?.sessionId, 'release');
-    },
-  );
+  testWidgets('no suggestion cards are shown without AI results', (tester) async {
+    await pumpEnglish(
+      tester,
+      items: startPageSuggestions(generated: const [], aiHint: hint),
+      onSuggestion: (_) => fail('There are no cards to tap'),
+      width: 400,
+      scale: 1,
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byType(SuggestionCard), findsNothing);
+  });
 }

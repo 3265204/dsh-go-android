@@ -13,7 +13,6 @@
   "viewSuggestGitHint": "rebase 和 merge",
   "viewEmptyQuickStart": "快速上手",
   "viewAiSuggestionHint": "AI 建议，点按填入，不会发送",
-  "viewRecentChatHint": "继续这个对话",
   "viewNewChatFolder": "文件夹",
   "viewNewChatPresetTitle": "这次对话的预设",
   "viewNewChatPermissionTitle": "这次对话的权限",

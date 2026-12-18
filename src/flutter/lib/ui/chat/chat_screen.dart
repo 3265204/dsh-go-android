@@ -1696,10 +1696,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   }
 
   void _onSuggestion(ChatSuggestion suggestion) {
-    if (suggestion.sessionId case final sessionId?) {
-      ref.read(currentSessionProvider.notifier).select(sessionId);
-      return;
-    }
     // A suggested draft must not replace text the user already entered.
     if (_input.text.trim().isNotEmpty) {
       _focus.requestFocus();
@@ -2084,7 +2080,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         : null;
     final suggestions = showSuggestions
         ? startPageSuggestions(
-            recent: ref.watch(sessionsProvider).value ?? const <SessionSummary>[],
             generated: aiSuggestions?.isLoading == false ? aiSuggestions?.asData?.value ?? const [] : const [],
             aiHint: l10n.viewAiSuggestionHint,
           )

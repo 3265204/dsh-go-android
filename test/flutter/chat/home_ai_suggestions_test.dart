@@ -128,10 +128,9 @@ void main() {
   );
 
   test(
-    'a concrete next action is a draft card; recent chats still open normally',
+    'one generated question yields exactly one draft card',
     () {
       final cards = startPageSuggestions(
-        recent: [_row('chat', 'Flutter layouts', 1)],
         generated: [
           (
             title: 'Test breakpoints',
@@ -140,16 +139,16 @@ void main() {
         ],
         aiHint: 'AI suggestion',
       );
-      expect(cards.first.sessionId, isNull);
+      expect(cards, hasLength(1));
       expect(
         cards.first.prompt,
         'Draft layout tests for 320, 600 and 840 dp widths.',
       );
-      expect(cards.last.sessionId, 'chat');
+      expect(cards.single.showDraftPreview, isTrue);
     },
   );
 
-  test('subscription-only routes fall back to recent chat without acquiring a direct model', () async {
+  test('subscription-only routes produce no home cards without acquiring a direct model', () async {
     final c = ProviderContainer(
       overrides: [
         aiPersonalizationPrefsProvider.overrideWith(() => _Prefs(true)),
@@ -167,12 +166,11 @@ void main() {
     addTearDown(sub.close);
     final suggestions = await c.read(provider.future);
     expect(suggestions, isEmpty);
-    final fallback = startPageSuggestions(
-      recent: [_row('chat', 'Flutter layouts', 1)],
+    final cards = startPageSuggestions(
       generated: suggestions,
       aiHint: 'AI suggestion',
     );
-    expect(fallback.single.sessionId, 'chat');
+    expect(cards, isEmpty);
   });
 
   test(

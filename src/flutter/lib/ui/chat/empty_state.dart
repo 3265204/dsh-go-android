@@ -16,7 +16,7 @@ import './empty_actions.dart';
 import './widgets/stream_row.dart' show StreamChevron;
 import './widgets/whale_tail.dart';
 
-/// 首页入口：预填问题或打开已有会话。
+/// 首页建议：点按后预填问题。
 class ChatSuggestion {
   const ChatSuggestion(
     this.icon,
@@ -24,7 +24,6 @@ class ChatSuggestion {
     String prompt, {
     this._onTapHint,
     this.tint = SuggestionTint.blue,
-    this.sessionId,
     this.showDraftPreview = false,
   }) : _label = label,
        _prompt = prompt,
@@ -34,7 +33,6 @@ class ChatSuggestion {
     : _label = null,
       _prompt = null,
       _onTapHint = null,
-      sessionId = null,
       showDraftPreview = false;
 
   final IconData icon;
@@ -43,9 +41,6 @@ class ChatSuggestion {
   final String? _prompt;
   final String? _onTapHint;
   final int? _defaultIndex;
-
-  /// 非空时点击直接打开这段历史会话，而不是填充输入框。
-  final String? sessionId;
 
   /// Show the actual question before the user chooses to fill the composer.
   final bool showDraftPreview;
