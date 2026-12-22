@@ -81,6 +81,10 @@ internal class ShizukuBinding(
         // API 13.1.5 evicts its per-tag callback immediately after reporting death.
         // Do not call unbind(false) on that path: it would create a new cache entry.
         detached = detached || sdkEvicted
+        if (!server.isBinderAlive && oldService?.isBinderAlive != true && currentServer()?.isBinderAlive == true) {
+            if (!detached) detached = runCatching(detach).isSuccess
+            return ShizukuRetirement(failure = if (detached) null else "unbindFailed")
+        }
         if (!detached && sameServer()) detached = runCatching(detach).isSuccess
         if (detached && oldService?.isBinderAlive == false) return ShizukuRetirement()
         if (!removeAccepted && sameServer()) removeAccepted = runCatching(remove).isSuccess

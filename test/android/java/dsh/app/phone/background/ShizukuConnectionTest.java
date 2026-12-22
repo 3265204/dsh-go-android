@@ -221,6 +221,50 @@ public final class ShizukuConnectionTest {
         assertEquals(1, losses.get());
     }
 
+    @Test public void restartDuringBindRetriesDetachWithoutRemovingReplacement() {
+        var alive = new AtomicBoolean(true);
+        server.set(binder(alive));
+        var owner = start();
+        alive.set(false);
+        server.set(null);
+        owner.serverChanged();
+        var calls = new AtomicInteger();
+        kotlin.jvm.functions.Function0<Unit> detach = () -> {
+            if (calls.incrementAndGet() == 1) throw new IllegalStateException();
+            return Unit.INSTANCE;
+        };
+        var removes = new AtomicInteger();
+        kotlin.jvm.functions.Function0<Unit> remove = () -> { removes.incrementAndGet(); return Unit.INSTANCE; };
+        assertEquals("unbindFailed", owner.retireService(detach, remove).getFailure());
+        assertEquals(0, calls.get());
+        server.set(binder());
+        assertEquals("unbindFailed", owner.retireService(detach, remove).getFailure());
+        assertNull(owner.retireService(detach, remove).getFailure());
+        assertEquals(2, calls.get());
+        assertEquals(0, removes.get());
+    }
+
+    @Test public void restartWaitsForLivePeerButDoesNotRequireSdkDeathReceipt() {
+        var alive = new AtomicBoolean(true);
+        server.set(binder(alive));
+        var owner = start();
+        var serviceAlive = new AtomicBoolean(true);
+        owner.onServiceConnected(null, binder(serviceAlive));
+        alive.set(false);
+        server.set(binder());
+        owner.serverChanged();
+        var calls = new AtomicInteger();
+        kotlin.jvm.functions.Function0<Unit> detach = () -> { calls.incrementAndGet(); return Unit.INSTANCE; };
+        var removes = new AtomicInteger();
+        kotlin.jvm.functions.Function0<Unit> remove = () -> { removes.incrementAndGet(); return Unit.INSTANCE; };
+        assertEquals("unbindFailed", owner.retireService(detach, remove).getFailure());
+        assertEquals(0, calls.get());
+        serviceAlive.set(false);
+        assertNull(owner.retireService(detach, remove).getFailure());
+        assertEquals(1, calls.get());
+        assertEquals(0, removes.get());
+    }
+
     @Test public void managerReplacementDoesNotProveTheOwnedServiceDied() {
         var owner = start();
         var alive = new AtomicBoolean(true);
