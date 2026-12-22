@@ -6,11 +6,11 @@ import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 
 const prefix = process.env.DSH_ENGINE_PREFIX;
-assert.ok(prefix, 'Set DSH_ENGINE_PREFIX to the patched DSH 0.3.0-rc.3 npm prefix');
+assert.ok(prefix, 'Set DSH_ENGINE_PREFIX to the patched DSH 0.3.0-rc.4 npm prefix');
 const engine = (name, file = 'index.js') =>
     pathToFileURL(realpathSync(resolve(prefix, 'node_modules/@deepseek-ai', 'dsh-' + name, 'lib', file))).href;
 
-// Expose RC3 internals in this test process, without changing the installed runtime.
+// Expose RC4 internals in this test process, without changing the installed runtime.
 const extra = new Map([
     [engine('agent-loop'), 'ReactLoopAgent'],
     [engine('session-title'), 'collectSessionTitleMessages'],

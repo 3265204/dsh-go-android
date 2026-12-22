@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 /// DSH release the table was extracted from.
-const slotCatalogRelease = '0.3.0-rc.3';
+const slotCatalogRelease = '0.3.0-rc.4';
 
 /// How many occupants a slot holds (`slots.zh.md`, Cardinality).
 enum SlotKind { single, list, keyed, chain, hoc }

@@ -105,7 +105,7 @@ const _account = 'deepseek-account';
 const _api = 'deepseek-official';
 const _providers = [_account, _api, 'custom'];
 const _model = 'deepseek-flash';
-const _r19 = 'r19-dsh0.3.0-rc.3-node24.22.3-ubuntu24.04.5-123456789abc';
+const _r20 = 'r20-dsh0.3.0-rc.4-node24.22.3-ubuntu24.04.5-123456789abc';
 const _field = 'crossChatMemoryV1';
 const _git = '以后只提交，不推送 GitHub';
 const _query = '交个 commit';
@@ -120,7 +120,7 @@ class _Fixture {
   late final ProviderContainer container;
   bool current = true;
 
-  _Fixture({String version = _r19, String? base, bool account = true}) {
+  _Fixture({String version = _r20, String? base, bool account = true}) {
     final routes = MemoryRoutes.verify(
       client: client,
       current: () => current,

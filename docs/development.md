@@ -51,7 +51,9 @@ make test
 
 ## 构建 APK
 
-当前运行时使用 [DSH 0.3.0-rc.3](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.3) 和 Node.js 24.22.3，版本和必要补丁见 [engine.json](../runtime/engine.json)。不能直接用桌面 npm 包替换 Android 运行时。构建方需保留 Android 适配，在 `dsh-app-boot.diff` 后应用[手机端补丁](../runtime/patches/android-no-desktop-cua.diff)，并在清单的 `dshPatches` 中列出。该补丁不加载桌面电脑操控，也不在迁移旧配置时自动开启它；手机操控仍由本机权限控制。
+当前运行时使用 [DSH 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4) 和 Node.js 24.22.3，版本和必要补丁见 [engine.json](../runtime/engine.json)。不能直接用桌面 npm 包替换 Android 运行时。构建方需保留 Android 适配，在 `dsh-app-boot.diff` 后应用[手机端补丁](../runtime/patches/android-no-desktop-cua.diff)，并在清单的 `dshPatches` 中列出。该补丁不加载桌面电脑操控，也不在迁移旧配置时自动开启它；手机操控仍由本机权限控制。
+
+为 RC4 构建时，用仓库中的 [Bash 工具补丁](../runtime/patches/companion/dsh-tool-bash.diff) 替换原补丁集的同名文件。先保留上游参数校验和展示逻辑，再为完整工具定义接入手机端执行结果处理。完成 Android 补丁集后，依次应用上下文优化和自动记忆补丁。
 
 选择**目标设备**的 ABI。Gradle 风味 `arm64` 对应 `arm64-v8a`，`x64` 对应 `x86_64`。仓库不分发运行时归档或生成器。向可信构建方取得与版本和 ABI 匹配的完整输入，核对校验和，按[构建脚本](../src/flutter/android/app/build.gradle.kts)放置：
 

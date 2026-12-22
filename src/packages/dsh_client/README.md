@@ -1,6 +1,6 @@
 # dsh_client
 
-Pure-Dart client for the DeepSeek Harness `dsh web` API ([current engine pin](../../../runtime/engine.json): DSH 0.3.0-rc.3).
+Pure-Dart client for the DeepSeek Harness `dsh web` API ([current engine pin](../../../runtime/engine.json): DSH 0.3.0-rc.4).
 
 ## Layers
 

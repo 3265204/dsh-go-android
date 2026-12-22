@@ -138,7 +138,7 @@ _Scope? _scope(
     return null;
   }
 
-  // RC3 follows the live catalog default only until a selection or request
+  // RC4 follows the live catalog default only until a selection or request
   // has been recorded. Never consult a display cache or pick a similar name.
   final catalog = ref.read(currentModelCatalogProvider);
   final choice = projections.values['modelSelection'];

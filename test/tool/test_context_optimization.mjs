@@ -4,7 +4,7 @@ import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 
 const prefix = process.env.DSH_ENGINE_PREFIX;
-assert.ok(prefix, 'Set DSH_ENGINE_PREFIX to a patched DSH 0.3.0-rc.3 npm prefix');
+assert.ok(prefix, 'Set DSH_ENGINE_PREFIX to a patched DSH 0.3.0-rc.4 npm prefix');
 const modulePath = resolve(prefix, 'node_modules/@deepseek-ai/dsh-compaction-basic/lib/index.js');
 const { BasicCompactionEngine } = await import(pathToFileURL(modulePath).href);
 const enableKey = 'DSH_GO_CONTEXT_OPTIMIZATION';

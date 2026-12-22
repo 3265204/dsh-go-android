@@ -17,9 +17,9 @@ const _account = 'deepseek-account';
 const _api = 'deepseek-official';
 const _platform = 'https://platform.deepseek.com';
 const _inference = 'https://api.deepseek.com';
-final _memoryRuntime = RegExp(r'^r19-dsh0\.3\.0-rc\.3-node24\.22\.3-ubuntu24\.04\.5-[a-f0-9]{12}$');
+final _memoryRuntime = RegExp(r'^r20-dsh0\.3\.0-rc\.4-node24\.22\.3-ubuntu24\.04\.5-[a-f0-9]{12}$');
 
-/// RC3 publishes no pressure until the first request. Only the shipped models
+/// RC4 publishes no pressure until the first request. Only the shipped models
 /// have a known initial window; a smaller deployment limit always wins.
 typedef MemoryCapacity = ({int window, int output});
 
@@ -76,7 +76,7 @@ class MemoryRoutes {
       baseEnvironmentAbsent: credentials['DEEPSEEK_BASE_URL']?.configured == false,
     );
     // Cordis may omit static deployment settings from settings/describe.
-    // r19 independently enforces the exact destination at HTTP dispatch.
+    // r20 independently enforces the exact destination at HTTP dispatch.
     final signedIn =
         account != null &&
         (deployment == null ||

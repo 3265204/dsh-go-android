@@ -1,10 +1,11 @@
 {
-  "dshVersion": "0.3.0-rc.3",
+  "dshVersion": "0.3.0-rc.4",
   "nodeVersion": "24.22.3",
   "requiredPatches": [
     "dsh-app-boot.diff",
     "dsh-host-webserver.diff",
     "android-no-desktop-cua.diff",
+    "companion/dsh-tool-bash.diff",
     "android-context-optimization.diff",
     "android-automatic-memory-context.diff"
   ]
