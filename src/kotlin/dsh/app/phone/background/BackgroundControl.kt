@@ -160,7 +160,7 @@ class BackgroundControl private constructor(context: Context) {
     @Volatile private var previewTargets = emptyMap<Long, BackgroundPreviewTarget>()
     @Volatile var onPreviewChanged: () -> Unit = {}
     @Volatile internal var onScopedCleanupRequired: (List<PhoneTasks.Owner>) -> Unit = {}
-    @Volatile internal var localOcrAllowed: (PhoneAppIdentity) -> Boolean = { false }
+    @Volatile internal var localOcrAllowed: (PhoneTasks.Owner, PhoneAppIdentity) -> Boolean = { _, _ -> false }
 
     internal fun hasTask(owner: PhoneTasks.Owner): Boolean = taskResource.find(owner) != null
 
@@ -746,7 +746,7 @@ class BackgroundControl private constructor(context: Context) {
                         admitUse = { action -> admitOwner { check(!interruptRequested); action() } },
                         viewport = viewport,
                         localOcr = ocr,
-                        localOcrAllowed = { target -> localOcrAllowed(target) },
+                        localOcrAllowed = { target -> localOcrAllowed(owner, target) },
                         onResourceReady = { publishPreviewTarget(record, it) },
                         onDisplayEvent = { created, reason ->
                             evidence(selection.mode, "display", reason, if (created) "ok" else "failed")

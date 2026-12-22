@@ -18,7 +18,7 @@ import '../engine/hosts_state.dart';
 import '../plugins/models_state.dart';
 import '../account/notify_state.dart' show appForegroundProvider, callChatProvider;
 import '../core/android_features.dart' show operatingSystemProvider;
-import '../phone/phone_state.dart' show PhoneConfirmMode, phoneChannelProvider;
+import '../phone/phone_state.dart' show phoneChannelProvider;
 import './run_pulse.dart';
 import '../session/sessions_state.dart';
 import '../session/session_detail_state.dart';
@@ -1322,7 +1322,7 @@ class ChatController extends Notifier<ChatState> {
     }
     try {
       final policy = await ref.read(phoneChannelProvider).status().timeout(const Duration(seconds: 2));
-      return !policy.ready || policy.confirmMode == PhoneConfirmMode.silent ? ApprovalDecision.reject : decision;
+      return !policy.ready || !policy.enabled ? ApprovalDecision.reject : decision;
     } catch (_) {
       return ApprovalDecision.reject;
     }

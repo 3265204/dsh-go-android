@@ -35,7 +35,7 @@ After a system force-stop, reopen DSH Go before it can recover. Repeated failure
 - Shizuku: install and start Shizuku yourself, explicitly request authorization here, then connect. The actual service identity may be shell (UID 2000) or root (UID 0); check the status and each command confirmation.
 - **Self-ADB**: enable Wireless debugging in Android Developer options, open its pairing-code dialog, and enter the six-digit code and pairing port here (or use discovery). Connect after pairing. The connection port differs from the pairing port; leave it blank to discover a local endpoint. Pairing codes are not saved or logged. This feature does not contact other devices.
 
-Every `android_shell` tool call requires native confirmation of the complete command and actual identity, with the same **Allow once** / **Allow this turn** / **Cancel**: Allow once passes only this command; after Allow this turn the rest of this turn's commands don't ask; Cancel drops only this command. Screen-control exemptions and **Always allow** don't apply, and the next turn asks for each command again. System authorization, background-display authorization, and accessibility-restoration authorization do not authorize arbitrary commands. App rules cannot constrain every Shell operation. Do not rewrite a cancelled command or switch channels to bypass the decision.
+Once you enable `android_shell`, Full Access and a task upgrade allow commands without prompting. Otherwise review the command and execution identity. App lists cannot limit all Shell operations.
 
 The default command deadline is 30 seconds, with a 60-second maximum. Commands are limited to 2048 UTF-8 bytes, with a shared 64 KiB text-output cap and explicit truncation. Results include the actual exit code, stdout, stderr and timeout/cancellation status. Output goes to the current model: do not run commands that print secrets, login state or other content you do not want sent. Interactive terminals, binary transfer and persistent background jobs are not supported. Ubuntu paths, working directories and environment are not inherited.
 
@@ -86,15 +86,13 @@ A stop affects this turn only: the rest of this turn's phone actions don't run, 
 <!-- nav: commonSettings,hubSettingsPhoneControl,phoneConfirmTitle -->
 `Settings › Phone control › Confirmation`  [Open](dshgo://open/phone-confirm)
 
-Your first agreement and activation uses **Skip routine prompts** if you have no previous setting. Any existing confirmation mode stays unchanged.
+Change permissions above the chat composer. Phone control and enabled Android Shell follow the conversation that started the task.
 
-- **Confirm key actions**: asks before entering a new app or taking a sensitive action.
-- **Confirm per task**: choose the task approval shown on the card. It applies only to the scope listed and does not carry over to the next task.
-- **Skip routine prompts**: skips routine prompts only in recognized apps not subject to restrictions. Sensitive actions, non-search submissions, retries, and step-by-step app rules still need approval. An unidentified numbered control is not tapped.
-- **Skip prompts by app**: hold to enable after phone tasks finish. DSH uses the verified package name. In ordinary apps, it can send, delete, submit, place orders or pay without asking. Blocked apps stay blocked and step-by-step apps still prompt individually. Review your app rules first. Unverified apps never get this exemption. Lock screen, password and system page protections still apply. This is independent of chat Full Access, Shizuku and Android Shell.
-- **Unrestricted mode**: select it in Settings and press and hold to enable it. Only verified routine actions run. Actions that would need confirmation, unverified targets, and agent requests to take over are stopped without showing a card or notification. You can still pause or stop yourself; the app blocklist, system protections, and lock screen remain in effect.
+- **Restricted confirmation** applies to Read-only, Workspace write, Custom and unavailable permissions. First use of an app and sensitive actions require confirmation.
+- **Unrestricted mode** follows Full Access. Both app lists are ignored. Sending, deleting, paying and enabled Android Shell commands run without asking.
+- **Confirm by app list** follows Auto review. Package names determine which apps are blocked or require step-by-step confirmation. Other verified apps can send, delete and pay without additional prompts.
 
-**Allow once** covers only this action. Task approvals cover only the scope shown. Canceling or letting the prompt expire leaves the action unperformed. To prevent ongoing access to an app, add it to the **App blocklist** instead.
+Choose **Unrestricted this task** on the phone approval card or in the active task. Chat permissions resume when the task ends. Android permissions, screen lock, system page and password protections still apply. You can pause or stop at any time.
 
 ## Confirmations and return
 
@@ -116,7 +114,7 @@ If the app doesn't return after a task finishes, tap **Task complete · View res
 - **Confirm each step**: actions such as tapping or typing require individual approval.
 - **Follow confirmation mode**: use the global mode. This is also the rule for apps without their own entry.
 
-Banking, payment, and brokerage apps are blocked by default. WeChat defaults to step-by-step confirmation. Skipping routine prompts does not clear or weaken those rules. Use **Add app** to search installed apps by name or package, or enter a package name manually. If you configured a legacy exception list, you can review, turn off, or remove those entries here.
+Banking, payment, and brokerage apps are blocked by default. WeChat defaults to step-by-step confirmation. Unrestricted mode ignores these rules and preserves the saved lists. Use **Add app** to search installed apps by name or package, or enter a package name manually. If you configured a legacy exception list, you can review, turn off, or remove those entries here.
 
 ## Lift limits
 

@@ -6,7 +6,6 @@ import dsh.app.phone.PhoneAndroidShell
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
-/** Opt-in shell capability, independent of screen-control configuration and confirmation modes. */
 class AndroidShellController(context: Context, private val onChanged: () -> Unit = {}) {
     private val context = context.applicationContext
     private val preferences = this.context.getSharedPreferences("android-shell-v1", Context.MODE_PRIVATE)

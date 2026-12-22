@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:dsh_client/dsh_client.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../phone/phone_approval.dart';
+import '../../phone/phone_channel.dart';
 import '../../phone/operator/phone_operator_bridge.dart';
 import '../../phone/operator/phone_operator_progress.dart';
 import '../../phone/operator/phone_operator_request_log.dart';
@@ -31,6 +34,20 @@ final phoneOperatorProgressProvider = Provider.autoDispose.family<PhoneOperatorP
 
 /// The caller belongs to the on-device engine, even while the user views a remote conversation.
 final phoneOperatorBridgeProvider = Provider<void>((ref) {
+  const channel = MethodChannel('dsh/phone');
+  channel.setMethodCallHandler((call) async {
+    if (call.method != 'conversationMode' || call.arguments is! String) throw MissingPluginException();
+    final source = ref.read(localConnectionProvider);
+    final client = source.value?.client;
+    if (source.isLoading || source.hasError || client == null) return PhoneConfirmMode.ask.name;
+    final mode = await conversationPhoneMode(client, call.arguments as String);
+    if (!ref.mounted) return PhoneConfirmMode.ask.name;
+    final current = ref.read(localConnectionProvider);
+    return !current.isLoading && !current.hasError && identical(current.value?.client, client)
+        ? mode.name
+        : PhoneConfirmMode.ask.name;
+  });
+  ref.onDispose(() => channel.setMethodCallHandler(null));
   final local = ref.watch(localConnectionProvider);
   if (local.isLoading || local.hasError || local.value == null) return;
   final client = local.value!.client;

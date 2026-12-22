@@ -9,7 +9,7 @@
   "featuresPermissionFullAccessHint": "不再确认，直接执行",
   "featuresPermissionAutoReviewHint": "由模型逐次审查，拿不准再问你",
   "featuresPermissionAutoTitle": "开启自动审查？",
-  "featuresPermissionAutoWarning": "每次操作由模型判断放不放行，可能误判。",
+  "featuresPermissionAutoWarning": "模型会逐次审查操作，可能误判。手机操控按名单确认，普通应用内发送、删除、付款无需再次确认。",
   "featuresSwitchFailed": "无法切换",
   "featuresPermissions": "权限",
   "featuresPermissionsSubtitle": "设置 AI 执行命令或修改文件前是否需要确认",

@@ -86,9 +86,33 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
 
     private val control: PhoneControl get() = ensureControl()
 
+    private val conversationMode: (String) -> ConfirmMode = { session ->
+        val reply = java.util.concurrent.CompletableFuture<ConfirmMode>()
+        main.post {
+            if (attached && !reply.isDone) {
+                try {
+                    methods.invokeMethod("conversationMode", session, object : MethodChannel.Result {
+                        override fun success(result: Any?) {
+                            reply.complete(if (attached) ConfirmMode.fromWire(result as? String) ?: ConfirmMode.ASK else ConfirmMode.ASK)
+                        }
+                        override fun error(code: String, message: String?, details: Any?) { reply.complete(ConfirmMode.ASK) }
+                        override fun notImplemented() { reply.complete(ConfirmMode.ASK) }
+                    })
+                } catch (_: RuntimeException) { reply.complete(ConfirmMode.ASK) }
+            } else reply.complete(ConfirmMode.ASK)
+        }
+        try {
+            reply.get(2, java.util.concurrent.TimeUnit.SECONDS)
+        } catch (_: java.util.concurrent.TimeoutException) {
+            reply.cancel(false)
+            ConfirmMode.ASK
+        }
+    }
+
     private fun bindControl(ctrl: PhoneControl): PhoneControl {
         boundControl?.let { return it }
         boundControl = ctrl
+        ctrl.conversationMode = conversationMode
         skillClient = ctrl.skillDrafts.attachClient()
         if (settingsObserving) ctrl.setSettingsObserving(settingsObserverOwner, true)
         activity?.activity?.let { ctrl.prompts.attachActivity(promptOwner, it) }
@@ -218,6 +242,7 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
         val ctrl = boundControl
         boundControl = null
         if (ctrl != null) {
+            if (ctrl.conversationMode === conversationMode) ctrl.conversationMode = null
             ctrl.setSettingsObserving(settingsObserverOwner, false)
             ctrl.stopSelfChecks(promptOwner)
             operatorClient?.let { ctrl.operatorBridge.detach(it) }
@@ -494,8 +519,7 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
                     control.background.cancelRootSelection()
                 }
                 if (enabled) {
-                    val useRoutineDefault = call.argument<Boolean>("useRoutineDefault") == true
-                    async(result) { control.background.preparePhoneEnable() && control.setEnabled(true, useRoutineDefault) }
+                    async(result) { control.background.preparePhoneEnable() && control.setEnabled(true) }
                 } else {
                     dispatchPhoneDisable(controlIo, io, { control.setEnabled(false) }, {
                         control.background.setBackgroundMode("off")["ok"] == true
@@ -565,6 +589,7 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
             }
             "retryTaskCleanup" -> async(result) { taskId(call)?.let(control::retryTaskCleanup) == true }
             "resumeTask" -> result.success(taskId(call)?.let(control::resumeTask) == true)
+            "unrestrictTask" -> result.success(taskId(call)?.let { control.unrestrictTask(it) } == true)
             "pauseTask" -> {
                 val paused = call.argument<Any>("paused") as? Boolean
                 result.success(paused != null && taskId(call)?.let { control.pauseTask(it, paused) } == true)

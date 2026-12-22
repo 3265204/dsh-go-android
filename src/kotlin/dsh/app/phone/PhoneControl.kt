@@ -70,6 +70,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     // Session retention is local only. It must never grant input rights to the privileged process.
     @Volatile private var pauseBackgroundOnScreenOff = prefs.getBoolean(PAUSE_BACKGROUND, false)
+    @Volatile internal var conversationMode: ((String) -> ConfirmMode)? = null
     @Volatile private var policiesCache: PhonePolicies = readPolicies()
     private val main = Handler(Looper.getMainLooper())
     private val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -120,9 +121,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             "phone_system_unknown_app" -> R.string.phone_system_unknown_app
             "phone_system_confirm_unknown" -> R.string.phone_system_confirm_unknown
             "phone_system_attempt_stopped" -> R.string.phone_system_attempt_stopped
-            "phone_silent_unverified" -> R.string.phone_silent_unverified
-            "phone_silent_blocked" -> R.string.phone_silent_blocked
-            "phone_silent_protected" -> R.string.phone_silent_protected
+            "phone_silent_notice" -> R.string.phone_silent_notice
             "phone_silent_handoff" -> R.string.phone_silent_handoff
             "phone_silent_manual_takeover" -> R.string.phone_silent_manual_takeover
             "phone_system_review_notice" -> R.string.phone_system_review_notice
@@ -249,7 +248,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         onExecution = { owner -> selectExecution(tasks, owner) })
     val notificationGate = NotificationGate(app) { text, ifCurrent -> setStatusLine(text, ifCurrent) }
     val prompts: PhonePrompts = PhonePrompts(app, tasks, ::isEnabled, ::isLocked, notificationGate, ::reopen, displaySelection,
-        skillTrace::userIntervened, ::foregroundPause, ::phonePromptsAllowed) { id, session ->
+        skillTrace::userIntervened, ::foregroundPause) { id, session ->
         sessions.task(id)?.takeIf { it.sessionId == null || it.sessionId == session }?.tasks
     }
     private val sessions: PhoneTaskSessions = PhoneTaskSessions(SystemClock::elapsedRealtime, taskIds::incrementAndGet, ::createSessionCore, tasks, core, ::emitStatus,
@@ -260,6 +259,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         settleResources = { taskId -> background.endTask(taskId) },
         parkScreen = { taskId -> background.parkSealedTask(taskId) },
         parkedCleanupChanged = ::refreshScreenOff,
+        conversationMode = { session -> conversationMode?.invoke(session) ?: ConfirmMode.ASK },
         dispatchCleanup = { action ->
             if (Looper.myLooper() == Looper.getMainLooper()) cleanupIo.execute(action) else action()
         },
@@ -386,6 +386,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         val env = object : PhoneEnv by this@PhoneControl {
             override fun enabled(): Boolean = isEnabled()
             override fun gate(): UserGate = gate
+            override fun policies(): PhonePolicies = policiesCache.copy(confirmMode = task.confirmMode)
             override fun onTaskStarted(owner: PhoneTasks.Owner) {} // Registry owns managed trace start.
             override fun driver(screen: PhoneScreen, owner: PhoneTasks.Owner): PhoneDriver? =
                 driverForTask(screen, task, owner)?.let { observations.bind(it, owner) }
@@ -434,9 +435,9 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             bg.onScopedCleanupRequired = { owners ->
                 cleanupIo.execute { owners.forEach(sessions::backgroundPeerLost) }
             }
-            bg.localOcrAllowed = { target ->
+            bg.localOcrAllowed = { owner, target ->
                 isEnabled() && !isLocked() && target.packageName != app.packageName &&
-                    target.packageName !in policies().denyPackages
+                    (target.packageName !in policies().denyPackages || sessions.unrestrictedScreen(owner))
             }
         }
     }
@@ -532,7 +533,6 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
 
     init {
         flutterPrefs.registerOnSharedPreferenceChangeListener(operatorPreferenceListener)
-        PhoneRegistry.promptsAllowed = ::phonePromptsAllowed
         PhoneRegistry.notificationGate = notificationGate
         PhoneRegistry.promptGate = prompts
         PhoneRegistry.controlListener = this
@@ -569,17 +569,9 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     /** Off stops control tasks after any in-flight keeper settings write; diagnostics keeps its transport.
      * On needs an engine restart (the UI does it); the rebind gap never holds this switch.
      */
-    fun setEnabled(enabled: Boolean, useRoutineDefault: Boolean = false): Boolean {
+    fun setEnabled(enabled: Boolean): Boolean {
         synchronized(keeperSwitchLock) {
-            val edit = prefs.edit().putBoolean(K_ENABLED, enabled)
-            if (enabled) {
-                initialPhoneConfirmMode(useRoutineDefault, prefs.contains(K_ENABLED) || prefs.contains(K_POLICIES))?.let { mode ->
-                    // Publish the choice before exposing the switch to admission; persist both together.
-                    policiesCache = policiesCache.copy(confirmMode = mode)
-                    edit.putString(K_POLICIES, Json.write(policiesCache.toMap()))
-                }
-            }
-            edit.apply()
+            prefs.edit().putBoolean(K_ENABLED, enabled).apply()
         }
         if (!enabled) {
             // l10n:keep agent stop reason
@@ -603,13 +595,11 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
 
     override fun policies(): PhonePolicies = policiesCache
 
-    private fun phonePromptsAllowed() = policiesCache.confirmMode.promptsAllowed
-
     /** Construction only, before any registry/worker can read the published cache. */
     private fun readPolicies(): PhonePolicies {
         val stored = prefs.getString(K_POLICIES, null)
         return try {
-            PhonePolicies.fromMap(stored?.let { Json.parse(it) as? Map<*, *> })
+            PhonePolicies.fromMap(stored?.let { Json.parse(it) as? Map<*, *> }).copy(confirmMode = ConfirmMode.ASK)
         } catch (_: Exception) {
             PhonePolicies()
         }
@@ -630,20 +620,9 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             commit = { app.getSharedPreferences(MlKitLocalOcr.PREFS, Context.MODE_PRIVATE)
                 .edit().putBoolean(MlKitLocalOcr.KEY, it).commit() },
         )?.let { return it }
-        // Partial updates keep what they don't mention (the 免确认 switch sends only its flag).
         // 解除限制 is refused while any task, selected or not, may still act; restoring never is.
-        val before = policiesCache.confirmMode
+        if (map?.containsKey("confirmMode") == true) return false
         val p = sessions.updatePolicies(map, { policiesCache }, { policiesCache = it }) ?: return false
-        // The plugin serializes setters on its IO executor; never hold admission over preferences IO.
-        if (before != p.confirmMode) {
-            if (!p.confirmMode.promptsAllowed) {
-                prompts.suppressAll()
-                notificationGate.suppressFallbacks()
-                (PhoneRegistry.overlayGate as? ControlOverlay)?.suppressFallbackPrompts()
-                nm.cancel(NOTIFY_FIX_ID)
-            }
-            emitStatus()
-        }
         prefs.edit().putString(K_POLICIES, Json.write(p.toMap())).apply()
         return true
     }
@@ -815,6 +794,17 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         if (expected.id != taskId || expected.active) return false
         return sessions.resume(record, expected)
     }
+    internal fun mainOcrAllowed(pkg: String): Boolean = pkg !in policiesCache.denyPackages || sessions.unrestrictedScreen()
+
+    internal fun unrestrictTask(taskId: Long): Boolean {
+        if (!isEnabled() || isLocked()) return false
+        val task = sessions.task(taskId) ?: return false
+        val owner = task.tasks.activeOwner(taskId) ?: return false
+        if (!sessions.upgrade(task, owner)) return false
+        prompts.upgraded(task.tasks, owner)
+        return true
+    }
+
     fun pauseTask(taskId: Long, paused: Boolean): Boolean {
         val task = sessions.task(taskId)?.tasks ?: return false
         return setOwnerPaused(task, task.activeOwner(taskId) ?: return false, paused)
@@ -1207,7 +1197,6 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             "overlay" to (PhoneRegistry.overlayGate != null),
             "notifications" to nm.areNotificationsEnabled(),
             "confirmationNotifications" to notificationGate.available(),
-            "confirmMode" to policiesCache.confirmMode.wire,
             "background" to backgroundStatus(bgSnapshot),
             "a11yKeeper" to keeperStatus(bgSnapshot),
             "task" to tasks.snapshot().toMap(),
@@ -1545,7 +1534,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     override fun notifyFix(kind: String) = notifyFixFor(tasks, kind)
 
     private fun notifyFixFor(task: PhoneTasks, kind: String) {
-        if (!phonePromptsAllowed() || !task.firstNotice(kind)) return
+        if (task.confirmMode == ConfirmMode.UNRESTRICTED || !task.firstNotice(kind)) return
         if (!nm.areNotificationsEnabled()) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL_FIX, AppStrings.get(app, R.string.phone_fix_channel), NotificationManager.IMPORTANCE_HIGH))
@@ -1555,7 +1544,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         val pi = PendingIntent.getActivity(app, NOTIFY_FIX_ID, target, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(app, CHANNEL_FIX) else @Suppress("DEPRECATION") Notification.Builder(app)
         val text = if (disconnected) AppStrings.get(app, R.string.phone_a11y_disconnected_notice) else AppStrings.get(app, R.string.phone_a11y_enable_notice)
-        if (!phonePromptsAllowed()) return
+        if (task.confirmMode == ConfirmMode.UNRESTRICTED) return
         nm.notify(
             NOTIFY_FIX_ID,
             b.setSmallIcon(R.drawable.ic_stat_dsh).setContentTitle(AppStrings.get(app, R.string.phone_a11y_title)).setContentText(text)
@@ -1671,7 +1660,3 @@ internal fun capacityStatusForDelivery(status: Map<String, Any?>, configuredLimi
     if (sampled == configuredLimit) return status
     return status + ("background" to (background - "parallelism"))
 }
-
-/** Never infer expanded consent from a saved toggle or phone policy. */
-internal fun initialPhoneConfirmMode(useRoutineDefault: Boolean, hasStoredState: Boolean): ConfirmMode? =
-    ConfirmMode.ALWAYS.takeIf { useRoutineDefault && !hasStoredState }

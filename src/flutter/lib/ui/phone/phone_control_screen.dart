@@ -131,8 +131,25 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
       ..showSnackBar(SnackBar(content: Text(text)));
   }
 
-  /// Pick a policy without changing the app list or other permission settings.
-  Future<void> _pickConfirmMode(PhoneConfirmMode current) async {
+  Future<void> _unrestrictTask(int id) async {
+    final l10n = context.l10n;
+    final allowed = await confirmRisk(
+      context,
+      RiskNotice(
+        id: 'phone.unrestrict-task',
+        level: RiskLevel.high,
+        title: l10n.phoneConfirmSilentTitle,
+        body: l10n.phoneConfirmSilentBody,
+        action: l10n.phoneConfirmSilentAction,
+        holdHint: l10n.phoneUnlockHoldHint,
+      ),
+    );
+    if (!allowed || !mounted) return;
+    final ok = await _phone.unrestrictTask(id);
+    if (!ok && mounted) showBriefNotice(context, l10n.phoneConfirmSaveFailed);
+  }
+
+  Future<void> _showConfirmModes() async {
     final picked = await showAppSheet<Object>(
       context,
       isScrollControlled: true,
@@ -157,10 +174,6 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                             subtitle: mode.detail,
                             subtitleMaxLines: 8,
                             chevron: false,
-                            trailing: mode == current
-                                ? Icon(AppIcons.selected, size: 22, color: Theme.of(sheet).colorScheme.primary)
-                                : const SizedBox.square(dimension: 22),
-                            onTap: () => Navigator.pop(sheet, mode),
                           ),
                       ],
                     ),
@@ -183,26 +196,6 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
       case _ConfirmLink.unlocks:
         _push(const PhoneUnlockPage());
         return;
-    }
-    final next = picked is PhoneConfirmMode ? picked : null;
-    if (next == null || next == current) return;
-    // 本任务免确认 needs no notice: each task still asks once, at its start.
-    final risk = switch (next) {
-      PhoneConfirmMode.byApp => RiskNotices.phoneConfirmByApp,
-      PhoneConfirmMode.silent => RiskNotices.phoneConfirmSilent,
-      PhoneConfirmMode.always => RiskNotices.phoneConfirmAlways,
-      PhoneConfirmMode.ask || PhoneConfirmMode.task => null,
-    };
-    if (risk != null) {
-      final ok = await confirmRisk(context, risk);
-      if (!ok || !mounted) return;
-    }
-    final done = await _phone.setConfirmMode(next);
-    if (!done && mounted) {
-      final message = next == PhoneConfirmMode.byApp
-          ? context.l10n.phoneConfirmByAppSaveFailed
-          : context.l10n.phoneConfirmSaveFailed;
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
@@ -429,11 +422,22 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                 title: task.app == null ? l10n.phoneControlWorking : l10n.phoneControlWorkingApp(task.app!),
                 subtitle: task.paused
                     ? l10n.commonPaused
-                    : task.waived
+                    : task.waived || task.confirmMode == PhoneConfirmMode.unrestricted
                     ? l10n.phoneControlTaskNoConfirmHint
                     : l10n.phoneControlFloatingBarHint,
                 trailing: FixButton(label: l10n.commonStop, onPressed: ready ? () => _stopTask(task.id) : null),
               ),
+              if (task.id != null &&
+                  !task.waived &&
+                  !task.finishing &&
+                  !task.stopped &&
+                  task.confirmMode != PhoneConfirmMode.unrestricted)
+                ListPageRow(
+                  icon: task.confirmMode.icon,
+                  title: task.confirmMode.label,
+                  subtitle: l10n.phoneConfirmUpgrade,
+                  onTap: ready ? () => _unrestrictTask(task.id!) : null,
+                ),
             ],
           ),
         ],
@@ -801,11 +805,10 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
         title: context.l10n.phoneControlRules,
         children: [
           ListPageRow(
-            icon: policies?.confirmMode.icon ?? AppIcons.askFirst,
+            icon: AppIcons.askFirst,
             spot: Spots.phoneConfirm,
-            subtitle: policies?.confirmMode.label ?? context.l10n.phoneControlLoading,
-            chevron: policies != null,
-            onTap: policies == null ? null : () => _pickConfirmMode(policies.confirmMode),
+            subtitle: context.l10n.phoneConfirmConversation,
+            onTap: _showConfirmModes,
           ),
           ListPageRow(
             icon: AppIcons.appRules,

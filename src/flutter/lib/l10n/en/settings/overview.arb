@@ -1,7 +1,7 @@
 {
   "hubPlugins": "Plugins",
   "hubSettingsFullAccessTitle": "Turn on Full access?",
-  "hubSettingsFullAccessBody": "AI won’t ask before running commands or changing files.",
+  "hubSettingsFullAccessBody": "AI can run commands and edit files without asking. Enabled phone control ignores both app lists and can send, delete, pay and run enabled Android Shell commands without prompting.",
   "hubSettingsStorageTitle": "Let AI access phone files?",
   "hubSettingsStorageAllow": "Allow access",
   "hubSettingsStorageDenied": "Storage access wasn’t granted. Allow “All files access” for DSH Go in system settings, then try again.",

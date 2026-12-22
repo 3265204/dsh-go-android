@@ -139,6 +139,21 @@ class PhoneTasks(
     private val grants = LinkedHashSet<String>()
     private val uncertainOperatorWrites = mutableMapOf<Pair<String?, String>, Any>()
     private var waived = false
+    private var conversationMode = ConfirmMode.ASK
+
+    internal fun applyConversationMode(owner: Owner, mode: ConfirmMode): Boolean = synchronized(lock) {
+        if (!owner.active || !currentLocked(owner)) return false
+        conversationMode = mode
+        true
+    }
+
+    internal val confirmMode: ConfirmMode get() = synchronized(lock) {
+        when {
+            !active || idleLocked(clock()) -> ConfirmMode.ASK
+            waived -> ConfirmMode.UNRESTRICTED
+            else -> conversationMode
+        }
+    }
     private var visualLifecycle = -1L
     private val visualScopes = mutableMapOf<PhoneScreen, VisualScope>()
     private val visualGrants = mutableMapOf<PhoneScreen, VisualScope>()
@@ -427,7 +442,12 @@ class PhoneTasks(
 
     /** Engine/plugin shutdown also invalidates a prompt that predates any native task. */
     fun invalidateOwners() {
-        synchronized(lock) { lifecycle++; admissionEpoch++ }
+        synchronized(lock) {
+            lifecycle++
+            admissionEpoch++
+            waived = false
+            conversationMode = ConfirmMode.ASK
+        }
         fire()
     }
 
@@ -436,6 +456,8 @@ class PhoneTasks(
         synchronized(lock) {
             lifecycle++
             admissionEpoch++
+            waived = false
+            conversationMode = ConfirmMode.ASK
             paused = false
             stoppedUntil = 0L
             stopReason = null
@@ -445,12 +467,18 @@ class PhoneTasks(
         fire()
     }
 
+    internal fun upgradeChange(owner: Owner): Change? = synchronized(lock) {
+        if (!owner.active || !currentLocked(owner) || paused) return null
+        waived = true
+        Change(snapshot())
+    }
+
     /** Applying a late waiver and checking its owner are one operation. */
     fun confirmIfCurrent(owner: Owner, pkg: String? = null, waiveTask: Boolean = false, grant: String? = null,
                          packages: Set<String> = emptySet()): Boolean {
         var changed = false
         synchronized(lock) {
-            if (!owner.active || !currentLocked(owner)) return false
+            if (!owner.active || !currentLocked(owner) || (waiveTask && paused)) return false
             if (pkg != null) approved += pkg
             approved += packages
             if (grant != null) grants += grant
@@ -513,6 +541,8 @@ class PhoneTasks(
     fun clearStop() {
         synchronized(lock) {
             lifecycle++
+            waived = false
+            conversationMode = ConfirmMode.ASK
             stoppedUntil = 0L
             stopReason = null
             interrupted = false
@@ -644,7 +674,7 @@ class PhoneTasks(
     }
 
     /** 本任务免确认 granted: the rest of this task asks nothing. Cleared when the task ends. */
-    val isWaived: Boolean get() = synchronized(lock) { waived }
+    val isWaived: Boolean get() = synchronized(lock) { active && waived && !idleLocked(clock()) }
 
     fun waive() {
         synchronized(lock) {
@@ -723,6 +753,7 @@ class PhoneTasks(
         uncertainOperatorWrites.clear()
         visualScopes.clear(); visualGrants.clear(); visualLifecycle = lifecycle
         waived = false
+        conversationMode = ConfirmMode.ASK
         notified.clear()
         interjections.clear()
         app = null

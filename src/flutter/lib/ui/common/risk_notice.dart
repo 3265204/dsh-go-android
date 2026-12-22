@@ -57,35 +57,6 @@ class RiskNotice {
 /// Every notice in one place, so the ids stay stable and the copy is read
 /// together.
 abstract final class RiskNotices {
-  /// 手机操控 › 确认方式 › 跳过常规确认.
-  static RiskNotice get phoneConfirmAlways => RiskNotice(
-    id: 'phone.confirm-always',
-    level: RiskLevel.high,
-    title: appL10n.phoneConfirmAlwaysTitle,
-    body: appL10n.phoneConfirmAlwaysBody,
-    action: appL10n.riskConfirmAlwaysAction,
-    ask: AskAiTopic.phoneAlways,
-  );
-
-  static RiskNotice get phoneConfirmByApp => RiskNotice(
-    id: 'phone.confirm-by-app',
-    level: RiskLevel.high,
-    title: appL10n.phoneConfirmByAppTitle,
-    body: appL10n.phoneConfirmByAppBody,
-    action: appL10n.phoneConfirmSilentAction,
-    holdHint: appL10n.phoneUnlockHoldHint,
-  );
-
-  /// 手机操控 › 确认方式 › 无限制模式.
-  static RiskNotice get phoneConfirmSilent => RiskNotice(
-    id: 'phone.confirm-silent',
-    level: RiskLevel.high,
-    title: appL10n.phoneConfirmSilentTitle,
-    body: appL10n.phoneConfirmSilentBody,
-    action: appL10n.phoneConfirmSilentAction,
-    holdHint: appL10n.phoneUnlockHoldHint,
-  );
-
   /// 应用名单: 不碰 → 照常 ([fromDeny]) or 每一步都确认 → 照常.
   static RiskNotice appRule(String app, {required bool fromDeny}) => RiskNotice(
     id: fromDeny ? 'phone.app-rule.allow' : 'phone.app-rule.skip-steps',

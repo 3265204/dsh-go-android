@@ -99,7 +99,7 @@ public final class BackgroundNumberedTapOwnerTest {
     }
 
     private static void requiresNewObservation(TargetInfo target) {
-        SafetyGate.Verdict verdict = decide(target, ConfirmMode.ALWAYS, List.of(), List.of());
+        SafetyGate.Verdict verdict = decide(target, ConfirmMode.BY_APP, List.of(), List.of());
         assertTrue(verdict instanceof SafetyGate.Verdict.Refuse);
         assertEquals("verify-target", ((SafetyGate.Verdict.Refuse) verdict).getRule());
     }
@@ -133,8 +133,8 @@ public final class BackgroundNumberedTapOwnerTest {
         assertSame(SafetyGate.Verdict.Allow.INSTANCE, type(field, ConfirmMode.BY_APP, true, List.of()));
         assertTrue(type(field, ConfirmMode.ASK, false, List.of()) instanceof SafetyGate.Verdict.Confirm);
         assertTrue(type(field, ConfirmMode.BY_APP, false, List.of(APP)) instanceof SafetyGate.Verdict.Confirm);
-        assertTrue(type(field, ConfirmMode.ALWAYS, true, List.of()) instanceof SafetyGate.Verdict.Confirm);
-        assertTrue(type(field, ConfirmMode.SILENT, true, List.of()) instanceof SafetyGate.Verdict.Refuse);
+        assertTrue(type(field, ConfirmMode.ASK, true, List.of()) instanceof SafetyGate.Verdict.Confirm);
+        assertTrue(type(field, ConfirmMode.UNRESTRICTED, true, List.of()) instanceof SafetyGate.Verdict.Allow);
     }
 
     @Test public void sensitiveButtonHasSeparatePackageEvidenceNotAnOrdinaryTapGrant() {
@@ -148,7 +148,7 @@ public final class BackgroundNumberedTapOwnerTest {
         assertSame(SafetyGate.Verdict.Allow.INSTANCE, decide(send, ConfirmMode.BY_APP, List.of(), List.of()));
         assertTrue(decide(send, ConfirmMode.BY_APP, List.of(APP), List.of()) instanceof SafetyGate.Verdict.Refuse);
         assertTrue(decide(send, ConfirmMode.BY_APP, List.of(), List.of(APP)) instanceof SafetyGate.Verdict.Confirm);
-        assertTrue(decide(send, ConfirmMode.ALWAYS, List.of(), List.of()) instanceof SafetyGate.Verdict.Confirm);
+        assertTrue(decide(send, ConfirmMode.ASK, List.of(), List.of()) instanceof SafetyGate.Verdict.Confirm);
     }
 
     @Test public void unverifiedOrChangedEditorsCannotBorrowAnInputGrant() {
@@ -171,7 +171,7 @@ public final class BackgroundNumberedTapOwnerTest {
             var field = target(incomplete, 0, OWNER, WriteKind.TYPE);
             assertNull(field.getPackageName());
             assertTrue(type(field, ConfirmMode.BY_APP, false, List.of()) instanceof SafetyGate.Verdict.Confirm);
-            assertTrue(type(field, ConfirmMode.SILENT, false, List.of()) instanceof SafetyGate.Verdict.Refuse);
+            assertTrue(type(field, ConfirmMode.UNRESTRICTED, false, List.of()) instanceof SafetyGate.Verdict.Allow);
         }
         response.put(Proto.A_MATCH_COUNT, new int[]{2});
         assertNull(target(response, 0, OWNER, WriteKind.TYPE).getPackageName());
@@ -186,10 +186,10 @@ public final class BackgroundNumberedTapOwnerTest {
         TargetInfo verified = target(response, 0, OWNER);
         assertEquals(APP, verified.getPackageName());
         assertEquals("Reader", verified.getAppLabel());
-        assertSame(SafetyGate.Verdict.Allow.INSTANCE, decide(verified, ConfirmMode.ALWAYS, List.of(), List.of()));
+        assertSame(SafetyGate.Verdict.Allow.INSTANCE, decide(verified, ConfirmMode.BY_APP, List.of(), List.of()));
         assertTrue(decide(verified, ConfirmMode.ASK, List.of(), List.of()) instanceof SafetyGate.Verdict.Confirm);
-        assertTrue(decide(verified, ConfirmMode.ALWAYS, List.of(APP), List.of()) instanceof SafetyGate.Verdict.Refuse);
-        assertTrue(decide(verified, ConfirmMode.ALWAYS, List.of(), List.of(APP)) instanceof SafetyGate.Verdict.Confirm);
+        assertTrue(decide(verified, ConfirmMode.BY_APP, List.of(APP), List.of()) instanceof SafetyGate.Verdict.Refuse);
+        assertTrue(decide(verified, ConfirmMode.BY_APP, List.of(), List.of(APP)) instanceof SafetyGate.Verdict.Confirm);
         for (int i = 1; i < 4; i++) requiresNewObservation(target(response, i, OWNER));
         // Not a numbered tap scope, or a different/stale owning app instance.
         requiresNewObservation(target(response, 0, null));
@@ -244,7 +244,7 @@ public final class BackgroundNumberedTapOwnerTest {
         var response = wire(nodeFlags(APP, 7, Proto.FLAG_CLICKABLE));
         response.put(Proto.NUMBERED_TAP_OWNER_VERSION, BackgroundElements.DIALOG_TAP_OWNER_VERSION);
         TargetInfo labelled = target(response, 0, OWNER);
-        assertSame(SafetyGate.Verdict.Allow.INSTANCE, decide(labelled, ConfirmMode.ALWAYS, List.of(), List.of()));
+        assertSame(SafetyGate.Verdict.Allow.INSTANCE, decide(labelled, ConfirmMode.BY_APP, List.of(), List.of()));
         response.put(Proto.A_LABEL, new String[]{"按钮"});
         response.put(Proto.A_VIEW_ID, new String[]{"android:id/button1"});
         requiresNewObservation(target(response, 0, OWNER));
@@ -254,10 +254,10 @@ public final class BackgroundNumberedTapOwnerTest {
         String nextMonth = BackgroundElements.INSTANCE.ordinaryActionLabel("下个月");
         assertEquals("下个月", nextMonth);
         response.put(Proto.A_LABEL, new String[]{nextMonth});
-        assertSame(SafetyGate.Verdict.Allow.INSTANCE, decide(target(response, 0, OWNER), ConfirmMode.ALWAYS, List.of(), List.of()));
+        assertSame(SafetyGate.Verdict.Allow.INSTANCE, decide(target(response, 0, OWNER), ConfirmMode.BY_APP, List.of(), List.of()));
         assertTrue(decide(target(response, 0, OWNER), ConfirmMode.ASK, List.of(), List.of()) instanceof SafetyGate.Verdict.Confirm);
-        assertTrue(decide(target(response, 0, OWNER), ConfirmMode.ALWAYS, List.of(APP), List.of()) instanceof SafetyGate.Verdict.Refuse);
-        assertTrue(decide(target(response, 0, OWNER), ConfirmMode.ALWAYS, List.of(), List.of(APP)) instanceof SafetyGate.Verdict.Confirm);
+        assertTrue(decide(target(response, 0, OWNER), ConfirmMode.BY_APP, List.of(APP), List.of()) instanceof SafetyGate.Verdict.Refuse);
+        assertTrue(decide(target(response, 0, OWNER), ConfirmMode.BY_APP, List.of(), List.of(APP)) instanceof SafetyGate.Verdict.Confirm);
     }
 
     @Test public void semanticDialogDoesNotRetargetAMovedOrChangedNode() {
@@ -298,7 +298,7 @@ public final class BackgroundNumberedTapOwnerTest {
         TargetInfo next = target(response, image.targetAt("b1", 15, 12) - 1, scope.getTarget());
         PhoneTasks tasks = new PhoneTasks();
         tasks.begin(null);
-        PhonePolicies policy = new PhonePolicies(List.of(), List.of(), ConfirmMode.ALWAYS, new PhoneUnlocks(),
+        PhonePolicies policy = new PhonePolicies(List.of(), List.of(), ConfirmMode.BY_APP, new PhoneUnlocks(),
                 false, List.of(), false);
         SafetyGate gate = new SafetyGate(() -> policy, tasks, () -> null, "dsh.go.android",
                 PhoneUiText.Companion.getDEFAULT(), "dsh.go.android");

@@ -19,7 +19,7 @@ import '../chat/chat_state.dart';
 import '../engine/connection_state.dart';
 import '../engine/hosts_state.dart';
 import '../phone/phone_turn_end.dart';
-import '../phone/phone_state.dart' show phoneChannelProvider, phoneProvider;
+import '../phone/phone_state.dart' show phoneChannelProvider;
 import '../session/sessions_state.dart';
 export '../../notify/chat_alerts.dart';
 export '../../notify/notify_channel.dart';
@@ -339,16 +339,6 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
     // Watching the phone task from the start, wherever alerts are (web mode too), so the turn
     // that drove the phone is known when it ends (_onAlert).
     ref.listen(phoneTurnEndProvider, (_, _) {});
-    ref.listen(phoneProvider.select((phone) => phone.status.confirmMode), (_, mode) {
-      if (mode != PhoneConfirmMode.silent) return;
-      final attached = _trackers[HostRef.local];
-      if (attached == null) return;
-      for (final alert in attached.$2.pendingAlerts) {
-        if (alert.eventId == null || attached.$2.directPhoneApprovalFor(alert.eventId!) == null) continue;
-        _hideDismissedPhoneApproval(alert);
-        _offerPhonePrompt(alert);
-      }
-    });
     ref.listen(localConnectionProvider, (_, next) {
       _attach(HostRef.local, next.value);
     }, fireImmediately: true);
@@ -401,8 +391,7 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
     try {
       if (action.host.isLocal && attached.$2.directPhoneApprovalFor(action.eventId) != null) {
         final status = await ref.read(phoneChannelProvider).status().timeout(const Duration(seconds: 2));
-        if (!ref.mounted || !status.ready || status.confirmMode == PhoneConfirmMode.silent ||
-            attached.$2.approvalFor(action.eventId) != request) {
+        if (!ref.mounted || !status.ready || !status.enabled || attached.$2.approvalFor(action.eventId) != request) {
           return NotifyActionResult.gone;
         }
       }
@@ -708,7 +697,10 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
     try {
       final status = await scope.read(phoneChannelProvider).status().timeout(const Duration(seconds: 2));
       if (!current()) return;
-      if (status.confirmMode != PhoneConfirmMode.silent) {
+      final mode = await conversationPhoneMode(attached.$1.client, request.sessionId);
+      if (!current()) return;
+      final decision = automaticPhoneDecision(status, request, mode);
+      if (decision == null) {
         if (!_offerPhonePrompt(alert, checkedStatus: status)) _deliver(alert);
       } else {
         _hideDismissedPhoneApproval(alert);
@@ -717,7 +709,7 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
             client: attached.$1.client,
             generation: generation,
             request: request,
-            decision: ApprovalDecision.reject,
+            decision: decision,
             current: current,
           );
         }
@@ -792,11 +784,6 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
     try {
       final status = checkedStatus ?? await prompt.channel.status().timeout(const Duration(seconds: 2));
       if (!_phoneCurrent(prompt)) return;
-      if (status.confirmMode == PhoneConfirmMode.silent) {
-        prompt.suppressed = true;
-        await _finishSuppressedPhonePrompt(prompt);
-        return;
-      }
       if (!status.ready || !status.enabled || status.task.stopped || prompt.scope.read(appForegroundProvider)) {
         _deliver(prompt.alert);
         return;
@@ -809,10 +796,6 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
       }
       prompt.status = prompt.channel.statusChanges.listen((next) {
         if (!identical(_phonePrompt, prompt)) return;
-        if (next.confirmMode == PhoneConfirmMode.silent) {
-          prompt.suppressed = true;
-          return;
-        }
         if (!next.ready ||
             !next.enabled ||
             next.task.stopped ||

@@ -1,14 +1,13 @@
 package dsh.app.phone
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PhoneFirstEnableTest {
-    @Test fun consentIsOnlyADefaultForTheFirstActivation() {
-        assertEquals(ConfirmMode.ALWAYS, initialPhoneConfirmMode(useRoutineDefault = true, hasStoredState = false))
-        assertNull(initialPhoneConfirmMode(useRoutineDefault = false, hasStoredState = false))
-        assertNull(initialPhoneConfirmMode(useRoutineDefault = true, hasStoredState = true))
+    @Test fun legacyChoicesDoNotGrantFullAccess() {
+        for (key in listOf("always", "silent", "task", "unknown")) {
+            assertEquals(ConfirmMode.ASK, PhonePolicies.fromMap(mapOf("confirmMode" to key)).confirmMode)
+        }
         assertEquals(ConfirmMode.ASK, PhonePolicies().confirmMode)
     }
 }

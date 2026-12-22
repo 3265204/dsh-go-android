@@ -42,6 +42,7 @@ class PhoneTaskSessions(
     // Checks and clears the retired driver's local observations. Never performs platform I/O.
     private val parkScreen: ((Long) -> Boolean)? = null,
     private val parkedCleanupChanged: () -> Unit = {},
+    private val conversationMode: (String) -> ConfirmMode = { ConfirmMode.ASK },
 ) {
     internal class SkillScope(val owner: PhoneTasks.Owner, val draftEpoch: Long, val launchEpoch: Long) {
         var endOwner: PhoneTasks.Owner? = null
@@ -530,6 +531,11 @@ class PhoneTaskSessions(
                 }
             }
             if (remainingMs(admission) <= 0) return deadlineOutput()
+            if (task.sessionId != null && !task.tasks.isWaived) {
+                val mode = conversationMode(task.sessionId)
+                if (!task.tasks.applyConversationMode(owner, mode)) return stopped()
+                if (remainingMs(admission) <= 0) return deadlineOutput()
+            }
             val freshMain = synchronized(lock) { task.pendingMainRead?.let(task.tasks::isCurrent) == true }
             if (freshMain && (name != PhoneToolCatalog.SCREEN || args["background"] == true))
                 return refusalOutput(FOREGROUND_REFRESH_MESSAGE, admission)
@@ -799,6 +805,20 @@ class PhoneTaskSessions(
             synchronized(lock) { clearWaiting(task) }
             changed()
         }
+    }
+
+    internal fun unrestrictedScreen(owner: PhoneTasks.Owner? = null): Boolean = synchronized(lock) {
+        val task = if (owner == null) mainHolder else backgroundHolders.firstOrNull { it.tasks.isCurrent(owner) }
+        task != null && registered(task) && !blocked(task) && task.tasks.confirmMode == ConfirmMode.UNRESTRICTED
+    }
+
+    internal fun upgrade(task: Task, owner: PhoneTasks.Owner): Boolean {
+        val change = synchronized(lock) {
+            if (!registered(task) || blocked(task) || task.closing) return false
+            task.tasks.upgradeChange(owner) ?: return false
+        }
+        task.tasks.publish(change)
+        return true
     }
 
     fun task(taskId: Long): Task? = all().firstOrNull { it.tasks.snapshot().id == taskId }
@@ -1118,7 +1138,7 @@ class PhoneTaskSessions(
                 else task.waitingApps.firstOrNull { appBlockers(task, setOf(it), false).isNotEmpty() }
                     ?.let { mapOf("kind" to "known", "packageName" to it.packageName) }
             mapOf("sessionId" to task.sessionId, "runId" to task.runId,
-            "identity" to if (task.sessionId == null) "legacy" else "session",
+            "confirmMode" to task.tasks.confirmMode.wire, "identity" to if (task.sessionId == null) "legacy" else "session",
             "backgroundSlot" to (task in backgroundHolders || parked.containsKey(state.id)),
             "parkedDisplay" to parked[state.id]?.status(),
             "waitingForScreen" to task.waitingScreens.firstOrNull { screen ->

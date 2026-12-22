@@ -75,6 +75,7 @@ class PhonePrompts(
     fun stopAll() = arbiter.stopAll()
     fun suppressAll() = arbiter.suppressAll()
     fun check() = arbiter.check()
+    fun upgraded(task: PhoneTasks, owner: PhoneTasks.Owner) = arbiter.current()?.upgraded(task, owner)
 
     override fun confirm(request: ConfirmRequest): Decision = confirmFor(tasks, null, request)
 
@@ -92,6 +93,7 @@ class PhonePrompts(
             PromptContent(PromptKind.NATIVE_CONFIRM, text, request, sessionId = sessionId,
                 foregroundPause = foregroundPause(task, taskOwner)), request.timeoutMs.coerceIn(1, 120_000),
             { promptsAllowed() && enabled() && !locked() && task.admissionEpoch() == promptEpoch && !task.pausedByForegroundUser() && task.isCurrent(taskOwner) }) ?: return Decision.UNAVAILABLE
+        ticket.upgraded(task, taskOwner)
         schedule(ticket)
         val result = ticket.await()
         if (!promptsAllowed() || result.reason == PromptArbiter.SUPPRESSED) return Decision.UNAVAILABLE
@@ -99,6 +101,7 @@ class PhonePrompts(
         if (result.outcome == PromptOutcome.STOPPED && result.reason != null) throw InterruptedException()
         return when (result.outcome) {
             PromptOutcome.ALLOW_ONCE -> Decision.ALLOW_ONCE
+            PromptOutcome.UNRESTRICTED -> Decision.UNRESTRICTED_FOR_TASK
             PromptOutcome.ALLOW_APP -> Decision.ALLOW_APP_FOR_TASK
             PromptOutcome.ALLOW_VISUAL -> Decision.ALLOW_VISUAL_FOR_TASK
             PromptOutcome.REJECT -> { onUserIntervened(taskOwner); Decision.DENY }

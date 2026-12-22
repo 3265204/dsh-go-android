@@ -4,6 +4,19 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PhonePromptSuppressionTest {
+    @Test fun onlyNativeFullCardsOfferTaskUpgrade() {
+        val arbiter = PromptArbiter({ 10 }, { "token" })
+        val request = ConfirmRequest("Delete?", null, null, firstInApp = false, allowRound = false, allowUpgrade = true)
+        val content = PromptContent(PromptKind.NATIVE_CONFIRM, "Delete?", request)
+        assertFalse(PromptChoice.UNRESTRICTED in content.notificationChoices)
+        assertFalse(PromptChoice.UNRESTRICTED in PromptContent(PromptKind.APPROVAL, "Engine").choices)
+        val ticket = checkNotNull(arbiter.begin(null, Any(), content, 1000) { true })
+        val surface = checkNotNull(ticket.attempt(PromptSurface.OVERLAY))
+        assertTrue(surface.markShown())
+        assertTrue(surface.choose(PromptChoice.UNRESTRICTED))
+        assertEquals(PromptOutcome.UNRESTRICTED, ticket.finalResult().outcome)
+    }
+
     @Test fun switchRevokesVisibleButtonAndQueuedEngineReply() {
         val arbiter = PromptArbiter({ 10 }, { "nonce" })
         var allowed = true

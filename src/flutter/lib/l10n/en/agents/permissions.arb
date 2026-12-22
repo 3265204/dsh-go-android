@@ -9,7 +9,7 @@
   "featuresPermissionFullAccessHint": "Run without asking",
   "featuresPermissionAutoReviewHint": "The model reviews each action and asks when unsure",
   "featuresPermissionAutoTitle": "Turn on Auto review?",
-  "featuresPermissionAutoWarning": "The model decides whether to allow each action. It may get it wrong.",
+  "featuresPermissionAutoWarning": "Model review can make mistakes. Phone control follows app lists. Sending, deleting and paying in ordinary apps need no further confirmation.",
   "featuresSwitchFailed": "Couldn’t switch",
   "featuresPermissions": "Permissions",
   "featuresPermissionsSubtitle": "Choose when AI must ask before running commands or editing files",

@@ -81,11 +81,9 @@ class PhoneController extends Notifier<PhoneState> {
   static const disclosureKey = 'phone_disclosure_v1';
   static const routineDisclosureKey = 'phone_disclosure_routine_v2';
 
-  /// An explicit choice from the previous setup flow, pending the native write.
   static const confirmPendingKey = 'phone_confirm_pending';
 
   StreamSubscription<PhoneStatus>? _sub;
-  Future<bool>? _applying;
   int? _statusRevision;
   bool _routineDisclosureAccepted = false;
 
@@ -102,6 +100,8 @@ class PhoneController extends Notifier<PhoneState> {
   Future<void> _loadDisclosure() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (!ref.mounted) return;
+      if (prefs.containsKey(confirmPendingKey)) await prefs.remove(confirmPendingKey);
       if (!ref.mounted) return;
       _routineDisclosureAccepted |= prefs.getBool(routineDisclosureKey) == true;
       if (_routineDisclosureAccepted || prefs.getBool(disclosureKey) == true) {
@@ -167,10 +167,6 @@ class PhoneController extends Notifier<PhoneState> {
       return;
     }
     state = state.copyWith(policies: policies);
-    // A first-run choice the native side didn't take yet goes in now.
-    if (await _pendingConfirmMode() != null && ref.mounted) {
-      unawaited(applyPendingConfirmMode());
-    }
   }
 
   Future<void> refreshLog({int limit = 50}) async {
@@ -183,7 +179,6 @@ class PhoneController extends Notifier<PhoneState> {
     state = state.copyWith(log: List.unmodifiable(sorted));
   }
 
-  /// The current disclosure also explains the initial routine-confirmation mode.
   Future<void> acceptDisclosure() async {
     if (state.disclosureAccepted) return;
     _routineDisclosureAccepted = true;
@@ -206,16 +201,8 @@ class PhoneController extends Notifier<PhoneState> {
     state = state.copyWith(toggling: true);
     var restarting = false;
     try {
-      // A saved first-run choice must land before the switch admits work.
-      final pending = enabled ? await _pendingConfirmMode() : null;
-      if (!ref.mounted) return const PhoneToggleResult(ok: false);
-      final policyReady = pending == null || await applyPendingConfirmMode();
-      if (!policyReady || !ref.mounted) return const PhoneToggleResult(ok: false);
-      final useRoutineDefault = enabled && _routineDisclosureAccepted && pending == null;
-      final ok = await _channel.setEnabled(enabled, useRoutineDefault: useRoutineDefault);
+      final ok = await _channel.setEnabled(enabled);
       if (!ok || !ref.mounted) return PhoneToggleResult(ok: ok);
-      if (useRoutineDefault) await refreshPolicies();
-      if (!ref.mounted) return const PhoneToggleResult(ok: true);
       state = state.copyWith(status: state.status.copyWith(enabled: enabled));
       final now = ref.read(localRuntimeProvider).status;
       if (!now.inSafeMode && (now.phase == RuntimePhase.running || now.phase == RuntimePhase.starting)) {
@@ -276,6 +263,8 @@ class PhoneController extends Notifier<PhoneState> {
     unawaited(refreshStatus());
     return ok;
   }
+
+  Future<bool> unrestrictTask(int taskId) => _thenRefresh(_channel.unrestrictTask(taskId));
 
   Future<bool> pauseTask(int taskId, bool paused) async {
     final ok = await _channel.pauseTask(taskId, paused);
@@ -357,16 +346,6 @@ class PhoneController extends Notifier<PhoneState> {
     return true;
   }
 
-  /// A settings change supersedes a first-run choice, but never rewrites app lists.
-  Future<bool> setConfirmMode(PhoneConfirmMode mode) async {
-    if (state.policies == null) return false;
-    final ok = await _channel.setConfirmMode(mode);
-    if (!ok || !ref.mounted) return false;
-    state = state.copyWith(policies: state.policies!.withConfirmMode(mode));
-    await _clearPendingConfirmMode();
-    return true;
-  }
-
   Future<bool> setLocalOcrEnabled(bool enabled) async {
     if (state.policies?.localOcrEnabled == null) return false;
     final ok = await _channel.setLocalOcrEnabled(enabled);
@@ -404,58 +383,6 @@ class PhoneController extends Notifier<PhoneState> {
       state = state.copyWith(policies: current.withPauseBackgroundOnScreenOff(readback.pauseBackgroundOnScreenOff));
     }
     return ok && readback?.pauseBackgroundOnScreenOff == enabled;
-  }
-
-  /// Preserves an explicit confirmation mode from setup on an older build.
-  Future<bool> chooseConfirmMode(PhoneConfirmMode mode) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(confirmPendingKey, mode.name);
-    } catch (_) {
-      // No preferences backend: this one attempt is all there is.
-      return _applyPending(mode);
-    }
-    // One in flight read the choice before this one: let it land, then write this.
-    await _applying;
-    return applyPendingConfirmMode();
-  }
-
-  /// Writes a pending first-run choice; true when none is left. One attempt
-  /// at a time.
-  Future<bool> applyPendingConfirmMode() => _applying ??= () async {
-    try {
-      final mode = await _pendingConfirmMode();
-      return mode == null || await _applyPending(mode);
-    } finally {
-      _applying = null;
-    }
-  }();
-
-  Future<bool> _applyPending(PhoneConfirmMode mode) async {
-    if (state.policies == null) {
-      await refreshStatus();
-      if (!ref.mounted || !state.status.ready) return false;
-      final policies = await _channel.getPolicies();
-      if (!ref.mounted || policies == null) return false;
-      state = state.copyWith(policies: policies);
-    }
-    return setConfirmMode(mode);
-  }
-
-  Future<PhoneConfirmMode?> _pendingConfirmMode() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      return PhoneConfirmMode.values.asNameMap()[prefs.getString(confirmPendingKey)];
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<void> _clearPendingConfirmMode() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      if (prefs.containsKey(confirmPendingKey)) await prefs.remove(confirmPendingKey);
-    } catch (_) {}
   }
 
   /// 解除限制: lifts or restores one hard rule. Lifting is refused while any
@@ -526,21 +453,6 @@ final phoneBlockerProvider = Provider<PhoneBlocker?>((ref) {
   }
   if (!ref.watch(activeHostProvider).isLocal) return PhoneBlocker.remoteHost;
   return null;
-});
-
-/// A first-run 确认方式 still pending ([PhoneController.chooseConfirmMode]) is
-/// written once the home shell is up; the policies' next read tries again.
-final phoneConfirmPendingProvider = Provider<void>((ref) {
-  unawaited(() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      if (prefs.getString(PhoneController.confirmPendingKey) == null) return;
-    } catch (_) {
-      return;
-    }
-    if (!ref.mounted) return;
-    await ref.read(phoneProvider.notifier).applyPendingConfirmMode();
-  }());
 });
 
 /// Legacy-only launches keep the original cancel-all watcher. Modern stops are

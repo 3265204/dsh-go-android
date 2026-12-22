@@ -19,7 +19,6 @@ class _Native {
   _Native({this.mode});
   PhoneConfirmMode? mode;
   bool enabled = false;
-  bool canWritePolicy = false;
   final requests = <Map<Object?, Object?>>[];
 
   Future<Object?> handle(MethodCall call) async {
@@ -40,14 +39,11 @@ class _Native {
       case 'actionLog':
         return [];
       case 'setPolicies':
-        if (!canWritePolicy) return false;
-        mode = PhoneConfirmMode.parse((call.arguments as Map)['confirmMode']);
-        return true;
+        fail("Enabling phone control must not write a confirmation mode");
       case 'setEnabled':
         final args = (call.arguments as Map).cast<Object?, Object?>();
         requests.add(args);
         enabled = args['enabled'] == true;
-        if (enabled && args['useRoutineDefault'] == true) mode ??= PhoneConfirmMode.always;
         return true;
     }
     return null;
@@ -92,7 +88,7 @@ Future<void> _toggle(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('master switch initializes routine mode only after explicit agreement', (tester) async {
+  testWidgets('master switch enables only phone control after explicit agreement', (tester) async {
     final native = _Native();
     final container = await _render(tester, native);
     final controller = container.read(phoneProvider.notifier);
@@ -110,18 +106,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(PhoneDisclosureSheet), findsNothing);
     expect(native.requests, [
-      {'enabled': true, 'useRoutineDefault': true},
+      {'enabled': true},
     ]);
     final policies = container.read(phoneProvider).policies!;
-    expect(policies.confirmMode, PhoneConfirmMode.always);
     expect(policies.denyPackages, ['demo.bank']);
     expect(policies.confirmEveryWritePackages, ['demo.chat']);
     expect(policies.unlocks, isEmpty);
     expect((await SharedPreferences.getInstance()).getBool(PhoneController.routineDisclosureKey), isTrue);
   });
 
-  for (final mode in [PhoneConfirmMode.ask, PhoneConfirmMode.task]) {
-    testWidgets('upgrades preserve ${mode.name} without granting routine mode', (tester) async {
+  for (final mode in [PhoneConfirmMode.ask, PhoneConfirmMode.byApp]) {
+    testWidgets('old ${mode.name} preferences do not change chat permissions', (tester) async {
       final native = _Native(mode: mode);
       final container = await _render(tester, native, preferences: {PhoneController.disclosureKey: true});
       await _toggle(tester);
@@ -129,11 +124,11 @@ void main() {
       expect(native.requests, [
         {'enabled': true},
       ]);
-      expect(container.read(phoneProvider).policies!.confirmMode, mode);
+      expect(container.read(phoneProvider).status.enabled, isTrue);
     });
   }
 
-  testWidgets('a pending explicit choice must land before enabling', (tester) async {
+  testWidgets('a legacy pending mode never overrides chat permissions', (tester) async {
     final native = _Native();
     final container = await _render(
       tester,
@@ -141,14 +136,11 @@ void main() {
       preferences: {PhoneController.routineDisclosureKey: true, PhoneController.confirmPendingKey: 'ask'},
     );
     await _toggle(tester);
-    expect(native.requests, isEmpty);
-    expect(find.text(appL10n.phoneEnableFailed), findsOneWidget);
-    native.canWritePolicy = true;
-    await _toggle(tester);
+    expect((await SharedPreferences.getInstance()).containsKey(PhoneController.confirmPendingKey), isFalse);
     expect(native.requests, [
       {'enabled': true},
     ]);
-    expect(container.read(phoneProvider).policies!.confirmMode, PhoneConfirmMode.ask);
+    expect(container.read(phoneProvider).status.enabled, isTrue);
   });
 
   testWidgets('v2 consent already given in permission setup is reused after restart', (tester) async {
@@ -157,8 +149,8 @@ void main() {
     await _toggle(tester);
     expect(find.byType(PhoneDisclosureSheet), findsNothing);
     expect(native.requests, [
-      {'enabled': true, 'useRoutineDefault': true},
+      {'enabled': true},
     ]);
-    expect(container.read(phoneProvider).policies!.confirmMode, PhoneConfirmMode.always);
+    expect(container.read(phoneProvider).status.enabled, isTrue);
   });
 }

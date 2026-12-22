@@ -46,12 +46,6 @@ class _Phone extends PhoneController {
   PhoneState build() => PhoneState(loaded: true, disclosureAccepted: disclosed, status: _status(enabled));
 
   @override
-  Future<bool> chooseConfirmMode(PhoneConfirmMode mode) async {
-    calls.add(mode.name);
-    return true;
-  }
-
-  @override
   Future<bool> openAccessibilitySettings() async {
     calls.add('open:accessibility');
     return true;
@@ -96,7 +90,6 @@ void main() {
   const running = PhoneBackgroundStatus(androidOk: true, shizuku: ShizukuStatus(installed: true, running: true));
   late bool finished;
   late _Phone phone;
-  PhoneConfirmMode? resumedMode;
   late _AccessibilityChannel accessibility;
   Finder key(String name) => find.byKey(ValueKey(name));
   Future<void> tap(WidgetTester tester, Finder target) async {
@@ -121,7 +114,6 @@ void main() {
   }) async {
     finished = false;
     accessibility = _AccessibilityChannel();
-    resumedMode = legacyMode;
     phone = _Phone(bg, disclosed: disclosed)
       ..allowPhone = allowPhone
       ..enabled = resume;
@@ -175,7 +167,7 @@ void main() {
     expect(key('access-summary-card'), findsOneWidget);
     expect(phone.calls, isEmpty);
     await tap(tester, key('access-summary-done'));
-    expect(phone.calls, [if (resumedMode case final mode?) mode.name, 'enable:true']);
+    expect(phone.calls, ['enable:true']);
   }
 
   testWidgets('permission review, Shizuku grant and background mode are separate choices', (tester) async {
@@ -204,10 +196,10 @@ void main() {
     expect(finished, isTrue);
   });
 
-  testWidgets('an explicit confirmation mode from older setup is kept on resume', (tester) async {
+  testWidgets('a legacy confirmation mode cannot overwrite chat permissions on resume', (tester) async {
     await render(tester, legacyMode: PhoneConfirmMode.ask);
     await approve(tester);
-    expect(phone.calls, ['ask', 'enable:true']);
+    expect(phone.calls, ['enable:true']);
   });
 
   testWidgets('a new grant survives process restart without repeating consent or opening Shizuku', (tester) async {

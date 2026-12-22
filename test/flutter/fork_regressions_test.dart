@@ -73,10 +73,8 @@ void main() {
       return true;
     });
     await channel.setAppRules(policies);
-    await channel.setConfirmMode(PhoneConfirmMode.always);
     expect(writes, [
       {'denyPackages': [], 'confirmEveryWritePackages': []},
-      {'confirmMode': 'always'},
     ]);
     for (final payload in writes) {
       expect(payload, isNot(contains('pauseBackgroundOnScreenOff')));

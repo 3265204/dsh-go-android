@@ -7,7 +7,7 @@
     <string name="self_update_wait_title">清除安装等待记录？</string>
     <string name="self_update_wait_confirm">请先确认系统已结束安装。清除本机记录不会取消正在进行的安装，也不会重新安装或更换安装方式。</string>
     <string name="self_update_wait_end">清除等待记录</string>
-    <string name="phone_shell_confirm">允许 DSH 执行以下 Android 系统命令？\n执行方式：%1$s（UID %2$s）\n\n这条命令可能修改系统或应用数据。即使已开启手机操控免确认，仍需单独授权。本次授权仅限以下命令：\n\n%3$s</string>
+    <string name="phone_shell_confirm">允许执行 Android 系统命令？%1$s（UID %2$s）\n命令可能修改系统设置或应用数据。\n\n%3$s</string>
     <!-- background -->
     <string name="background_shizuku_missing">未检测到 Shizuku 或 Sui，请确认所选服务已启动。</string>
     <string name="background_sui_stopped">Sui 暂不可用，请检查模块是否已启用。</string>

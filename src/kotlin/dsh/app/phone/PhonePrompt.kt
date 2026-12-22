@@ -38,7 +38,7 @@ data class EnginePhonePrompt(
 
 enum class PromptKind { APPROVAL, REVIEW, NATIVE_CONFIRM, HANDOFF }
 enum class PromptSurface(val wire: String) { NONE("none"), OVERLAY("overlay"), NOTIFICATION("notification"), APP("app") }
-enum class PromptChoice { ALLOW_ONCE, ALLOW_APP, ALLOW_VISUAL, REJECT, OPEN, LATER, STOP, CONTINUE }
+enum class PromptChoice { ALLOW_ONCE, ALLOW_APP, ALLOW_VISUAL, UNRESTRICTED, REJECT, OPEN, LATER, STOP, CONTINUE }
 
 /** Main-thread presenter. A handle only removes this presentation, never a successor. */
 interface PhonePromptPresenter {
@@ -47,7 +47,7 @@ interface PhonePromptPresenter {
 enum class PromptOutcome(val wire: String) {
     ALLOW_ONCE("allowed-once"), REJECT("rejected"), OPEN("open"), DISMISSED("dismissed"),
     TIMEOUT("timeout"), STOPPED("stopped"), UNAVAILABLE("unavailable"),
-    ALLOW_VISUAL("allowed-visual"), ALLOW_APP("allowed-app"), CONTINUE("continue"),
+    ALLOW_VISUAL("allowed-visual"), ALLOW_APP("allowed-app"), UNRESTRICTED("unrestricted"), CONTINUE("continue"),
 }
 
 data class PromptContent(
@@ -73,6 +73,7 @@ data class PromptContent(
             if (native?.visualScope != null) add(PromptChoice.ALLOW_VISUAL)
             if (native?.appPackages.isNullOrEmpty()) add(PromptChoice.ALLOW_ONCE)
             if (native?.visualScope == null && native?.allowRound != false) add(PromptChoice.ALLOW_APP)
+            if (native?.allowUpgrade == true) add(PromptChoice.UNRESTRICTED)
             add(PromptChoice.REJECT)
         }
     }
@@ -81,7 +82,7 @@ data class PromptContent(
     val notificationChoices: List<PromptChoice> get() =
         if (kind == PromptKind.NATIVE_CONFIRM && !native?.appPackages.isNullOrEmpty())
             listOf(PromptChoice.OPEN, PromptChoice.REJECT)
-        else choices.filterNot { it == PromptChoice.ALLOW_VISUAL }
+        else choices.filterNot { it == PromptChoice.ALLOW_VISUAL || it == PromptChoice.UNRESTRICTED }
 }
 
 data class PromptResult(val outcome: PromptOutcome, val presented: PromptSurface, val reason: String? = null) {
@@ -216,11 +217,11 @@ class PromptTicket internal constructor(
 
     internal fun choose(p: PromptPresentation, choice: PromptChoice): Boolean {
         if (!owns(p) || !p.shown || choice !in content.choices) return false
-        if (p.surface == PromptSurface.NOTIFICATION && choice == PromptChoice.ALLOW_APP &&
-            !content.native?.appPackages.isNullOrEmpty()) return false
+        if (p.surface == PromptSurface.NOTIFICATION && choice !in content.notificationChoices) return false
         val outcome = when (choice) {
             PromptChoice.ALLOW_ONCE -> PromptOutcome.ALLOW_ONCE
             PromptChoice.ALLOW_APP -> PromptOutcome.ALLOW_APP
+            PromptChoice.UNRESTRICTED -> PromptOutcome.UNRESTRICTED
             PromptChoice.ALLOW_VISUAL -> PromptOutcome.ALLOW_VISUAL
             PromptChoice.REJECT -> PromptOutcome.REJECT
             PromptChoice.OPEN -> PromptOutcome.OPEN
@@ -238,6 +239,14 @@ class PromptTicket internal constructor(
     }
 
     fun unavailable() = finish(PromptOutcome.UNAVAILABLE, "unavailable")
+    internal fun upgraded(task: PhoneTasks, expected: PhoneTasks.Owner) {
+        val request = content.native ?: return
+        if (owner !== task || !request.allowUpgrade || !task.isWaived) return
+        if (request.owner?.taskId != expected.taskId || request.owner.lifecycle != expected.lifecycle) return
+        val shown = synchronized(lock) { presentation } ?: return
+        finish(PromptOutcome.UNRESTRICTED, expected = shown)
+    }
+
     fun stop(reason: String = "stale") = revoked.retire(reason)
     internal fun dismiss(p: PromptPresentation): Boolean =
         owns(p) && p.shown && finish(PromptOutcome.DISMISSED, expected = p)
@@ -291,7 +300,7 @@ class PromptTicket internal constructor(
         check()
         val r = synchronized(lock) { result } ?: return PromptResult(PromptOutcome.UNAVAILABLE, surface, "unavailable")
         val authorizesContinuation = when (r.outcome) {
-            PromptOutcome.ALLOW_ONCE, PromptOutcome.ALLOW_APP, PromptOutcome.ALLOW_VISUAL,
+            PromptOutcome.ALLOW_ONCE, PromptOutcome.ALLOW_APP, PromptOutcome.ALLOW_VISUAL, PromptOutcome.UNRESTRICTED,
             PromptOutcome.OPEN, PromptOutcome.CONTINUE -> true
             else -> false
         }

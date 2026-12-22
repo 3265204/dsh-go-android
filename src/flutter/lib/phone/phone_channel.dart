@@ -386,6 +386,7 @@ class PhoneTaskStatus {
     this.interrupted,
     this.stopSource,
     this.waived = false,
+    this.confirmMode = PhoneConfirmMode.ask,
     this.ownerSessionId,
   });
 
@@ -416,6 +417,7 @@ class PhoneTaskStatus {
     interrupted: m.containsKey('interrupted') ? _flag(m['interrupted']) : null,
     stopSource: m.containsKey('stopSource') ? (_text(m['stopSource']) ?? 'UNKNOWN') : null,
     waived: _flag(m['waived']),
+    confirmMode: PhoneConfirmMode.parse(m['confirmMode']),
     ownerSessionId: _text(m['ownerSessionId']),
   );
 
@@ -462,6 +464,7 @@ class PhoneTaskStatus {
 
   /// 本任务免确认 was granted: the rest of this task asks nothing.
   final bool waived;
+  final PhoneConfirmMode confirmMode;
 
   /// Explicit owner supplied by the authenticated iOS engine bridge.
   final String? ownerSessionId;
@@ -643,7 +646,6 @@ class PhoneStatus {
     this.overlay = false,
     this.notifications = false,
     this.confirmationNotifications,
-    this.confirmMode,
     this.background = const PhoneBackgroundStatus(),
     this.task = const PhoneTaskStatus(),
     this.taskProtocol = 0,
@@ -667,7 +669,6 @@ class PhoneStatus {
       overlay = false,
       notifications = false,
       confirmationNotifications = null,
-      confirmMode = null,
       background = const PhoneBackgroundStatus(),
       task = const PhoneTaskStatus(),
       taskProtocol = 0,
@@ -688,7 +689,6 @@ class PhoneStatus {
     overlay: _flag(m['overlay']),
     notifications: _flag(m['notifications']),
     confirmationNotifications: _maybeFlag(m['confirmationNotifications']),
-    confirmMode: PhoneConfirmMode.values.asNameMap()[m['confirmMode']],
     background: PhoneBackgroundStatus.fromMap(_map(m['background'])),
     task: _selectedPhoneTask(m),
     taskProtocol: m['taskProtocol'] == 1 ? 1 : 0,
@@ -729,7 +729,6 @@ class PhoneStatus {
   /// Dedicated phone-confirmation channel is available at high importance.
   /// Null on older native modules; it does not replace the global switch.
   final bool? confirmationNotifications;
-  final PhoneConfirmMode? confirmMode;
   final PhoneBackgroundStatus background;
   final PhoneTaskStatus task;
   final int taskProtocol;
@@ -758,7 +757,6 @@ class PhoneStatus {
     overlay: overlay,
     notifications: notifications,
     confirmationNotifications: confirmationNotifications,
-    confirmMode: confirmMode,
     background: background,
     task: task,
     taskProtocol: taskProtocol,
@@ -1034,30 +1032,22 @@ enum PhoneUnlock {
   ownApp,
 }
 
-/// How much the person is asked before DSH acts (`confirmMode`; the wire
-/// value is the name). Phone control never gains permission from a mode name.
 enum PhoneConfirmMode {
-  /// 每次都询问: a new app, sending, deleting, paying… ask first.
   ask,
+  unrestricted,
+  byApp;
 
-  /// 本任务免确认 (本轮允许): the first question of a round can waive the
-  /// rest of it.
-  task,
-
-  /// Skip routine actions only. The app blocklist and action-specific checks stay active.
-  always,
-
-  byApp,
-
-  /// Refuse anything that needs a phone prompt, rather than granting consent.
-  silent;
+  static PhoneConfirmMode forPreset(String? preset) => switch (preset) {
+    'danger-full-access' => unrestricted,
+    'auto' => byApp,
+    _ => ask,
+  };
 
   /// Unknown or missing values fall back to asking.
   static PhoneConfirmMode parse(Object? wire) => values.firstWhere((m) => m.name == wire, orElse: () => ask);
 }
 
-/// Native policy snapshot. Update only the edited fields: first-run choices,
-/// app restrictions and legacy exemptions must not overwrite each other.
+/// Native app restrictions and legacy exemptions must not overwrite each other.
 class PhonePolicies {
   const PhonePolicies({
     this.denyPackages = const [],
@@ -1067,7 +1057,6 @@ class PhonePolicies {
     this.labels = const {},
     this.defaultDeny = const [],
     this.defaultConfirm = const [],
-    this.confirmMode = PhoneConfirmMode.ask,
     this.unlocks = const {},
     this.localOcrEnabled,
     this.autoDismissEnabled,
@@ -1089,7 +1078,6 @@ class PhonePolicies {
       },
       defaultDeny: _strings(defaults['denyPackages']),
       defaultConfirm: _strings(defaults['confirmEveryWritePackages']),
-      confirmMode: PhoneConfirmMode.parse(m['confirmMode']),
       localOcrEnabled: _maybeFlag(m['localOcrEnabled']),
       autoDismissEnabled: _maybeFlag(m['autoDismissEnabled']),
       pauseBackgroundOnScreenOff: m['pauseBackgroundOnScreenOff'] == true,
@@ -1115,8 +1103,6 @@ class PhonePolicies {
   final List<String> defaultDeny;
   final List<String> defaultConfirm;
 
-  final PhoneConfirmMode confirmMode;
-
   /// The hard rules the person lifted; empty by default.
   final Set<PhoneUnlock> unlocks;
 
@@ -1129,21 +1115,6 @@ class PhonePolicies {
   /// Local pause preference only; never authorizes input while locked.
   final bool pauseBackgroundOnScreenOff;
 
-  PhonePolicies withConfirmMode(PhoneConfirmMode mode) => PhonePolicies(
-    denyPackages: denyPackages,
-    confirmEveryWritePackages: confirmEveryWritePackages,
-    alwaysAllowEnabled: alwaysAllowEnabled,
-    alwaysAllowPackages: alwaysAllowPackages,
-    labels: labels,
-    defaultDeny: defaultDeny,
-    defaultConfirm: defaultConfirm,
-    confirmMode: mode,
-    unlocks: unlocks,
-    localOcrEnabled: localOcrEnabled,
-    autoDismissEnabled: autoDismissEnabled,
-    pauseBackgroundOnScreenOff: pauseBackgroundOnScreenOff,
-  );
-
   PhonePolicies withUnlock(PhoneUnlock unlock, bool on) => PhonePolicies(
     denyPackages: denyPackages,
     confirmEveryWritePackages: confirmEveryWritePackages,
@@ -1152,7 +1123,6 @@ class PhonePolicies {
     labels: labels,
     defaultDeny: defaultDeny,
     defaultConfirm: defaultConfirm,
-    confirmMode: confirmMode,
     unlocks: on ? {...unlocks, unlock} : ({...unlocks}..remove(unlock)),
     localOcrEnabled: localOcrEnabled,
     autoDismissEnabled: autoDismissEnabled,
@@ -1167,7 +1137,6 @@ class PhonePolicies {
     labels: labels,
     defaultDeny: defaultDeny,
     defaultConfirm: defaultConfirm,
-    confirmMode: confirmMode,
     unlocks: unlocks,
     localOcrEnabled: enabled,
     autoDismissEnabled: autoDismissEnabled,
@@ -1182,7 +1151,6 @@ class PhonePolicies {
     labels: labels,
     defaultDeny: defaultDeny,
     defaultConfirm: defaultConfirm,
-    confirmMode: confirmMode,
     unlocks: unlocks,
     localOcrEnabled: localOcrEnabled,
     autoDismissEnabled: enabled,
@@ -1197,7 +1165,6 @@ class PhonePolicies {
     labels: labels,
     defaultDeny: defaultDeny,
     defaultConfirm: defaultConfirm,
-    confirmMode: confirmMode,
     unlocks: unlocks,
     localOcrEnabled: localOcrEnabled,
     autoDismissEnabled: autoDismissEnabled,
@@ -1241,7 +1208,6 @@ class PhonePolicies {
       labels: label == null ? labels : {...labels, package: label},
       defaultDeny: defaultDeny,
       defaultConfirm: defaultConfirm,
-      confirmMode: confirmMode,
       unlocks: unlocks,
       localOcrEnabled: localOcrEnabled,
       autoDismissEnabled: autoDismissEnabled,
@@ -1258,7 +1224,6 @@ class PhonePolicies {
     labels: labels,
     defaultDeny: defaultDeny,
     defaultConfirm: defaultConfirm,
-    confirmMode: confirmMode,
     unlocks: unlocks,
     localOcrEnabled: localOcrEnabled,
     autoDismissEnabled: autoDismissEnabled,
@@ -1476,8 +1441,7 @@ class PhoneChannel {
     return null;
   }
 
-  Future<bool> setEnabled(bool enabled, {bool useRoutineDefault = false}) =>
-      _bool('setEnabled', {'enabled': enabled, if (useRoutineDefault) 'useRoutineDefault': true});
+  Future<bool> setEnabled(bool enabled) => _bool('setEnabled', {'enabled': enabled});
 
   /// Explicit preference only; native snapshots it when a new background driver is created.
   Future<PhoneResult> setBackgroundViewport(PhoneBackgroundViewport preset) =>
@@ -1736,8 +1700,6 @@ class PhoneChannel {
   Future<bool> setAlwaysAllow(bool enabled, List<String> packages) =>
       _bool('setPolicies', {'alwaysAllowEnabled': enabled, 'alwaysAllowPackages': packages});
 
-  Future<bool> setConfirmMode(PhoneConfirmMode mode) => _bool('setPolicies', {'confirmMode': mode.name});
-
   Future<bool> setLocalOcrEnabled(bool enabled) => _bool('setPolicies', {'localOcrEnabled': enabled});
 
   Future<bool> setAutoDismissEnabled(bool enabled) => _bool('setPolicies', {'autoDismissEnabled': enabled});
@@ -1801,6 +1763,8 @@ class PhoneChannel {
   Future<bool> retryTaskInterruptionStorage() => _bool('retryTaskInterruptionStorage');
 
   Future<bool> resumeTask(int taskId) => _bool('resumeTask', {'taskId': taskId});
+
+  Future<bool> unrestrictTask(int taskId) => _bool('unrestrictTask', {'taskId': taskId});
 
   Future<bool> pauseTask(int taskId, bool paused) => _bool('pauseTask', {'taskId': taskId, 'paused': paused});
 

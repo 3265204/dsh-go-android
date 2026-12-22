@@ -14,6 +14,7 @@
     <string name="phone_confirm_plan_apps">允许 DSH 在本次任务中操作以下应用？\n%1$s</string>
     <string name="phone_prompt_handoff_title">请接手操作</string>
     <string name="phone_prompt_allow_once">允许一次</string>
+    <string name="phone_prompt_unrestricted">本轮无限制（忽略名单，含已开启的 Shell）</string>
     <string name="phone_prompt_allow_app">允许本次任务</string>
     <string name="phone_prompt_reject">取消</string>
     <string name="phone_prompt_open">打开应用查看</string>

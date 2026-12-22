@@ -423,7 +423,7 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
             Build.VERSION.SDK_INT >= 34 && cap.windows.size == 1 && cap.visualComplete &&
             cap.keyboardShown == false && !snap.ownApp && !snap.protectedPage && !snap.hidden &&
             !cap.truncated && !cap.partial && !unavailable(cap) && secretFieldBounds(cap.windows).isEmpty() &&
-            PhoneControl.peek()?.policies()?.denyPackages?.let { snap.packageName != null && snap.packageName !in it } == true
+            snap.packageName?.let { PhoneControl.peek()?.mainOcrAllowed(it) } == true
 
     private fun verifyOcrContext(cap: Capture, snap: Snapshot, gen: Long, deadline: Long): Boolean {
         if (!ocrAllowed(cap, snap, gen)) return false

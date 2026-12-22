@@ -1,7 +1,7 @@
 {
   "hubPlugins": "插件",
   "hubSettingsFullAccessTitle": "开启完全权限？",
-  "hubSettingsFullAccessBody": "AI 执行命令和修改文件前不再请求确认。请仅在信任任务内容时开启。",
+  "hubSettingsFullAccessBody": "AI 可直接执行命令、修改文件。已开启的手机操控会忽略黑名单和逐步确认名单，发送、删除、付款及已开启的 Android Shell 命令都不再询问。",
   "hubSettingsStorageTitle": "允许 AI 读写手机文件？",
   "hubSettingsStorageAllow": "允许读写",
   "hubSettingsStorageDenied": "请在系统设置中允许 DSH Go 访问所有文件，然后重试。",

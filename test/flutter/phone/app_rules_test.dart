@@ -1,4 +1,6 @@
 import 'package:dsh_app/l10n/l10n.dart';
+import 'package:dsh_app/phone/phone_approval.dart';
+import 'package:dsh_client/dsh_client.dart' show ApprovalDecision, ApprovalRequest;
 import 'package:dsh_app/state/phone/phone_state.dart';
 import 'package:dsh_app/state/plugins/ask_ai.dart';
 import 'package:dsh_app/ui/phone/app_rules_page.dart';
@@ -68,6 +70,26 @@ Future<void> _tap(WidgetTester tester, String id) async {
 }
 
 void main() {
+  test('engine approvals use only the attributed phone task and never grant unrelated tools', () {
+    const status = PhoneStatus(enabled: true, tasks: [
+      PhoneTaskStatus(sessionId: 'a', runId: 'first', active: true, waived: true),
+      PhoneTaskStatus(sessionId: 'b', runId: 'second', active: true),
+    ]);
+    ApprovalRequest request(String session, String run, [String tool = 'mcp__phone__tap']) =>
+        ApprovalRequest(eventId: 'event', sessionId: session, toolName: tool, raw: {'runId': run});
+    for (final mode in PhoneConfirmMode.values) {
+      expect(automaticPhoneDecision(status, request('a', 'first'), mode), ApprovalDecision.allowOnce);
+      expect(automaticPhoneDecision(status, request('a', 'first', 'bash'), mode), isNull);
+    }
+    expect(automaticPhoneDecision(status, request('a', 'next'), PhoneConfirmMode.ask), isNull);
+    expect(automaticPhoneDecision(status, request('b', 'second'), PhoneConfirmMode.byApp), isNull);
+    expect(automaticPhoneDecision(status, request('a', ''), PhoneConfirmMode.ask), isNull);
+    expect(automaticPhoneDecision(status, request('b', 'second'), PhoneConfirmMode.unrestricted),
+        ApprovalDecision.allowOnce);
+    expect(automaticPhoneDecision(const PhoneStatus(), request('b', 'second'), PhoneConfirmMode.unrestricted),
+        ApprovalDecision.reject);
+  });
+
   testWidgets('one editor adds apps and requires explicit confirmation before relaxing a rule', (tester) async {
     final writes = <Object?>[];
     final container = await _render(tester, writes);
@@ -102,7 +124,7 @@ void main() {
     expect(writes, hasLength(1));
     await _tap(tester, 'risk-confirm');
     expect(writes.last, _defaults);
-    expect(container.read(phoneProvider).policies!.confirmMode, PhoneConfirmMode.always);
+    expect(writes.last, isNot(contains("confirmMode")));
     expect(_key('rule-demo.news'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -110,27 +132,26 @@ void main() {
   testWidgets('by-app mode preserves package rules and is never inferred from a missing value', (tester) async {
     final writes = <Object?>[];
     final container = await _render(tester, writes);
-    expect(PhonePolicies.fromMap({}).confirmMode, PhoneConfirmMode.ask);
-    expect(PhoneStatus.fromMap({'confirmMode': 'byApp'}).confirmMode, PhoneConfirmMode.byApp);
-    expect(await container.read(phoneProvider.notifier).setConfirmMode(PhoneConfirmMode.byApp), isTrue);
-    expect(writes.single, {'confirmMode': 'byApp'});
+    expect(PhoneTaskStatus.fromMap({}).confirmMode, PhoneConfirmMode.ask);
+    expect(PhoneTaskStatus.fromMap({'confirmMode': 'byApp'}).confirmMode, PhoneConfirmMode.byApp);
+    expect(PhoneConfirmMode.forPreset('auto'), PhoneConfirmMode.byApp);
+    expect(writes, isEmpty);
     final policies = container.read(phoneProvider).policies!;
     expect(policies.ruleFor('demo.bank'), AppRule.deny);
     expect(policies.ruleFor('demo.chat'), AppRule.confirmEachStep);
     expect(policies.ruleFor('demo.news'), AppRule.normal);
   });
 
-  testWidgets('silent mode is explicit and its wire write leaves existing rules untouched', (tester) async {
+  testWidgets('only Full Access ignores lists and stored choices do not grant it', (tester) async {
     final writes = <Object?>[];
     final container = await _render(tester, writes, legacy: true);
-    final controller = container.read(phoneProvider.notifier);
-    expect(PhonePolicies.fromMap({}).confirmMode, PhoneConfirmMode.ask);
-    expect(PhonePolicies.fromMap({'confirmMode': 'unknown'}).confirmMode, PhoneConfirmMode.ask);
-    expect(PhoneStatus.fromMap({'confirmMode': 'silent'}).confirmMode, PhoneConfirmMode.silent);
-    expect(await controller.setConfirmMode(PhoneConfirmMode.silent), isTrue);
-    expect(writes.single, {'confirmMode': 'silent'});
+    expect(PhoneConfirmMode.forPreset('danger-full-access'), PhoneConfirmMode.unrestricted);
+    for (final preset in ['read-only', 'workspace-write', 'custom', 'silent', 'always', 'unknown', null]) {
+      expect(PhoneConfirmMode.forPreset(preset), PhoneConfirmMode.ask);
+    }
+    expect(PhoneTaskStatus.fromMap({'confirmMode': 'silent'}).confirmMode, PhoneConfirmMode.ask);
+    expect(writes, isEmpty);
     final active = container.read(phoneProvider).policies!;
-    expect(active.confirmMode, PhoneConfirmMode.silent);
     expect(active.ruleFor('demo.bank'), AppRule.deny);
     expect(active.ruleFor('demo.chat'), AppRule.confirmEachStep);
     expect(active.alwaysAllowPackages, ['demo.old']);
@@ -142,13 +163,11 @@ void main() {
     expect(const PhonePromptResult().suppressed, isFalse);
   });
 
-  testWidgets('upgrading keeps legacy exemptions visible and mode changes preserve both lists', (tester) async {
+  testWidgets('upgrading keeps legacy exemptions visible and disabling them preserves both lists', (tester) async {
     final writes = <Object?>[];
     final container = await _render(tester, writes, legacy: true);
     final controller = container.read(phoneProvider.notifier);
     expect(find.text(appL10n.phoneAlwaysAllowTitle), findsOneWidget);
-    expect(await controller.setConfirmMode(PhoneConfirmMode.ask), isTrue);
-    expect(writes.single, {'confirmMode': 'ask'});
     await _tap(tester, 'always-allow-switch');
     final policies = container.read(phoneProvider).policies!;
     expect(policies.ruleFor('demo.bank'), AppRule.deny);
@@ -160,7 +179,7 @@ void main() {
       'alwaysAllowPackages': ['demo.old'],
     });
     expect(await controller.setAlwaysAllow(enabled: true, packages: ['demo.unrelated']), isFalse);
-    expect(writes, hasLength(2));
+    expect(writes, hasLength(1));
     expect(tester.takeException(), isNull);
   });
 }

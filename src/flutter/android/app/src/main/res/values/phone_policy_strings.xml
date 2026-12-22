@@ -1,7 +1,5 @@
 <resources>
-    <string name="phone_silent_unverified">Not run: the target could not be verified. Check the current screen once; if still uncertain, stop. Do not use coordinates or retry the operation.</string>
-    <string name="phone_silent_blocked">Not run: this action requires approval and Unrestricted mode is on. Do not retry automatically.</string>
+    <string name="phone_silent_notice">Unrestricted mode skipped the pop-up notification. Tell the user in chat.</string>
     <string name="phone_silent_handoff">This step stopped without asking the user to take over. Tell them what to do in chat and do not retry automatically.</string>
     <string name="phone_silent_manual_takeover">Switched to the main screen and paused. You can resume manually.</string>
-    <string name="phone_silent_protected">Not run: this action is protected. Tell the user what they need to do themselves; do not retry automatically.</string>
 </resources>

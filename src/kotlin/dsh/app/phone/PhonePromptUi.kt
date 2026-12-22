@@ -52,6 +52,7 @@ internal object PhonePromptUi {
 
     fun label(ctx: Context, choice: PromptChoice): String = AppStrings.get(ctx, when (choice) {
         PromptChoice.ALLOW_ONCE -> R.string.phone_prompt_allow_once
+        PromptChoice.UNRESTRICTED -> R.string.phone_prompt_unrestricted
         PromptChoice.ALLOW_APP -> R.string.phone_prompt_allow_app
         PromptChoice.ALLOW_VISUAL -> R.string.phone_prompt_allow_visual
         PromptChoice.REJECT -> R.string.phone_prompt_reject

@@ -6,7 +6,6 @@ fun interface PhoneShellExecutor {
                 confirm: (String, Int) -> Decision): Map<String, Any?>
 }
 
-/** A separate grant: UI app/task waivers deliberately have no effect here. */
 object PhoneAndroidShell {
     const val MAX_COMMAND_BYTES = 2048
     const val DEFAULT_TIMEOUT_MS = 30_000L
@@ -49,32 +48,33 @@ object PhoneAndroidShell {
 
     fun run(request: Request, owner: PhoneTasks.Owner, tasks: PhoneTasks, scope: SerialWorker.Scope,
             executor: PhoneShellExecutor?, enabled: () -> Boolean, locked: () -> Boolean,
-            gate: () -> UserGate?, ui: PhoneUiText, promptsAllowed: () -> Boolean = { true }): Map<String, Any?> {
-        fun live() = tasks.isCurrent(owner) && !tasks.isPaused && enabled() && !locked() && promptsAllowed() &&
+            gate: () -> UserGate?, ui: PhoneUiText, unrestricted: () -> Boolean = { false }): Map<String, Any?> {
+        fun live() = tasks.isCurrent(owner) && !tasks.isPaused && enabled() && !locked() &&
             !Thread.currentThread().isInterrupted
         // 通道未开启 / 锁屏 / 本轮已结束 refuse this one command; they never end the turn.
         if (!enabled()) return failure("disabled")
         if (locked()) return failure("locked")
         if (!tasks.isCurrent(owner) || tasks.isPaused || Thread.currentThread().isInterrupted) return failure("stopped")
-        if (!promptsAllowed()) return failure("confirmationSuppressed")
         if (executor == null) return failure("unsupported")
         val result = executor.execute(owner.taskId, request.command, request.timeoutMs, ::live) { backend, uid ->
             if (!live()) Decision.STOP
             else if (!(backend == "adb" && uid == 2000 || backend == "shizuku" && uid in setOf(0, 2000))) Decision.DENY
-            else if (tasks.hasGrant(null, GRANT)) Decision.ALLOW_ONCE
+            else if (unrestricted() || tasks.hasGrant(null, GRANT)) Decision.ALLOW_ONCE
             else {
                 val prompt = ConfirmRequest(
                     ui.get("phone_shell_confirm",
-                        "执行 Android 系统命令（%1\$s，UID %2\$s）。这可能修改系统或应用数据；屏幕操作的免确认不适用：\n\n%3\$s",
+                        "执行 Android 系统命令（%1\$s，UID %2\$s）。这可能修改系统或应用数据：\n\n%3\$s",
                         backend, uid.toString(), request.command), // l10n:keep test default
-                    appLabel = null, packageName = null, firstInApp = false, owner = owner,
+                    appLabel = null, packageName = null, firstInApp = false, owner = owner, allowUpgrade = true,
                 )
                 val decision = scope.userWait { if (live()) gate()?.confirm(prompt) ?: Decision.UNAVAILABLE else Decision.STOP }
+                if (decision == Decision.UNRESTRICTED_FOR_TASK) {
+                    return@execute if (live() && tasks.confirmIfCurrent(owner, waiveTask = true)) Decision.ALLOW_ONCE else Decision.STOP
+                }
                 if (decision == Decision.ALLOW_APP_FOR_TASK) tasks.confirmIfCurrent(owner, grant = PhoneTasks.grantKey(null, GRANT))
                 if (live()) decision else Decision.STOP
             }
         }
-        if (result["started"] != true && !promptsAllowed()) return failure("confirmationSuppressed")
         return if (result["errorCode"] == "confirmationTimeout")
             result + ("message" to "用户未回应确认卡；命令没有执行。") else result // l10n:keep agent tool result
     }

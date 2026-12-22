@@ -35,7 +35,6 @@ enum AskAiTopic {
   phoneControl,
 
   /// 确认方式 › 始终免确认.
-  phoneAlways,
 
   /// 应用名单: letting DSH into a banking app, or skipping its step checks.
   appRules,
@@ -58,7 +57,6 @@ enum AskAiTopic {
   String get question => switch (this) {
     overview => appL10n.askAiQuestionOverview,
     phoneControl => appL10n.askAiQuestionPhoneControl,
-    phoneAlways => appL10n.askAiQuestionPhoneAlways,
     appRules => appL10n.askAiQuestionAppRules,
     fullAccess => appL10n.askAiQuestionFullAccess,
     phoneFiles => appL10n.askAiQuestionPhoneFiles,
@@ -70,7 +68,7 @@ enum AskAiTopic {
   /// The page of `docs/guide/<lang>/` that answers [question].
   String get guidePage => switch (this) {
     overview || fullAccess || phoneFiles => '10-settings',
-    phoneControl || phoneAlways || appRules => '04-phone-control',
+    phoneControl || appRules => '04-phone-control',
     allowForChat => '01-chat',
     plugins => '08-plugins',
     remote => '03-engine-hosts',

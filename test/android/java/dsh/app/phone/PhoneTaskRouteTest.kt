@@ -14,6 +14,11 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
     private var ready = true
     private var policy = PhonePolicies()
     private var locked = false
+    private val modes = mutableMapOf<String, ConfirmMode>()
+    private var shellExecutor: PhoneShellExecutor? = null
+    private var answer = Decision.DENY
+    private var questions = 0
+    private var nextId = 10L
     private var secure = false
     private var available = true
     private var resource: PhoneTasks.Owner? = null
@@ -28,8 +33,11 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
     private fun worker() = SerialWorker("test-screen").also { workers += it }
     private fun core(tasks: PhoneTasks) = PhoneCore(this, tasks, ActionLog(), main)
     private val legacy = core(PhoneTasks())
-    private val sessions = PhoneTaskSessions(SerialWorker::now, { 10L }, { tasks, _ -> core(tasks) },
-        legacy.tasks, legacy, settleResources = { onRelease(it) }, createBackgroundWorker = ::worker, parkScreen = { true })
+    private val sessions = PhoneTaskSessions(SerialWorker::now, { nextId++ }, { tasks, _ ->
+        PhoneCore(object : PhoneEnv by this@PhoneTaskRouteTest {
+            override fun policies() = policy.copy(confirmMode = tasks.confirmMode)
+        }, tasks, ActionLog(), main)
+    }, legacy.tasks, legacy, conversationMode = { modes[it] ?: ConfirmMode.ASK }, settleResources = { onRelease(it) }, createBackgroundWorker = ::worker, parkScreen = { true })
     private val handoffArgs = mapOf("reason" to "Review the page")
     private fun call(name: String, args: Map<String, Any?> = emptyMap()) =
         sessions.run(sessions.admit(null), name, args)
@@ -46,7 +54,12 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
     override fun system(): SystemApi = error("unexpected system launch")
     override fun notifyFix(kind: String) {}
     override fun gate() = this
-    override fun confirm(request: ConfirmRequest) = Decision.DENY
+    override fun androidShell() = shellExecutor
+    override fun confirm(request: ConfirmRequest): Decision {
+        questions++
+        assertTrue(request.allowUpgrade)
+        return answer
+    }
     override fun status(text: String?) {}
     override fun handoff(reason: String, timeoutMs: Long): HandoffResult {
         onPrompt()
@@ -115,15 +128,78 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
         assertEquals(listOf(BACKGROUND), reads)
     }
 
-    @Test fun silentRefusesAgentHandoffAndShellWithoutPresentingOrDispatching() {
-        policy = PhonePolicies(confirmMode = ConfirmMode.SILENT)
+    @Test fun aStepByStepCardCanUpgradeOnlyThisPhoneTask() {
+        policy = PhonePolicies(confirmMode = ConfirmMode.BY_APP, denyPackages = listOf("example.bank"),
+            confirmEveryWritePackages = listOf("example.notes"))
         assertFalse(call("screen").isError)
+        appTarget = TargetInfo("b1", 1, "button", "发送", "example.notes", null, false, false, false)
+        answer = Decision.UNRESTRICTED_FOR_TASK
+        val result = call("tap", mapOf("screen" to "b1", "id" to 1))
+        assertFalse(result.text, result.isError)
+        assertEquals(1, writes.size)
+        assertEquals(1, questions)
+        assertNull(legacy.safety.checkOpen("example.bank", null))
+        legacy.tasks.endTask()
+        assertNotNull(legacy.safety.checkOpen("example.bank", null))
+    }
+
+    @Test fun parallelSessionsNeverShareAnUpgradeOrStoredLists() {
+        val first = PhoneCaller("first", "one", "call", 1)
+        val second = PhoneCaller("second", "two", "call", 1)
+        policy = PhonePolicies(denyPackages = listOf("example.bank"), confirmEveryWritePackages = listOf("example.chat"))
+        modes[first.sessionId] = ConfirmMode.BY_APP
+        assertFalse(sessions.run(sessions.admit(first), "screen", emptyMap()).isError)
+        val a = sessions.all().single { it.sessionId == first.sessionId }
+        val b = checkNotNull(sessions.admit(second).task)
+        assertNotNull(a.core.safety.checkRead("example.bank", null))
+        assertTrue(sessions.upgrade(a, checkNotNull(a.tasks.activeOwner())))
+        assertNull(a.core.safety.checkRead("example.bank", null))
+        assertNotNull(b.core.safety.checkRead("example.bank", null))
+        assertFalse(b.tasks.isWaived)
+        assertEquals(listOf("example.bank"), policy.denyPackages)
+        assertEquals(listOf("example.chat"), policy.confirmEveryWritePackages)
+    }
+
+    @Test fun conversationModeRefreshesAndUpgradeEndsWithTheExactRun() {
+        val caller = PhoneCaller("first", "run-a", "call", 1)
+        val second = PhoneCaller("second", "run-b", "call", 1)
+        fun run(who: PhoneCaller) = sessions.run(sessions.admit(who), "android_shell", mapOf("command" to "printf test"))
+        shellExecutor = PhoneShellExecutor { _, _, _, live, confirm ->
+            assertTrue(live())
+            val denied = PhoneAndroidShell.confirmationError(confirm("adb", 2000))
+            if (denied != null) PhoneAndroidShell.failure(denied) else mapOf("started" to true, "exitCode" to 0)
+        }
+        modes[caller.sessionId] = ConfirmMode.UNRESTRICTED
+        assertFalse(run(caller).isError)
+        assertEquals(0, questions)
+        modes[caller.sessionId] = ConfirmMode.BY_APP
+        assertTrue(run(caller).isError)
+        assertEquals(1, questions)
+        answer = Decision.UNRESTRICTED_FOR_TASK
+        assertFalse(run(caller).isError)
+        answer = Decision.DENY
+        assertFalse(run(caller).isError)
+        assertEquals(2, questions)
+        val task = sessions.all().single { it.sessionId == caller.sessionId }
+        val owner = checkNotNull(task.tasks.activeOwner())
+        assertNull(task.core.safety.checkRead("com.eg.android.AlipayGphone", null))
+        sessions.settleEnd(checkNotNull(sessions.admitEnd(caller.sessionId, caller.runId, "completed")))
+        assertFalse(task.tasks.isWaived)
+        assertFalse(sessions.upgrade(task, owner))
+        assertTrue(run(second).isError)
+        sessions.settleEnd(checkNotNull(sessions.admitEnd(second.sessionId, second.runId, "completed")))
+        assertTrue(run(caller.copy(runId = "run-next")).isError)
+        assertEquals(4, questions)
+    }
+
+    @Test fun unrestrictedSuppressesHandoffButDoesNotEnableShell() {
+        policy = PhonePolicies(confirmMode = ConfirmMode.UNRESTRICTED)
         onPrompt = { error("unexpected confirmation or handoff") }
         assertTrue(call("handoff", handoffArgs).isError)
         val shell = call("android_shell", mapOf("command" to "printf test"))
         assertTrue(shell.isError)
-        assertTrue(shell.text.contains("confirmationSuppressed"))
-        assertEquals(listOf(BACKGROUND), reads)
+        assertTrue(shell.text, shell.text.contains("unsupported"))
+        assertTrue(reads.isEmpty())
     }
 
     @Test fun continueWithoutMoveRereadsOnlyBackground() {

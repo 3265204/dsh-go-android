@@ -290,7 +290,7 @@ class PhoneCore(
     /** Sessions owns begin/callStarted; initial PM preparation runs before resource admission. */
     internal fun prepareCall(name: String, args: Map<String, Any?>, owner: PhoneTasks.Owner,
                              exactOpenPackage: Boolean = false, remainingMs: () -> Long = { MAX_TOTAL_MS }): Either<ToolOutput, PreparedCall> {
-        if (name == PhoneToolCatalog.HANDOFF && !env.policies().confirmMode.promptsAllowed)
+        if (name == PhoneToolCatalog.HANDOFF && safety.unrestricted())
             return Either.Left(output(name, owner, silentHandoff()))
         val completion = planCompletion(name)
         val routed = preferBackground(name, args)
@@ -1686,7 +1686,7 @@ class PhoneCore(
         // Arbitrary system effects cannot become an implicitly verified UI replay route.
         skillTrace.markIncomplete(owner, PhoneTaskTrace.Gap.UNCERTAIN_RESULT)
         val result = PhoneAndroidShell.run(request, owner, tasks, scope, env.androidShell(),
-            env::enabled, env::isLocked, env::gate, ui) { env.policies().confirmMode.promptsAllowed }
+            env::enabled, env::isLocked, env::gate, ui) { safety.unrestricted() }
         val successfulExit = when (val code = result["exitCode"]) {
             is Int -> code == 0
             is Long -> code == 0L
@@ -1759,9 +1759,6 @@ class PhoneCore(
                 backgroundPlanOpen = plan.screen == PhoneScreen.BACKGROUND && opens.isNotEmpty(),
                 runtimePlan = plan, runtimeOpens = opens, planCompletion = completion))
         }
-        if (name == PhoneToolCatalog.ANDROID_SHELL && !env.policies().confirmMode.promptsAllowed)
-            return Either.Left(Out(Json.write(PhoneAndroidShell.failure("confirmationSuppressed")),
-                error = true, summary = "Android Shell", decision = "confirmationSuppressed"))
         val screens = when (val route = requiredScreens(name, a)) {
             is Either.Left -> return Either.Left(Out(route.value, error = true))
             is Either.Right -> route.value
@@ -1937,7 +1934,7 @@ class PhoneCore(
         if (r.requiresReview) {
             skillTrace.markIncomplete(owner)
             val unavailable = ui.get("phone_system_review_unavailable", "无法提供人工核对入口。原请求已尝试，不会重复派发；请直接查看目标界面。") // l10n:keep test default
-            if (!env.policies().confirmMode.promptsAllowed)
+            if (safety.unrestricted())
                 return Out(r.message + "\n" + unavailable, error = true, app = r.appLabel, summary = summary,
                     decision = "review-suppressed")
             val gate = env.gate() ?: return Out(r.message + "\n" + unavailable,
@@ -2058,10 +2055,6 @@ class PhoneCore(
 
     private fun confirmSystem(plan: SystemLaunch, scope: SerialWorker.Scope,
                               owner: PhoneTasks.Owner, summary: String): Out? {
-        // Other modes can leave a chooser to the user. Silent mode never opens one on their behalf.
-        if (plan.target !is SystemTarget.Known && !env.policies().confirmMode.promptsAllowed)
-            return silentBlocked(summary, "unknown-app", "phone_silent_unverified",
-                "未执行：无法核实操作目标。可以重新观察一次；仍无法核实则停止，不要换用坐标或重复操作。") // l10n:keep test default
         if (plan.target !is SystemTarget.Unknown) return null
         plan.packageName?.let { pkg ->
             safety.checkOpen(pkg, null)?.let {
@@ -2088,9 +2081,7 @@ class PhoneCore(
         val dispatch = tasks.systemDispatch(owner) {
             val refusal = subject?.let { safety.checkOpen(it.packageName, it.label) }
                 ?: handler?.let { safety.checkOpen(it.packageName, it.label) }
-                ?: if (handler == null && !env.policies().confirmMode.promptsAllowed)
-                    SafetyGate.Verdict.Refuse(silentBlocked("open", "unknown-app").text, "silent:unknown-app")
-                else if (handler == null) plan.packageName?.let { safety.checkOpen(it, null) } else null
+                ?: if (handler == null) plan.packageName?.let { safety.checkOpen(it, null) } else null
             if (refusal != null) denied.compareAndSet(null, refusal)
             denied.get() == null && deadline?.allowed() != false
         }
@@ -2109,7 +2100,7 @@ class PhoneCore(
 
     private fun notify(a: Args, owner: PhoneTasks.Owner): Out {
         if (!current(owner)) return stoppedOut("notify")
-        if (!env.policies().confirmMode.promptsAllowed) return silentBlocked("notify", "agent-notice")
+        if (safety.unrestricted()) return silentBlocked("notify", "agent-notice")
         // l10n:keep agent tool result
         val title = a.str("title") ?: return Out("notify 需要 title 和 text。", error = true)
         // l10n:keep agent tool result
@@ -2578,11 +2569,6 @@ class PhoneCore(
             fun allowed(): Boolean {
                 if (!current(owner) || tasks.isPaused || env.isLocked()) return false
                 if (failure.get() != null) return false
-                if (!env.policies().confirmMode.promptsAllowed) {
-                    failure.compareAndSet(null, SafetyGate.Verdict.Refuse(
-                        silentBlocked(summary, "focus_text").text, "silent:focus_text"))
-                    return false
-                }
                 val latest = verdict()
                 if (latest is SafetyGate.Verdict.Refuse) failure.compareAndSet(null, latest)
                 else if (latest is SafetyGate.Verdict.Confirm && !confirmed) failure.compareAndSet(null,
@@ -2631,7 +2617,7 @@ class PhoneCore(
         val id = a.int("id")
         val requestedAction: PhoneAction
         val requestedKind: WriteKind
-        val byApp = env.policies().confirmMode == ConfirmMode.BY_APP
+        val byApp = !safety.unrestricted() && env.policies().confirmMode == ConfirmMode.BY_APP
         var typed: String? = null
         var submit = false
         var point: Pair<Int, Int>? = null
@@ -3089,8 +3075,8 @@ class PhoneCore(
         } catch (e: Throwable) { skillTrace.fail(ticket); throw e }
     }
 
-    private fun silentBlocked(summary: String, rule: String, key: String = "phone_silent_blocked",
-                              message: String = "未执行：此操作需要用户确认，「无限制模式」已阻止此操作。不要自动重试。"): Out = // l10n:keep test default
+    private fun silentBlocked(summary: String, rule: String, key: String = "phone_silent_notice",
+                              message: String = "无限制模式下未发送弹窗通知。请直接在对话中告知用户。"): Out = // l10n:keep test default
         Out(ui.get(key, message), error = true, summary = summary, decision = "refused:silent:$rule")
 
     private fun silentHandoff() = silentBlocked("handoff", "handoff", "phone_silent_handoff",
@@ -3100,7 +3086,7 @@ class PhoneCore(
         if (!current(owner)) return stoppedOut("handoff")
         // l10n:keep agent tool result
         val reason = a.str("reason") ?: return Out("handoff 需要 reason：一句话告诉用户要做什么。", error = true)
-        if (userTakeover == null && !env.policies().confirmMode.promptsAllowed) return silentHandoff()
+        if (userTakeover == null && safety.unrestricted()) return silentHandoff()
         val gate = env.gate() ?: return Out(
             // l10n:keep agent tool result
             "现在没办法把手机交给用户（DSH 不能发通知，悬浮条也没开）。直接在回复里告诉用户要做什么。",
@@ -3117,7 +3103,7 @@ class PhoneCore(
         val screen = boundScreen(owner) ?: PhoneScreen.MAIN
         val note = if (userTakeover != null) userTakeover() else env.beforeHandoff(screen, owner)
         if (!tasks.isCurrent(owner)) return stoppedOut("handoff")
-        if (userTakeover != null && !env.policies().confirmMode.promptsAllowed) {
+        if (userTakeover != null && safety.unrestricted()) {
             val fresh = mainScreenAfter(owner)
             val verified = fresh != null && !fresh.hidden && !fresh.secure && !env.isLocked() && env.enabled() &&
                 PhoneScreen.ofScreenId(fresh.id) == PhoneScreen.MAIN &&
