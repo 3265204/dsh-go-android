@@ -70,6 +70,7 @@ data class Element(
     internal val numberedTapOwner: dsh.app.phone.PhoneAppIdentity? = null,
     /** The dialog proof is semantic-only and is never borrowed by the image/coordinate route. */
     internal val numberedTapOwnerVersion: Int? = null,
+    internal val numberedAppOwner: dsh.app.phone.PhoneAppIdentity? = null,
 )
 
 object BackgroundTree {

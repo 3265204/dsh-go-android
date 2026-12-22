@@ -36,6 +36,47 @@ public final class SafetyGateTest {
         assertEquals("verify-target", ((SafetyGate.Verdict.Refuse) verdict).getRule());
     }
 
+    @Test public void byAppUsesVerifiedPackagesInsteadOfActionWords() {
+        policy = PhonePolicies.Companion.fromMap(Map.of("confirmMode", "byApp"), policy);
+        assertEquals(ConfirmMode.BY_APP, policy.getConfirmMode());
+        assertEquals(policy, PhonePolicies.Companion.fromMap(policy.toMap(), new PhonePolicies()));
+        tasks.begin(null);
+        tasks.approve(CHAT);
+        tasks.waive();
+        for (String label : List.of("Next", "发送", "删除", "支付", "按钮", "")) {
+            assertSame(SafetyGate.Verdict.Allow.INSTANCE, tap(APP, label));
+            assertTrue(tap(CHAT, label) instanceof SafetyGate.Verdict.Confirm);
+            requireRefused(tap(BANK, label), "deny-list");
+        }
+        requireOnce(tap(CHAT, "发送"), "sensitive:发送");
+        requireOnce(tap(CHAT, "Next"), "every-write");
+        requireRefused(tap("com.android.settings", "Next"), "system-page");
+        requireNoWrite(tap(null, "Next"));
+        requireOnce(tap(null, "发送"), "sensitive:发送");
+        assertSame(SafetyGate.Verdict.Allow.INSTANCE, gate.checkWrite(WriteKind.TYPE, target(APP, "Text"),
+                APP, null, "test", true, null, null, PhoneScreen.MAIN, null, false, null));
+        var secret = new TargetInfo("screen", 1, "input", "", APP, null, true, true, true,
+                null, null, null, false, null, null, null, Set.of());
+        requireRefused(gate.checkWrite(WriteKind.TYPE, secret, APP, null, "test", false, null, null,
+                PhoneScreen.MAIN, null, false, null), "secret-field");
+        var tap = new PhoneAction.TapXY("screen", 5, 6, PhoneAction.CoordinateGesture.TAP, null, null, 400L, null);
+        var owner = tasks.activeOwner(null);
+        var send = target(APP, "发送");
+        assertSame(SafetyGate.Verdict.Allow.INSTANCE, gate.checkVisual(tap, new VisualTarget(null, send, false), owner));
+        requireOnce(gate.checkVisual(tap, new VisualTarget(null, send, true), owner), "tap_xy");
+        requireOnce(gate.checkVisual(tap, new VisualTarget(null, target(CHAT, "发送"), false), owner), "tap_xy");
+        requireOnce(gate.confirmation("Open?", null, null, "unknown-app", false), "unknown-app");
+    }
+
+    @Test public void byAppCannotBeEnabledMidTaskOrImpliedByExistingModes() {
+        assertNull(PhonePolicies.Companion.update(Map.of("confirmMode", "byApp"), policy, () -> true));
+        var enabled = PhonePolicies.Companion.update(Map.of("confirmMode", "byApp"), policy, () -> false);
+        assertNotNull(enabled);
+        assertEquals(ConfirmMode.BY_APP, enabled.getConfirmMode());
+        assertEquals(policy, PhonePolicies.Companion.update(Map.of("confirmMode", "always"), enabled, () -> true));
+        requireOnce(tap(APP, "删除"), "sensitive:删除");
+    }
+
     @Test public void automaticAllowsOrdinaryActionsOnly() {
         assertSame(SafetyGate.Verdict.Allow.INSTANCE, tap(APP, "Next"));
         assertSame(SafetyGate.Verdict.Allow.INSTANCE, tap("example.reader", "Next"));

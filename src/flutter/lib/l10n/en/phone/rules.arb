@@ -28,6 +28,11 @@
   "phoneConfirmAsk": "Confirm key actions",
   "phoneConfirmTask": "Confirm per task",
   "phoneConfirmAlways": "Skip routine prompts",
+  "phoneConfirmByApp": "Skip prompts by app",
+  "phoneConfirmByAppHint": "Uses the app package name. Sending, deleting and submitting won’t prompt in ordinary apps. Blocked and step-by-step apps keep their rules.",
+  "phoneConfirmByAppTitle": "Skip prompts by app?",
+  "phoneConfirmByAppBody": "Outside blocked and step-by-step apps, DSH can send messages, delete content, place orders or pay without asking. These actions may be irreversible. Review your app rules first. Lock screen, password and system page protections stay in place. Chat permissions and Android Shell authorization are separate.",
+  "phoneConfirmByAppSaveFailed": "Couldn’t enable Skip prompts by app. Try again after phone tasks finish.",
   "phoneConfirmAskHint": "Ask on first use of an app and for detected sensitive actions, such as sending or deleting.",
   "phoneConfirmTaskHint": "Choose Allow for this turn to skip further prompts until the task ends.",
   "phoneConfirmAlwaysHint": "Blocked apps stay blocked. Skip routine prompts elsewhere, except for sensitive actions and apps set to confirm each step.",
@@ -44,5 +49,5 @@
   "phoneAppRulesLoosenTitle": "Unblock “{app}”?",
   "phoneAppRulesSkipStepsTitle": "Stop confirming each step in “{app}”?",
   "phoneAppRulesLoosenBody": "DSH will be able to read and control this app. Automated actions may put your account or transactions at risk.",
-  "phoneAppRulesSkipStepsBody": "This app will follow your confirmation mode. With “Skip routine prompts”, DSH can perform ordinary actions without asking."
+  "phoneAppRulesSkipStepsBody": "This app will follow your confirmation mode. “Skip routine prompts” covers ordinary actions only. “Skip prompts by app” also allows sending, deleting and paying without asking."
 }

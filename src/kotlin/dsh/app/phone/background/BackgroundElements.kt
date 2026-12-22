@@ -4,11 +4,13 @@ import dsh.app.phone.PhoneAppIdentity
 import dsh.app.phone.PhonePolicies
 import dsh.app.phone.SafetyRules
 import dsh.app.phone.TargetInfo
+import dsh.app.phone.WriteKind
 
 /** Host decoding of the ordinary observation arrays. Foreground app identity alone is not node evidence. */
 internal object BackgroundElements {
     const val TAP_OWNER_VERSION = 1
     const val DIALOG_TAP_OWNER_VERSION = 2
+    const val APP_OWNER_VERSION = 1
 
     data class TapWindow(val area: BackgroundVisualObservation.Window, val version: Int)
     data class DialogLayer(val id: Int, val layer: Int, val packageName: String?)
@@ -34,16 +36,24 @@ internal object BackgroundElements {
             Proto.FLAG_SECRET or Proto.FLAG_SENSITIVE) == 0
 
     fun canProveTapOwner(app: String?, window: BackgroundVisualObservation.Window?, nodePackage: String?,
+                         nodeWindowId: Int?, flags: Int, bounds: ElementBounds): Boolean =
+        routineTapFlags(flags) && canProveAppOwner(app, window, nodePackage, nodeWindowId, flags, bounds)
+
+    fun canProveAppOwner(app: String?, window: BackgroundVisualObservation.Window?, nodePackage: String?,
                          nodeWindowId: Int?, flags: Int, bounds: ElementBounds): Boolean {
         // Numbered taps still dispatch through the existing touch path. Require a native clickable
         // node from the sole captured app window; never infer this from view IDs, text or pixels.
         if (window == null || window.id < 0 || !PhonePolicies.knownPackage(app) ||
-            nodePackage != app || nodeWindowId != window.id || !routineTapFlags(flags) ||
+            nodePackage != app || nodeWindowId != window.id || !appActionFlags(flags) ||
             bounds.left >= bounds.right || bounds.top >= bounds.bottom) return false
         val x = (bounds.left.toLong() + bounds.right) / 2
         val y = (bounds.top.toLong() + bounds.bottom) / 2
         return x >= window.left && x < window.right && y >= window.top && y < window.bottom
     }
+
+    private fun appActionFlags(flags: Int): Boolean =
+        flags and (Proto.FLAG_CLICKABLE or Proto.FLAG_LONGCLICK or Proto.FLAG_EDITABLE) != 0 &&
+            flags and (Proto.FLAG_PASSWORD or Proto.FLAG_SECRET) == 0
 
     fun target(screenId: String, element: Element, tapOwner: PhoneAppIdentity?, appLabel: String?): TargetInfo {
         val proved = element.numberedTapOwner?.takeIf { it == tapOwner }
@@ -52,6 +62,12 @@ internal object BackgroundElements {
                 appLabel.takeIf { proved != null }, isPassword, isSecretField, isEditable,
                 viewId = viewId, inputLabel = inputLabel, isSearchField = isSearchField)
         }
+    }
+
+    fun appTarget(screenId: String, element: Element, owner: PhoneAppIdentity?, appLabel: String?, kind: WriteKind): TargetInfo {
+        val base = target(screenId, element, owner.takeIf { kind == WriteKind.TAP }, appLabel)
+        if (owner == null || element.numberedAppOwner != owner || kind == WriteKind.TYPE && !element.isEditable) return base
+        return base.copy(packageName = owner.packageName, appLabel = appLabel)
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -71,12 +87,13 @@ internal object BackgroundElements {
         if (hasNativeMetadata && native == null) return emptyList()
         val tapVersion = (value(Proto.NUMBERED_TAP_OWNER_VERSION) as? Int)
             ?.takeIf { it == TAP_OWNER_VERSION || it == DIALOG_TAP_OWNER_VERSION }
-        val tapOwner = expected?.takeIf {
+        val capturedOwner = expected?.takeIf {
             native != null && flags.size == n && value(Proto.OK) == true &&
-                tapVersion != null &&
                 PhonePolicies.knownPackage(it.packageName) &&
                 TargetIdentity.receipt(it, value(Proto.TARGET_IDENTITY_VERSION), value(Proto.PKG), value(Proto.TARGET_UID))
         }
+        val tapOwner = capturedOwner?.takeIf { tapVersion != null }
+        val appOwner = capturedOwner?.takeIf { value(Proto.NUMBERED_APP_OWNER_VERSION) == APP_OWNER_VERSION }
         val out = ArrayList<Element>(n)
         for (i in 0 until n) {
             val lbl = label[i].orEmpty()
@@ -113,6 +130,10 @@ internal object BackgroundElements {
                     nativeCaptureComplete = native?.get(i)?.complete == true,
                     numberedTapOwner = owner,
                     numberedTapOwnerVersion = tapVersion.takeIf { owner != null },
+                    numberedAppOwner = appOwner?.takeIf {
+                        f and Proto.FLAG_NUMBERED_APP_OWNED != 0 && appActionFlags(f) &&
+                            nativeRow != null && nativeRow.windowId >= 0 && nativeRow.complete && nativeRow.identityCount == 1
+                    },
                 ),
             )
         }

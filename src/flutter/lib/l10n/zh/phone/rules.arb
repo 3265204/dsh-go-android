@@ -28,6 +28,11 @@
   "phoneConfirmAsk": "关键操作前确认",
   "phoneConfirmTask": "按任务确认",
   "phoneConfirmAlways": "跳过常规确认",
+  "phoneConfirmByApp": "按应用免确认",
+  "phoneConfirmByAppHint": "按包名判断。普通应用内的发送、删除和提交也不询问。黑名单和逐步确认名单仍生效。",
+  "phoneConfirmByAppTitle": "开启按应用免确认？",
+  "phoneConfirmByAppBody": "除禁止操作或逐步确认的应用外，DSH 可直接发送消息、删除内容、下单或付款，可能造成无法撤销的损失。请先检查应用名单。锁屏、密码和系统页面保护不变。此设置不改变对话权限或 Android Shell 授权。",
+  "phoneConfirmByAppSaveFailed": "未能开启按应用免确认。请在手机任务结束后重试。",
   "phoneConfirmAskHint": "首次操作应用或检测到发送、删除等敏感操作时确认。",
   "phoneConfirmTaskHint": "选择「本轮允许」后，本任务不再重复询问。",
   "phoneConfirmAlwaysHint": "黑名单内的应用禁止操作。其他应用跳过常规确认，敏感操作和逐步确认规则除外。",
@@ -65,5 +70,5 @@
     }
   },
   "phoneAppRulesLoosenBody": "DSH 将能读取并操作此应用。自动操作可能导致账号受限或交易风险。",
-  "phoneAppRulesSkipStepsBody": "此应用将使用当前确认方式。若已选择「跳过常规确认」，DSH 可直接执行常规操作。"
+  "phoneAppRulesSkipStepsBody": "此应用将使用当前确认方式。「跳过常规确认」只放行常规操作，「按应用免确认」还会直接执行发送、删除和付款等操作。"
 }

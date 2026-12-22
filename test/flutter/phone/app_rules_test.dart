@@ -107,6 +107,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('by-app mode preserves package rules and is never inferred from a missing value', (tester) async {
+    final writes = <Object?>[];
+    final container = await _render(tester, writes);
+    expect(PhonePolicies.fromMap({}).confirmMode, PhoneConfirmMode.ask);
+    expect(PhoneStatus.fromMap({'confirmMode': 'byApp'}).confirmMode, PhoneConfirmMode.byApp);
+    expect(await container.read(phoneProvider.notifier).setConfirmMode(PhoneConfirmMode.byApp), isTrue);
+    expect(writes.single, {'confirmMode': 'byApp'});
+    final policies = container.read(phoneProvider).policies!;
+    expect(policies.ruleFor('demo.bank'), AppRule.deny);
+    expect(policies.ruleFor('demo.chat'), AppRule.confirmEachStep);
+    expect(policies.ruleFor('demo.news'), AppRule.normal);
+  });
+
   testWidgets('silent mode is explicit and its wire write leaves existing rules untouched', (tester) async {
     final writes = <Object?>[];
     final container = await _render(tester, writes, legacy: true);

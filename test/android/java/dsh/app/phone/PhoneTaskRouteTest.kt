@@ -20,6 +20,8 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
     private var onPrompt: () -> Unit = {}
     private var onRelease: (Long) -> Unit = {}
     private val reads = mutableListOf<PhoneScreen>()
+    private val writes = mutableListOf<PhoneAction>()
+    private var appTarget: TargetInfo? = null
     private val revoked = mutableSetOf<PhoneScreen>()
     private val workers = mutableListOf<SerialWorker>()
     private val main = worker()
@@ -65,13 +67,35 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
         override fun forgetObservations() { revoked += screen }
         override fun foregroundPackage() = "example.notes"
         override fun target(screenId: String, elementId: Int) = null
+        override fun resolveAppTarget(screenId: String, elementId: Int, kind: WriteKind): Either<ActionResult, TargetInfo> =
+            appTarget?.takeIf { it.screenId == screenId && it.elementId == elementId }?.let { Either.Right(it) }
+                ?: super.resolveAppTarget(screenId, elementId, kind)
         override fun open(target: PhoneAppIdentity): ActionResult = error("unexpected open")
-        override fun perform(action: PhoneAction): ActionResult = error("unexpected input")
+        override fun perform(action: PhoneAction): ActionResult {
+            check(appTarget != null)
+            writes += action
+            return ActionResult(true, "ok", observe(false, false))
+        }
         override fun collect(screenId: String, listElementId: Int, maxPages: Int, until: String?): CollectResult =
             error("unexpected collect")
     }
 
     @After fun close() = workers.forEach { it.shutdown() }
+
+    @Test fun byAppUsesTheCurrentScreenPackageRatherThanTheToolArguments() {
+        policy = PhonePolicies(confirmMode = ConfirmMode.BY_APP, denyPackages = listOf("example.bank"),
+            confirmEveryWritePackages = listOf("example.chat"))
+        assertFalse(call("screen").isError)
+        val send = TargetInfo("b1", 1, "button", "发送", "example.notes", null, false, false, false)
+        appTarget = send
+        assertFalse(call("tap", mapOf("screen" to "b1", "id" to 1)).isError)
+        assertTrue((writes.single() as PhoneAction.Tap).byApp)
+        for (pkg in listOf("example.chat", "example.bank")) {
+            appTarget = send.copy(screenId = "b2", packageName = pkg)
+            assertTrue(call("tap", mapOf("screen" to "b2", "id" to 1)).isError)
+        }
+        assertEquals(1, writes.size)
+    }
 
     @Test fun boundWithoutHistorySurvivesReadinessLossAndNeverFallsThroughToMain() {
         available = false

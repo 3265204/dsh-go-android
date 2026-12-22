@@ -2566,7 +2566,8 @@ class PhoneCore(
             val sentence = if (plan.method == FocusInput.Method.CLIPBOARD)
                 ui.get("phone_confirm_focus_clipboard", "将覆盖系统剪贴板，并在「%1\$s」的原焦点选择区粘贴一次。旧剪贴板不备份、不恢复；输入可能触发应用行为，不会请求提交。是否允许？", actionApp) // l10n:keep test default
             else ui.get("phone_confirm_focus_insert", "将在「%1\$s」的原焦点选择区插入一次文本，可能结束输入法组合状态；输入可能触发应用行为，不会请求提交。是否允许？", actionApp) // l10n:keep test default
-            val confirmation = safety.confirmation(sentence, pkg, target.appLabel, "focus_text", acceptAppGrant = true)
+            val confirmation = safety.confirmation(sentence, pkg, target.appLabel, "focus_text",
+                acceptAppGrant = plan.method != FocusInput.Method.CLIPBOARD || env.policies().confirmMode != ConfirmMode.BY_APP)
             val confirmed = confirmation is SafetyGate.Verdict.Confirm
             val decision = when (val consent = safety.resolve(confirmation, scope, owner)) {
                 is SafetyGate.Result.No -> return Out(consent.message, error = true, app = app,
@@ -2630,6 +2631,7 @@ class PhoneCore(
         val id = a.int("id")
         val requestedAction: PhoneAction
         val requestedKind: WriteKind
+        val byApp = env.policies().confirmMode == ConfirmMode.BY_APP
         var typed: String? = null
         var submit = false
         var point: Pair<Int, Int>? = null
@@ -2639,7 +2641,7 @@ class PhoneCore(
                 // l10n:keep agent tool result
                 id ?: return Out("tap 需要 id（元素编号）。", error = true)
                 val long = a.bool("long") == true
-                requestedAction = PhoneAction.Tap(sid, id, long)
+                requestedAction = PhoneAction.Tap(sid, id, long, byApp)
                 requestedKind = if (long) WriteKind.LONG_TAP else WriteKind.TAP
                 summary = if (long) ui.get("phone_log_long_tap", "长按 %1\$s#%2\$d", sid.toString(), id) else ui.get("phone_log_tap", "点 %1\$s#%2\$d", sid.toString(), id) // l10n:keep test default
             }
@@ -2649,7 +2651,7 @@ class PhoneCore(
                 // l10n:keep agent tool result
                 typed = a.text("text") ?: return Out("type 需要 text。", error = true)
                 submit = a.bool("submit") == true
-                requestedAction = PhoneAction.Type(sid, id, typed, submit, requiresPreparedFocus = requiresPreparedFocus)
+                requestedAction = PhoneAction.Type(sid, id, typed, submit, requiresPreparedFocus = requiresPreparedFocus, byApp = byApp)
                 requestedKind = WriteKind.TYPE
                 // Masked until the input is known not to be a password or code field.
                 summary = secretSummary(sid, id, submit)
@@ -2700,6 +2702,7 @@ class PhoneCore(
             val resolution = when {
                 initialTargetRefusal != null -> Either.Left(initialTargetRefusal.first)
                 requestedAction is PhoneAction.Scroll -> driver.resolveTarget(sid, id, requestedAction.direction)
+                byApp -> driver.resolveAppTarget(sid, id, requestedKind)
                 requestedKind == WriteKind.TAP -> driver.resolveTapTarget(sid, id)
                 else -> driver.resolveTarget(sid, id)
             }

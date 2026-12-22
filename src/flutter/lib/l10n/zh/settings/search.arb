@@ -61,7 +61,7 @@
   "searchKwNotifyQuestion": "提问提醒",
   "searchKwNotifyLive": "灵动岛,实时活动,流体云,超级岛,原子岛,胶囊,状态栏进度,锁屏进度",
   "searchKwNotifySystem": "声音,横幅,锁屏,系统通知",
-  "searchKwPhoneConfirm": "手机操控确认,手机控制确认,跳过常规确认,确认方式,免确认,无需再确认,关键操作前确认,按任务确认,始终免确认",
+  "searchKwPhoneConfirm": "手机操控确认,手机控制确认,跳过常规确认,按应用免确认,包名,确认方式,免确认,无需再确认,关键操作前确认,按任务确认,始终免确认",
   "searchKwPhoneAutoCollapse": "悬浮条,收起,悬浮球",
   "searchKwPhoneEdgeGlow": "边缘光,光效,流光,特效,边框",
   "searchKwPhoneSystemIsland": "灵动岛,超级岛,流体云,胶囊,实时活动,悬浮条",

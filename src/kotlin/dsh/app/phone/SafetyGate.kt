@@ -48,7 +48,8 @@ data class PhonePolicies(
         /** `setPolicies`: null when it would lift a hard rule while [busy] (some task may still act). */
         fun update(map: Map<*, *>?, base: PhonePolicies, busy: () -> Boolean): PhonePolicies? =
             fromMap(map, base).takeUnless {
-                it.unlocks.lifts(base.unlocks) && busy()
+                val enablingByApp = it.confirmMode == ConfirmMode.BY_APP && base.confirmMode != ConfirmMode.BY_APP
+                (it.unlocks.lifts(base.unlocks) || enablingByApp) && busy()
             }
 
         private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")
@@ -109,10 +110,12 @@ enum class ConfirmMode(val wire: String) {
     /** Skip routine first use of recognized apps, not action-specific checks. */
     ALWAYS("always"),
 
+    BY_APP("byApp"),
+
     /** Run routine verified actions; refuse anything that would need a prompt. */
     SILENT("silent");
 
-    internal val skipsRoutine: Boolean get() = this == ALWAYS || this == SILENT
+    internal val skipsRoutine: Boolean get() = this == ALWAYS || this == SILENT || this == BY_APP
     internal val promptsAllowed: Boolean get() = this != SILENT
 
     companion object {
@@ -285,6 +288,10 @@ class SafetyGate(
 
     private fun isOwnPackage(pkg: String?): Boolean = pkg == ownPackage || pkg == installedPackage
 
+    private fun ordinaryApp(policy: PhonePolicies, pkg: String?): Boolean =
+        PhonePolicies.knownPackage(pkg) && pkg !in policy.denyPackages && pkg !in policy.confirmEveryWritePackages &&
+            !isOwnPackage(pkg) && !SafetyRules.isSystemPackage(pkg)
+
     /** Moves only known first-in-app questions before a plan; action-specific checks stay live. */
     internal fun checkPlanApps(apps: Map<String, String?>): Verdict {
         val p = policies()
@@ -336,7 +343,7 @@ class SafetyGate(
             if (isOwnPackage(window.packageName)) return Verdict.Refuse(OWN_WRITE, "own-app")
             checkRead(p, window.packageName, null)?.let { return it }
         }
-        if (kind == WriteKind.SCROLL) {
+        if (kind == WriteKind.SCROLL && p.confirmMode != ConfirmMode.BY_APP) {
             if (p.confirmMode.promptsAllowed) return Verdict.Allow
             if (!PhonePolicies.knownPackage(pkg) || target?.packageName?.let { it != pkg } == true)
                 return suppressed("verify-target")
@@ -363,7 +370,8 @@ class SafetyGate(
         val eligibleVisual = kind == WriteKind.TAP_XY && !unreadableCoordinate && coordinate != null && eligibleCoordinate(coordinate, visual, p)
         val forceOnce = kind == WriteKind.TAP_XY && !eligibleVisual
         val everyWrite = (pkg != null && pkg in p.confirmEveryWritePackages) ||
-            (target?.packageName != null && target.packageName != pkg && target.packageName in p.confirmEveryWritePackages)
+            (target?.packageName != null && target.packageName != pkg && target.packageName in p.confirmEveryWritePackages) ||
+            (window != null && window.packageName in p.confirmEveryWritePackages)
         val firstInApp = !forceOnce && !everyWrite && (pkg == null || !tasks.isApproved(pkg))
         val word = when {
             // eligibleCoordinate already checked the label and view id of this exact target.
@@ -375,6 +383,17 @@ class SafetyGate(
         val retryKey = word ?: "submit".takeIf { kind == WriteKind.TYPE && submit && !SafetyRules.isSearchTarget(target) }
         val retryOnce = retryConsent?.invoke(pkg, retryKey) == true
         val automatic = p.confirmMode.skipsRoutine
+        if (p.confirmMode == ConfirmMode.BY_APP && !everyWrite && !secret && ordinaryApp(p, pkg)) {
+            val sameApp = target != null && target.packageName == pkg && target.screenId.isNotBlank()
+            val verified = when (kind) {
+                WriteKind.TAP_XY -> sameApp && !unreadableCoordinate && visual != null && coordinate != null &&
+                    target?.screenId == coordinate.screenId && visual.target.screenId == coordinate.screenId &&
+                    visual.target.packageName == pkg && (window == null || window.packageName == pkg)
+                WriteKind.SCROLL -> target?.packageName == null || sameApp
+                else -> sameApp
+            }
+            if (verified) return Verdict.Allow
+        }
         val namedTarget = if (kind == WriteKind.TAP) SafetyRules.namedTapTarget(target?.label, target?.viewId)
             else target != null && (target.label.isNotBlank() || !target.viewId.isNullOrBlank())
         val knownTarget = automatic && PhonePolicies.knownPackage(pkg) && target != null && target.packageName == pkg &&
@@ -386,7 +405,7 @@ class SafetyGate(
             word != null -> "sensitive:$word"
             everyWrite -> "every-write"
             retryOnce -> "retry"
-            automatic && !knownTarget -> "verify-target"
+            automatic && (!knownTarget || p.confirmMode == ConfirmMode.BY_APP) -> "verify-target"
             firstInApp -> "first-in-app"
             else -> return Verdict.Allow
         }
@@ -432,6 +451,9 @@ class SafetyGate(
     /** Re-read at native admission; current explicit submit grants need no search fact. */
     internal fun requiresSearchSubmit(target: TargetInfo?, pkg: String?): Boolean {
         val p = policies()
+        if (p.confirmMode == ConfirmMode.BY_APP && ordinaryApp(p, pkg) && target != null &&
+            target.packageName == pkg && target.screenId.isNotBlank() && !SafetyRules.isSecretTarget(target))
+            return false
         return SafetyRules.isSearchTarget(target) &&
             (p.confirmMode.skipsRoutine || (!waived(p) && !roundGranted(p, pkg, "submit")))
     }
@@ -476,10 +498,8 @@ class SafetyGate(
         val p = policies()
         checkRead(p, pkg, appLabel)?.let { return it }
         if (p.confirmMode.skipsRoutine) {
-            // Unknown intent handlers and one-off clipboard/focus writes need separate consent.
-            if (reason == "move-to-background" && PhonePolicies.knownPackage(pkg) &&
-                pkg !in p.confirmEveryWritePackages && !SafetyRules.isSystemPackage(pkg) && !isOwnPackage(pkg))
-                return Verdict.Allow
+            val appInput = reason == "focus_text" && acceptAppGrant && p.confirmMode == ConfirmMode.BY_APP
+            if ((reason == "move-to-background" || appInput) && ordinaryApp(p, pkg)) return Verdict.Allow
             if (!p.confirmMode.promptsAllowed) return suppressed(reason)
             return confirmationOnce(sentence, pkg, appLabel, reason)
         }

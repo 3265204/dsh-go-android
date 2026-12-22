@@ -242,6 +242,7 @@ object Proto {
     const val A_CHECKED = "nativeChecked"
     /** Optional same-capture ownership for numbered taps, never inferred by an older peer. */
     const val NUMBERED_TAP_OWNER_VERSION = "numberedTapOwnerVersion"
+    const val NUMBERED_APP_OWNER_VERSION = "numberedAppOwnerVersion"
     const val ELEMENT_OVERFLOW = "elementOverflow" // read primary elements minus emitted prefix
     const val TREE_COMPLETE = "treeComplete" // bounded accessibility/privacy scan only
     const val NATIVE_READ = "nativeRead" // optional local traversal coverage, not image/coordinate evidence
@@ -258,6 +259,7 @@ object Proto {
     const val FLAG_DISMISS_DESCRIPTION_SAFE = 1 shl 8
     const val FLAG_SEARCH_FIELD = 1 shl 9
     const val FLAG_NUMBERED_TAP_OWNED = 1 shl 10
+    const val FLAG_NUMBERED_APP_OWNED = 1 shl 11
 }
 
 /** Stable reason codes → one short Chinese sentence for the model (after Phase's set). */

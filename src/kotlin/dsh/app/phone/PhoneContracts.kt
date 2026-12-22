@@ -114,7 +114,8 @@ data class TargetInfo(
 sealed interface PhoneAction {
     val screenId: String
 
-    data class Tap(override val screenId: String, val elementId: Int, val long: Boolean = false) : PhoneAction
+    data class Tap(override val screenId: String, val elementId: Int, val long: Boolean = false,
+                   internal val byApp: Boolean = false) : PhoneAction
 
     data class Type(
         override val screenId: String,
@@ -126,6 +127,7 @@ sealed interface PhoneAction {
         internal val requiresSearchSubmit: (() -> Boolean)? = null,
         /** Prepared input retains this snapshot's G1 target and may not restore a lost focus. */
         internal val requiresPreparedFocus: Boolean = false,
+        internal val byApp: Boolean = false,
     ) : PhoneAction
 
     data class Scroll(override val screenId: String, val elementId: Int?, val direction: Direction) : PhoneAction
@@ -296,6 +298,9 @@ interface PhoneDriver {
     /** Ownership evidence for a numbered tap is not evidence for coordinates, long press or input. */
     fun resolveTapTarget(screenId: String, elementId: Int): Either<ActionResult, TargetInfo> =
         resolveTarget(screenId, elementId)
+
+    fun resolveAppTarget(screenId: String, elementId: Int, kind: WriteKind): Either<ActionResult, TargetInfo> =
+        if (kind == WriteKind.TAP) resolveTapTarget(screenId, elementId) else resolveTarget(screenId, elementId)
 
     /** A numbered scroll may act on a native list even when a row covers its centre. */
     fun resolveTarget(screenId: String, elementId: Int, direction: PhoneAction.Direction): Either<ActionResult, TargetInfo> =

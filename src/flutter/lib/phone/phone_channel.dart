@@ -964,7 +964,7 @@ enum AppRule {
   /// Read freely; every write action asks first (WeChat by default).
   confirmEachStep,
 
-  /// The general rules only (sensitive actions still ask).
+  /// The general rules only.
   normal,
 }
 
@@ -1046,6 +1046,8 @@ enum PhoneConfirmMode {
 
   /// Skip routine actions only. The app blocklist and action-specific checks stay active.
   always,
+
+  byApp,
 
   /// Refuse anything that needs a phone prompt, rather than granting consent.
   silent;

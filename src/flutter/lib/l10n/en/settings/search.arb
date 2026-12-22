@@ -61,7 +61,7 @@
   "searchKwNotifyQuestion": "question,asks you",
   "searchKwNotifyLive": "dynamic island,live update,live activity,status bar chip,now bar,live alerts,lock screen progress",
   "searchKwNotifySystem": "sound,banner,lock screen,system",
-  "searchKwPhoneConfirm": "phone control confirmation,don't ask,confirmation,skip routine prompts,confirm key actions,confirm per task",
+  "searchKwPhoneConfirm": "phone control confirmation,don't ask,confirmation,skip routine prompts,skip prompts by app,package name,confirm key actions,confirm per task",
   "searchKwPhoneAutoCollapse": "floating bar,collapse,bubble",
   "searchKwPhoneEdgeGlow": "edge glow,glow,light,effect,border",
   "searchKwPhoneSystemIsland": "island,dynamic island,live updates,floating bar,capsule",

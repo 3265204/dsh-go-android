@@ -195,6 +195,29 @@ void main() {
     },
   );
 
+  testWidgets('package-based phone control requires its own sustained approval', (tester) async {
+    final modes = <PhoneConfirmMode>[];
+    final spot = Spots.phoneConfirm;
+    await _show(tester, pageForId(spot.link!, null) as SpotFocus, modeWrites: modes);
+    await tester.tap(find.byKey(SpotKey(spot.id)));
+    await tester.pumpAndSettle();
+    final option = find.text(appL10n.phoneConfirmByApp);
+    await tester.ensureVisible(option);
+    await tester.tap(option);
+    await tester.pumpAndSettle();
+    expect(find.text(appL10n.phoneConfirmByAppBody), findsOneWidget);
+    final button = find.byKey(const ValueKey('hold-to-confirm'));
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(modes, isEmpty);
+    final press = await tester.startGesture(tester.getCenter(button));
+    await tester.pump();
+    await tester.pump(HoldToConfirmButton.hold + const Duration(milliseconds: 1));
+    await press.up();
+    await tester.pumpAndSettle();
+    expect(modes, [PhoneConfirmMode.byApp]);
+  });
+
   testWidgets(
     'AI permissions retains conversation presets and file access, not phone confirmation',
     (tester) async {

@@ -187,16 +187,22 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     final next = picked is PhoneConfirmMode ? picked : null;
     if (next == null || next == current) return;
     // 本任务免确认 needs no notice: each task still asks once, at its start.
-    if (next == PhoneConfirmMode.always || next == PhoneConfirmMode.silent) {
-      final ok = await confirmRisk(
-        context,
-        next == PhoneConfirmMode.silent ? RiskNotices.phoneConfirmSilent : RiskNotices.phoneConfirmAlways,
-      );
+    final risk = switch (next) {
+      PhoneConfirmMode.byApp => RiskNotices.phoneConfirmByApp,
+      PhoneConfirmMode.silent => RiskNotices.phoneConfirmSilent,
+      PhoneConfirmMode.always => RiskNotices.phoneConfirmAlways,
+      PhoneConfirmMode.ask || PhoneConfirmMode.task => null,
+    };
+    if (risk != null) {
+      final ok = await confirmRisk(context, risk);
       if (!ok || !mounted) return;
     }
     final done = await _phone.setConfirmMode(next);
     if (!done && mounted) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l10n.phoneConfirmSaveFailed)));
+      final message = next == PhoneConfirmMode.byApp
+          ? context.l10n.phoneConfirmByAppSaveFailed
+          : context.l10n.phoneConfirmSaveFailed;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(message)));
     }
   }
 

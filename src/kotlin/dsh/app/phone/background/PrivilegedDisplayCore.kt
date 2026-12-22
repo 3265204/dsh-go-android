@@ -194,6 +194,13 @@ class PrivilegedDisplayCore internal constructor(
                     (request.get(Proto.EXPECT_WINDOW_ID) as? Int)?.let { it >= 0 } != true ||
                     (request.get(Proto.TARGET_UID) as? Int)?.let { it >= 0 } != true))
                 throw Fault("invalidArguments")
+            if (request.containsKey(Proto.NUMBERED_APP_OWNER_VERSION) &&
+                (op != Proto.OP_TEXT && op != Proto.OP_TAP || request.containsKey(Proto.PENDING_SEARCH_SUBMIT) ||
+                    request.containsKey(Proto.NUMBERED_TAP_OWNER_VERSION) ||
+                    request.get(Proto.NUMBERED_APP_OWNER_VERSION) != BackgroundElements.APP_OWNER_VERSION ||
+                    (request.get(Proto.EXPECT_WINDOW_ID) as? Int)?.let { it >= 0 } != true ||
+                    (request.get(Proto.TARGET_UID) as? Int)?.let { it >= 0 } != true))
+                throw Fault("invalidArguments")
             if (request.containsKey(Proto.REQUIRE_PREPARED_FOCUS) &&
                 (op != Proto.OP_TEXT || request.get(Proto.REQUIRE_PREPARED_FOCUS) !is Boolean))
                 throw Fault("invalidArguments")
@@ -415,7 +422,8 @@ class PrivilegedDisplayCore internal constructor(
                 targetRequest = request.takeIf { it.containsKey(Proto.OBSERVE_TARGET_VERSION) })
             Proto.OP_COORDINATE -> coordinate(pkg, expected?.uid, request, response, actionDeadline)
             Proto.OP_TAP -> {
-                val proofReply = response.takeIf { request.containsKey(Proto.NUMBERED_TAP_OWNER_VERSION) }
+                val proofReply = response.takeIf { request.containsKey(Proto.NUMBERED_TAP_OWNER_VERSION) ||
+                    request.containsKey(Proto.NUMBERED_APP_OWNER_VERSION) }
                 beforeIdentity = requireShown(pkg, expected?.uid, reportIdentity = captureBefore,
                     beforeInputReply = proofReply, requireUid = proofReply != null)
                 tap(pkg, request, keepBefore, actionDeadline, proofReply)
@@ -439,7 +447,9 @@ class PrivilegedDisplayCore internal constructor(
                 observeAfterAction(pkg, request, response)
             }
             Proto.OP_TEXT -> {
-                beforeIdentity = requireShown(pkg, expected?.uid, reportIdentity = captureBefore)
+                val proofReply = response.takeIf { request.containsKey(Proto.NUMBERED_APP_OWNER_VERSION) }
+                beforeIdentity = requireShown(pkg, expected?.uid, reportIdentity = captureBefore,
+                    beforeInputReply = proofReply, requireUid = proofReply != null)
                 typeText(pkg, request, response, keepBefore, actionDeadline)
                 // A pending receipt has no postread: another observation would invalidate it.
                 if (response.containsKey(Proto.PENDING_SEARCH_SUBMIT) ||
@@ -1572,6 +1582,10 @@ class PrivilegedDisplayCore internal constructor(
                 flags[i] = flags[i] or Proto.FLAG_NUMBERED_TAP_OWNED
                 hasTapOwner = true
             }
+            if (tapWindow?.version == BackgroundElements.TAP_OWNER_VERSION && provesAppOwner(tapPackage, tapWindow.area, e)) {
+                flags[i] = flags[i] or Proto.FLAG_NUMBERED_APP_OWNED
+                response.putInt(Proto.NUMBERED_APP_OWNER_VERSION, BackgroundElements.APP_OWNER_VERSION)
+            }
             region[i] = e.region; indent[i] = e.indent
             windows[i] = e.windowId
             checked[i] = e.checked?.let { if (it) 1 else 0 } ?: -1
@@ -1601,6 +1615,10 @@ class PrivilegedDisplayCore internal constructor(
         response.putIntArray(Proto.A_CHECKED, checked)
         if (hasTapOwner && tapWindow != null) response.putInt(Proto.NUMBERED_TAP_OWNER_VERSION, tapWindow.version)
     }
+
+    private fun provesAppOwner(pkg: String?, window: BackgroundVisualObservation.Window?, node: BgNode): Boolean =
+        BackgroundElements.canProveAppOwner(pkg, window, node.packageName, node.sourceWindowId, node.flags,
+            ElementBounds(node.bounds.left, node.bounds.top, node.bounds.right, node.bounds.bottom))
 
     private fun provesTapOwner(pkg: String?, window: BackgroundElements.TapWindow?, node: BgNode): Boolean =
         window != null && (window.version == BackgroundElements.TAP_OWNER_VERSION ||
@@ -2232,6 +2250,16 @@ class PrivilegedDisplayCore internal constructor(
 
     // ---- actions -----------------------------------------------------------
 
+    private fun requireAppOwner(pkg: String, request: Bundle, tree: TreeRead, selected: Int) {
+        if (!request.containsKey(Proto.NUMBERED_APP_OWNER_VERSION)) return
+        val fresh = tree.elements[selected - 1]
+        val expected = BackgroundTargetMatch.expected(request::get)
+        if (!tree.complete || tree.hasSecrets || expected == null ||
+            !provesAppOwner(pkg, tree.visualWindow, fresh) ||
+            BackgroundTargetMatch.reference(targetElement(selected, fresh))?.identity != expected.identity)
+            throw TargetReply("targetMatchRefused", Reasons.of("staleSnapshot", null), targetFrame(pkg, request, tree))
+    }
+
     private fun resolveElement(pkg: String, request: Bundle, target: TargetSnapshot? = null,
                                onRead: ((TreeRead) -> Unit)? = null): BgNode {
         val index = request.getInt(Proto.ELEMENT, -1)
@@ -2240,6 +2268,7 @@ class PrivilegedDisplayCore internal constructor(
             val tree = readTree(displayId(), pkg, captureSources = request.getBoolean(Proto.CAPTURE_DISPATCH_OBSERVATION))
             val selected = selectElement(pkg, request, tree)
             val fresh = tree.elements[selected - 1]
+            requireAppOwner(pkg, request, tree, selected)
             if (request.containsKey(Proto.NUMBERED_TAP_OWNER_VERSION) &&
                 (tree.hasSecrets || tree.tapWindow?.version != BackgroundElements.TAP_OWNER_VERSION ||
                     tree.tapWindow?.area?.id != request.get(Proto.EXPECT_WINDOW_ID) ||
@@ -2797,6 +2826,7 @@ class PrivilegedDisplayCore internal constructor(
         val index = request.getInt(Proto.ELEMENT, -1)
         val requiresPreparedFocus = request.getBoolean(Proto.REQUIRE_PREPARED_FOCUS)
         val preparedFocus = PreparedInputFocus(requiresPreparedFocus)
+        val inputUid = request.getInt(Proto.TARGET_UID).takeIf { request.containsKey(Proto.NUMBERED_APP_OWNER_VERSION) }
         if (index < 1 || text.length > 500 || '\u0000' in text) throw Fault("invalidArguments")
         val vd = display ?: throw Fault("displayMissing")
         withTreeConnection(vd.display, pkg, "textConnectionUnavailable") { automation ->
@@ -2815,11 +2845,12 @@ class PrivilegedDisplayCore internal constructor(
                     captured.elements[selected - 1] = toElement(node, bestText(node), bounds, prior.indent,
                         captured.captureSources).also { assignRegions(listOf(it)) }
                     if (selectElement(pkg, request, captured) != selected) continue
+                    requireAppOwner(pkg, request, captured, selected)
                     checkDispatchTarget(pkg, request, captured, WriteKind.TYPE)
                     if (isSecret(node) && !request.getBoolean(Proto.ALLOW_SECRET, false)) throw Fault("textRequiresManual")
                     if (!node.isEditable || node.actionList.none { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT })
                         throw Fault("textUnsupported")
-                    requireShown(pkg, null)
+                    requireShown(pkg, inputUid, requireUid = inputUid != null)
                     val submit = request.getBoolean(Proto.SUBMIT)
                     onRead?.invoke(captured)
                     val requiresSearchSubmit = submit && request.getBoolean(Proto.REQUIRE_SEARCH_SUBMIT)
@@ -2837,13 +2868,13 @@ class PrivilegedDisplayCore internal constructor(
                         }
                         if (!node.refresh() || !node.isFocused) throw Fault("textTargetChanged")
                     }
-                    requireShown(pkg, null)
+                    requireShown(pkg, inputUid, requireUid = inputUid != null)
                     setTextAndReadback(automation, node, text, response, actionDeadline, preparedFocus)
                     if (submit) {
                         val fresh = freshSubmitTree(automation, pkg, node)
                         val original = checkNotNull(fresh.target)
                         try {
-                            requireShown(pkg, null)
+                            requireShown(pkg, inputUid, requireUid = inputUid != null)
                             if (isSecret(original) && !request.getBoolean(Proto.ALLOW_SECRET)) throw Fault("textRequiresManual")
                             val same = textInputIdentity(original) == identity && fresh.targetFocused && original.isFocused
                             val search = same && fresh.complete && identity.viewId != null && identity.inputType != InputType.TYPE_NULL &&

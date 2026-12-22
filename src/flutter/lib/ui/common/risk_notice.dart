@@ -67,6 +67,15 @@ abstract final class RiskNotices {
     ask: AskAiTopic.phoneAlways,
   );
 
+  static RiskNotice get phoneConfirmByApp => RiskNotice(
+    id: 'phone.confirm-by-app',
+    level: RiskLevel.high,
+    title: appL10n.phoneConfirmByAppTitle,
+    body: appL10n.phoneConfirmByAppBody,
+    action: appL10n.phoneConfirmSilentAction,
+    holdHint: appL10n.phoneUnlockHoldHint,
+  );
+
   /// 手机操控 › 确认方式 › 无限制模式.
   static RiskNotice get phoneConfirmSilent => RiskNotice(
     id: 'phone.confirm-silent',

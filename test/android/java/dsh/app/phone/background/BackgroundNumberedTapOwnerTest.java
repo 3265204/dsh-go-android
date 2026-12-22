@@ -83,6 +83,12 @@ public final class BackgroundNumberedTapOwnerTest {
         return BackgroundElements.INSTANCE.target("b1", node, forTap, "Reader");
     }
 
+    private static TargetInfo target(Map<String, Object> response, int index, PhoneAppIdentity owner, WriteKind kind) {
+        Element node = BackgroundElements.INSTANCE.decode(response::get, false, Set.of(),
+                response.containsKey(Proto.ELEMENT_MATCH_VERSION), OWNER).get(index);
+        return BackgroundElements.INSTANCE.appTarget("b1", node, owner, "Reader", kind);
+    }
+
     private static SafetyGate.Verdict decide(TargetInfo target, ConfirmMode mode, List<String> deny, List<String> steps) {
         PhonePolicies policy = new PhonePolicies(deny, steps, mode, new PhoneUnlocks(),
                 false, List.of(), false);
@@ -96,6 +102,79 @@ public final class BackgroundNumberedTapOwnerTest {
         SafetyGate.Verdict verdict = decide(target, ConfirmMode.ALWAYS, List.of(), List.of());
         assertTrue(verdict instanceof SafetyGate.Verdict.Refuse);
         assertEquals("verify-target", ((SafetyGate.Verdict.Refuse) verdict).getRule());
+    }
+
+    private static Map<String, Object> editor(int flags) {
+        var response = wire(flags | Proto.FLAG_NUMBERED_APP_OWNED);
+        response.remove(Proto.NUMBERED_TAP_OWNER_VERSION);
+        response.put(Proto.NUMBERED_APP_OWNER_VERSION, BackgroundElements.APP_OWNER_VERSION);
+        response.put(Proto.TREE_COMPLETE, true);
+        response.put(Proto.A_ROLE, new String[]{"input"});
+        response.put(Proto.A_CLASS_NAME, new String[]{"android.widget.EditText"});
+        response.put(Proto.A_LABEL, new String[]{""});
+        response.put(Proto.A_INPUT_LABEL, new String[]{"Title"});
+        return response;
+    }
+
+    private static SafetyGate.Verdict type(TargetInfo target, ConfirmMode mode, boolean submit, List<String> steps) {
+        var policy = new PhonePolicies(List.of(), steps, mode, new PhoneUnlocks(), false, List.of(), false);
+        var gate = new SafetyGate(() -> policy, new PhoneTasks(), () -> null, "dsh.go.android",
+                PhoneUiText.Companion.getDEFAULT(), "dsh.go.android");
+        return gate.checkWrite(WriteKind.TYPE, target, APP, target.getAppLabel(), "test", submit,
+                null, null, PhoneScreen.BACKGROUND, null, false, null);
+    }
+
+    @Test public void verifiedPackageAllowsSubmissionOnlyInByAppMode() {
+        var response = editor(Proto.FLAG_EDITABLE);
+        var field = target(response, 0, OWNER, WriteKind.TYPE);
+        assertEquals(APP, field.getPackageName());
+        assertNull(target(response, 0, OWNER).getPackageName());
+        assertSame(SafetyGate.Verdict.Allow.INSTANCE, type(field, ConfirmMode.BY_APP, false, List.of()));
+        assertSame(SafetyGate.Verdict.Allow.INSTANCE, type(field, ConfirmMode.BY_APP, true, List.of()));
+        assertTrue(type(field, ConfirmMode.ASK, false, List.of()) instanceof SafetyGate.Verdict.Confirm);
+        assertTrue(type(field, ConfirmMode.BY_APP, false, List.of(APP)) instanceof SafetyGate.Verdict.Confirm);
+        assertTrue(type(field, ConfirmMode.ALWAYS, true, List.of()) instanceof SafetyGate.Verdict.Confirm);
+        assertTrue(type(field, ConfirmMode.SILENT, true, List.of()) instanceof SafetyGate.Verdict.Refuse);
+    }
+
+    @Test public void sensitiveButtonHasSeparatePackageEvidenceNotAnOrdinaryTapGrant() {
+        var response = wire(Proto.FLAG_CLICKABLE | Proto.FLAG_SENSITIVE | Proto.FLAG_NUMBERED_APP_OWNED);
+        response.put(Proto.NUMBERED_APP_OWNER_VERSION, BackgroundElements.APP_OWNER_VERSION);
+        response.put(Proto.TREE_COMPLETE, true);
+        response.put(Proto.A_LABEL, new String[]{"发送"});
+        assertNull(target(response, 0, OWNER).getPackageName());
+        var send = target(response, 0, OWNER, WriteKind.TAP);
+        assertEquals(APP, send.getPackageName());
+        assertSame(SafetyGate.Verdict.Allow.INSTANCE, decide(send, ConfirmMode.BY_APP, List.of(), List.of()));
+        assertTrue(decide(send, ConfirmMode.BY_APP, List.of(APP), List.of()) instanceof SafetyGate.Verdict.Refuse);
+        assertTrue(decide(send, ConfirmMode.BY_APP, List.of(), List.of(APP)) instanceof SafetyGate.Verdict.Confirm);
+        assertTrue(decide(send, ConfirmMode.ALWAYS, List.of(), List.of()) instanceof SafetyGate.Verdict.Confirm);
+    }
+
+    @Test public void unverifiedOrChangedEditorsCannotBorrowAnInputGrant() {
+        int editable = Proto.FLAG_EDITABLE;
+        var elements = BackgroundElements.INSTANCE;
+        assertTrue(elements.canProveAppOwner(APP, WINDOW, APP, 7, editable, BOUNDS));
+        assertFalse(elements.canProveAppOwner(APP, null, APP, 7, editable, BOUNDS));
+        assertFalse(elements.canProveAppOwner(APP, WINDOW, APP, 8, editable, BOUNDS));
+        assertFalse(elements.canProveAppOwner(APP, WINDOW, "foreign.widget", 7, editable, BOUNDS));
+        assertFalse(elements.canProveAppOwner(APP, WINDOW, APP, 7, editable, new ElementBounds(102, 8, 120, 20)));
+        for (int flags : new int[]{0, editable | Proto.FLAG_SECRET, editable | Proto.FLAG_PASSWORD}) {
+            assertFalse(elements.canProveAppOwner(APP, WINDOW, APP, 7, flags, BOUNDS));
+            assertNull(target(editor(flags), 0, OWNER, WriteKind.TYPE).getPackageName());
+        }
+        var response = editor(editable);
+        assertNull(target(response, 0, new PhoneAppIdentity(APP, UID + 1), WriteKind.TYPE).getPackageName());
+        for (String key : List.of(Proto.NUMBERED_APP_OWNER_VERSION, Proto.TREE_COMPLETE, Proto.TARGET_UID, Proto.OK)) {
+            var incomplete = new HashMap<>(response);
+            incomplete.remove(key);
+            var field = target(incomplete, 0, OWNER, WriteKind.TYPE);
+            assertNull(field.getPackageName());
+            assertTrue(type(field, ConfirmMode.BY_APP, false, List.of()) instanceof SafetyGate.Verdict.Confirm);
+            assertTrue(type(field, ConfirmMode.SILENT, false, List.of()) instanceof SafetyGate.Verdict.Refuse);
+        }
+        response.put(Proto.A_MATCH_COUNT, new int[]{2});
+        assertNull(target(response, 0, OWNER, WriteKind.TYPE).getPackageName());
     }
 
     @Test public void onlyActualNativeNodeOfTheCapturedAppSkipsRoutineConfirmation() {
