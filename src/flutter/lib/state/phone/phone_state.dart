@@ -349,27 +349,27 @@ class PhoneController extends Notifier<PhoneState> {
   Future<bool> setLocalOcrEnabled(bool enabled) async {
     if (state.policies?.localOcrEnabled == null) return false;
     final ok = await _channel.setLocalOcrEnabled(enabled);
-    if (!ref.mounted) return ok;
+    if (!ref.mounted) return false;
     final readback = await _channel.getPolicies();
-    if (!ref.mounted) return ok;
+    if (!ref.mounted) return false;
     final current = state.policies;
     if (current != null) {
       state = state.copyWith(policies: current.withLocalOcrEnabled(readback?.localOcrEnabled));
     }
-    return ok;
+    return ok && readback?.localOcrEnabled == enabled;
   }
 
   Future<bool> setAutoDismissEnabled(bool enabled) async {
     if (state.policies?.autoDismissEnabled == null) return false;
     final ok = await _channel.setAutoDismissEnabled(enabled);
-    if (!ref.mounted) return ok;
+    if (!ref.mounted) return false;
     final readback = await _channel.getPolicies();
-    if (!ref.mounted) return ok;
+    if (!ref.mounted) return false;
     final current = state.policies;
     if (current != null) {
       state = state.copyWith(policies: current.withAutoDismissEnabled(readback?.autoDismissEnabled));
     }
-    return ok;
+    return ok && readback?.autoDismissEnabled == enabled;
   }
 
   Future<bool> setPauseBackgroundOnScreenOff(bool enabled) async {
