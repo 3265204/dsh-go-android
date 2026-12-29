@@ -78,7 +78,7 @@ class CancelToken {
   }
 }
 
-enum _Step { complete, cancelled, interrupted, oversized, unreachable, rejected, storage }
+enum _Step { complete, resumed, cached, cancelled, interrupted, oversized, unreachable, rejected, storage }
 
 /// Downloads one file into [directory], resuming `<name>.part` with HTTP
 /// ranges, falling through the URLs in order, and only hands it over once
@@ -102,7 +102,7 @@ class ApkDownloader {
   final Duration idleTimeout;
   final Duration connectTimeout;
 
-  /// Extra resumes on the same URL after a drop mid-file.
+  /// Extra attempts on the same URL after a drop or a bad resume.
   final int retriesPerUrl;
 
   /// Bytes between progress callbacks.
@@ -141,20 +141,22 @@ class ApkDownloader {
         final step = await _fetch(url, part, expectedSize, onProgress, cancel);
         if (step == _Step.cancelled) return const DownloadCancelled();
         if (step == _Step.storage) return const DownloadFailed(DownloadFailure.storage);
-        if (step == _Step.complete) {
+        if (step == _Step.complete || step == _Step.resumed || step == _Step.cached) {
           // The UI can still cancel while the file is closing or being renamed.
           if (cancel?.isCancelled ?? false) return const DownloadCancelled();
           try {
             await part.rename(target.path);
             if (cancel?.isCancelled ?? false) return const DownloadCancelled();
             onVerifying?.call();
-            if (await hasher(target) == sha256) return DownloadDone(target, url);
-            // Corrupt or tampered: start over from the next source.
+            if (await hasher(target) == sha256) return DownloadDone(target, step == _Step.cached ? null : url);
             await target.delete();
           } on FileSystemException {
             return const DownloadFailed(DownloadFailure.storage);
           }
           failure = DownloadFailure.checksum;
+          // A complete .part did not use this source. A resumed file may
+          // have a stale prefix, so give that source a bounded fresh attempt.
+          if (step == _Step.cached || (step == _Step.resumed && ++attempt <= retriesPerUrl)) continue;
           break;
         }
         if (step == _Step.rejected) {
@@ -234,7 +236,7 @@ class ApkDownloader {
     } on FileSystemException {
       return _Step.storage;
     }
-    if (expectedSize != null && offset == expectedSize && offset > 0) return _Step.complete;
+    if (expectedSize != null && offset == expectedSize && offset > 0) return _Step.cached;
 
     // A failed cache check or prior source may have left the caller verifying.
     // Report the actual resume point before waiting for response headers.
@@ -341,7 +343,7 @@ class ApkDownloader {
         unawaited(sub.cancel());
       }),
     );
-    var step = await done.future;
+    final step = await done.future;
     if (step == _Step.storage || step == _Step.oversized) {
       // Stop an unfinished response without waiting for its producer cleanup
       // before reporting this failed attempt, or leaving its error loose.
@@ -360,7 +362,8 @@ class ApkDownloader {
     }
     if (step == _Step.complete) {
       onProgress?.call(DownloadProgress(received: received, total: total, source: url.label));
-      if (total != null && received < total) step = _Step.interrupted;
+      if (total != null && received < total) return _Step.interrupted;
+      if (offset > 0) return _Step.resumed;
     }
     return step;
   }
