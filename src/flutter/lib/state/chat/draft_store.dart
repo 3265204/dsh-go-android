@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -41,6 +42,12 @@ class DraftStore extends Notifier<DraftState> {
 
   @override
   DraftState build() {
+    final lifecycle = AppLifecycleListener(
+      onHide: () {
+        if (_write != null) unawaited(flush());
+      },
+    );
+    ref.onDispose(lifecycle.dispose);
     ref.onDispose(() => _write?.cancel());
     _restored = _restore();
     return const DraftState();
@@ -54,16 +61,14 @@ class DraftStore extends Notifier<DraftState> {
       readable = true;
       final raw = prefs.getString(preferenceKey);
       if (raw != null) {
-        for (final MapEntry(:key, :value) in (jsonDecode(raw) as Map).entries) {
+        for (final MapEntry(:key, :value) in (jsonDecode(raw) as Map<String, dynamic>).entries) {
+          if (value is! Map || value['t'] is! String) continue;
           // A picture pasted as its bytes (#1684) is no one's draft, and put
           // back in the composer it costs the launch: keep what was typed.
           var text = value['t'] as String;
           if (looksLikeBytes(text)) text = typedBeforeBytes(text);
           if (text.isEmpty) continue;
-          restored[key as String] = ChatDraft(
-            text: text,
-            updatedAt: DateTime.fromMillisecondsSinceEpoch(value['at'] as int),
-          );
+          restored[key] = ChatDraft(text: text, updatedAt: _updatedAt(value['at']));
         }
       }
     } catch (_) {
@@ -81,6 +86,18 @@ class DraftStore extends Notifier<DraftState> {
       drafts: _latest({...restored, ...state.drafts}..removeWhere((key, _) => _forgotten.contains(key))),
       loaded: true,
     );
+  }
+
+  // A missing or out-of-range timestamp should only affect this draft's rank.
+  static DateTime _updatedAt(Object? millis) {
+    if (millis is int) {
+      try {
+        return DateTime.fromMillisecondsSinceEpoch(millis);
+      } on ArgumentError {
+        // Keep the unsent text behind dated drafts.
+      }
+    }
+    return DateTime.fromMillisecondsSinceEpoch(0);
   }
 
   Map<String, ChatDraft> _latest(Map<String, ChatDraft> drafts) {
@@ -103,17 +120,27 @@ class DraftStore extends Notifier<DraftState> {
       next[key] = ChatDraft(text: text, attachments: List.unmodifiable(attachments), updatedAt: DateTime.now());
     }
     state = DraftState(drafts: _latest(next), loaded: state.loaded);
-    _write?.cancel();
-    _write = Timer(const Duration(milliseconds: 400), () => unawaited(flush()));
+    _scheduleWrite();
   }
 
-  void clear(String key) => save(key, '', const []);
+  /// An explicit clear wins even if the old draft has not loaded yet.
+  void clear(String key) {
+    if (!state.drafts.containsKey(key) && _editedBeforeRestore?.add(key) == true) {
+      _scheduleWrite();
+      return;
+    }
+    save(key, '', const []);
+  }
 
   /// A deleted session cannot regain a draft through a late preferences load
   /// or the outgoing chat screen's save-on-selection/dispose callback.
   void forget(String key) {
     _forgotten.add(key);
     state = DraftState(drafts: Map.unmodifiable({...state.drafts}..remove(key)), loaded: state.loaded);
+    _scheduleWrite();
+  }
+
+  void _scheduleWrite() {
     _write?.cancel();
     _write = Timer(const Duration(milliseconds: 400), () => unawaited(flush()));
   }
