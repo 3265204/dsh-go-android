@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart' show AppLifecycleListener, Color, ThemeMode;
+import 'package:material_ui/material_ui.dart' show Color, ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -30,20 +30,11 @@ import './ui_config_source.dart';
 
 // ── Wiring (tests override these) ───────────────────────────────────────────
 
-/// Moments to look again: the app came to the front, the network changed.
+/// Recheck the host's configuration on app resume.
 final uiConfigKicksProvider = Provider<Stream<void>>((ref) => ref.watch(networkKicksProvider));
 
-/// Moments to look at the on-device file again: the app came to the front
-/// (a network change says nothing about a local file).
-final uiLocalKicksProvider = Provider<Stream<void>>((ref) {
-  final kicks = StreamController<void>.broadcast();
-  final lifecycle = AppLifecycleListener(onResume: () => kicks.add(null));
-  ref.onDispose(() {
-    lifecycle.dispose();
-    unawaited(kicks.close());
-  });
-  return kicks.stream;
-});
+/// The on-device file has its own override for tests and local-only changes.
+final uiLocalKicksProvider = Provider<Stream<void>>((ref) => ref.watch(networkKicksProvider));
 
 /// The on-device rootfs (guest `/`), or null before the runtime is installed.
 typedef UiRootfsResolver = Future<Directory?> Function();

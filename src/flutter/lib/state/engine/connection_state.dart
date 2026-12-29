@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dsh_client/dsh_client.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
@@ -15,7 +16,16 @@ import '../plugins/provider_keys.dart';
 import '../settings/settings_state.dart';
 import '../../ui/common/status_dot.dart' show StatusTone;
 
-final networkKicksProvider = Provider<Stream<void>>((ref) => const Stream<void>.empty());
+/// Resume wakes the local connection even when network connectivity never changed.
+final networkKicksProvider = Provider<Stream<void>>((ref) {
+  final kicks = StreamController<void>.broadcast();
+  final lifecycle = AppLifecycleListener(onResume: () => kicks.add(null));
+  ref.onDispose(() {
+    lifecycle.dispose();
+    unawaited(kicks.close());
+  });
+  return kicks.stream;
+});
 
 /// A connected DSH host: the on-device engine, an SSH host or a relay device.
 class HostConnection {
@@ -65,18 +75,18 @@ class LocalConnectionController extends AsyncNotifier<HostConnection?> {
     // This build's ref: `ref` always points at the newest build, so only
     // `r.mounted` tells that a token change superseded this one.
     final r = ref;
-    // Riverpod's own retries give up after a while; resume and network
-    // changes try a failed connect again.
-    final kicks = r.read(networkKicksProvider).listen((_) {
+    // Riverpod retains the previous value through loading and errors. The
+    // prior build has already closed that client, even during a token change.
+    if (state.value != null) {
+      state = const AsyncData(null);
+      state = const AsyncLoading();
+    }
+    final kicks = r.watch(networkKicksProvider).listen((_) {
       if (!r.mounted) return;
-      final mux = state.value?.client.mux;
       if (state.hasError && !state.isLoading) {
         r.invalidateSelf();
-      } else if (mux?.state == DshConnectionState.reconnecting) {
-        // Back on screen (after a phone task, say) while the link waits out a
-        // backoff of up to 10 s: try now, on the same client, so the chat and
-        // her room just catch up instead of sitting on 「重新连接中」.
-        mux!.reconnect();
+      } else {
+        state.value?.client.mux.retryIfWaiting();
       }
     });
     r.onDispose(() => unawaited(kicks.cancel()));

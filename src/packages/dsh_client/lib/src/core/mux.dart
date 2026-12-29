@@ -238,6 +238,12 @@ class DshMux {
     _ensureConnecting();
   }
 
+  /// Shortens a scheduled retry without interrupting a connected socket
+  /// or a ready handshake that is still in progress.
+  void retryIfWaiting() {
+    if (_retryTimer?.isActive ?? false) reconnect();
+  }
+
   /// Drops the current socket (if any) and starts a fresh attempt now,
   /// resetting the backoff. Also the way out of `unauthorized` after a new
   /// login.
