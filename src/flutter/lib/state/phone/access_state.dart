@@ -317,9 +317,7 @@ final accessReadingsProvider = AsyncNotifierProvider<AccessReadingsController, A
 
 class AccessReadingsController extends AsyncNotifier<AccessReadings> {
   @override
-  Future<AccessReadings> build() => _read();
-
-  Future<AccessReadings> _read() async {
+  Future<AccessReadings> build() async {
     try {
       return await ref.read(accessDriverProvider).read();
     } catch (_) {
@@ -328,11 +326,11 @@ class AccessReadingsController extends AsyncNotifier<AccessReadings> {
     }
   }
 
-  /// Reads again, keeping the last readings on screen meanwhile.
-  Future<AccessReadings> refresh() async {
-    final readings = await _read();
-    if (ref.mounted) state = AsyncData(readings);
-    return readings;
+  /// Keeps the previous readings visible. Overlapping callers await the newest
+  /// build so a late response cannot undo a change made in system settings.
+  Future<AccessReadings> refresh() {
+    ref.invalidateSelf();
+    return future;
   }
 }
 

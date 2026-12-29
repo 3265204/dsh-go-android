@@ -297,6 +297,7 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
     ref.watch(accessVisitedProvider);
     // Readings that turn the item on (from the trip, or by any other way).
     ref.listen(accessReadingsProvider, (_, next) {
+      if (next.isLoading) return;
       final r = next.value;
       final item = _current;
       if (r == null || item == null || _away) return;
