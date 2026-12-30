@@ -172,36 +172,12 @@ const _byOffset = {
   600: 'Australia/Sydney',
 };
 
-/// The phone's IANA zone: `TZ`, then the system's default time zone (Android,
-/// HarmonyOS), then the Linux zone files, then a zone with the current offset, then `UTC`.
+/// Prefer an explicit TZ override, then Android's zone, then the current offset.
 Future<String> detectDeviceTimeZone() async {
   ensureTimeZones();
-  bool usable(String? name) => name != null && name.isNotEmpty && isKnownZone(name);
   final env = Platform.environment['TZ']?.replaceFirst(RegExp(r'^:'), '');
-  if (usable(env)) return env!;
-  try {
-    if (Platform.isAndroid || Platform.isIOS || Platform.operatingSystem == 'ohos') {
-      return await detectAndroidTimeZone();
-    } else if (Platform.isLinux || Platform.isMacOS) {
-      final file = File('/etc/timezone');
-      if (file.existsSync()) {
-        final name = file.readAsStringSync().trim();
-        if (usable(name)) return name;
-      }
-      final link = Link('/etc/localtime');
-      if (link.existsSync()) {
-        final target = link.targetSync();
-        final at = target.indexOf('zoneinfo/');
-        if (at >= 0) {
-          final name = target.substring(at + 'zoneinfo/'.length);
-          if (usable(name)) return name;
-        }
-      }
-    }
-  } on Object {
-    // Fall through to the offset match.
-  }
-  return _zoneForOffset(DateTime.now().timeZoneOffset);
+  if (env != null && env.isNotEmpty && isKnownZone(env)) return env;
+  return detectAndroidTimeZone();
 }
 
 /// Android's system zone without starting a child process. The optional offset

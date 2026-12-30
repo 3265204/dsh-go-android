@@ -20,8 +20,7 @@ class AppUpdateTiles extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final update = ref.watch(appUpdateProvider);
-    // No way to check at all; HarmonyOS checks, and its sheet only offers a page.
-    if (!update.checkable) return const SizedBox.shrink();
+    if (!update.installable) return const SizedBox.shrink();
     final controller = ref.read(appUpdateProvider.notifier);
     final tint = this.tint;
     final l10n = context.l10n;
@@ -33,7 +32,8 @@ class AppUpdateTiles extends ConsumerWidget {
           tint: tint ?? 0,
           spot: Spots.updateCheck,
           onTap: update.check == UpdateCheckPhase.checking ? null : () => unawaited(checkForUpdates(context, ref)),
-          chevron: update.check != UpdateCheckPhase.checking),
+          chevron: update.check != UpdateCheckPhase.checking,
+        ),
         const SizedBox(height: 2),
         SettingsSwitchTile(
           icon: tint == null ? null : AppIcons.autoUpdate,
@@ -46,7 +46,6 @@ class AppUpdateTiles extends ConsumerWidget {
       ],
     );
   }
-
 }
 
 /// The "new version" mark: a dot and a short label on a tinted pill.
@@ -65,7 +64,8 @@ class UpdateBadge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         child: Text(
           text,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onPrimaryContainer, fontWeight: FontWeight.w600),
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: scheme.onPrimaryContainer, fontWeight: FontWeight.w600),
         ),
       ),
     );

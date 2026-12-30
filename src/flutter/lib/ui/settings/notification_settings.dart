@@ -4,9 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import '../../runtime/runtime_state.dart';
 import '../../state/account/notify_state.dart';
-import '../../state/core/android_features.dart';
 import '../phone/phone_widgets.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -67,29 +65,13 @@ class NotificationSettingsPage extends ConsumerStatefulWidget {
 
 class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsPage>
     with _RefreshOnResume<NotificationSettingsPage> {
-  bool get _ohos => ref.read(operatingSystemProvider) == 'ohos';
-
-  void _settingsFailed() => ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(
-        _ohos
-            ? appL10n.harmonyNotificationSettingsFailed
-            : appL10n.pluginsNotificationSettingsFailed,
-      ),
-    ),
-  );
+  void _settingsFailed() =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(appL10n.pluginsNotificationSettingsFailed)));
 
   Future<void> _openSystem({String? channel}) async {
     final opened = await ref.read(notifyChannelProvider).openSettings(channel: channel);
     if (!mounted) return;
-    _readAgainOnHarmony();
     if (!opened) _settingsFailed();
-  }
-
-  /// On HarmonyOS a half-sheet over the app, closed by now: there may be no resume to read again on.
-  void _readAgainOnHarmony() {
-    if (!_ohos) return;
-    ref.invalidate(notifySystemStatusProvider);
   }
 
   Widget? _systemNote(NotifySystemStatus system) {
@@ -100,10 +82,6 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
     if (!system.enabled) {
       title = appL10n.pluginsSystemNotificationsOff;
       text = appL10n.pluginsBackgroundNoAlerts;
-    } else if (_ohos) {
-      // One system slot carries both kinds of alert: there is one switch to name.
-      title = appL10n.harmonyAlertsOffTitle;
-      text = appL10n.harmonyAlertsOffText;
     } else if (!system.attention) {
       title = appL10n.pluginsApprovalNotificationsOff;
       text = appL10n.pluginsBackgroundNoApprovalAlerts;
@@ -139,10 +117,6 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
     final prefs = ref.watch(notifyPrefsProvider);
     final notifier = ref.read(notifyPrefsProvider.notifier);
     final system = ref.watch(notifySystemStatusProvider).value ?? const NotifySystemStatus();
-    // Unknown until the phone answers: no 「不支持」 flashing up meanwhile.
-    final ohos = ref.watch(operatingSystemProvider) == 'ohos';
-    // HarmonyOS has no live card in this build, only a plain progress notification.
-    // A read that failed says nothing about whether it has one: the switch stays as it is.
     final on = prefs.enabled;
     final note = on ? _systemNote(system) : null;
 
@@ -163,13 +137,7 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
         ),
         SettingsSection(
           title: l10n.pluginsAlerts,
-          footer: Text(
-            !ohos
-                ? l10n.pluginsRemoteAlertsRequirement
-                : ref.watch(localRuntimeProvider.select((s) => s.status.longTaskEligible))
-                ? l10n.harmonyAlertsRequirementLong
-                : l10n.harmonyAlertsRequirement,
-          ),
+          footer: Text(l10n.pluginsRemoteAlertsRequirement),
           children: [
             SettingsSwitchTile(
               spot: Spots.notifyDone,
@@ -198,19 +166,12 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
           ],
         ),
         SettingsSection(
-          title: ohos ? l10n.harmonyLiveTitle : l10n.liveSettingsTitle,
-          footer: Text(
-            ohos
-                ? l10n.harmonyLiveFooter
-                : l10n.liveSettingsFooter,
-          ),
+          title: l10n.liveSettingsTitle,
+          footer: Text(l10n.liveSettingsFooter),
           children: [
             SettingsSwitchTile(
               spot: Spots.notifyLive,
-              title: ohos ? l10n.harmonyLiveSwitch : null,
-              subtitle: ohos
-                  ? l10n.harmonyLiveSubtitle
-                  : l10n.liveSettingsSubtitle,
+              subtitle: l10n.liveSettingsSubtitle,
               value: prefs.live,
               onChanged: on ? (v) => unawaited(notifier.setLive(v)) : null,
             ),
@@ -218,14 +179,11 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
         ),
         SettingsSection(
           title: l10n.pluginsSystemSettings,
-          // Android posts a public version for the lock screen; here the real text goes to the system.
-          footer: Text(ohos ? l10n.harmonyLockScreenPrivacy : l10n.pluginsLockScreenPrivacy),
+          footer: Text(l10n.pluginsLockScreenPrivacy),
           children: [
             SettingsTile(
               spot: Spots.notifySystem,
-              subtitle: ohos
-                  ? l10n.harmonyEnableBanner
-                  : l10n.pluginsEnableFloatingNotifications,
+              subtitle: l10n.pluginsEnableFloatingNotifications,
               onTap: () => unawaited(_openSystem()),
             ),
           ],

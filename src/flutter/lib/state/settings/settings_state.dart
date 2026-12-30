@@ -194,16 +194,8 @@ class SettingsController extends Notifier<AppSettings> {
     );
   }
 
-  /// Takes the keys in again once the saved credentials were cleared
-  /// (credential_recovery.dart). Only the keys: invalidating this provider would
-  /// drop [AppSettings.loaded] and the whole app back to the splash.
-  Future<void> reloadCredentials() async {
-    await _loaded;
-    if (!ref.mounted) return;
-    final creds = await _readCredentials(ref.read(providerKeyVaultProvider));
-    if (!ref.mounted) return;
-    state = state.copyWith(apiKey: creds.apiKey, customProviderIds: creds.providerIds);
-  }
+  /// Completes after preferences and stored credentials have been read.
+  Future<void> get ready => _loaded;
 
   /// Keeps [key] for the local engine's custom provider [id] (see
   /// [ProviderKeyVault]).

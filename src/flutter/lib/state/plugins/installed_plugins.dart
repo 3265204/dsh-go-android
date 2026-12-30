@@ -31,8 +31,7 @@ class PluginHost {
   /// no installs or removals until it's back to normal.
   final bool safeMode;
 
-  /// The engine says it takes no market installs, updates or removals
-  /// (HarmonyOS's own), so there is nothing to offer and no command to show.
+  /// The active host explicitly declined market installs, updates and removals.
   final bool installRefused;
 
   /// The relay's allow-list has no install/remove; there the app shows the
@@ -50,7 +49,7 @@ final pluginHostProvider = Provider<PluginHost?>((ref) {
   final connection = ref.watch(readListLiveConnectionProvider);
   if (connection == null) return null;
   final safeMode = connection.isLocal && ref.watch(localSafeModeProvider);
-  final installRefused = ref.watch(operatingSystemProvider) == 'ohos' && ref.watch(marketInstallRefusedProvider);
+  final installRefused = !connection.isLocal && ref.watch(marketInstallRefusedProvider);
   return PluginHost.of(connection, safeMode: safeMode, installRefused: installRefused);
 });
 
@@ -367,7 +366,6 @@ class InstalledPluginsController extends AsyncNotifier<List<PluginBundle>?> {
         }
         state = AsyncData(_visible(bundles));
         cache.finishRefresh(ReadListKind.plugins, activity);
-
       }
     } on Object catch (error, stack) {
       if (r.mounted && seq == _loadSeq && identical(client, _client)) {

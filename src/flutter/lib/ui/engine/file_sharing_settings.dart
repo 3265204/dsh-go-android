@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
-import '../../state/core/android_features.dart';
 import '../../state/engine/engine_control.dart';
 import '../settings/settings_widgets.dart';
 import './file_sharing_actions.dart';
@@ -61,7 +60,6 @@ class _FileSharingSettingsState extends ConsumerState<FileSharingSettings> {
 
   @override
   Widget build(BuildContext context) {
-    if (!ref.watch(androidSystemFeaturesProvider)) return const SizedBox.shrink();
     final runtime = ref.watch(localRuntimeProvider);
     final status = runtime.status;
     if (!status.safShareAvailable) return const SizedBox.shrink();
@@ -104,7 +102,8 @@ class _FileSharingSettingsState extends ConsumerState<FileSharingSettings> {
           spot: Spots.openDocumentsUi,
           title: l10n.fileSharingOpenFilesTitle,
           subtitle: l10n.fileSharingOpenFilesHint,
-          onTap: _busy ? null : () => unawaited(FileSharingActions.openExternalFiles(context, scope: scope))),
+          onTap: _busy ? null : () => unawaited(FileSharingActions.openExternalFiles(context, scope: scope)),
+        ),
         if (_failure case final failure?)
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),

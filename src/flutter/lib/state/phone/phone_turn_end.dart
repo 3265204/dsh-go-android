@@ -265,9 +265,8 @@ class PhoneTurnEndController extends Notifier<void> {
       _ownerClient = null;
       _ownerGeneration = null;
       _trace('task=${link.taskId} event=begin');
-      // iOS binds the task to the authenticated engine request at admission.
-      // A session-list snapshot is for legacy Android tasks with no owner; it
-      // can be ambiguous or still pending while the exact iOS owner is known.
+      // Prefer the task's recorded owner. Older Android status replies
+      // without one require a session-list snapshot.
       final client = ref.read(localConnectionProvider).value?.client;
       final owner = legacy.ownerSessionId;
       if (owner != null && owner.isNotEmpty && client != null) {
@@ -516,4 +515,3 @@ class PhoneTurnEndController extends Notifier<void> {
 }
 
 final phoneTurnEndProvider = NotifierProvider<PhoneTurnEndController, void>(PhoneTurnEndController.new);
-

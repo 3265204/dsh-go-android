@@ -44,7 +44,7 @@ void main() {
     expect(state.patch, same(patch));
     expect(state.downloadSize, 20);
     expect(state.copyWith(patchFailedVersion: () => latest.toString()).downloadSize, 100);
-    expect(state.copyWith(noticeOnly: true).downloadSize, isNull);
+    expect(state.copyWith(flavor: ApkFlavor.x64).downloadSize, isNull);
     expect(state.copyWith(latest: () => null).hasUpdate, isFalse);
   });
 }

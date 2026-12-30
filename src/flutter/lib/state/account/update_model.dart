@@ -50,7 +50,6 @@ class AppUpdateState {
     required this.current,
     this.loaded = false,
     this.installable = true,
-    this.noticeOnly = false,
     this.autoCheck = true,
     this.flavor,
     this.check = UpdateCheckPhase.idle,
@@ -78,24 +77,6 @@ class AppUpdateState {
 
   /// Whether this build has the APK download and installation path.
   final bool installable;
-
-  /// HarmonyOS checks the feed and offers a release page, never an APK.
-  final bool noticeOnly;
-  bool get checkable => installable || noticeOnly;
-
-  /// The notice can open only a real web page, without embedded credentials.
-  /// A newer feed version alone does not establish an OH installable artifact.
-  Uri? get noticePage {
-    if (!noticeOnly) return null;
-    final page = latest?.pageUrl;
-    if (page == null ||
-        (page.scheme != 'https' && page.scheme != 'http') ||
-        page.host.isEmpty ||
-        page.userInfo.isNotEmpty) {
-      return null;
-    }
-    return page;
-  }
 
   final bool autoCheck;
 
@@ -142,7 +123,7 @@ class AppUpdateState {
   /// The same release from another source counts: the API's `1.2.0` is the manifest's
   /// `1.2.0+N` ([AppVersion.compareTo] reads builds only when both have one).
   bool get isSkipped => latest != null && AppVersion.tryParse(skippedVersion)?.compareTo(latest!.version) == 0;
-  ReleaseAsset? get asset => noticeOnly ? null : latest?.apkFor(flavor);
+  ReleaseAsset? get asset => latest?.apkFor(flavor);
 
   /// What a download fetches in place of [asset]: the patch from the installed
   /// APK, unless one already failed for this release.
@@ -167,7 +148,6 @@ class AppUpdateState {
   AppUpdateState copyWith({
     bool? loaded,
     bool? installable,
-    bool? noticeOnly,
     bool? autoCheck,
     AppVersion? current,
     ApkFlavor? flavor,
@@ -192,7 +172,6 @@ class AppUpdateState {
   }) => AppUpdateState(
     loaded: loaded ?? this.loaded,
     installable: installable ?? this.installable,
-    noticeOnly: noticeOnly ?? this.noticeOnly,
     autoCheck: autoCheck ?? this.autoCheck,
     current: current ?? this.current,
     flavor: flavor ?? this.flavor,

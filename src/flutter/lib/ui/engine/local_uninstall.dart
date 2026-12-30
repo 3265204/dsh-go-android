@@ -7,7 +7,6 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
-import '../../state/core/android_features.dart';
 import '../../state/engine/hosts_state.dart';
 import '../../state/core/onboarding_state.dart';
 import '../../state/session/sessions_state.dart';
@@ -15,12 +14,10 @@ import '../common/app_dialog.dart';
 import '../settings/settings_widgets.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
-import './reset_outcome.dart';
 
 // 「卸载运行环境」: frees the room the on-device runtime
 // takes, for a phone that runs DSH on a remote host. Installing again is one
-// tap away wherever 本机 shows as 未安装. On HarmonyOS the runtime also sits inside
-// the app package, which this can't touch: only what was unpacked goes.
+// tap away wherever 本机 shows as 未安装.
 
 /// Deletes the runtime and everything in it (a reset that keeps nothing and
 /// does not reinstall): the app then runs without it until the next install.
@@ -44,11 +41,6 @@ abstract final class LocalUninstall {
     await prefs.setLocalDeclined(true);
     try {
       await container.read(localRuntimeProvider.notifier).resetKeeping(const ResetKeep());
-    } on RuntimeResetFailure catch (error) {
-      // A committed or uncertain uninstall can still take effect on reopening.
-      // Only a confirmed pre-commit failure rolls back the remote-only choice.
-      if (error.commitState == RuntimeResetCommitState.notCommitted) await prefs.setLocalDeclined(previousDeclined);
-      rethrow;
     } catch (_) {
       await prefs.setLocalDeclined(previousDeclined);
       rethrow;
@@ -64,14 +56,14 @@ class LocalUninstallRow extends ConsumerWidget {
 
   final bool enabled;
 
-  Future<void> _confirm(BuildContext context, {required bool harmony}) async {
+  Future<void> _confirm(BuildContext context) async {
     final l10n = context.l10n;
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
         scrollable: true,
         title: Text(l10n.localEnvUninstallTitle),
-        content: Text(harmony ? l10n.harmonyUninstallBody : l10n.localEnvUninstallBody),
+        content: Text(l10n.localEnvUninstallBody),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
           FilledButton(
@@ -92,13 +84,6 @@ class LocalUninstallRow extends ConsumerWidget {
     try {
       // The page stays: it turns into 未安装 with 「安装运行环境」.
       await LocalUninstall.run(container);
-      if (harmony) messenger?.showSnackBar(SnackBar(content: Text(l10n.harmonyResetReopening)));
-    } on RuntimeResetFailure catch (failure) {
-      if (harmony && context.mounted) {
-        await showResetOutcome(context, failure);
-      } else {
-        messenger?.showSnackBar(SnackBar(content: Text(l10n.localEnvUninstallFailed)));
-      }
     } catch (_) {
       messenger?.showSnackBar(SnackBar(content: Text(l10n.localEnvUninstallFailed)));
     }
@@ -107,15 +92,14 @@ class LocalUninstallRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final harmony = ref.watch(operatingSystemProvider) == 'ohos';
     return SettingsTile(
       icon: AppIcons.delete,
       tinted: false,
       danger: enabled,
       spot: Spots.engineUninstall,
-      subtitle: harmony ? l10n.harmonyUninstallHint : l10n.localEnvUninstallHint,
+      subtitle: l10n.localEnvUninstallHint,
       chevron: false,
-      onTap: enabled ? () => unawaited(_confirm(context, harmony: harmony)) : null,
+      onTap: enabled ? () => unawaited(_confirm(context)) : null,
     );
   }
 }

@@ -224,12 +224,6 @@ class PluginInstallsController extends Notifier<Map<String, PluginInstallJob>> {
       _put(job.copyWith(phase: PluginInstallPhase.cancelled, failure: describeCancelled));
       return;
     }
-    if (job.phase == PluginInstallPhase.removing && host.isLocal && ref.read(operatingSystemProvider) == 'ohos') {
-      // Removal has no install request to abort. Stop before the next install.
-      _cancelledRemovals.add(job.requestId);
-      _put(job.copyWith(phase: PluginInstallPhase.cancelling));
-      return;
-    }
     _put(job.copyWith(phase: PluginInstallPhase.cancelling));
     try {
       final status = await host.client.cancelInstall(job.requestId);
@@ -405,12 +399,7 @@ class PluginInstallsController extends Notifier<Map<String, PluginInstallJob>> {
         );
       } on DshException catch (error) {
         if (error is DshRemoteException) rethrow;
-        result = await _recover(
-          client,
-          requestId,
-          name,
-          requireResult: job.request.localArchive || (host.isLocal && ref.read(operatingSystemProvider) == 'ohos'),
-        );
+        result = await _recover(client, requestId, name, requireResult: job.request.localArchive);
       }
       if (result.succeeded) {
         return finish((j) => j.copyWith(phase: PluginInstallPhase.succeeded, result: result));
@@ -453,7 +442,7 @@ class PluginInstallsController extends Notifier<Map<String, PluginInstallJob>> {
         await Future<void>.delayed(Duration(seconds: 2 * (attempt + 1)));
       }
     }
-    // Inventory cannot establish the outcome of a retired OH local request.
+    // A bundle with the same name does not prove that this local archive was installed.
     if (requireResult) throw const _InstallResultUnknown();
     try {
       final bundles = await client.listBundles();

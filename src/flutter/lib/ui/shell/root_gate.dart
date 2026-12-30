@@ -4,15 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../l10n/l10n.dart';
 import '../../launch/launch_state.dart';
-import '../../launch/startup_trace.dart';
 import '../../runtime/local_footprint.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
 import '../../share_code/guest_fs.dart';
 import '../../state/account/notify_state.dart' show launchNoticeShownProvider;
-import '../../state/core/android_features.dart';
 import '../../state/core/onboarding_state.dart';
 import '../../state/engine/engine_control.dart';
 import '../../state/engine/hosts_state.dart';
@@ -268,9 +265,6 @@ class _RootGateState extends ConsumerState<RootGate> {
               : null);
     final waitingUiMode = pendingStep == null && !uiModeLoaded;
     if (!settings.loaded || !runtime.loaded || !prefs.loaded || waitingUiMode) {
-      StartupTrace.mark(
-        'waiting: settings ${settings.loaded}, engine ${runtime.loaded}, setup ${prefs.loaded}, uiMode $uiModeLoaded',
-      );
       child = const _Splash();
     } else {
       if (!_decided) {
@@ -311,10 +305,7 @@ class _RootGateState extends ConsumerState<RootGate> {
       // 启动画面: the first page is up. The launch screen goes once its motion has played its round.
       _launchReady = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        StartupTrace.mark('first page');
-        final launch = LaunchController.active.value;
-        if (launch == null) return StartupTrace.finished();
-        launch.ready();
+        LaunchController.active.value?.ready();
       });
     }
     return AnimatedSwitcher(
@@ -337,24 +328,6 @@ class _Splash extends StatefulWidget {
 
   @override
   State<_Splash> createState() => _SplashState();
-}
-
-/// HarmonyOS finishes a reset as the app opens, before the first status: a
-/// reinstall can take a while under the mark.
-class _ResetFinishing extends ConsumerWidget {
-  const _ResetFinishing();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(operatingSystemProvider) != 'ohos' ||
-        ref.watch(localRuntimeProvider.select((s) => s.progress)) == null) {
-      return const SizedBox.shrink();
-    }
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Text(context.l10n.harmonyResetFinishing, style: Theme.of(context).textTheme.bodySmall),
-    );
-  }
 }
 
 class _SplashState extends State<_Splash> {
@@ -384,10 +357,7 @@ class _SplashState extends State<_Splash> {
           child: AnimatedOpacity(
             opacity: _visible ? 1 : 0,
             duration: AppMotion.of(context, AppMotion.slow),
-            child: const Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [BrandMark(size: 64, tile: true), _ResetFinishing()],
-            ),
+            child: const BrandMark(size: 64, tile: true),
           ),
         ),
       ),

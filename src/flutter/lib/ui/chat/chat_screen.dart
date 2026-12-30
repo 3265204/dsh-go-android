@@ -119,7 +119,6 @@ import './widgets/plus_panel.dart';
 import './widgets/quote_chip.dart';
 import './widgets/read_only_bar.dart';
 import './widgets/phone_skill_banner.dart';
-import './widgets/unknown_results_banner.dart';
 
 part './chat_screen_toolbar.dart';
 
@@ -2442,17 +2441,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                               // Safe mode / trial banner; draws nothing otherwise.
                               SafeModeBanner(padding: EdgeInsets.only(bottom: 8)),
                               RootMaintenanceBanner(padding: EdgeInsets.only(bottom: 8)),
-                              SmoothSize(
-                                duration: AppMotion.of(context, AppMotion.standard),
-                                curve: AppMotion.std,
-                                alignment: Alignment.bottomCenter,
-                                child: connected && sessionId != null
-                                    ? UnknownResultsBanner(
-                                        sessionId: sessionId,
-                                        padding: const EdgeInsets.only(bottom: 8),
-                                      )
-                                    : const SizedBox(width: double.infinity),
-                              ),
                               SmoothSize(
                                 duration: AppMotion.of(context, AppMotion.standard),
                                 curve: AppMotion.std,

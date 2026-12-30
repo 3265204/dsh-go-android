@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import '../core/android_features.dart';
 import '../engine/connection_state.dart';
 import '../engine/engine_error_text.dart';
 import './models_state.dart';
@@ -125,7 +124,7 @@ final subscriptionsProvider = FutureProvider.autoDispose<SubscriptionsSnapshot?>
 /// The official ChatGPT flow is only exposed on the local Android host, and
 /// only when that host advertises it in appAuth/list.
 final officialChatGptStatusProvider = Provider.autoDispose<SubscriptionStatus?>((ref) {
-  if (ref.watch(readListLiveConnectionProvider)?.isLocal != true || ref.watch(operatingSystemProvider) != 'android') {
+  if (ref.watch(readListLiveConnectionProvider)?.isLocal != true) {
     return null;
   }
   final subscriptions = ref.watch(subscriptionsProvider);

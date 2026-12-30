@@ -53,7 +53,7 @@ class ImportTarget {
   /// The on-device engine runs its repair profile: no installs.
   final bool safeMode;
 
-  /// The engine takes no market installs (HarmonyOS's own).
+  /// This remote engine reports that market installation is unsupported.
   final bool installRefused;
 
   bool get isLocal => connection.isLocal;
@@ -117,7 +117,6 @@ class ImportChange {
   // Skills / AGENTS.md.
   final SharedSkill? skill;
   final String? text;
-
 
   /// Has its own switch.
   bool get toggleable =>
@@ -245,12 +244,7 @@ String _settingsDetail(List<_SettingChange> changes) {
 ///
 /// [target] may be null when no engine host is connected: engine-bound
 /// sections are marked unavailable.
-Future<ImportPlan> planImport(
-  SharePayload payload,
-  ImportTarget? target, {
-  required ShareNet net,
-  GuestFs? fs,
-}) async {
+Future<ImportPlan> planImport(SharePayload payload, ImportTarget? target, {required ShareNet net, GuestFs? fs}) async {
   final client = target?.client;
   final changes = <ImportChange>[];
   final plugins = switch (payload) {

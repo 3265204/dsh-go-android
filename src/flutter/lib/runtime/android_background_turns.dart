@@ -4,7 +4,6 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../state/core/android_features.dart';
 import '../state/engine/connection_state.dart';
 import '../state/engine/hosts_state.dart';
 import '../state/phone/phone_state.dart';
@@ -13,7 +12,6 @@ import './runtime_state.dart';
 
 /// Report live local turns to Android for DshService WakeLock gating and optional background protection.
 final androidBackgroundTurnsProvider = Provider.autoDispose<void>((ref) {
-  if (ref.watch(operatingSystemProvider) != 'android') return;
   // A local parked screen or in-flight local reply can outlive selecting another host in the shell.
   ref.watch(_phoneSessionLifecycleProvider);
   final client = ref.watch(localConnectionProvider.select((value) => value.value?.client));

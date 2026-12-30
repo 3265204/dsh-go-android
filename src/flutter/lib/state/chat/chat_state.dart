@@ -17,7 +17,6 @@ import '../engine/connection_state.dart';
 import '../engine/hosts_state.dart';
 import '../plugins/models_state.dart';
 import '../account/notify_state.dart' show appForegroundProvider, callChatProvider;
-import '../core/android_features.dart' show operatingSystemProvider;
 import '../phone/phone_state.dart' show phoneChannelProvider;
 import './run_pulse.dart';
 import '../session/sessions_state.dart';
@@ -120,8 +119,7 @@ class ChatController extends Notifier<ChatState> {
   var _localCommands = 0;
 
   /// A send whose outcome is unknown (the connection dropped mid-call).
-  /// Retrying its draft reuses the request id, which DSH dedups; on iOS a
-  /// replacement attachment is a new submission even with the same name.
+  /// Retrying its draft reuses the request id so DSH can deduplicate it.
   ({String content, String requestId})? _unsettled;
 
   /// Device minus Host clock; null until a live event was seen (and always
@@ -1316,7 +1314,6 @@ class ChatController extends Notifier<ChatState> {
   ) async {
     if (decision == ApprovalDecision.reject ||
         !request.toolName.startsWith('mcp__phone__') ||
-        ref.read(operatingSystemProvider) != 'android' ||
         !identical(client, ref.read(localConnectionProvider).value?.client)) {
       return decision;
     }

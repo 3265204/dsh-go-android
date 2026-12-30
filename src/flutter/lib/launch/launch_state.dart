@@ -7,14 +7,11 @@ import 'package:flutter/services.dart';
 
 import './custom_launch.dart';
 import './launch_media.dart';
-import './startup_trace.dart';
 
 // 启动画面：系统的启动窗口（Android 12+ 的启动画面，或 8–11 的启动窗口背景）交给
 // App 自己的启动画面，中间看不出切换；再在界面可用时收起，不为动画多等一刻。
 //
-// 原生侧：android/.../launch/LaunchScreen.kt（MethodChannel `dsh/launch`）；鸿蒙是
-// ohos/.../LaunchPlugin.ets，只有默认动画，系统启动页自己淡出（systemSplash 为 false）；iOS 是
-// Runner/LaunchChannel.swift，系统启动页是一页空白的系统底色，首帧画同一页，图标随动画进来。
+// Android 原生端由 launch/LaunchScreen.kt 处理 dsh/launch 通道。
 //
 //   main()             begin：系统画了什么（图标像素、方块大小、底色）→ 首帧原样画出
 //   首帧               Android 12+：系统启动画面盖在首帧上，原生量出它的图标位置送来
@@ -43,7 +40,6 @@ class LaunchSnapshot {
     this.icon,
     this.coldEngine = false,
     this.systemIcon = true,
-    this.motionAfterReady = false,
   });
 
   /// Android API level.
@@ -73,11 +69,6 @@ class LaunchSnapshot {
   /// The system's launch window shows [icon] (Android 13+ with the chosen icon's own splash theme).
   /// Otherwise it shows the page colour alone, and the launch screen brings the icon in.
   final bool systemIcon;
-
-  /// The still picture holds until the app is ready, then the motion plays (HarmonyOS). On
-  /// HBN-AL00 the app's first ~0.7 s of work stalled frames for 100–300 ms, right where the
-  /// motion would start; after it, frames take 2–3 ms.
-  final bool motionAfterReady;
 
   /// Android 12+ lays a flat colour; 8–11 the launch window's gradient.
   bool get flat => sdk >= 31;
@@ -115,7 +106,6 @@ class LaunchSnapshot {
       dark: raw['dark'] == true,
       coldEngine: raw['coldEngine'] == true,
       systemIcon: raw['systemIcon'] != false,
-      motionAfterReady: raw['motionAfterReady'] == true,
     );
   }
 
@@ -342,10 +332,6 @@ class LaunchController extends ChangeNotifier {
     if (_firstFrame) return;
     _firstFrame = true;
     if (native) unawaited(channel.mark('firstFrame'));
-    if (snapshot.motionAfterReady) {
-      _handOverTimer = Timer(readyCap, _play);
-      return;
-    }
     if (!snapshot.systemSplash) return _play();
     _handOverTimer = Timer(handOverWait, _play);
   }
@@ -382,8 +368,6 @@ class LaunchController extends ChangeNotifier {
     if (native) unawaited(channel.mark('ready'));
     if (_phase == LaunchPhase.playing) {
       _leaveIfDone();
-    } else if (_phase == LaunchPhase.cover && _firstFrame && snapshot.motionAfterReady) {
-      _play();
     } else if (_phase == LaunchPhase.cover && _firstFrame && !_handingOver && !_coldHold) {
       // Still waiting for Android 12+'s splash: the app doesn't wait the whole of
       // [handOverWait] for it. A splash that comes later dissolves straight onto the app.
@@ -394,9 +378,6 @@ class LaunchController extends ChangeNotifier {
 
   /// With the app ready, how much longer to wait for the system's splash to be handed over.
   static const readyWait = Duration(milliseconds: 200);
-
-  /// The longest [LaunchSnapshot.motionAfterReady] holds the still picture for an app not ready.
-  static const readyCap = Duration(milliseconds: 1200);
 
   /// What the launch screen still covers (before the hand-over too), with motion allowed: its
   /// whole round on every cold start of the app, whatever the engine is doing (the user's own
@@ -468,7 +449,6 @@ class LaunchController extends ChangeNotifier {
       channel.stopListening();
       unawaited(channel.done());
       // Tapped away before the first page: RootGate says so when that comes.
-      if (_ready) StartupTrace.finished();
     }
     if (identical(active.value, this)) active.value = null;
     notifyListeners();

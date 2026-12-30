@@ -94,7 +94,7 @@ void main() {
         ),
       ],
     );
-    await tester.runAsync(container.read(settingsProvider.notifier).reloadCredentials);
+    await tester.runAsync(() => container.read(settingsProvider.notifier).ready);
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: _app(const ChatScreen(backdrop: false))),
     );

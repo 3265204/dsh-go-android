@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 import 'dart:math';
 
 import 'package:flutter/services.dart';
@@ -12,10 +11,8 @@ import './notify_channel.dart';
 
 // 「时间到」 of a live card's countdown (lib/ui/chat/dsh_ui/dsh_ui_timer.dart),
 // set with the system when the timer starts so it comes with DSH Go in the
-// background or its process gone. Native: `scheduleTimer` / `cancelTimer` on
-// `dsh/notify` (Android notify/TimerAlarm.kt, iOS DshPlugin.swift, HarmonyOS
-// plugins/TimerReminders.ets). Asking for notifications goes the way the
-// access page asks (state/access_state.dart), once.
+// background or its process gone. Android schedules the alarms using the
+// dsh/notify channel in notify/TimerAlarm.kt.
 
 /// One timer's alarm; an equal one is not set twice.
 typedef TimerAlarm = ({
@@ -51,24 +48,21 @@ String? timerAlarmHost(BuildContext context) =>
 TimerAlarms timerAlarms = TimerAlarms();
 
 class TimerAlarms {
-  TimerAlarms({MethodChannel channel = const MethodChannel('dsh/notify'), bool? android})
+  TimerAlarms({MethodChannel channel = const MethodChannel('dsh/notify')})
     : _channel = channel,
-      _notify = NotifyChannel(methods: channel),
-      _android = android ?? Platform.isAndroid;
+      _notify = NotifyChannel(methods: channel);
 
   static const _askedKey = 'timer_alarm_asked';
 
   final MethodChannel _channel;
   final NotifyChannel _notify;
-  final bool _android;
 
   /// The ask under way. A timer started meanwhile waits its turn, then asks
   /// if it still needs to: the first may have ended without asking (its card
   /// was gone).
   Future<bool>? _asking;
 
-  /// Replaces the alarm with [alarm]'s id; false when it wasn't set (iOS and
-  /// HarmonyOS refuse one while notifications are off).
+  /// Replaces the alarm with the same id. Returns whether it was set.
   Future<bool> schedule(TimerAlarm alarm) => _call('scheduleTimer', {
     'id': alarm.id,
     'atMs': alarm.at.millisecondsSinceEpoch,
@@ -83,12 +77,8 @@ class TimerAlarms {
   /// Withdraws the alarm, and its notification if it already came.
   Future<void> cancel(String id) => _call('cancelTimer', {'id': id});
 
-  /// The first time a timer starts with notifications off, asks once: the
-  /// system's dialog on iOS and HarmonyOS; on Android, whose dialog came with
-  /// the first launch, [explain] shows a note with the way to settings and
-  /// says whether it could. Only an ask that was made counts: none while the
-  /// timer is no longer [current]. Refused, the timer still says 时间到 in the
-  /// app, and nothing asks again. True when notifications are on afterwards.
+  /// If notifications are off, explain how to enable them once. Count only
+  /// explanations that were actually shown while the timer was current.
   Future<bool> askOnce({required bool Function() current, required bool Function() explain}) {
     final previous = _asking;
     final turn = previous == null ? _ask(current, explain) : previous.then((_) => _ask(current, explain));
@@ -102,13 +92,8 @@ class TimerAlarms {
     if (status.enabled) return true;
     final prefs = await SharedPreferences.getInstance();
     if ((prefs.getBool(_askedKey) ?? false) || !current()) return false;
-    if (_android) {
-      if (explain()) await prefs.setBool(_askedKey, true);
-      return false;
-    }
-    final allowed = await _notify.requestPermission();
-    await prefs.setBool(_askedKey, true);
-    return allowed;
+    if (explain()) await prefs.setBool(_askedKey, true);
+    return false;
   }
 
   Future<bool> openSettings() => _notify.openSettings();

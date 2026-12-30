@@ -3,10 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../state/core/android_features.dart';
 import '../state/engine/connection_state.dart';
-import '../state/plugins/plugins_state.dart';
 import '../state/engine/runtime_capabilities_state.dart';
+import '../state/plugins/plugins_state.dart';
 
 import './guest_fs.dart';
 import './profile_export.dart';
@@ -49,13 +48,10 @@ final importTargetsProvider = Provider.autoDispose<List<ImportTarget>>((ref) {
   final local = ref.watch(localConnectionProvider).value;
   final active = ref.watch(activeConnectionProvider).value;
   final safeMode = ref.watch(localSafeModeProvider);
-  // The capability is the active engine's; HarmonyOS's own refuses whichever is active.
-  final ohos = ref.watch(operatingSystemProvider) == 'ohos';
-  final refused = ohos && ref.watch(marketInstallRefusedProvider);
   return [
-    if (active != null && !active.isLocal) ImportTarget(active, isActive: true, installRefused: refused),
-    if (local != null)
-      ImportTarget(local, isActive: active?.isLocal ?? false, safeMode: safeMode, installRefused: ohos),
+    if (active != null && !active.isLocal)
+      ImportTarget(active, isActive: true, installRefused: ref.watch(marketInstallRefusedProvider)),
+    if (local != null) ImportTarget(local, isActive: active?.isLocal ?? false, safeMode: safeMode),
   ];
 });
 
@@ -64,12 +60,7 @@ final profileExportProvider = FutureProvider.autoDispose<ProfileExportSource?>((
   final connection = ref.watch(activeConnectionProvider).value;
   if (connection == null) return null;
   final fs = connection.isLocal ? await ref.watch(guestFsProvider.future) : null;
-  return loadProfileExport(
-    connection.client,
-    hostLabel: connection.label,
-    isLocal: connection.isLocal,
-    fs: fs,
-  );
+  return loadProfileExport(connection.client, hostLabel: connection.label, isLocal: connection.isLocal, fs: fs);
 });
 
 /// How plugin steps reach [target]: the active host's install queue, or

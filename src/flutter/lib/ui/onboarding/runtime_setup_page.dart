@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
-import '../../state/core/android_features.dart';
 import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
 import '../common/progress_halo.dart';
@@ -140,7 +139,6 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
       SetupRuntime.failed => humanizeRuntimeError(state.status.error) ?? l10n.shellRuntimeExtractFailed,
     };
     final meta = view == SetupRuntime.unpacking ? installMetaLine(l10n, progress, ref.watch(installEtaProvider)) : null;
-    final ohos = ref.watch(operatingSystemProvider) == 'ohos';
     // A phone on its side: a smaller ring, so the page fits without scrolling.
     final short = MediaQuery.sizeOf(context).height < WindowClass.compactHeight;
     return OnboardingScaffold(
@@ -241,7 +239,7 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  ohos && view == SetupRuntime.unpacking ? l10n.harmonySetupStay : l10n.shellRuntimeLocalOnly,
+                  l10n.shellRuntimeLocalOnly,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary),
                 ),

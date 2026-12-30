@@ -8,13 +8,12 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener, AppLifecycleSta
 import '../../l10n/l10n.dart';
 import '../../runtime/runtime_state.dart';
 import '../../share_code/share_net.dart';
-import '../core/android_features.dart';
 import '../engine/connection_state.dart';
+import '../engine/runtime_capabilities_state.dart';
 import './recognition_filter.dart';
 export './bundle_group.dart';
 import '../session/read_list_cache.dart';
 import '../session/read_list_identity.dart';
-import '../engine/runtime_capabilities_state.dart';
 import '../engine/engine_error_text.dart';
 import '../engine/hosts_state.dart';
 part './installed_plugins.dart';

@@ -9,7 +9,6 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../runtime/runtime_state.dart';
 import '../../share_code/guest_fs.dart';
-import '../../state/core/android_features.dart';
 import '../../state/engine/hosts_state.dart';
 import '../../state/plugins/local_plugin_archive.dart';
 import '../../state/plugins/plugins_state.dart';
@@ -178,11 +177,7 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
   }
 
   Widget _page(BuildContext context, L10n l10n, PluginHost? host) {
-    final importHost =
-        _tab == PluginsTab.installed &&
-            ref.watch(operatingSystemProvider) == 'android' &&
-            (host?.isLocal ?? false) &&
-            (host?.canInstall ?? false)
+    final importHost = (_tab == PluginsTab.installed) && (host?.isLocal ?? false) && (host?.canInstall ?? false)
         ? host
         : null;
     return AppPage(
