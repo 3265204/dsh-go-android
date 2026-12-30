@@ -57,8 +57,8 @@ class DrawerDragRecognizer extends OneSequenceGestureRecognizer {
   /// 横向位移增量(像素,向右为正)。
   final ValueChanged<double> onDelta;
 
-  /// 手势结束:带横向速度(像素/秒,向右为正),用来决定落到全开还是全关。
-  final ValueChanged<double> onEnd;
+  /// 松手时的横向速度（逻辑像素/秒）。系统接管手势时传 null，回到原位。
+  final ValueChanged<double?> onEnd;
 
   /// 判定横向意图前要累计的位移。
   ///
@@ -70,9 +70,8 @@ class DrawerDragRecognizer extends OneSequenceGestureRecognizer {
   /// 回归要按真机节奏分小步移动:一个 move 跨 50px 会直接越线,掩盖竞争。
   static const double _slop = 8.0;
 
-  /// 竖向让位的阈值:本实现固定取 `kTouchSlop`(18px),比横向判定宽松,
-  /// 确保「想滚列表」不会被误判成开抽屉。
-  static const double _verticalSlop = kTouchSlop;
+  // 斜着滚列表时，横移也很快能达到 8dp。等方向明确再接手。
+  static const double _horizontalBias = 1.2;
 
   /// 手指朝哪边滑算「拉开」:抽屉在左,向右。
   @protected
@@ -81,10 +80,6 @@ class DrawerDragRecognizer extends OneSequenceGestureRecognizer {
   /// 关着时,朝拉开方向滑了 [distance] 是否够表态(已过 [_slop])。
   @protected
   bool opensAfter(double distance, PointerDeviceKind kind) => true;
-
-  /// 手势结束([PointerUpEvent] 或 [PointerCancelEvent])时交给 [onEnd] 的速度。
-  @protected
-  double endVelocity(PointerEvent event) => _velocity?.getVelocity().pixelsPerSecond.dx ?? 0;
 
   Offset _accum = Offset.zero;
   bool _accepted = false;
@@ -95,6 +90,8 @@ class DrawerDragRecognizer extends OneSequenceGestureRecognizer {
 
   @override
   void addAllowedPointer(PointerDownEvent event) {
+    // 第二根手指不能重置第一根手指的进度和速度。
+    if (_velocity != null) return;
     _accum = Offset.zero;
     _accepted = false;
     _velocity = VelocityTracker.withKind(event.kind);
@@ -115,12 +112,14 @@ class DrawerDragRecognizer extends OneSequenceGestureRecognizer {
       }
       _accum += event.delta;
       // 竖向为主:这是在滚聊天列表(或抽屉内的会话列表),让给它。
-      if (_accum.dy.abs() > _verticalSlop && _accum.dy.abs() > _accum.dx.abs()) {
+      final dx = _accum.dx.abs();
+      final dy = _accum.dy.abs();
+      if (dy >= _slop && dy > dx) {
         resolve(GestureDisposition.rejected);
         stopTrackingPointer(event.pointer);
         return;
       }
-      if (_accum.dx.abs() < _slop) return;
+      if (dx < _slop || dx < dy * _horizontalBias) return;
       // 横向意图成立。抽屉已开时左右都归抽屉(右继续拉开、左推回),
       // 关着时只认向右 —— 向左是横向滚动或快捷入口面板的方向,让给它们。
       final open = isOpen();
@@ -141,7 +140,9 @@ class DrawerDragRecognizer extends OneSequenceGestureRecognizer {
 
     if (event is PointerUpEvent || event is PointerCancelEvent) {
       if (_accepted) {
-        onEnd(endVelocity(event));
+        onEnd(event is PointerCancelEvent ? null : _velocity!.getVelocity().pixelsPerSecond.dx);
+      } else {
+        resolve(GestureDisposition.rejected);
       }
       stopTrackingPointer(event.pointer);
       _accepted = false;
@@ -167,7 +168,9 @@ class DrawerDragRecognizer extends OneSequenceGestureRecognizer {
   }
 
   @override
-  void didStopTrackingLastPointer(int pointer) {}
+  void didStopTrackingLastPointer(int pointer) {
+    _velocity = null;
+  }
 }
 
 /// 右侧快捷入口面板的拖动:镜像抽屉,**向左**拉开、向右推回,同一根手指全程
@@ -179,9 +182,6 @@ class DrawerDragRecognizer extends OneSequenceGestureRecognizer {
 /// 滑一直是它们的,不能被面板抢走。识别器不用知道手指下是什么。Android 的
 /// slop 约 8dp,和抽屉的判定距离相同;[gestureSettings] 要和 `Scrollable`
 /// 一样取自 MediaQuery,否则两边阈值不一致。
-///
-/// 系统把手指收走时(边缘返回手势)没有「甩」这回事:只看拉到了哪儿,否则向左
-/// 的速度会把面板甩开。
 class QuickPanelDragRecognizer extends DrawerDragRecognizer {
   QuickPanelDragRecognizer({
     required super.isOpen,
@@ -196,9 +196,6 @@ class QuickPanelDragRecognizer extends DrawerDragRecognizer {
 
   @override
   bool opensAfter(double distance, PointerDeviceKind kind) => distance > computeHitSlop(kind, gestureSettings);
-
-  @override
-  double endVelocity(PointerEvent event) => event is PointerCancelEvent ? 0 : super.endVelocity(event);
 
   @override
   String get debugDescription => 'quick panel drag';

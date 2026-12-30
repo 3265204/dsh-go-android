@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -120,7 +119,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     super.dispose();
   }
 
-  /// 320 of list, plus the cutout or navigation bar it covers on a phone on
+  /// 360 of list, plus the cutout or navigation bar it covers on a phone on
   /// its side (the drawer's content keeps clear of it), like the sidebar.
   double _drawerWidth(BuildContext context) =>
       math.min(360 + MediaQuery.viewPaddingOf(context).left, MediaQuery.sizeOf(context).width - 56);
@@ -132,25 +131,32 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     MediaQuery.sizeOf(context).width - 56,
   );
 
-  void _slideOpen(AnimationController side) {
-    FocusManager.instance.primaryFocus?.unfocus();
-    side.animateTo(
-      1,
-      duration: AppMotion.reduced(context) ? Duration.zero : const Duration(milliseconds: 320),
-      curve: Curves.easeOutCubic,
-    );
+  void _settleSide(AnimationController side, bool open, {double velocity = 0}) {
+    final target = open ? 1.0 : 0.0;
+    final remaining = (target - side.value).abs();
+    if (remaining < 0.005 || AppMotion.reduced(context)) {
+      side.value = target;
+      return;
+    }
+    // One short, monotone glide. For quadratic deceleration the starting
+    // speed is twice the average, so a fast flick can shorten the glide.
+    var duration = AppMotion.quick * math.sqrt(remaining);
+    if (velocity * (target - side.value) > 0) {
+      final flight = const Duration(seconds: 1) * (2 * remaining / velocity.abs());
+      if (flight < duration) duration = flight;
+    }
+    side.animateTo(target, duration: duration, curve: Curves.decelerate);
   }
 
   void _slideClosed(AnimationController side) {
     FocusManager.instance.primaryFocus?.unfocus();
-    side.animateBack(
-      0,
-      duration: AppMotion.reduced(context) ? Duration.zero : const Duration(milliseconds: 260),
-      curve: Curves.easeInCubic,
-    );
+    _settleSide(side, false);
   }
 
-  void _openDrawer() => _slideOpen(_drawer);
+  void _openDrawer() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    _settleSide(_drawer, true);
+  }
 
   void _closeDrawer() => _slideClosed(_drawer);
 
@@ -190,9 +196,10 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     ref.read(currentSessionProvider.notifier).select(sessionId);
   }
 
-  void _onDragStart(AnimationController side) {
+  double _onDragStart(AnimationController side) {
     side.stop();
     FocusManager.instance.primaryFocus?.unfocus();
+    return side.value;
   }
 
   /// [opening]: pixels towards fully open.
@@ -201,15 +208,17 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     side.value = (side.value + opening / width).clamp(0.0, 1.0);
   }
 
-  /// [velocity]: pixels a second towards fully open.
-  void _onDragEnd(AnimationController side, double width, double velocity) {
-    final flung = velocity.abs() >= kMinFlingVelocity;
-    final open = flung ? velocity > 0 : side.value >= 0.5;
-    if (open) {
-      _slideOpen(side);
-    } else {
-      _slideClosed(side);
+  void _onDragEnd(AnimationController side, double width, double origin, double? velocity) {
+    if (velocity == null || width <= 0) {
+      _settleSide(side, origin >= 0.5);
+      return;
     }
+    // From either edge, a deliberate 30% pull is enough. A re-grab near
+    // halfway uses the nearer edge. Only a real flick overrides distance.
+    const flingSpeed = 500.0;
+    final threshold = 0.30 + 0.40 * origin;
+    final open = velocity.abs() >= flingSpeed ? velocity > 0 : side.value >= threshold;
+    _settleSide(side, open, velocity: velocity / width);
   }
 
   void _openDestination(DrawerDestination destination) {
@@ -241,14 +250,15 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
 
   /// The drawer's swipe (right to open, left to push back).
   Map<Type, GestureRecognizerFactory> get _drawerGestures {
+    var origin = 0.0;
     final settings = MediaQuery.maybeGestureSettingsOf(context);
     return {
       DrawerDragRecognizer: GestureRecognizerFactoryWithHandlers<DrawerDragRecognizer>(
         () => DrawerDragRecognizer(
           isOpen: () => _drawer.value > 0,
-          onStart: () => _onDragStart(_drawer),
+          onStart: () => origin = _onDragStart(_drawer),
           onDelta: (dx) => _onDragDelta(_drawer, _drawerWidth(context), dx),
-          onEnd: (velocity) => _onDragEnd(_drawer, _drawerWidth(context), velocity),
+          onEnd: (velocity) => _onDragEnd(_drawer, _drawerWidth(context), origin, velocity),
           debugOwner: this,
         ),
         (recognizer) => recognizer.gestureSettings = settings,
@@ -258,14 +268,16 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
 
   /// The quick panel's swipe (left to open, right to push back).
   Map<Type, GestureRecognizerFactory> get _quickPanelGestures {
+    var origin = 0.0;
     final settings = MediaQuery.maybeGestureSettingsOf(context);
     return {
       QuickPanelDragRecognizer: GestureRecognizerFactoryWithHandlers<QuickPanelDragRecognizer>(
         () => QuickPanelDragRecognizer(
           isOpen: () => _quickPanel.value > 0,
-          onStart: () => _onDragStart(_quickPanel),
+          onStart: () => origin = _onDragStart(_quickPanel),
           onDelta: (dx) => _onDragDelta(_quickPanel, _quickPanelWidth(context), -dx),
-          onEnd: (velocity) => _onDragEnd(_quickPanel, _quickPanelWidth(context), -velocity),
+          onEnd: (velocity) =>
+              _onDragEnd(_quickPanel, _quickPanelWidth(context), origin, velocity == null ? null : -velocity),
           debugOwner: this,
         ),
         (recognizer) => recognizer.gestureSettings = settings,
@@ -366,31 +378,30 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
                         listenable: openSignals,
                         builder: (context, child) =>
                             ExcludeSemantics(excluding: _drawerOpen.value || _quickPanelOpen.value, child: child!),
-                        child: _SideParallax(
-                          drawer: _drawer,
-                          drawerWidth: width,
-                          quickPanel: _quickPanel,
-                          quickPanelWidth: _quickPanelWidth(context),
-                          child: AdaptiveScaffold(
-                            layout: layout,
-                            // Stored choices arriving at launch snap into place.
-                            animate: prefs.loaded,
-                            body: RawGestureDetector(
-                              // translucent: join the hit chain without swallowing taps
-                              // meant for the chat; wraps the whole chat column so empty
-                              // areas still drag. Not 对话详情 beside it: its tabs swipe.
-                              // No drawer to pull while the sidebar shows.
-                              behavior: HitTestBehavior.translucent,
-                              gestures: {if (!sidebar) ..._drawerGestures, if (quickPanelOn) ..._quickPanelGestures},
-                              child: chat,
-                            ),
-                            sidebar: SessionsDrawer(
-                              key: const ValueKey('persistent-sidebar'),
-                              // It stays: picking a conversation just shows it.
-                              onClose: () {},
-                              onOpen: _openDestination,
-                            ),
-                            rail: AdaptiveRail(
+                        child: AdaptiveScaffold(
+                          layout: layout,
+                          // Stored choices arriving at launch snap into place.
+                          animate: prefs.loaded,
+                          body: RawGestureDetector(
+                            // translucent: join the hit chain without swallowing taps
+                            // meant for the chat; wraps the whole chat column so empty
+                            // areas still drag. Not 对话详情 beside it: its tabs swipe.
+                            // No drawer to pull while the sidebar shows.
+                            behavior: HitTestBehavior.translucent,
+                            gestures: {if (!sidebar) ..._drawerGestures, if (quickPanelOn) ..._quickPanelGestures},
+                            child: chat,
+                          ),
+                          sidebar: SessionsDrawer(
+                            key: const ValueKey('persistent-sidebar'),
+                            // It stays: picking a conversation just shows it.
+                            onClose: () {},
+                            onOpen: _openDestination,
+                          ),
+                          // On a landscape phone the rail occupies the entire left edge.
+                          rail: RawGestureDetector(
+                            behavior: HitTestBehavior.translucent,
+                            gestures: sidebar ? const {} : _drawerGestures,
+                            child: AdaptiveRail(
                               onMenu: _onMenu,
                               menuTooltip: AdaptiveChrome.menuTooltipFor(layout),
                               onSearch: _search,
@@ -398,10 +409,10 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
                               onWeb: () => _openDestination(DrawerDestination.web),
                               onSettings: () => _openDestination(DrawerDestination.settings),
                             ),
-                            panel: layout.panelAvailable && sessionId != null
-                                ? SessionDetailPage.panel(key: ValueKey(sessionId), sessionId: sessionId)
-                                : null,
                           ),
+                          panel: layout.panelAvailable && sessionId != null
+                              ? SessionDetailPage.panel(key: ValueKey(sessionId), sessionId: sessionId)
+                              : null,
                         ),
                       ),
                       Positioned.fill(
@@ -503,43 +514,6 @@ class _DrawerNoticeTheme extends StatelessWidget {
 /// panel keeps its state when closed, while Visibility suppresses painting,
 /// semantics and tickers until the first drag frame reveals it. [QuickPanel]
 /// comes the same way, [fromRight].
-/// The fluid tier: as a side panel slides over, the page below drifts a little the
-/// same way. Only a translation: scaling would make its glass re-sample at a new size.
-class _SideParallax extends StatelessWidget {
-  const _SideParallax({
-    required this.drawer,
-    required this.drawerWidth,
-    required this.quickPanel,
-    required this.quickPanelWidth,
-    required this.child,
-  });
-
-  final Animation<double> drawer;
-  final double drawerWidth;
-  final Animation<double> quickPanel;
-  final double quickPanelWidth;
-  final Widget child;
-
-  // Material You: the content stays still; only scrim + drawer move.
-  static const _share = 0.0;
-  static const _still = AlwaysStoppedAnimation<double>(0);
-
-  @override
-  Widget build(BuildContext context) {
-    final fluid = AppMotion.fluid(context);
-    return AnimatedBuilder(
-      animation: fluid ? Listenable.merge([drawer, quickPanel]) : _still,
-      child: child,
-      builder: (context, child) => Transform.translate(
-        offset: fluid
-            ? Offset(_share * (drawer.value * drawerWidth - quickPanel.value * quickPanelWidth), 0)
-            : Offset.zero,
-        child: child,
-      ),
-    );
-  }
-}
-
 class _DrawerOverlay extends StatelessWidget {
   const _DrawerOverlay({
     required this.animation,

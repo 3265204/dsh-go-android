@@ -11,8 +11,10 @@ const testPrefix = process.env.DSH_TEST_PREFIX
 const hostRequire = createRequire(testPrefix
   ? resolve(testPrefix, 'package.json')
   : resolve(process.argv[1] ?? '/opt/dsh/package.json'))
-const llmPackage = pathToFileURL(hostRequire.resolve('@deepseek-ai/dsh-llm/package.json'))
-const piAi = new URL('../../@earendil-works/pi-ai/dist/', llmPackage)
+// On Android the shared npm layer is above both the DSH install and this module.
+const piAi = process.platform === 'android' && !testPrefix
+  ? new URL('./', import.meta.resolve('@earendil-works/pi-ai'))
+  : new URL('../../@earendil-works/pi-ai/dist/', pathToFileURL(hostRequire.resolve('@deepseek-ai/dsh-llm/package.json')))
 const [
   {
     CONTEXT_WINDOW_EXCEEDED_CODE, EMPTY_RESPONSE_CODE, LlmAdapter, LlmError,

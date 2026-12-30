@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../runtime/local_paths.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
 import '../common/brief_notice.dart';
@@ -22,6 +23,7 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
 
   @override
   Widget build(BuildContext context) {
+    if (LocalPaths.noGuest) return const SizedBox.shrink();
     final runtime = ref.watch(localRuntimeProvider);
     final status = runtime.status;
     final l10n = context.l10n;

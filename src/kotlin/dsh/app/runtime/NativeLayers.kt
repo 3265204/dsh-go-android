@@ -1,0 +1,67 @@
+package dsh.app.runtime
+
+import java.io.File
+import java.nio.file.Files
+
+/**
+ * DSH resolves its own packages in opt/dsh/node_modules and external dependencies
+ * one level up. Neither layer owns the workspace, profiles or session store.
+ */
+internal class NativeLayers(private val base: File) {
+    private val root = File(base, "rootfs")
+    private val opt = File(root, "opt")
+    private val stage = File(base, "staging")
+
+    fun staging(archive: RuntimeArchive): File = when (archive.asset) {
+        "deps.tgz" -> File(stage, "deps")
+        "dsh.tgz" -> File(stage, "dsh")
+        else -> throw RuntimeUpgradeBlocked("manifest")
+    }
+
+    private fun directory(archive: RuntimeArchive, installed: Boolean): File {
+        val source = if (installed) opt else staging(archive)
+        return when (archive.asset) {
+            "deps.tgz" -> File(source, "node_modules")
+            "dsh.tgz" -> if (installed) File(source, "dsh") else source
+            else -> throw RuntimeUpgradeBlocked("manifest")
+        }
+    }
+
+    private fun valid(dir: File, archive: RuntimeArchive) =
+        if (archive.asset == "deps.tgz") File(dir, "node-addon-require-builtin/lib/index.js").isFile
+        else File(dir, NativeLaunch.ENTRY).isFile && File(dir, "android.patch.yml").isFile
+
+    fun current(archive: RuntimeArchive): Boolean {
+        val dir = directory(archive, installed = true)
+        val stamp = File(dir, ".installed-sha256")
+        return dir.canonicalFile == dir.absoluteFile && valid(dir, archive) &&
+            stamp.isFile && !Files.isSymbolicLink(stamp.toPath()) && stamp.readText() == archive.sha256
+    }
+
+    /** Publish the ready marker last. A retry reuses only complete, matching layers. */
+    fun activate(changed: List<RuntimeArchive>, version: String, sync: () -> Unit,
+                 syncDir: (File) -> Unit = ::syncDirectory, restore: () -> Unit) {
+        check(opt.canonicalFile == opt.absoluteFile && (opt.isDirectory || opt.mkdirs()))
+        for (archive in changed) {
+            val source = directory(archive, installed = false)
+            check(valid(source, archive)) { "incomplete native JS layer" }
+            File(source, ".installed-sha256").writeText(requireNotNull(archive.sha256))
+        }
+        if (Files.deleteIfExists(File(base, "rootfs.version").toPath())) syncDir(base)
+        for (archive in changed) {
+            val source = directory(archive, installed = false)
+            val dest = directory(archive, installed = true)
+            val old = File(stage, "old-" + dest.name)
+            if (Files.exists(dest.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) check(dest.renameTo(old))
+            check(source.renameTo(dest)) { "cannot activate native JS layer" }
+        }
+        for (name in listOf("root/workspace", "tmp")) {
+            val dir = File(root, name)
+            check(dir.isDirectory || dir.mkdirs())
+        }
+        restore()
+        sync()
+        publishRuntimeVersion(base, version, syncDir)
+        stage.deleteRecursivelySafely()
+    }
+}

@@ -51,7 +51,9 @@ make test
 
 ## 构建 APK
 
-当前运行时使用 [DSH 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4) 和 Node.js 24.22.3，版本和必要补丁见 [engine.json](../runtime/engine.json)。不能直接用桌面 npm 包替换 Android 运行时。构建方需保留 Android 适配，在 `dsh-app-boot.diff` 后应用[手机端补丁](../runtime/patches/android-no-desktop-cua.diff)，并在清单的 `dshPatches` 中列出。该补丁不加载桌面电脑操控，也不在迁移旧配置时自动开启它；手机操控仍由本机权限控制。
+[Android 原生托管版本](../runtime/native/README.md)使用独立的应用 ID 和构建目录，可离线更新 DSH 代码层。下面介绍默认的 Linux 版本。
+
+默认运行时使用 [DSH 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4) 和 Node.js 24.22.3，版本和必要补丁见 [engine.json](../runtime/engine.json)。不能直接用桌面 npm 包替换 Android 运行时。构建方需保留 Android 适配，在 `dsh-app-boot.diff` 后应用[手机端补丁](../runtime/patches/android-no-desktop-cua.diff)，并在清单的 `dshPatches` 中列出。该补丁不加载桌面电脑操控，也不在迁移旧配置时自动开启它；手机操控仍由本机权限控制。
 
 为 RC4 构建时，用仓库中的 [Bash 工具补丁](../runtime/patches/companion/dsh-tool-bash.diff) 替换原补丁集的同名文件。先保留上游参数校验和展示逻辑，再为完整工具定义接入手机端执行结果处理。完成 Android 补丁集后，依次应用上下文优化和自动记忆补丁。
 

@@ -1,0 +1,83 @@
+"""Exercise local JS rebuilds without downloading Node or running npm."""
+
+import importlib.util
+from pathlib import Path
+import sys
+import subprocess
+import tarfile
+import tempfile
+import unittest
+from unittest.mock import patch
+
+NATIVE = Path(__file__).resolve().parents[2] / "runtime/native"
+spec = importlib.util.spec_from_file_location("native_build", NATIVE / "build.py")
+build = importlib.util.module_from_spec(spec)
+with patch.object(sys, "path", [str(NATIVE), *sys.path]):
+    spec.loader.exec_module(build)
+
+
+class NativeRuntimeTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.modules = root / "npm-locked/node_modules"
+        self.assets = root / "assets"
+        self.assets.mkdir()
+        self.overlay = root / "local"
+        self.entry = Path("@deepseek-ai/dsh-agent/lib/index.js")
+        for rel in (self.entry, Path("node-addon-require-builtin/lib/index.js")):
+            file = self.modules / rel
+            file.parent.mkdir(parents=True)
+            file.write_text("original")
+        (self.overlay / self.entry.parent).mkdir(parents=True)
+        self.enterContext(patch.object(build, "CACHE", root))
+        self.enterContext(patch.object(build, "android_modules"))
+
+    def layer(self, name, overlay=None):
+        return build.layer(name, self.modules, self.assets, overlay)
+
+    def test_only_changed_js_is_rebuilt(self):
+        deps = self.layer("deps")
+        original = self.layer("dsh")
+        (self.overlay / self.entry).write_text("edited")
+        with patch.object(build, "layer_files", side_effect=AssertionError("scanned locked tree")):
+            self.assertEqual(deps, self.layer("deps", self.overlay))
+            self.assertEqual(original, self.layer("dsh"))
+        changed = self.layer("dsh", self.overlay)
+        self.assertNotEqual(changed["sha256"], original["sha256"])
+        with tarfile.open(self.assets / "dsh.tgz") as archive:
+            self.assertEqual(archive.extractfile("node_modules/" + str(self.entry)).read(), b"edited")
+        self.assertEqual((self.modules / self.entry).read_text(), "original")
+        self.assertEqual(original, self.layer("dsh"))
+
+    def test_modified_archive_is_repaired(self):
+        original = self.layer("deps")
+        (self.assets.parent / "deps.tgz").write_bytes(b"partial")
+        self.assertEqual(original, self.layer("deps"))
+        self.assertEqual(build.sha(self.assets.parent / "deps.tgz"), original["sha256"])
+
+    def test_overlay_rejects_symlinks_and_empty_input(self):
+        with self.assertRaisesRegex(ValueError, "No runtime files"):
+            self.layer("dsh", self.overlay)
+        (self.overlay / self.entry).symlink_to(self.modules / self.entry)
+        with self.assertRaisesRegex(ValueError, "symlink"):
+            self.layer("dsh", self.overlay)
+
+
+class NativeBundleTest(unittest.TestCase):
+    def test_model_badges_from_packaged_layers(self):
+        root = NATIVE.parent / "out-native"
+        assets = next(root.glob("*/assets/runtime/manifest.json"), None)
+        if not assets:
+            self.skipTest("Build a native runtime to test the packaged model parser")
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, dest in (("deps", "opt"), ("dsh", "opt/dsh")):
+                with tarfile.open(assets.parent / f"{name}.tgz") as archive:
+                    archive.extractall(Path(tmp) / dest, filter="data")
+            script = Path(__file__).with_name("test_native_model_listing.mjs")
+            subprocess.run(["node", "--expose-internals", script, tmp], check=True)
+
+
+if __name__ == "__main__":
+    unittest.main()

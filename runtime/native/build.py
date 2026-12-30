@@ -1,0 +1,238 @@
+#!/usr/bin/env python3
+"""Build the container-free Android runtime. Only npm inputs depend on the lock file."""
+
+import argparse
+import gzip
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tarfile
+import tempfile
+
+from node_build import HERE, RUNTIME, SPEC, TARGETS, CACHE, build, metadata, sha
+
+
+def npm_tree(offline):
+    files = [HERE / name for name in ("package.json", "package-lock.json")]
+    key = hashlib.sha256("".join(map(sha, files)).encode()).hexdigest()
+    dest = CACHE / f"npm-{key}"
+    if not dest.exists():
+        with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+            source = Path(tmp) / "source"
+            source.mkdir()
+            for path in files:
+                shutil.copyfile(path, source / path.name)
+            subprocess.run(["npm", "ci", "--omit=optional", "--ignore-scripts",
+                            "--no-audit", "--no-fund", "--offline" if offline else "--prefer-offline"],
+                           cwd=source, check=True)
+            source.rename(dest)
+    else:
+        print("Reusing locked npm dependencies")
+    return dest / "node_modules"
+
+
+def replace_once(path, old, new):
+    text = path.read_text()
+    if text.count(old) != 1:
+        raise ValueError(f"Upstream changed: {path.name} no longer matches the expected input")
+    path.write_text(text.replace(old, new))
+
+
+def patch_graphemes(scope):
+    # The bundled small-ICU Node exposes Intl.Segmenter but crashes in native
+    # code on .segment(). Use the JS adapter only for DSH's grapheme callers.
+    for name in ("dsh-llm-deepseek/lib/index.js", "dsh-api-terminal-controller/lib/index.js",
+                 "dsh-api-terminal-controller/lib/types/screen.js"):
+        path = scope / name
+        replace_once(path, "new Intl.Segmenter(", "new AndroidGraphemeSegmenter(")
+        path.write_text('import { Segmenter as AndroidGraphemeSegmenter } from "unicode-segmenter/intl-adapter";\n'
+                        + path.read_text())
+
+
+def android_modules(root):
+    for patch in SPEC["requiredPatches"]:
+        subprocess.run(["git", "apply", "--exclude=*/src/*", RUNTIME / "patches" / patch],
+                       cwd=root, check=True, env={**os.environ, "GIT_CEILING_DIRECTORIES": str(CACHE)})
+    scope = root / "node_modules/@deepseek-ai"
+    patch_graphemes(scope)
+    # Android packages native code in nativeLibraryDir. Never search for a Linux addon.
+    replace_once(scope / "node-addon-system/lib/flock.js", "    const { platform, arch } = process;",
+                 """    if (process.platform === 'android') {
+        const addon = { exports: {} };
+        process.dlopen(addon, join(dirname(process.execPath), 'libdshfs.so'));
+        return binding = addon.exports;
+    }
+    const { platform, arch } = process;""")
+    with (scope / "node-addon-system/lib/flock.js").open("a") as f:
+        f.write("\n" + (HERE / "publish.mjs").read_text())
+    for package, changes in {
+        "dsh-session-persistence-jsonl": [
+            ("await link(tmp, finalPath)", "publishExclusive(tmp, finalPath)"),
+            ("await internals.fs.link(staged, currentPath)", "publishExclusive(staged, currentPath)"),
+            ('if (published && internals.platform === "win32")', 'if (published)'),
+        ],
+        "dsh-fs-local": [
+            ("tempDirName: stagingDirectoryName,", "linkFile: publishExclusive, tempDirName: stagingDirectoryName,"),
+        ],
+        "dsh-attachment-local": [
+            ("await link(source, target)", "await publishAlias(source, target)"),
+            ("await link(staged.path, target)", "publishExclusive(staged.path, target)"),
+            ("await unlink(staged.path)", "await rm(staged.path, { force: true })"),
+        ],
+    }.items():
+        path = scope / package / "lib/index.js"
+        for old, new in changes:
+            replace_once(path, old, new)
+        path.write_text('import { publishExclusive, publishAlias } from "@deepseek-ai/node-addon-system/flock";\n'
+                        + path.read_text())
+    for preset in ("standard", "cordis", "ptc"):
+        path = scope / f"dsh-web-app/presets/{preset}.patch.yml"
+        replace_once(path, "name: '@deepseek-ai/dsh-tool-bash'\n            disabled: !!js process.platform === 'win32'",
+                     "name: '@deepseek-ai/dsh-tool-bash'\n            disabled: true")
+        for tool in ("plugin-manager", "plugin-market") if preset == "cordis" else ("plugin-manager",):
+            name = f"name: '@deepseek-ai/dsh-{tool}/tools'"
+            condition = "!!js \"!ctx.get('profileContext')\""
+            replace_once(path, name + "\n            disabled: " + condition, name + "\n            disabled: true")
+    shutil.copyfile(HERE / "android.patch.yml", root / "android.patch.yml")
+
+
+def include(path, dsh):
+    if path.name == ".package-lock.json" or path.name.endswith((".map", ".ts", ".mts", ".cts", ".node", ".so", ".a", ".o")):
+        return False
+    if path.name.lower().startswith(("readme.", "changelog.", "contributing.")):
+        return False
+    if any(p in ("test", "tests", "docs", "examples", "__tests__", ".bin", ".github") for p in path.parts):
+        return False
+    if dsh:
+        package = path.parts[1]
+        if package.startswith(("dsh-experimental-", "dsh-cua", "libreoffice-kit")) or "src" in path.parts:
+            return False
+        if "locale" in path.parts and path.suffix == ".json" and path.name not in ("en.json", "zh.json"):
+            return False
+        if package == "dsh-web-frontend" and "dist" in path.parts:
+            return False
+        if package.startswith("dsh-client-ui-") and ("assets" in path.parts or path.name.startswith("client.")):
+            return False
+    elif path.parts[0] in ("node-pty", "sherpa-onnx-node", "node-addon-api", "koffi"):
+        return False
+    return True
+
+
+def write_archive(root, target):
+    total = 0
+    with target.open("wb") as out, gzip.GzipFile(filename="", fileobj=out, mode="wb", mtime=0, compresslevel=5) as gz:
+        with tarfile.open(fileobj=gz, mode="w|") as tar:
+            for path in sorted(root.rglob("*")):
+                if not path.is_file():
+                    continue
+                info = tarfile.TarInfo(path.relative_to(root).as_posix())
+                info.size = path.stat().st_size
+                total += info.size
+                with path.open("rb") as src:
+                    tar.addfile(info, src)
+    return {"asset": target.name, "uncompressedBytes": total, **metadata(target)}
+
+
+def layer_files(directory, dsh, *, overrides=False):
+    for base in sorted(directory.iterdir()):
+        if (base.name == "@deepseek-ai") != dsh or not base.is_dir():
+            continue
+        if base.is_symlink():
+            if overrides:
+                raise ValueError("Unexpected overlay symlink")
+            continue
+        for file in sorted(base.rglob("*")):
+            rel = file.relative_to(directory)
+            if file.is_symlink():
+                if overrides:
+                    raise ValueError(f"Unexpected overlay symlink: {rel}")
+                continue
+            if file.is_file() and include(rel, dsh):
+                yield rel, file
+
+
+def layer(kind, modules, assets, overlay):
+    dsh = kind == "dsh"
+    inputs = [Path(__file__)]
+    if dsh:
+        inputs += [HERE / "android.patch.yml", HERE / "publish.mjs",
+                   *(RUNTIME / "patches" / p for p in SPEC["requiredPatches"])]
+    # npm_tree publishes an immutable directory keyed by both npm inputs. A JS
+    # edit should never walk every file in the third-party dependency tree.
+    digest = hashlib.sha256(modules.parent.name.encode())
+    for path in inputs:
+        digest.update(sha(path).encode())
+    overrides = {}
+    if dsh and overlay:
+        overrides = dict(layer_files(overlay, True, overrides=True))
+        if not overrides:
+            raise ValueError("No runtime files in overlay")
+        for path, file in overrides.items():
+            if len(path.parts) == 3 and path.name == "package.json":
+                if sha(file) != sha(modules / path):
+                    raise ValueError(f"Update package-lock.json for changed package metadata: {path}")
+            digest.update(path.as_posix().encode() + b"\0" + sha(file).encode())
+    target = CACHE / f"{kind}.tgz"
+    stamp = CACHE / f"{kind}.json"
+    saved = json.loads(stamp.read_text()) if stamp.exists() else {}
+    if saved.get("key") != digest.hexdigest() or not target.exists() or sha(target) != saved["archive"]["sha256"]:
+        with tempfile.TemporaryDirectory(dir=CACHE) as temp:
+            root = Path(temp) / "layer"
+            files = dict(layer_files(modules, dsh))
+            files.update(overrides)
+            for path, source in files.items():
+                dest = root / "node_modules" / path
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, dest)
+            if dsh:
+                android_modules(root)
+            else:
+                # The launcher passes --expose-internals. No require-builtin binary is shipped.
+                (root / "node_modules/node-addon-require-builtin/lib/index.js").write_text("exports.requireBuiltin = require;\n")
+            archive = Path(temp) / target.name
+            saved = {"key": digest.hexdigest(), "archive": write_archive(root, archive)}
+            archive.replace(target)
+            stamp.write_text(json.dumps(saved))
+        print(f"Built {target.name}")
+    else:
+        print(f"Reusing {target.name}")
+    dest = assets / target.name
+    if not dest.exists() or sha(dest) != saved["archive"]["sha256"]:
+        shutil.copyfile(target, dest)
+    return saved["archive"]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("abi", choices=TARGETS)
+    parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--overlay", type=Path, help="Local @deepseek-ai/<package>/lib overrides before Android patches")
+    args = parser.parse_args()
+    if args.overlay and not (args.overlay / "@deepseek-ai").is_dir():
+        parser.error("--overlay must contain @deepseek-ai/")
+    CACHE.mkdir(parents=True, exist_ok=True)
+    output = RUNTIME / "out-native" / args.abi
+    assets = output / "assets/runtime"
+    assets.mkdir(parents=True, exist_ok=True)
+    libs = build(args.abi, output / "jniLibs" / args.abi, args.offline)
+    modules = npm_tree(args.offline)
+    version = json.loads((modules / "@deepseek-ai/dsh/package.json").read_text())["version"]
+    if version != json.loads((RUNTIME / "engine.json").read_text())["dshVersion"]:
+        raise SystemExit("Native DSH version disagrees with runtime/engine.json")
+    layers = {name: layer(name, modules, assets, args.overlay) for name in ("deps", "dsh")}
+    data = dict(schema=3, abi=args.abi, nodeVersion=SPEC["nodeVersion"], dshVersion=version,
+                dshPatches=SPEC["requiredPatches"], layers=layers, jniLibs=libs)
+    key = hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+    data["runtimeVersion"] = f"native-{version}-{key[:16]}"
+    manifest = assets / "manifest.json"
+    text = json.dumps(data, indent=2) + "\n"
+    if not manifest.exists() or manifest.read_text() != text:
+        manifest.write_text(text)
+    print(data["runtimeVersion"])
+
+
+if __name__ == "__main__":
+    main()

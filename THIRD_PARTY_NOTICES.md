@@ -510,7 +510,13 @@ PY_APK
 最终 App 的开源许可页还应能打开 `WebRTC` 条目并查看汇编末尾 `zlib` 章节。上述命令和定向测试不代表已经运行最终发行 APK；构建与 UI 检查结果应另记在实际发行验证记录中。默认关闭 P2P 不会移除这些已打包依赖或免除通知收录。
 
 
-## 四、Linux 运行时组件
+## 四、运行时组件
+
+[Android 原生托管版本](runtime/native/README.md)使用 [digidem/nodejs-mobile 24.24.0-0](https://github.com/digidem/nodejs-mobile/releases/tag/v24.24.0-0) 的 Node.js 24.24.0（Node.js contributors，MIT 及捆绑组件各自的许可）、Android NDK 的 libc++（LLVM Project，Apache-2.0 WITH LLVM-exception）和 [npm 锁文件](runtime/native/package-lock.json)指定的 DSH 及其依赖。原生包的组件以实际打包文件为准。
+
+原生版使用 [unicode-segmenter 0.17.3](https://www.npmjs.com/package/unicode-segmenter/v/0.17.3) 为模型标签和终端文本划分字素簇。Copyright (c) 2024 Hyeseong Kim，MIT 许可，原文保留在 `deps.tgz` 内的 `node_modules/unicode-segmenter/LICENSE`。
+
+### 默认 Linux 运行时
 
 APK 内置的 Linux 运行时作为[独立构建输入](docs/development.md#构建-apk)提供，以下组件来自上游二进制或软件包，各自保留许可证；构建会裁剪文件，并为 APK 命名规则修改 proot 的 DT_NEEDED 和 libtalloc 的 DT_SONAME，具体修改记录在构建报告中：原生部分的许可证文本在 APK 的 `assets/runtime/licenses/` 下，Ubuntu 软件包的版权文件保留在运行时的 `/usr/share/doc/`。
 

@@ -697,9 +697,9 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                     // The new engine is ready; a later start can retry only the retired payload.
                     log("[dsh-app] completed engine cleanup failed: ${e.message}", "system")
                 }
-                noteDns(GuestSetup.writeResolvConf(app, installer.rootfs), DnsConfigSource.START)
+                if (!manifest.nativeEngine) noteDns(GuestSetup.writeResolvConf(app, installer.rootfs), DnsConfigSource.START)
                 val storage = pendingPhoneStorage && PhoneStorage.isGranted(app) && PhoneStorage.binds().isNotEmpty()
-                PhoneStorage.syncShortcut(installer.rootfs, storage)
+                if (!manifest.nativeEngine) PhoneStorage.syncShortcut(installer.rootfs, storage)
                 // Phone control: bridge up and guest files written before DSH starts; off in safe mode.
                 val phone = PhoneControl.get(app).prepareLaunch(installer.rootfs, safe) { log(it, "system") }
                 val searchOverlay = !safe && SessionSearchGuest.writeFiles(installer.rootfs)
@@ -782,11 +782,12 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 timeline.spawned()
                 val direct = directEngine()
                 val tawc = tawcEngine()
-                p.start(env, if (storage) PhoneStorage.binds() else emptyList(), safe, phone, direct.requested, direct.failed, searchOverlay, authOverlay,
+                p.start(env, if (storage && !manifest.nativeEngine) PhoneStorage.binds() else emptyList(), safe, phone, direct.requested, direct.failed, searchOverlay, authOverlay,
                     tawcEngine = tawc.saved == true, tawcFailed = tawc.failed) { actualDirect ->
                     // SafeMode.prepare writes its own briefing; leave the original home untouched.
                     if (!safe) GuestSetup.writeAgentsMd(
                         installer.rootfs, storage, phone && PhoneControl.switchedOn(app), pendingVisualReplies, actualDirect,
+                        nativeEngine = manifest.nativeEngine,
                         nativeLocale = if (AppStrings.isEnglish(app)) "en" else "zh-CN",
                     )
                 }
@@ -863,6 +864,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     /** The default network changed: point the guest's resolv.conf at its DNS. */
     internal fun refreshDns(watch: NetworkAccess.Watch, properties: LinkProperties) {
         val gen = runGen
+        if (dsh.app.BuildConfig.NATIVE_ENGINE) return
         val servers = GuestSetup.pickDns(properties.dnsServers)
         worker.execute {
             if (phase == Phase.RUNNING || phase == Phase.STARTING) {

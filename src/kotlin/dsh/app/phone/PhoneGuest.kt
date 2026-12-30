@@ -148,7 +148,11 @@ export function apply(ctx) {
         writeIfChanged(File(dir, "relay.cjs"), RELAY_JS)
         writeIfChanged(File(dir, "diagnostics-policy.mjs"), DIAGNOSTICS_POLICY_JS)
         writeIfChanged(File(dir, "skills.mjs"), skillsModule)
-        writeIfChanged(File(dir, "phone.patch.yml"), patchYaml(rootfs))
+        val patch = patchYaml(rootfs)
+        val yaml = if (dsh.app.BuildConfig.NATIVE_ENGINE) patch
+            .replace(GUEST_DIR, dir.absolutePath)
+            .replace(CONFIG, guestFile(rootfs, CONFIG).absolutePath) else patch
+        writeIfChanged(File(dir, "phone.patch.yml"), yaml)
     }
 
     private fun writeIfChanged(file: File, text: String) {

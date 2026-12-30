@@ -11,8 +11,7 @@ data class RuntimeArchive(
 )
 
 /**
- * Describes the Linux runtime bundled in this APK flavor
- * (assets/runtime/manifest.json, written by runtime/build-runtime.sh).
+ * The assets for one ABI. Schema 3 holds Android-native Node and two JS layers.
  */
 data class RuntimeManifest(
     val runtimeVersion: String,
@@ -26,15 +25,19 @@ data class RuntimeManifest(
     val launchEnv: Map<String, String>,
     val raw: JSONObject,
 ) {
+    val nativeEngine: Boolean get() = raw.optInt("schema", 1) == 3
+
     fun archivesForInstall(hasRootfs: Boolean): List<RuntimeArchive> =
-        if (hasRootfs) archives.takeLast(1) else archives
+        if (hasRootfs && !nativeEngine) archives.takeLast(1) else archives
 
     companion object {
         const val ASSET_DIR = "runtime"
 
         fun load(context: Context): RuntimeManifest {
             val text = context.assets.open("$ASSET_DIR/manifest.json").bufferedReader().use { it.readText() }
-            return fromJson(JSONObject(text))
+            return fromJson(JSONObject(text)).also {
+                if (it.nativeEngine != dsh.app.BuildConfig.NATIVE_ENGINE) throw RuntimeUpgradeBlocked("manifest")
+            }
         }
 
         internal fun fromJson(json: JSONObject): RuntimeManifest {
@@ -59,6 +62,23 @@ data class RuntimeManifest(
                                 layer.getLong("tarBytes") >= 0 &&
                                 it.asset in listOf("$name-$abi.tar.xz", "$name-$abi.tar.gz") &&
                                 listOf(digest, tarDigest).all { hash -> hash.matches(Regex("[0-9a-f]{64}")) })
+                        }
+                    }
+                } catch (_: Exception) {
+                    throw RuntimeUpgradeBlocked("manifest")
+                }
+                3 -> try {
+                    require(!json.has("launch") && !json.has("rootfs") && !json.has("upgrade"))
+                    require(json.getString("abi") in listOf("arm64-v8a", "x86_64"))
+                    val layers = json.getJSONObject("layers")
+                    require(layers.length() == 2)
+                    listOf("deps", "dsh").map { name ->
+                        val layer = layers.getJSONObject(name)
+                        val digest = layer.getString("sha256")
+                        require(layer.getString("asset") == "$name.tgz" && digest.matches(Regex("[a-f0-9]{64}")))
+                        RuntimeArchive("$name.tgz", layer.getLong("bytes"), digest,
+                            layer.getLong("uncompressedBytes")).also {
+                            require(it.bytes > 0 && it.uncompressedBytes > 0)
                         }
                     }
                 } catch (_: Exception) {

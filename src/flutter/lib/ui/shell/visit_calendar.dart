@@ -10,6 +10,7 @@ import '../../l10n/l10n.dart';
 
 import '../../state/misc/visit_days_state.dart';
 import '../common/app_sheet.dart';
+import '../common/pressable.dart';
 import '../common/sheet_title_bar.dart';
 import '../common/sliding_number.dart';
 import '../common/smooth_size.dart';
@@ -19,18 +20,13 @@ import '../theme/theme.dart';
 import './brand_mark.dart';
 import './talk_heatmap.dart';
 
-// 来过的日子, opened from the drawer's top line: a month of bubbles, one lit
-// for each day DSH Go was opened (lib/state/visit_days_state.dart). The first
-// time it opens on a day, that day's bubble lights up in front of the person
-// and the counts roll on; the very first day and streaks of 3, 7, 14, 30, 100
-// and 365 days get a line of their own. A lit bubble gives a little when
-// tapped and lets a small bubble rise from it. Under the month, the past year
-// of conversations, a square a day (talk_heatmap.dart).
+// The first visit of the day highlights today and rolls the counts forward.
+// The conversation heatmap below the calendar tracks a separate activity.
 
 Future<void> showVisitCalendar(BuildContext context) =>
     showAppSheet<void>(context, isScrollControlled: true, builder: (_) => const VisitCalendar());
 
-/// Today's line of its own, once today's bubble is lit: the first day ever,
+/// Today's milestone, once the visit is recorded: the first day ever,
 /// or a streak worth marking.
 String? visitMilestone(L10n l10n, VisitDays visits, int today) {
   if (visits.lit != today) return null;
@@ -54,8 +50,8 @@ class VisitCalendar extends ConsumerStatefulWidget {
 }
 
 class _VisitCalendarState extends ConsumerState<VisitCalendar> with SingleTickerProviderStateMixin {
-  /// Today's bubble lighting up.
-  late final _light = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  /// Today's highlight.
+  late final _light = AnimationController(vsync: this, duration: AppMotion.emphasized);
   late DateTime _month;
   Timer? _wait;
 
@@ -117,7 +113,7 @@ class _VisitCalendarState extends ConsumerState<VisitCalendar> with SingleTicker
     final visits = ref.watch(visitDaysProvider);
     final now = ref.watch(visitClockProvider)();
     final today = dayKey(now);
-    // Until today's bubble is lit, the counts are yesterday's; they roll on with it.
+    // Until today is highlighted, the counts are yesterday's; they roll on with it.
     final pending = visits.lit != today && visits.days.contains(today) ? 1 : 0;
     final first = visits.first;
     final earliest = first == null ? _month : DateTime(first ~/ 10000, first ~/ 100 % 100);
@@ -217,26 +213,31 @@ class _Counts extends StatelessWidget {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final label = AppType.eyebrow(color: scheme.onSurfaceVariant);
-    Widget count(int value, TextStyle style, double unit) => Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        SlidingNumber(value, style: style),
-        SizedBox(width: unit * 0.3),
-        Text(
-          l10n.visitDaysUnit(value),
-          style: TextStyle(fontSize: unit, color: scheme.onSurfaceVariant),
-        ),
-      ],
+    Widget count(int value, TextStyle style, double unit) => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          SlidingNumber(value, style: style),
+          SizedBox(width: unit * 0.3),
+          Text(
+            l10n.visitDaysUnit(value),
+            style: TextStyle(fontSize: unit, color: scheme.onSurfaceVariant),
+          ),
+        ],
+      ),
     );
-    Widget small(String title, int value) => Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text(title, style: label),
-        const SizedBox(height: 4),
-        count(value, TextStyle(fontSize: 22, fontWeight: FontWeight.w500, color: scheme.onSurface), 12),
-      ],
+    Widget small(String title, int value) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(title, style: label),
+          const SizedBox(height: 4),
+          count(value, TextStyle(fontSize: 22, fontWeight: FontWeight.w500, color: scheme.onSurface), 12),
+        ],
+      ),
     );
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.5,
@@ -244,6 +245,7 @@ class _Counts extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
+            flex: 2,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -254,7 +256,7 @@ class _Counts extends StatelessWidget {
             ),
           ),
           small(l10n.visitThisMonth, month),
-          const SizedBox(width: 24),
+          const SizedBox(width: 12),
           small(l10n.visitInAll, total),
         ],
       ),
@@ -262,7 +264,7 @@ class _Counts extends StatelessWidget {
   }
 }
 
-/// Today's line of its own: a small capsule that comes up with the bubble.
+/// Today's line of its own: a small capsule that appears with the highlight.
 class _Milestone extends StatelessWidget {
   const _Milestone(this.text);
 
@@ -368,7 +370,7 @@ class _Month extends StatelessWidget {
               ? _Day.came
               : _Day.missed;
           final day = dateFormat.format(DateTime(month.year, month.month, date));
-          return _Bubble(
+          return _CalendarDay(
             date: date,
             kind: kind,
             size: cell,
@@ -407,211 +409,51 @@ class _Month extends StatelessWidget {
   }
 }
 
-class _Bubble extends StatefulWidget {
-  const _Bubble({required this.date, required this.kind, required this.size, required this.label, this.light});
+class _CalendarDay extends StatelessWidget {
+  const _CalendarDay({required this.date, required this.kind, required this.size, required this.label, this.light});
 
   final int date;
   final _Day kind;
   final double size;
   final String label;
-
-  /// Today's: 0 unlit, 1 lit, between it is lighting up.
   final Animation<double>? light;
 
   @override
-  State<_Bubble> createState() => _BubbleState();
-}
-
-class _BubbleState extends State<_Bubble> with SingleTickerProviderStateMixin {
-  /// A tap: the bubble gives, and a small one rises from it.
-  AnimationController? _pop;
-
-  void _tap() {
-    Feel.tick();
-    if (AppMotion.reduced(context)) return;
-    if (_pop == null) {
-      setState(() => _pop = AnimationController(vsync: this, duration: const Duration(milliseconds: 700)));
-    }
-    unawaited(_pop!.forward(from: 0));
-  }
-
-  @override
-  void dispose() {
-    _pop?.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final light = widget.light;
-    final pop = _pop;
-    Widget draw(BuildContext context, Widget? _) {
-      final t = light?.value ?? (widget.kind == _Day.came ? 1.0 : 0.0);
-      final fill = const Interval(0.12, 0.5, curve: Curves.easeOut).transform(t);
-      final ring = light == null ? 0.0 : const Interval(0.25, 1, curve: Curves.easeOutCubic).transform(t);
-      final p = pop?.value ?? 0;
-      // Lighting: a small squeeze, then up past full and back. A tap: a quick give.
-      var scale = t < 0.12
-          ? 1 - 0.16 * (t / 0.12)
-          : 0.84 + 0.16 * Curves.easeOutBack.transform(const Interval(0.12, 0.7).transform(t));
-      if (light == null) scale = 1;
-      scale *= 1 - 0.12 * math.sin(math.pi * math.min(p / 0.4, 1));
-      final textColor = switch (widget.kind) {
-        _Day.quiet => scheme.onSurface.withValues(alpha: 0.28),
-        _Day.missed => scheme.onSurfaceVariant,
-        _Day.came || _Day.today => Color.lerp(
-          widget.kind == _Day.today ? scheme.primary : scheme.onSurfaceVariant,
-          scheme.onPrimary,
-          fill,
-        )!,
-      };
-      return Transform.scale(
-        scale: scale,
-        child: CustomPaint(
-          painter: _BubblePainter(
-            fill: fill,
-            ring: ring,
-            pop: p,
-            color: scheme.primary,
-            outline: switch (widget.kind) {
-              _Day.quiet => null,
-              _Day.missed => scheme.outlineVariant,
-              _Day.came => scheme.outlineVariant,
-              _Day.today => scheme.primary,
-            },
-            outlineWidth: widget.kind == _Day.today ? 1.6 : 1.1,
-          ),
-          child: SizedBox.square(
-            dimension: widget.size,
-            child: Center(
-              child: Text(
-                '${widget.date}',
-                style: AppType.tabular(
-                  TextStyle(
-                    fontSize: math.min(13, widget.size * 0.3),
-                    fontWeight: widget.kind == _Day.today ? FontWeight.w600 : FontWeight.w400,
-                    color: textColor,
-                    height: 1,
-                  ),
-                ),
-              ),
-            ),
-          ),
+    final colors = Theme.of(context).colorScheme;
+    final (fill, ink, weight) = switch (kind) {
+      _Day.today => (colors.primary, colors.onPrimary, FontWeight.w700),
+      _Day.came => (colors.primaryContainer, colors.onPrimaryContainer, FontWeight.w600),
+      _Day.missed => (Colors.transparent, colors.onSurfaceVariant, FontWeight.w400),
+      _Day.quiet => (Colors.transparent, colors.onSurface.withValues(alpha: 0.45), FontWeight.w400),
+    };
+    final visited = kind == _Day.today || kind == _Day.came;
+    final diameter = math.min(36.0, size * 0.78);
+    Widget mark = Container(
+      width: diameter,
+      height: diameter,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          '$date',
+          maxLines: 1,
+          style: AppType.tabular(TextStyle(fontSize: 14, height: 1.1, fontWeight: weight, color: ink)),
         ),
-      );
-    }
-
-    final lit = widget.kind == _Day.came || widget.kind == _Day.today;
-    final animation = Listenable.merge([?light, ?pop]);
-    return Semantics(
-      container: true,
-      label: widget.label,
-      excludeSemantics: true,
-      onTap: lit ? _tap : null,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: lit ? _tap : null,
-        child: AnimatedBuilder(animation: animation, builder: draw),
       ),
     );
+    if (light case final light?) {
+      mark = ScaleTransition(
+        scale: Tween(begin: 0.86, end: 1.0).chain(CurveTween(curve: Curves.easeOutCubic)).animate(light),
+        child: mark,
+      );
+    }
+    final cell = SizedBox.square(
+      dimension: size,
+      child: Center(child: mark),
+    );
+    if (!visited) return Semantics(label: label, excludeSemantics: true, child: cell);
+    return Pressable(semanticLabel: label, onTap: Feel.tick, haptic: false, scale: 0.92, child: cell);
   }
-}
-
-class _BubblePainter extends CustomPainter {
-  const _BubblePainter({
-    required this.fill,
-    required this.ring,
-    required this.pop,
-    required this.color,
-    required this.outline,
-    required this.outlineWidth,
-  });
-
-  final double fill;
-  final double ring;
-  final double pop;
-  final Color color;
-  final Color? outline;
-  final double outlineWidth;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.shortestSide * 0.34;
-    final outline = this.outline;
-    if (outline != null && fill < 1) {
-      canvas.drawCircle(
-        c,
-        r,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = outlineWidth
-          ..color = outline.withValues(alpha: outline.a * (1 - fill)),
-      );
-    }
-    if (fill > 0) {
-      // A bubble: lighter where the light comes from, and a glint.
-      final light = Color.lerp(color, Colors.white, 0.55)!;
-      final body = Color.lerp(color, Colors.white, 0.12)!;
-      canvas.drawCircle(
-        c,
-        r,
-        Paint()
-          ..shader = RadialGradient(
-            center: const Alignment(-0.35, -0.45),
-            colors: [
-              light.withValues(alpha: fill),
-              body.withValues(alpha: fill),
-            ],
-          ).createShader(Rect.fromCircle(center: c, radius: r)),
-      );
-      canvas
-        ..save()
-        ..translate(c.dx - r * 0.4, c.dy - r * 0.44)
-        ..rotate(-0.6)
-        ..drawOval(
-          Rect.fromCenter(center: Offset.zero, width: r * 0.46, height: r * 0.22),
-          Paint()..color = Colors.white.withValues(alpha: 0.5 * fill),
-        )
-        ..restore();
-    }
-    if (ring > 0 && ring < 1) {
-      canvas.drawCircle(
-        c,
-        r * (1 + 0.6 * ring),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5
-          ..color = color.withValues(alpha: 0.45 * (1 - ring)),
-      );
-    }
-    if (pop > 0 && pop < 1) {
-      final t = Curves.easeOut.transform(pop);
-      final at = Offset(c.dx + r * 0.3 * math.sin(t * math.pi), c.dy - r * (1.05 + 1.4 * t));
-      final small = r * 0.2 * (1 - 0.3 * t);
-      canvas.drawCircle(
-        at,
-        small,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2
-          ..color = color.withValues(alpha: 0.7 * (1 - pop)),
-      );
-      canvas.drawCircle(
-        at.translate(-small * 0.35, -small * 0.35),
-        small * 0.22,
-        Paint()..color = color.withValues(alpha: 0.5 * (1 - pop)),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_BubblePainter old) =>
-      old.fill != fill ||
-      old.ring != ring ||
-      old.pop != pop ||
-      old.color != color ||
-      old.outline != outline ||
-      old.outlineWidth != outlineWidth;
 }

@@ -1,0 +1,24 @@
+# This engine has no Linux shell, PTY, Office installation or pnpm.
+- id: office-kit
+  disabled: true
+- id: skill-office
+  disabled: true
+- id: terminal-controller
+  disabled: true
+- id: ui-sidebar-terminal
+  disabled: true
+- id: ui-sidebar-documentpreview
+  disabled: true
+- id: plugin-manager
+  disabled: true
+- id: preset-minimal
+  disabled: true
+# Flutter consumes the API directly. Omit browser composition and live reload.
+- id: modules
+  disabled: true
+- id: client-hmr
+  disabled: true
+- id: creation-recommendations
+  disabled: true
+- id: plugin-recommendations
+  disabled: true

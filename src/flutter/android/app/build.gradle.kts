@@ -38,8 +38,10 @@ val hasWholeReleaseKey = listOf("storeFile", "keyAlias").all { !keyProps.getProp
 // Separate application IDs let test builds coexist with a signed installation.
 val sideBuild = providers.environmentVariable("DSH_SIDE_BUILD").orNull == "1"
 val runBuild = providers.environmentVariable("DSH_RUN_BUILD").orNull == "1"
-check(!(sideBuild && runBuild)) { "DSH_SIDE_BUILD and DSH_RUN_BUILD cannot both be 1" }
+val nativeEngine = providers.environmentVariable("DSH_NATIVE_ENGINE").orNull == "1"
+check(listOf(sideBuild, runBuild, nativeEngine).count { it } <= 1) { "Choose only one DSH build track" }
 val variantSuffix = when {
+    nativeEngine -> ".node"
     runBuild -> ".run"
     sideBuild -> ".test"
     else -> ""
@@ -97,7 +99,8 @@ abstract class VariantResources : DefaultTask() {
 }
 
 // Per-ABI runtime bundles are supplied separately; see README.
-val runtimeOut = rootProject.file("../../../runtime/out")
+val runtimeRoot = rootProject.file("../../../runtime")
+val runtimeOut = runtimeRoot.resolve(if (nativeEngine) "out-native" else "out")
 // libtawcroot.so for the opt-in tawcroot launch method (runtime/tawcroot/build.py; missing = unavailable).
 val tawcrootOut = rootProject.file("../../../runtime/out-tawcroot")
 
@@ -130,8 +133,10 @@ android {
 
     defaultConfig {
         applicationId = "dsh.go.android"
+        buildConfigField("boolean", "NATIVE_ENGINE", nativeEngine.toString())
         if (variantSuffix.isNotEmpty()) applicationIdSuffix = variantSuffix
         manifestPlaceholders["appLabel"] = when {
+            nativeEngine -> "DSH Go 原生"
             runBuild -> "DSH Run"
             sideBuild -> "DSH Go 测试"
             else -> "DSH Go"
@@ -160,7 +165,7 @@ android {
 
     sourceSets {
         getByName("main") {
-            jniLibs.srcDir(File(tawcrootOut, "jniLibs"))
+            if (!nativeEngine) jniLibs.srcDir(File(tawcrootOut, "jniLibs"))
         }
         getByName("arm64") {
             assets.srcDir(File(runtimeOut, "arm64-v8a/assets"))
@@ -178,7 +183,10 @@ android {
         jniLibs {
             useLegacyPackaging = true
             // Keep the Termux binaries byte-identical to runtime/out (their hashes are in the manifest).
-            keepDebugSymbols += listOf("**/libproot.so", "**/libproot-loader.so", "**/libtalloc.so", "**/libandroid-shmem.so", "**/libtawcroot.so")
+            if (nativeEngine) keepDebugSymbols += listOf(
+                "**/libnode.so", "**/libdshnode.so", "**/libdshfs.so", "**/libc++_shared.so",
+            )
+            else keepDebugSymbols += listOf("**/libproot.so", "**/libproot-loader.so", "**/libtalloc.so", "**/libandroid-shmem.so", "**/libtawcroot.so")
         }
         // BouncyCastle's Picnic signature tables (1.2 MB compressed): nothing here registers the PQC provider.
         resources.excludes += listOf(
@@ -197,7 +205,7 @@ android {
     }
 
     androidResources {
-        noCompress += listOf("gz", "xz", "zst", "tar")
+        noCompress += listOf("gz", "xz", "zst", "tar", "tgz")
     }
 
     signingConfigs {
@@ -302,6 +310,9 @@ val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
 // Match RuntimeManifest and the installer's digest check before merging assets.
 abstract class VerifyRuntimeBundle : DefaultTask() {
     @get:Input abstract val abi: Property<String>
+    @get:Input abstract val native: Property<Boolean>
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE)
+    abstract val androidSpec: RegularFileProperty
     @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val bundle: DirectoryProperty
     @get:InputFile @get:PathSensitive(PathSensitivity.NONE)
@@ -343,13 +354,31 @@ abstract class VerifyRuntimeBundle : DefaultTask() {
         check(data["abi"] == target) { "Expected $target in $manifest" }
         check(data.string("runtimeVersion").matches(Regex("[A-Za-z0-9._-]+"))) { "Invalid runtimeVersion" }
         val spec = JsonSlurper().parse(engineSpec.get().asFile) as Map<*, *>
-        for (key in listOf("dshVersion", "nodeVersion")) {
-            val expected = spec.string(key)
-            check(data.string(key) == expected) { "Expected $key=$expected in $manifest, got ${data[key]}" }
-        }
+        val engine = if (native.get()) JsonSlurper().parse(androidSpec.get().asFile) as Map<*, *> else spec
+        check(data.string("dshVersion") == spec.string("dshVersion")) { "Unexpected DSH version" }
+        check(data.string("nodeVersion") == engine.string("nodeVersion")) { "Unexpected Node version" }
         val patches = data["dshPatches"] as? List<*> ?: error("Missing Android patches in $manifest")
-        for (patch in spec["requiredPatches"] as List<*>) {
+        for (patch in engine["requiredPatches"] as List<*>) {
             check(patch in patches) { "Missing Android patch $patch in $manifest" }
+        }
+        if (native.get()) {
+            check(data["schema"] == 3 && "launch" !in data && "rootfs" !in data)
+            val layers = data.section("layers")
+            val names = setOf("deps", "dsh")
+            check(layers.keys == names && assets.list()?.toSet() == names.map { "$it.tgz" }.toSet() + "manifest.json")
+            for (name in names) {
+                val info = layers.section(name)
+                check(info.string("asset") == "$name.tgz" && info.size("uncompressedBytes") > 0)
+                verify(assets.resolve("$name.tgz"), info.size("bytes"), info.string("sha256"))
+            }
+            val libs = setOf("libnode.so", "libc++_shared.so", "libdshnode.so", "libdshfs.so")
+            val dir = root.resolve("jniLibs/$target")
+            check(dir.list()?.toSet() == libs && data.section("jniLibs").keys == libs)
+            for (name in libs) {
+                val info = data.section("jniLibs").section(name)
+                verify(dir.resolve(name), info.size("bytes"), info.string("sha256"))
+            }
+            return
         }
         val launch = data.section("launch")
         val argv = launch["argv"] as? List<*>
@@ -426,7 +455,9 @@ androidComponents.onVariants(androidComponents.selector().all()) { variant ->
         group = "verification"
         abi.set(targetAbi)
         bundle.set(runtimeOut.resolve(targetAbi))
-        engineSpec.set(runtimeOut.resolveSibling("engine.json"))
+        native.set(nativeEngine)
+        androidSpec.set(runtimeRoot.resolve("native/engine.json"))
+        engineSpec.set(runtimeRoot.resolve("engine.json"))
     }
     val release = variant.buildType == "release"
     tasks.matching { it.name == "merge${suffix}Assets" }.configureEach {

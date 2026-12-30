@@ -13,7 +13,7 @@ import java.security.MessageDigest
 import org.json.JSONObject
 
 /**
- * Unpacks the bundled rootfs into app-private storage.
+ * Unpacks the ABI bundle into app-private storage. Native installs keep the home layout only.
  *
  * Layout under filesDir/runtime:
  *   rootfs/            the active Linux root (proot -r)
@@ -42,11 +42,13 @@ class RuntimeInstaller(
     private val keepDir = File(context.filesDir, "runtime-keep")
 
     private val engineUpgrade = EngineUpgrade(baseDir, sync)
+    private val native = if (manifest.nativeEngine) NativeLayers(baseDir) else null
 
     fun installedVersion(): String? =
         if (!engineUpgrade.isPending() && rootfs.isDirectory && versionFile.isFile) versionFile.readText().trim().ifEmpty { null } else null
 
-    fun isCurrent(): Boolean = installedVersion() == manifest.runtimeVersion
+    fun isCurrent(): Boolean = installedVersion() == manifest.runtimeVersion &&
+        (native == null || manifest.archives.all(native::current))
 
     /** A current runtime skips install(), but an interrupted final cleanup can still need this. */
     fun cleanupCommittedUpgrade() = engineUpgrade.cleanupCommitted()
@@ -66,9 +68,10 @@ class RuntimeInstaller(
         staging.deleteRecursivelySafely()
         // Recovery already installed this payload. A same-version repair without a journal still extracts.
         if (recoveredVersion == manifest.runtimeVersion) return
-        if (resumeRootfsInstall(baseDir, manifest.runtimeVersion, manifest.abi, manifest.raw,
+        if (native == null && resumeRootfsInstall(baseDir, manifest.runtimeVersion, manifest.abi, manifest.raw,
                 keepDir, dropKept, sync)) return
-        val archives = manifest.archivesForInstall(Files.exists(rootfs.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS))
+        val archives = if (native != null) manifest.archives.filterNot(native::current)
+            else manifest.archivesForInstall(Files.exists(rootfs.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS))
         checkFreeSpace(archives)
         staging.mkdirs()
 
@@ -104,7 +107,8 @@ class RuntimeInstaller(
                 }
             }
             timed("extract") {
-                val extractor = TarExtractor(staging, cleanTarget = index == 0, onProgress = progress)
+                val target = native?.staging(archive)?.apply { mkdirs() } ?: staging
+                val extractor = TarExtractor(target, cleanTarget = native != null || index == 0, onProgress = progress)
                 if (archive.asset.endsWith(".xz") && assetLengths[index] > 0) {
                     val decoded = ParallelXZInputStream.open(
                         { AssetSeekableInputStream(context.assets.openFd(assetPath)) }, progress,
@@ -119,6 +123,13 @@ class RuntimeInstaller(
             completed += totals[index]
         }
         onProgress(total, total)
+
+        if (native != null) {
+            native.activate(archives, manifest.runtimeVersion, sync = sync) {
+                restoreKept(keepDir, rootfs, dropKept)
+            }
+            return
+        }
 
         val groupNames = appendAndroidGroupNames(staging,
             runCatching { File("/proc/self/task/${android.os.Process.myTid()}/status").readText() }.getOrNull())

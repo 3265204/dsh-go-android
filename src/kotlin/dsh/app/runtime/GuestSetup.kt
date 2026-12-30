@@ -139,6 +139,7 @@ object GuestSetup {
         visualReplies: Boolean = true,
         directEngine: Boolean = false,
         nativeLocale: String = "zh-CN",
+        nativeEngine: Boolean = false,
     ) {
         try {
             val file = File(rootfs, "root/.dsh/AGENTS.md")
@@ -150,7 +151,17 @@ object GuestSetup {
                 existing?.startsWith(AGENTS_MARKER) != true) return
             val english = nativeLocale == "en"
             val instructions = if (english) AGENTS_MD_EN else AGENTS_MD
-            val environment = if (directEngine) {
+            val environment = if (nativeEngine) {
+                val cwd = File(rootfs, "root/workspace").absolutePath
+                if (english) {
+                    "$AGENTS_MARKER -->\nDSH runs directly on Android. Use file tools in `$cwd`. " +
+                        "Bash, Python, Git and Office are unavailable. {STORAGE_LINE}\n"
+                } else {
+                    // l10n:keep agent prompt
+                    "$AGENTS_MARKER -->\nDSH 在 Android 上直接运行。请使用文件工具访问 `$cwd`。" +
+                        "当前环境未提供 Bash、Python、Git 和 Office。{STORAGE_LINE}\n"
+                }
+            } else if (directEngine) {
                 val directInstructions = if (english) {
                     instructions.replace(DIRECT_ENVIRONMENT_FROM_EN, DIRECT_ENVIRONMENT_TO_EN)
                 } else {

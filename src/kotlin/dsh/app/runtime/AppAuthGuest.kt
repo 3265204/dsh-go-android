@@ -63,7 +63,9 @@ object AppAuthGuest {
                 val bytes = context.assets.open("$ASSET_DIR/$name").use { it.readBytes() }
                 writeIfChanged(File(dir, name), bytes)
             }
-            writeIfChanged(patch, PATCH_YAML.toByteArray())
+            val yaml = if (dsh.app.BuildConfig.NATIVE_ENGINE)
+                PATCH_YAML.replace(ENTRY, File(dir, "index.mjs").absolutePath) else PATCH_YAML
+            writeIfChanged(patch, yaml.toByteArray())
             true
         } catch (_: Exception) {
             patch.delete()

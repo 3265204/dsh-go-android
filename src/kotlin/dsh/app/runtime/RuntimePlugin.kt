@@ -105,6 +105,8 @@ class RuntimePlugin :
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "guestRoot" -> result.success(if (dsh.app.BuildConfig.NATIVE_ENGINE)
+                dsh.app.files.GuestFiles.rootfs(appContext).absolutePath else null)
             "getStatus" -> {
                 val ready = boundController?.takeIf { it.isInitialProbeReady }
                 if (ready != null) {

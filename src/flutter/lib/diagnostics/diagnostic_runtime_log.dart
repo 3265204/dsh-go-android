@@ -4,7 +4,7 @@ import './redact.dart';
 final _hostLine = RegExp(r'^(\[mono=\d{1,20}ms\] \[dsh-app\] )(.+)$');
 final _safeEvent = RegExp(
   r'^(?:'
-  r'launch method: (?:proot|direct-glibc|tawcroot)(?: \(safe recovery\))?|'
+  r'launch method: (?:proot|direct-glibc|tawcroot|native)(?: \(safe recovery\))?|'
   r'install (?:verify|extract|activate|sync): \d+ ms|'
   r'runtime ready in \d+s|'
   r'startup: (?:app \d+ ms, )?prepare \d+ ms, dsh \d+ ms|'

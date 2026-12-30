@@ -21,11 +21,11 @@
       }
     }
   },
-  "visitMilestoneFirst": "Your first bubble — welcome to the sea",
+  "visitMilestoneFirst": "Your first day with DSH Go",
   "visitMilestone3": "Three days in a row — the whale remembers you",
   "visitMilestone7": "A whole week — a familiar face by the sea",
   "visitMilestone14": "Two weeks straight — even the waves know you",
-  "visitMilestone30": "Thirty days — a month of bubbles",
+  "visitMilestone30": "Thirty days in a row",
   "visitMilestone100": "A hundred days — part of this sea is yours",
   "visitMilestone365": "A whole year — thank you for every day",
   "visitTopLine": "{count, plural, =1{{count} day here} other{{count} days here}}",

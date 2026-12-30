@@ -19,9 +19,8 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /**
- * Runs `dsh web` through proot, the optional direct glibc planner or the optional
- * tawcroot launcher, using the same composed manifest configuration. Reports ready
- * after the token and socket.
+ * Runs the bundled engine. Every launcher shares the token and socket readiness
+ * check, process ownership, startup deadline and output handling.
  */
 class DshProcess(
     private val context: Context,
@@ -91,6 +90,16 @@ class DshProcess(
     fun start(guestEnv: Map<String, String>, binds: List<String> = emptyList(), safe: Boolean = false, phone: Boolean = false, directEngine: Boolean = false, directFailed: Boolean = false, searchOverlay: Boolean = false, authOverlay: Boolean = false, tawcEngine: Boolean = false, tawcFailed: Boolean = false, onLaunchMethod: ((Boolean) -> Unit)? = null) {
         check(process == null) { "already started" }
         RuntimePrivacyGuest.prepare(rootfs)
+        if (manifest.nativeEngine) {
+            launchDiagnostics.selected("native", null)
+            check(!reapStrays(allowObservationGap = true).ownedRemaining) { "runtime cleanup incomplete" }
+            port = pickPort()
+            val builder = NativeLaunch.prepare(rootfs, File(context.applicationInfo.nativeLibraryDir), port,
+                guestEnv, safe, phone, searchOverlay, authOverlay)
+            phoneMounted = phone && !safe
+            listener.onLog("[dsh-app] launch method: native", "system")
+            return spawn(builder, onLaunchMethod)
+        }
         // tawcroot wins over Direct when both are on; like Direct it needs PRoot's fake hard links gone.
         val tawcWanted = tawcEngine && !safe
         val tawcMissing = if (tawcWanted) TawcrootLaunch.unavailable(context.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT) else null
@@ -223,13 +232,17 @@ class DshProcess(
         if (directFallbackReason == TawcrootLaunch.FAILED) listener.onLog("[dsh-app] tawcroot fallback: tawcroot failed to start before with this runtime; turn tawcroot on again to retry", "system")
         listener.onLog("[dsh-app] launch method: ${if (tawc) "tawcroot" else if (direct) "direct-glibc" else "proot"}${if ((directEngine || tawcEngine) && safe) " (safe recovery)" else ""}", "system")
         listener.onLog("[dsh-app] launching ${builder.command().joinToString(" ") { redact(it) }}", "system")
+        spawn(builder, onLaunchMethod)
+    }
+
+    private fun spawn(builder: ProcessBuilder, onLaunchMethod: ((Boolean) -> Unit)?) {
         // stop() came in while this was being prepared: don't launch at all.
         if (stopping) {
             listener.onExit(this, 0, true)
             return
         }
         onLaunchMethod?.invoke(direct)
-        if (tawcPlan != null) tawcLaunchAttempted = true
+        if (tawc) tawcLaunchAttempted = true
         val p = builder.start()
         process = p
         launchDiagnostics.spawned()
@@ -359,10 +372,10 @@ class DshProcess(
         val p = process ?: return
         stopper = thread(name = "dsh-stop", isDaemon = true) {
             try {
-                val node = if (p.isAlive) guestRecord() else null
+                val node = if (!manifest.nativeEngine && p.isAlive) guestRecord() else null
                 val proot = if (direct || tawc) null else node?.let { child -> processSnapshot().records.firstOrNull { it.pid == child.parent && it.proot } }
                 if (node != null) signalOwned(node, OsConstants.SIGTERM)
-                else if ((direct || tawc) && p.isAlive) p.destroy() // loader/preload may fail before writing its pid file
+                else if ((manifest.nativeEngine || direct || tawc) && p.isAlive) p.destroy() // loader/preload may fail before writing its pid file
                 if (!waitExit(p, 5000) && proot != null) signalOwned(proot, OsConstants.SIGQUIT)
                 // Tawcroot needs no extra QUIT grace; retain PRoot and Direct's existing wait.
                 if (!tawc) waitExit(p, 2000)
