@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('standard release checks target only the Android fork', () {
-    const repo = '3265204/dsh-go-android';
+    const repo = 'DSH-Android-Community/dsh-go-android';
     expect(updateRepo, repo);
     final endpoints = defaultUpdateSources().metadataEndpoints();
     expect(endpoints.map((e) => e.url.toString()), [

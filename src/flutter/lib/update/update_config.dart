@@ -9,7 +9,7 @@ library;
 /// DSH_BETA_CHANNEL_ORIGIN and DSH_BETA_CHANNEL_TOKEN.
 
 /// GitHub repository the releases live in.
-const updateRepo = '3265204/dsh-go-android';
+const updateRepo = 'DSH-Android-Community/dsh-go-android';
 
 /// `releases/latest` of the REST API: tag, notes, assets with sizes and
 /// SHA-256 digests. Unauthenticated: 60 requests per hour per IP.
