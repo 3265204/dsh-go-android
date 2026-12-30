@@ -89,19 +89,28 @@ class LocalRuntimeController extends Notifier<LocalRuntimeState> {
     try {
       final status = await _bridge.status();
       if (!r.mounted || revision != _statusRevision) return;
-      state = state.copyWith(status: status, loaded: true, clearProgress: status.phase != RuntimePhase.installing);
+      _applyStatus(status);
     } on MissingPluginException {
-      if (r.mounted) state = state.copyWith(loaded: true, available: false);
+      if (r.mounted && revision == _statusRevision) state = state.copyWith(loaded: true, available: false);
     } catch (_) {
       if (r.mounted && revision == _statusRevision) state = state.copyWith(loaded: true);
     }
+  }
+
+  void _applyStatus(RuntimeStatus status) {
+    state = state.copyWith(
+      status: status,
+      loaded: true,
+      available: true,
+      clearProgress: status.phase != RuntimePhase.installing,
+    );
   }
 
   void _onEvent(RuntimeEvent event) {
     switch (event) {
       case RuntimeStatusEvent(:final status):
         _statusRevision++;
-        state = state.copyWith(status: status, loaded: true, clearProgress: status.phase != RuntimePhase.installing);
+        _applyStatus(status);
       case RuntimeProgressEvent():
         state = state.copyWith(progress: event);
       case RuntimeLogsEvent():
