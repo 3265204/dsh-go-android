@@ -85,6 +85,10 @@ class PhoneController extends Notifier<PhoneState> {
 
   StreamSubscription<PhoneStatus>? _sub;
   int? _statusRevision;
+  int _policyRefresh = 0;
+  int _appliedRefresh = 0;
+  int _ocrRevision = 0;
+  int _dismissRevision = 0;
   bool _routineDisclosureAccepted = false;
 
   PhoneChannel get _channel => ref.read(phoneChannelProvider);
@@ -157,15 +161,19 @@ class PhoneController extends Notifier<PhoneState> {
   }
 
   Future<void> refreshPolicies() async {
-    final policies = await _channel.getPolicies();
-    if (!ref.mounted) return;
-    if (policies == null) {
-      final current = state.policies;
-      if (current != null) {
-        state = state.copyWith(policies: current.withLocalOcrEnabled(null).withAutoDismissEnabled(null));
-      }
-      return;
-    }
+    final r = ref;
+    final request = ++_policyRefresh;
+    final ocr = _ocrRevision;
+    final dismiss = _dismissRevision;
+    var policies = await _channel.getPolicies();
+    if (!r.mounted || request != _policyRefresh) return;
+    final current = state.policies;
+    policies ??= current?.withLocalOcrEnabled(null).withAutoDismissEnabled(null);
+    if (policies == null) return;
+    // A write or readback started later owns its field, not the rest of the snapshot.
+    if (ocr != _ocrRevision) policies = policies.withLocalOcrEnabled(current?.localOcrEnabled);
+    if (dismiss != _dismissRevision) policies = policies.withAutoDismissEnabled(current?.autoDismissEnabled);
+    _appliedRefresh = request;
     state = state.copyWith(policies: policies);
   }
 
@@ -348,28 +356,36 @@ class PhoneController extends Notifier<PhoneState> {
 
   Future<bool> setLocalOcrEnabled(bool enabled) async {
     if (state.policies?.localOcrEnabled == null) return false;
+    final r = ref;
+    final request = ++_ocrRevision;
     final ok = await _channel.setLocalOcrEnabled(enabled);
-    if (!ref.mounted) return false;
+    if (!r.mounted || request != _ocrRevision) return false;
+    final read = ++_ocrRevision;
+    final refresh = _policyRefresh;
     final readback = await _channel.getPolicies();
-    if (!ref.mounted) return false;
+    if (!r.mounted || read != _ocrRevision) return false;
     final current = state.policies;
-    if (current != null) {
+    if (current != null && _appliedRefresh <= refresh) {
       state = state.copyWith(policies: current.withLocalOcrEnabled(readback?.localOcrEnabled));
     }
-    return ok && readback?.localOcrEnabled == enabled;
+    return ok && readback?.localOcrEnabled == enabled && state.policies?.localOcrEnabled == enabled;
   }
 
   Future<bool> setAutoDismissEnabled(bool enabled) async {
     if (state.policies?.autoDismissEnabled == null) return false;
+    final r = ref;
+    final request = ++_dismissRevision;
     final ok = await _channel.setAutoDismissEnabled(enabled);
-    if (!ref.mounted) return false;
+    if (!r.mounted || request != _dismissRevision) return false;
+    final read = ++_dismissRevision;
+    final refresh = _policyRefresh;
     final readback = await _channel.getPolicies();
-    if (!ref.mounted) return false;
+    if (!r.mounted || read != _dismissRevision) return false;
     final current = state.policies;
-    if (current != null) {
+    if (current != null && _appliedRefresh <= refresh) {
       state = state.copyWith(policies: current.withAutoDismissEnabled(readback?.autoDismissEnabled));
     }
-    return ok && readback?.autoDismissEnabled == enabled;
+    return ok && readback?.autoDismissEnabled == enabled && state.policies?.autoDismissEnabled == enabled;
   }
 
   Future<bool> setPauseBackgroundOnScreenOff(bool enabled) async {
