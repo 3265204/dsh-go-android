@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  const hint = 'AI 建议，点按填入，不会发送';
+  final hint = lookupL10n(AppLocale.zhCN).viewAiSuggestionHint;
   const draft = '能不能帮我看一下打包脚本为什么没有保存符号文件，然后把复现步骤整理出来，顺便告诉我如何在新版本里确认这个问题已经修复？';
   final items = startPageSuggestions(
     generated: [

@@ -3,7 +3,7 @@ import '../theme/app_icons.dart';
 import './empty_actions.dart' show SuggestionTint;
 import './empty_state.dart' show ChatSuggestion;
 
-/// Each card fills an editable draft without sending it.
+/// Show the full request that tapping the card will send.
 List<ChatSuggestion> startPageSuggestions({
   required List<HomeAiSuggestion> generated,
   required String aiHint,
@@ -12,7 +12,7 @@ List<ChatSuggestion> startPageSuggestions({
   return [
     for (final (i, item) in ai.indexed)
       ChatSuggestion(
-        AppIcons.tip,
+        AppIcons.send,
         item.title,
         item.prompt,
         onTapHint: aiHint,
