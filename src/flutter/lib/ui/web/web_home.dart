@@ -10,7 +10,6 @@ import '../../links/app_links.dart';
 import '../../links/launcher_entries.dart';
 import '../../links/share_intake.dart';
 
-import '../../state/core/android_features.dart';
 import '../../state/chat/compose_inbox.dart';
 import '../../state/engine/hosts_state.dart';
 import '../../state/session/sessions_state.dart';
@@ -42,8 +41,7 @@ import './web_view_page.dart';
 //                      paste; what the page can't take: the text to the
 //                      clipboard and one short line. Share codes and hosted
 //                      conversation links still open their native pages.
-//   links              LinkHost / ForumLinkHost, as on the native home
-//   the floating pet   its states and its 「宠物设置」, as on the native home
+//   links              LinkHost, as on the native home
 //
 // The page reports the conversation on screen back to the app
 // (dsh_web_state.js), so the native interface, a cold start and the launcher's
@@ -188,7 +186,7 @@ class _WebHomeState extends ConsumerState<WebHome> {
 }
 
 /// The active host has no web page the app can reach right now (not yet
-/// connected, a DSH Remote host without DSH Web, HarmonyOS over DSH Remote):
+/// connected, a DSH Remote host without DSH Web):
 /// say so, with the handle's ways out at hand.
 class _NoWeb extends StatelessWidget {
   const _NoWeb({required this.reason, required this.handle});
@@ -264,33 +262,16 @@ class _WebEntryHostState extends ConsumerState<WebEntryHost> {
       ref.read(appLinksProvider).add(link.appLink);
       return;
     }
-    // Read now on Android, where the native cache can drop what waits unread; read
-    // after the answer on HarmonyOS, whose inbox holds it. As on the native home.
-    if (ref.read(operatingSystemProvider) != 'ohos') {
-      final request = await ComposeRequest.fromShare(share, maxBytes: maxWebComposeBytes);
-      if (mounted) await _compose(request);
-      return;
-    }
-    if (!mounted || !await DiscardGuard.confirmLeave(context) || !mounted) {
-      return ComposeRequest.discardShare(share);
-    }
     final request = await ComposeRequest.fromShare(share, maxBytes: maxWebComposeBytes);
-    if (mounted) _open(request);
+    if (mounted) await _compose(request);
   }
 
   Future<void> _onEntry(LauncherEntry entry) async {
     switch (entry) {
       case AccessibilityGuideEntry():
         if (mounted) await openAccessibilityGuide(context, ref);
-      case NewChatEntry(:final text):
-        // Siri's supplied text still
-        // belongs in the web composer, without sending it.
-        if (mounted) {
-          final request = ref.read(operatingSystemProvider) == 'ios' && text.isNotEmpty
-              ? ComposeRequest(text: text)
-              : null;
-          await _compose(request);
-        }
+      case NewChatEntry():
+        if (mounted) await _compose(null);
       case OpenChatEntry(:final host, :final sessionId):
         if (!host.isLocal) return;
         if (!mounted || !await DiscardGuard.confirmLeave(context) || !mounted) return;

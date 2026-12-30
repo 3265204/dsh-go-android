@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind, kLongPressTimeout, kPrimaryButton, kTouchSlop;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -8,11 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:xterm/xterm.dart';
 
 import '../../l10n/l10n.dart';
-import '../../state/core/android_features.dart';
 import '../../state/content/terminal_state.dart';
 import '../common/brief_notice.dart';
 import '../common/empty_view.dart';
-import '../common/field_paste.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import './terminal_keyboard.dart';
@@ -103,7 +100,7 @@ class TerminalScreen extends ConsumerStatefulWidget {
   ConsumerState<TerminalScreen> createState() => TerminalScreenState();
 }
 
-class TerminalScreenState extends ConsumerState<TerminalScreen> with FieldPaste<TerminalScreen> {
+class TerminalScreenState extends ConsumerState<TerminalScreen> {
   final _selection = TerminalController();
   var _scroll = ScrollController();
   final _stack = GlobalKey();
@@ -139,7 +136,6 @@ class TerminalScreenState extends ConsumerState<TerminalScreen> with FieldPaste<
     if (changedAttachment || !_canType) {
       // A clipboard reply cannot revive if the user switches away and back.
       _pasteRequest = null;
-      cancelPaste();
     }
     // The keyboard also ends composition when this tab loses input.
     if (!_canType || oldWidget.tab.id != widget.tab.id) _composing.value = null;
@@ -201,12 +197,9 @@ class TerminalScreenState extends ConsumerState<TerminalScreen> with FieldPaste<
   /// the next printable key.
   KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
     final hardware = HardwareKeyboard.instance;
-    final apple = defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS;
-    final clipboardModifier = apple
-        ? hardware.isMetaPressed && !hardware.isControlPressed
-        : hardware.isControlPressed && !hardware.isMetaPressed;
+    final clipboardModifier = hardware.isControlPressed && !hardware.isMetaPressed;
     if (clipboardModifier && !hardware.isAltPressed) {
-      final copy = event.logicalKey == LogicalKeyboardKey.keyC && (apple || hardware.isShiftPressed);
+      final copy = event.logicalKey == LogicalKeyboardKey.keyC && hardware.isShiftPressed;
       final paste = event.logicalKey == LogicalKeyboardKey.keyV;
       if (copy || paste) {
         // Pasting is terminal input. Let the IME finish before inserting it,
@@ -325,11 +318,11 @@ class TerminalScreenState extends ConsumerState<TerminalScreen> with FieldPaste<
     if (!_canType || _imeComposing || !_ownsInput(terminal) || _pasteRequest != null) return;
     final request = _pasteRequest = Object();
     try {
-      final text = await readClipboard();
+      final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
       // A new composition can start while the system owns the clipboard read.
       if (!mounted || _pasteRequest != request || _imeComposing || !_ownsInput(terminal)) return;
       if (text == null || text.isEmpty) {
-        if (ref.read(operatingSystemProvider) != 'ohos') showBriefNotice(context, appL10n.statePasteEmpty);
+        showBriefNotice(context, appL10n.statePasteEmpty);
         return;
       }
       _selection.clearSelection();
@@ -425,7 +418,6 @@ class TerminalScreenState extends ConsumerState<TerminalScreen> with FieldPaste<
     final tab = _tab;
     final canType = _canType;
     final blocked = _blocked();
-    final android = ref.watch(operatingSystemProvider) == 'android';
     final bottom = _bottom();
 
     Widget screen = TerminalView(
@@ -470,7 +462,6 @@ class TerminalScreenState extends ConsumerState<TerminalScreen> with FieldPaste<
       key: _keyboard,
       focusNode: widget.focusNode,
       enabled: canType,
-      deferAfterAndroidInsetLoss: android,
       onText: _onText,
       onBackspace: _onBackspace,
       onEnter: _onEnter,

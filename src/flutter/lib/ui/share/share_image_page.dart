@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
-import '../../state/content/artifacts.dart' show saveWindowDismissed;
 import '../common/app_sheet.dart';
 import '../common/pressable.dart';
 import '../common/scroll_edge_fade.dart';
@@ -130,7 +129,6 @@ class _ShareImagePageState extends ConsumerState<ShareImagePage> {
       _error = null;
     });
     String? error;
-    var dismissed = false;
     try {
       await settleShareCard(context, _exportCard!.content);
       final png = await captureShareCard(_cardKey);
@@ -141,12 +139,9 @@ class _ShareImagePageState extends ConsumerState<ShareImagePage> {
         await exporter.save(png);
       }
     } on PlatformException catch (e) {
-      dismissed = busy == _Busy.saving && saveWindowDismissed(e);
-      if (!dismissed) {
-        error = busy == _Busy.saving
-            ? (e.code == 'permission' ? l10n.viewShareNoPermission : l10n.commonSaveFailedRetry)
-            : l10n.viewShareOpenFailed;
-      }
+      error = busy == _Busy.saving
+          ? (e.code == 'permission' ? l10n.viewShareNoPermission : l10n.commonSaveFailedRetry)
+          : l10n.viewShareOpenFailed;
     } catch (_) {
       error = l10n.viewShareImageFailed;
     }
@@ -155,7 +150,7 @@ class _ShareImagePageState extends ConsumerState<ShareImagePage> {
       _busy = null;
       _exportCard = null;
       _error = error;
-      _saved = busy == _Busy.saving && error == null && !dismissed;
+      _saved = busy == _Busy.saving && error == null;
     });
     if (_saved) {
       Feel.tap();

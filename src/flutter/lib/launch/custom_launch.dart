@@ -4,8 +4,6 @@ import 'dart:ui';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../runtime/container_paths.dart';
-
 // 自定义启动画面：用户选的图片、动图或短视频，怎么摆，铺什么底色。文件在
 // App 私有目录（`<support>/launch/`），设置存在 shared_preferences 的
 // `launch_custom`（一条 JSON：启动时和语言一起读出来，首帧就知道要不要用）。
@@ -225,25 +223,9 @@ class CustomLaunch {
       final store = prefs ?? await SharedPreferences.getInstance();
       final raw = store.getString(prefsKey);
       if (raw == null) return null;
-      var json = Map<String, Object?>.from(jsonDecode(raw) as Map);
-      final paths = ContainerPaths.enabled ? await ContainerPaths.load() : null;
-      if (paths != null) {
-        final relocated = await paths.decodeOwned(json, 'launch');
-        if (relocated == null) return null;
-        json = relocated;
-      }
+      final json = Map<String, Object?>.from(jsonDecode(raw) as Map);
       final custom = fromJson(json);
       if (custom == null || !File(custom.path).existsSync()) return null;
-      if (paths != null) {
-        final saved = jsonEncode(await paths.encodeOwned(custom.toJson(), 'launch'));
-        if (saved != raw) {
-          try {
-            await store.setString(prefsKey, saved);
-          } catch (_) {
-            // A migrated in-memory value remains usable if preferences cannot be written.
-          }
-        }
-      }
       return custom;
     } catch (_) {
       return null;
@@ -252,9 +234,7 @@ class CustomLaunch {
 
   static Future<bool> save(CustomLaunch custom) async {
     final prefs = await SharedPreferences.getInstance();
-    final json = ContainerPaths.enabled
-        ? await (await ContainerPaths.load()).encodeOwned(custom.toJson(), 'launch')
-        : custom.toJson();
+    final json = custom.toJson();
     return prefs.setString(prefsKey, jsonEncode(json));
   }
 

@@ -5,18 +5,13 @@ import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../state/core/android_features.dart';
 import '../state/content/artifact_files.dart';
 import '../state/content/artifacts.dart';
 
 /// No URL entry point: the caller must materialize through its captured Host.
 class MediaVideoChannel {
-  const MediaVideoChannel([this.channel = const MethodChannel('dsh/media_video')]) : _refreshMaterializedPoster = false;
-  const MediaVideoChannel.ohos([this.channel = const MethodChannel('dsh/media_video')])
-    : _refreshMaterializedPoster = true;
-  // The viewer has explicitly materialized this file again. OH refreshes its
-  // poster then; ordinary scrolling and the default channel retain the cache.
-  final bool _refreshMaterializedPoster;
+  const MediaVideoChannel([this.channel = const MethodChannel('dsh/media_video')]);
+
   final MethodChannel channel;
 
   // One decoder request at a time across channel instances. Queued requests
@@ -125,7 +120,7 @@ class MediaVideoState {
 }
 
 final mediaVideoChannelProvider = Provider<MediaVideoChannel>(
-  (ref) => ref.watch(operatingSystemProvider) == 'ohos' ? const MediaVideoChannel.ohos() : const MediaVideoChannel(),
+  (ref) => const MediaVideoChannel(),
 );
 
 // Keyed by captured ArtifactFiles, not a mutable active-host provider. Bounded
@@ -157,9 +152,7 @@ Future<ImageProvider?> cacheMediaVideoThumbnail(
 }) {
   final cache = _posters[files] ??= {};
   final key = (sessionId, item.path);
-  if (!video._refreshMaterializedPoster || materialized == null) {
-    if (cache[key] case final existing?) return existing;
-  }
+  if (cache[key] case final existing?) return existing;
   if (materialized == null && !files.isLocal) return Future.value(null);
   if (cache.length >= 24 && !cache.containsKey(key)) cache.remove(cache.keys.first);
   final future = () async {

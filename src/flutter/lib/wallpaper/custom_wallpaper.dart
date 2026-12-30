@@ -4,8 +4,6 @@ import 'dart:ui';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../runtime/container_paths.dart';
-
 // 自定义壁纸：用户选的一张图片或一段视频，铺在首页、对话和抽屉后面。文件在 App 私有目录
 // （`<support>/wallpaper/`），设置存在 shared_preferences 的 `wallpaper_custom`（一条 JSON）。
 //
@@ -252,25 +250,9 @@ class CustomWallpaper {
       final store = prefs ?? await SharedPreferences.getInstance();
       final raw = store.getString(prefsKey);
       if (raw == null) return null;
-      var json = Map<String, Object?>.from(jsonDecode(raw) as Map);
-      final paths = ContainerPaths.enabled ? await ContainerPaths.load() : null;
-      if (paths != null) {
-        final relocated = await paths.decodeOwned(json, 'wallpaper');
-        if (relocated == null) return null;
-        json = relocated;
-      }
+      final json = Map<String, Object?>.from(jsonDecode(raw) as Map);
       final wallpaper = fromJson(json);
       if (wallpaper == null || !wallpaper.files.every((f) => File(f).existsSync())) return null;
-      if (paths != null) {
-        final saved = jsonEncode(await paths.encodeOwned(wallpaper.toJson(), 'wallpaper'));
-        if (saved != raw) {
-          try {
-            await store.setString(prefsKey, saved);
-          } catch (_) {
-            // A migrated in-memory value remains usable if preferences cannot be written.
-          }
-        }
-      }
       return wallpaper;
     } catch (_) {
       return null;
@@ -279,9 +261,7 @@ class CustomWallpaper {
 
   static Future<bool> save(CustomWallpaper wallpaper) async {
     final prefs = await SharedPreferences.getInstance();
-    final json = ContainerPaths.enabled
-        ? await (await ContainerPaths.load()).encodeOwned(wallpaper.toJson(), 'wallpaper')
-        : wallpaper.toJson();
+    final json = wallpaper.toJson();
     return prefs.setString(prefsKey, jsonEncode(json));
   }
 

@@ -16,7 +16,6 @@ import '../../share_code/share_codec.dart' show maxConversationBodyBytes;
 import '../../share_hosted/hosted_client.dart' show HostedShareException;
 import '../../state/account/app_info.dart';
 import '../../state/content/artifact_files.dart';
-import '../../state/content/artifacts.dart';
 import '../../state/chat/chat_state.dart';
 import '../../state/chat/regenerate.dart' show sessionImageBytes;
 import '../../state/session/sessions_state.dart';
@@ -679,7 +678,6 @@ class SharePanelModel extends ChangeNotifier {
         _notify();
       });
     } on PlatformException catch (e) {
-      if (saveWindowDismissed(e)) return;
       _error = e.code == 'permission' ? appL10n.viewShareNoPermission : appL10n.commonSaveFailedRetry;
     } catch (e) {
       _error = artifact != null ? artifactErrorText(e) : appL10n.commonSaveFailedRetry;

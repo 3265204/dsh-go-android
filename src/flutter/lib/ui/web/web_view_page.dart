@@ -1012,24 +1012,7 @@ class _WebViewPageState extends State<WebViewPage> {
     final hidden = _hiddenAt;
     _hiddenAt = null;
     if (after == null || hidden == null || _gone || DateTime.now().difference(hidden) <= after) return;
-    final controller = _controller;
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS && widget.dshWeb) {
-      try {
-        final count = await controller
-            .runJavaScriptReturningResult(
-              "typeof window.__dshAppPendingAttachmentCount === 'function' ? window.__dshAppPendingAttachmentCount() : null",
-            )
-            .timeout(const Duration(seconds: 1));
-        // Only a definite count protects this draft. An unavailable or stuck
-        // page still gets the original socket-recovery reload.
-        if (count is num && count.isFinite && count > 0 && count == count.truncateToDouble()) return;
-      } on Object {
-        // Missing bridge, timeout or WebView error: keep the recovery reload.
-      }
-    }
-    // Asking JavaScript yields: the person may leave or background us again.
-    if (!mounted || _gone || _hiddenAt != null || !identical(controller, _controller)) return;
-    await controller.reload();
+    if (mounted) await _controller.reload();
   }
 
   @override
@@ -1459,10 +1442,8 @@ class _LoadErrorState extends State<_LoadError> {
 class DshWebLink {
   _WebViewPageState? _page;
   bool _retired = false;
-  Completer<WebComposeResult>? _composing;
-  final _correlateComposeReplies = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
-  final _composeReplies = <String, Completer<WebComposeResult>>{};
   int _composeNumber = 0;
+  final _composeReplies = <String, Completer<WebComposeResult>>{};
 
   /// Calls made while no page is attached (the engine still starting, a
   /// host switch rebuilding the page): the next page runs them.
@@ -1477,7 +1458,7 @@ class DshWebLink {
     _queued.clear();
     _page?._pendingScripts.clear();
     _page = null;
-    for (final reply in [?_composing, ..._composeReplies.values]) {
+    for (final reply in _composeReplies.values) {
       if (!reply.isCompleted) reply.complete(const WebComposeResult());
     }
   }
@@ -1519,68 +1500,46 @@ class DshWebLink {
   }) async {
     if (_retired) return const WebComposeResult();
     final done = Completer<WebComposeResult>();
-    final requestId = _correlateComposeReplies ? '${++_composeNumber}' : null;
-    if (requestId == null) {
-      _composing = done;
-    } else {
-      _composeReplies[requestId] = done;
-    }
+    // Multiple shares can arrive before the page acknowledges the first.
+    final requestId = (++_composeNumber).toString();
+    _composeReplies[requestId] = done;
     final draft = {
-      'requestId': ?requestId,
-      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) 'composerAttachmentCount': true,
-      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) 'requireOpenedTarget': true,
+      'requestId': requestId,
       'text': text,
       'files': [
         for (final f in files) {'name': f.name, 'type': ?f.type, 'data': f.base64},
       ],
-      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) 'guardTextFallback': true,
     };
     final script = 'window.__dshAppCompose && window.__dshAppCompose(${jsonEncode(draft)});';
     try {
       await _send(script);
       return await done.future.timeout(timeout, onTimeout: () => const WebComposeResult());
     } finally {
-      if (requestId != null) {
-        _composeReplies.remove(requestId);
-        // A failed paste must not be sent later, after its caller has fallen back.
-        _queued.remove(script);
-        _page?._pendingScripts.remove(script);
-      }
+      _composeReplies.remove(requestId);
+      // A failed paste must not run later, after the caller has fallen back.
+      _queued.remove(script);
+      _page?._pendingScripts.remove(script);
     }
   }
 
   void _composed(String message) {
-    Completer<WebComposeResult>? done;
-    if (_correlateComposeReplies) {
-      try {
-        final reply = jsonDecode(message);
-        if (reply is! Map || reply['requestId'] is! String) return;
-        done = _composeReplies.remove(reply['requestId']);
-      } on FormatException {
-        return;
-      }
-    } else {
-      done = _composing;
+    final Object? reply;
+    try {
+      reply = jsonDecode(message);
+    } on FormatException {
+      return;
     }
+    if (reply is! Map || reply['requestId'] is! String) return;
+    final done = _composeReplies.remove(reply['requestId']);
     if (done == null || done.isCompleted) return;
-    done.complete(WebComposeResult.parse(message));
+    final files = reply['files'];
+    done.complete(WebComposeResult(text: reply['text'] == true, files: files is int ? files : 0));
   }
 }
 
 /// What [DshWebLink.compose] put in the composer.
 class WebComposeResult {
   const WebComposeResult({this.text = false, this.files = 0});
-
-  static WebComposeResult parse(String message) {
-    try {
-      final json = jsonDecode(message);
-      if (json is! Map) return const WebComposeResult();
-      final files = json['files'];
-      return WebComposeResult(text: json['text'] == true, files: files is int ? files : 0);
-    } on FormatException {
-      return const WebComposeResult();
-    }
-  }
 
   /// The text is in the composer.
   final bool text;

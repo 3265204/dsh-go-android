@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import './app.dart';
-import './clipboard/paste_button_messenger.dart' show ClipboardBinding;
+import './clipboard/clipboard_binding.dart' show ClipboardBinding;
 import './links/page_links.dart';
 import './ui/app_navigation.dart' show pageForId;
 import './ui/plugins/plugin_app_policy.dart';

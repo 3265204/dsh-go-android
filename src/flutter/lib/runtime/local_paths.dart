@@ -1,5 +1,3 @@
-import 'dart:io' show Platform;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -24,11 +22,10 @@ class LocalPaths {
   static String get workspace => '$home/workspace';
 
   /// Read the runtime path before creating a session. Android returns null for a Linux guest.
-  static Future<void> load({bool? ohos, MethodChannel channel = const MethodChannel('dsh/runtime')}) async {
-    if (!(ohos ?? (Platform.isAndroid || Platform.operatingSystem == 'ohos' || Platform.isIOS))) return;
+  static Future<void> load({MethodChannel channel = const MethodChannel('dsh/runtime')}) async {
     try {
       final root = await channel.invokeMethod<String>('guestRoot');
-      if (root != null && root.startsWith('/')) _root = root;
+      _root = root != null && root.startsWith('/') ? root : null;
     } on PlatformException {
       // The native side couldn't say.
     } on MissingPluginException {

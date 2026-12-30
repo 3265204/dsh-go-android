@@ -1,4 +1,4 @@
-import 'package:dsh_app/clipboard/paste_button_messenger.dart';
+import 'package:dsh_app/clipboard/clipboard_binding.dart';
 import 'package:dsh_app/ui/theme/motion.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';

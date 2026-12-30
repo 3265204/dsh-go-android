@@ -70,8 +70,6 @@ Future<void> saveMediaItems(BuildContext context, WidgetRef ref, String sessionI
       await media.saveVideoFile(file.path, name: item.name);
       saved++;
     } on PlatformException catch (error) {
-      // Backed out of HarmonyOS's album window: stop asking, nothing to report.
-      if (saveWindowDismissed(error)) break;
       failure ??= error.code;
     } catch (_) {
       failure ??= 'failed';

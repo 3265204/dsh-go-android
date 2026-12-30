@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -8,16 +7,12 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 /// A document chooser belongs to the document that requested it. Navigation,
 /// a renderer loss or disposal retires it even if Android returns a file later.
-/// The platform returns temporary content URIs (on HarmonyOS the system
-/// picker's `file://docs/…` and `file://media/…`), without copying file contents
-/// into Dart or granting the page access to app-private filesystem paths.
+/// Android supplies temporary content URIs, without exposing private paths.
 class WebFileChooser {
-  WebFileChooser({MethodChannel? channel, bool? ohos, this._canChoose})
-    : _channel = channel ?? const MethodChannel('dsh/web-files'),
-      _ohos = ohos ?? Platform.operatingSystem == 'ohos';
+  WebFileChooser({MethodChannel? channel, this._canChoose})
+    : _channel = channel ?? const MethodChannel('dsh/web-files');
 
   final MethodChannel _channel;
-  final bool _ohos;
   final bool Function()? _canChoose;
   int _generation = 0;
   bool _disposed = false;
@@ -29,22 +24,6 @@ class WebFileChooser {
     if (platform is AndroidWebViewController) {
       await platform.setOnShowFileSelector(
         (params) => choose(params, webViewId: platform.webViewIdentifier, currentUrl: controller.currentUrl),
-      );
-    } else if (_ohos) {
-      // oh-flutter's controller has the same method and fields, but its package
-      // is only in the HarmonyOS build.
-      final dynamic ohos = platform;
-      await ohos.setOnShowFileSelector(
-        (dynamic params) => choose(
-          FileSelectorParams(
-            isCaptureEnabled: params.isCaptureEnabled as bool,
-            acceptTypes: List<String>.from(params.acceptTypes as List),
-            filenameHint: params.filenameHint as String?,
-            mode: FileSelectorMode.values.byName((params.mode as Enum).name),
-          ),
-          webViewId: ohos.webViewIdentifier as int,
-          currentUrl: controller.currentUrl,
-        ),
       );
     }
   }
@@ -98,7 +77,6 @@ class WebFileChooser {
   bool _grantedUri(String raw) {
     final uri = Uri.tryParse(raw);
     if (uri == null) return false;
-    if (_ohos) return uri.scheme == 'file' && const {'docs', 'media'}.contains(uri.authority);
     return uri.scheme == 'content' && uri.authority.isNotEmpty;
   }
 

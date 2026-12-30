@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../clipboard/paste_reader.dart';
 import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../plugins/native/native_capabilities.dart';
@@ -15,7 +14,6 @@ import '../../../plugins/native/native_files.dart';
 import '../../../plugins/native/native_model.dart';
 import '../../../plugins/native/native_state.dart';
 import '../../../plugins/native/native_surface.dart';
-import '../../../state/core/android_features.dart';
 import '../../../state/chat/chat_state.dart';
 import '../../../state/chat/composer_insert.dart';
 import '../../../state/engine/hosts_state.dart';
@@ -293,24 +291,12 @@ Future<bool> runNativeTap(
   }
   String? clipboard;
   if (wants.contains('clipboard')) {
-    if (ref.read(operatingSystemProvider) == 'ohos') {
-      // 允许 above only said what may travel with a tap; the system's own button
-      // still grants this read, and pressing it is the gesture from here on.
-      final result = await ref.read(pasteReaderProvider).begin().finish();
-      if (!context.mounted || !guard.current) return false;
-      if (pasteFailureText(result) case final message?) _toast(context, message);
-      // An empty clipboard goes on without one, as on Android; the rest end the tap.
-      if (result.status != PasteStatus.text && result.status != PasteStatus.empty) return false;
-      clipboard = result.text;
-      tappedAt = clock();
-    } else {
-      try {
-        clipboard = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
-      } catch (_) {
-        clipboard = null;
-      }
-      if (!context.mounted || !guard.current) return false;
+    try {
+      clipboard = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+    } catch (_) {
+      clipboard = null;
     }
+    if (!context.mounted || !guard.current) return false;
   }
 
   work.start(control, NativeWork(owner: owner));

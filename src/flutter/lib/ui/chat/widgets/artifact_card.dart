@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
-import '../../../state/core/android_features.dart';
 import '../../../state/content/artifact_files.dart';
 import '../../../state/content/artifacts.dart';
 import '../../common/app_sheet.dart';
@@ -180,16 +179,10 @@ class _ArtifactTileState extends ConsumerState<ArtifactTile> {
   });
 
   Future<void> _save() => _run(_Busy.saving, (files) async {
-    try {
-      final where = await files.saveToDownloads(widget.sessionId, _artifact, onProgress: _onProgress);
-      if (savedInChosenPlace(where)) return appL10n.harmonySaved;
-      return where.startsWith('Download/')
-          ? appL10n.chatSavedToDownloadsPath(where.substring('Download/'.length))
-          : appL10n.chatSavedToPath(where);
-    } catch (e) {
-      if (saveWindowDismissed(e)) return null;
-      rethrow;
-    }
+    final where = await files.saveToDownloads(widget.sessionId, _artifact, onProgress: _onProgress);
+    return where.startsWith('Download/')
+        ? appL10n.chatSavedToDownloadsPath(where.substring('Download/'.length))
+        : appL10n.chatSavedToPath(where);
   });
 
   void _tap() {
@@ -232,10 +225,7 @@ class _ArtifactTileState extends ConsumerState<ArtifactTile> {
       _Busy.fetching =>
         _progress == null ? appL10n.chatDownloading : appL10n.chatDownloadingPercent((_progress! * 100).round()),
       _Busy.opening => appL10n.chatOpening,
-      _Busy.saving =>
-        ref.watch(operatingSystemProvider) == 'ohos'
-            ? appL10n.harmonySaving
-            : appL10n.chatSavingToDownloads,
+      _Busy.saving => appL10n.chatSavingToDownloads,
       null =>
         _note ??
             artifact.description ??
@@ -425,24 +415,18 @@ enum ArtifactAction {
   const ArtifactAction(this.icon);
   final IconData icon;
 
-  String labelOn({required bool harmony}) => switch (this) {
+  String get label => switch (this) {
     ArtifactAction.preview => appL10n.chatPreview,
     ArtifactAction.open => appL10n.commonOpen,
     ArtifactAction.openWith => appL10n.commonOpenWith,
     ArtifactAction.share => appL10n.commonShare,
-    ArtifactAction.save =>
-      harmony
-          ? appL10n.harmonySaveToFile
-          : appL10n.chatSaveToDownloads,
+    ArtifactAction.save => appL10n.chatSaveToDownloads,
     ArtifactAction.copyPath => appL10n.chatCopyPath,
   };
 
-  String? hintOn({required bool harmony}) => switch (this) {
+  String? get hint => switch (this) {
     ArtifactAction.open => appL10n.chatOpenInDefaultApp,
-    ArtifactAction.save =>
-      harmony
-          ? appL10n.harmonySaveChooseLocation
-          : appL10n.chatDownloadsFolderHint,
+    ArtifactAction.save => appL10n.chatDownloadsFolderHint,
     _ => null,
   };
 }
@@ -511,10 +495,8 @@ Future<ArtifactAction?> showArtifactMenu(
   bool officeToPdf = false,
 }) {
   final l10n = context.l10n;
-  final harmony = ProviderScope.containerOf(context, listen: false).read(operatingSystemProvider) == 'ohos';
-  // HarmonyOS has no /sdcard: a path that reads like one isn't in this phone's Downloads.
   // A turn snapshot can differ from the current file at its original path.
-  final inDownloads = !harmony && !artifact.snapshotImage && artifact.inPhoneDownloads;
+  final inDownloads = !artifact.snapshotImage && artifact.inPhoneDownloads;
   Feel.tick();
   return showAppSheet<ArtifactAction>(
     context,
@@ -578,8 +560,8 @@ Future<ArtifactAction?> showArtifactMenu(
                     SettingsTile(
                       icon: action.icon,
                       tinted: false,
-                      title: action.labelOn(harmony: harmony),
-                      subtitle: action.hintOn(harmony: harmony),
+                      title: action.label,
+                      subtitle: action.hint,
                       chevron: false,
                       onTap: () => Navigator.pop(sheet, action),
                     ),

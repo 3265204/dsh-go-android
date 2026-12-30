@@ -2,8 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import '../../state/core/android_features.dart';
-import '../../state/content/artifacts.dart' show savedInChosenPlace, saveWindowDismissed;
 import '../../state/engine/connection_state.dart';
 import '../../state/session/session_export.dart';
 import '../common/list_page_row.dart';
@@ -42,11 +40,11 @@ class _SessionExportPageState extends ConsumerState<SessionExportPage> {
         case _Action.save:
           final where = await exporter.saveToDownloads(widget.sessionId);
           if (mounted) {
-            showBriefNotice(context, savedInChosenPlace(where) ? l10n.harmonySaved : l10n.featuresExportSavedTo(where));
+            showBriefNotice(context, l10n.featuresExportSavedTo(where));
           }
       }
     } catch (error) {
-      if (mounted && !saveWindowDismissed(error)) {
+      if (mounted) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(sessionExportErrorText(error))));
       }
     } finally {
@@ -67,7 +65,6 @@ class _SessionExportPageState extends ConsumerState<SessionExportPage> {
     final connected = ref.watch(activeConnectionProvider).value != null;
     final supported = ref.watch(sessionLogExporterProvider).supported;
     final idle = _busy == null;
-    final harmony = ref.watch(operatingSystemProvider) == 'ohos';
     return AppPage.list(
       title: l10n.featuresExportTitle,
       subtitle: Text(l10n.featuresExportSubtitle),
@@ -93,12 +90,8 @@ class _SessionExportPageState extends ConsumerState<SessionExportPage> {
               ),
               ListPageRow(
                 icon: AppIcons.download,
-                title: harmony
-                    ? l10n.harmonySaveToFile
-                    : l10n.featuresExportSaveDownloads,
-                subtitle: harmony
-                    ? l10n.harmonySaveChooseLocation
-                    : l10n.featuresExportDownloadsHint,
+                title: l10n.featuresExportSaveDownloads,
+                subtitle: l10n.featuresExportDownloadsHint,
                 trailing: _spinner(_Action.save),
                 chevron: _busy != _Action.save,
                 onTap: idle ? () => _run(_Action.save) : null,

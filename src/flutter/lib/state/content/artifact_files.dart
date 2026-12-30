@@ -11,7 +11,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../l10n/l10n.dart';
-import '../core/android_features.dart' show operatingSystemProvider;
 import './artifacts.dart';
 import '../engine/connection_state.dart';
 import './image_snapshots.dart';
@@ -60,12 +59,8 @@ String artifactErrorText(Object error) {
 
 /// Artifact files of the active connection.
 ///
-/// The local engine's files are already on the phone (inside the Linux
-/// environment, or in shared storage): Android gets them in place. A remote
-/// Host's file is downloaded once into the app cache (`artifacts/`), keyed by
-/// Host, session and path, and fetched again when the Host reports a new
-/// version. HarmonyOS logical workspace files use the same Session-aware
-/// byte service because their logical paths are not platform file paths.
+/// Android resolves local files in place for both engines. Remote files are
+/// cached by host, session and path until the host reports a new version.
 class ArtifactFiles {
   ArtifactFiles({
     required this.connection,
@@ -73,18 +68,15 @@ class ArtifactFiles {
     Future<void> Function(ShareParams params)? share,
     Future<Directory> Function()? cacheRoot,
     ImageSnapshots? snapshots,
-    String? operatingSystem,
   }) : _share = share ?? _systemShare,
        _cacheRoot = cacheRoot ?? getTemporaryDirectory,
-       snapshots = snapshots ?? ImageSnapshots(root: cacheRoot),
-       _operatingSystem = operatingSystem ?? Platform.operatingSystem;
+       snapshots = snapshots ?? ImageSnapshots(root: cacheRoot);
 
   final HostConnection? connection;
   final FilesChannel channel;
   final ImageSnapshots snapshots;
   final Future<void> Function(ShareParams params) _share;
   final Future<Directory> Function() _cacheRoot;
-  final String _operatingSystem;
 
   // Serializes the 2-step async publish (rename target + write .version) per
   // artifact cache directory so concurrent downloads never pair one version's
@@ -193,8 +185,7 @@ class ArtifactFiles {
           bytes.add(chunk);
         }
 
-        final sessionCopy = conn.isLocal && _operatingSystem == 'ohos' && artifact.path.startsWith('/workspaces/');
-        if (conn.isLocal && !sessionCopy) {
+        if (conn.isLocal) {
           final host = await channel.resolveGuest(artifact.path);
           if (host == null) throw const ArtifactError('missing');
           final file = File(host);
@@ -230,10 +221,7 @@ class ArtifactFiles {
   }) async {
     final conn = connection;
     if (conn == null) throw const ArtifactError('offline');
-    // This prefix selects a transport, not authority. The existing Session
-    // file service still resolves the path and checks its workspace grant.
-    final sessionCopy = conn.isLocal && _operatingSystem == 'ohos' && artifact.path.startsWith('/workspaces/');
-    if (conn.isLocal && !sessionCopy) {
+    if (conn.isLocal) {
       if (asked) {
         // The service's answer is the grant; the bytes are then read directly.
         final stat = prefetchedStat ?? await conn.client.statFile(sessionId, artifact.path);
@@ -286,7 +274,6 @@ class ArtifactFiles {
               ? null
               : (received, total) => onProgress(total == null || total == 0 ? null : received / total),
         );
-        if (sessionCopy) await sink.flush();
       } finally {
         await sink.close();
       }
@@ -309,21 +296,7 @@ class ArtifactFiles {
     void Function(double?)? onProgress,
   }) async {
     final source = await materialize(sessionId, artifact, onProgress: onProgress);
-    if (_operatingSystem != 'ohos' || !artifact.snapshotImage || artifact.kind != ArtifactKind.image) {
-      return action(source);
-    }
-    // Harmony admits cache/temp inputs, not the durable support-directory store.
-    // Open/share make their own native copies; save reads before replying. Keep
-    // this bridge copy until that Future settles, not for the external reader.
-    final root = await _cacheRoot();
-    await root.create(recursive: true);
-    final directory = await root.createTemp('image-snapshot-export-');
-    try {
-      final file = await source.copy('${directory.path}/${_safeName(artifact.name)}');
-      return await action(file);
-    } finally {
-      await directory.delete(recursive: true);
-    }
+    return action(source);
   }
 
   /// Opens [artifact] in the app Android picks for its type ([chooser]: the
@@ -456,7 +429,6 @@ final artifactFilesProvider = Provider<ArtifactFiles>(
     connection: ref.watch(activeConnectionProvider).value,
     channel: ref.watch(filesChannelProvider),
     snapshots: ref.watch(imageSnapshotsProvider),
-    operatingSystem: ref.watch(operatingSystemProvider),
   ),
 );
 

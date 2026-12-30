@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../links/app_links.dart';
 import '../../links/launcher_entries.dart';
 import '../../links/share_intake.dart';
-import '../../state/core/android_features.dart';
 import '../../state/chat/attachments.dart';
 import '../../state/chat/compose_inbox.dart';
 import '../../state/chat/draft_store.dart';
@@ -70,29 +69,14 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
       ref.read(appLinksProvider).add(link.appLink);
       return;
     }
-    // Android's native side keeps only a few unread shares, dropping the oldest
-    // as the next arrives, with no way to say one is still wanted: read it now.
-    final os = ref.read(operatingSystemProvider);
-    if (os != 'ohos' && os != 'ios') {
-      final request = await ComposeRequest.fromShare(share, heldBytes: _heldDraftBytes);
-      if (mounted) await _compose(request);
-      return;
-    }
-    // HarmonyOS's and iOS's inboxes hold a batch until it is used. Read after
-    // the answer: shares arriving behind an unanswered 「放弃修改？」 wait in the
-    // cache, not in memory.
-    await _showChat();
-    if (!mounted) return ComposeRequest.discardShare(share);
     final request = await ComposeRequest.fromShare(share, heldBytes: _heldDraftBytes);
-    if (mounted) ref.read(composeInboxProvider.notifier).push(request);
+    if (mounted) await _compose(request);
   }
 
   /// Bytes the draft this arrival lands in already holds; share loading checks
   /// the message's whole budget before buffering anything.
   int get _heldDraftBytes {
-    // iOS shares always merge into the new-chat draft, even when another
-    // conversation is selected. Its attachments own the pre-read budget.
-    final key = ref.read(operatingSystemProvider) == 'ios' ? 'new' : ref.read(currentSessionProvider) ?? 'new';
+    final key = ref.read(currentSessionProvider) ?? 'new';
     final draft = ref.read(draftStoreProvider).drafts[key];
     return totalAttachmentBytes(draft?.attachments ?? const []);
   }
@@ -136,7 +120,6 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
         }
     }
   }
-
 
   /// A file opened with the app that no feature registered for.
   Future<bool> _onFile(Uri uri) async {

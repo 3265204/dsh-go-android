@@ -66,7 +66,7 @@ class _PhoneTracePageState extends ConsumerState<PhoneTracePage> {
         if (mounted) showBriefNotice(context, context.l10n.pluginsDiagnosticsCopied);
       }
     } catch (error) {
-      if (mounted && !saveWindowDismissed(error)) showBriefNotice(context, context.l10n.commonFailedTryAgain);
+      if (mounted) showBriefNotice(context, context.l10n.commonFailedTryAgain);
     } finally {
       if (mounted) setState(() => _exporting = null);
     }
