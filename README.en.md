@@ -4,7 +4,9 @@
 
 An unofficial Android client for [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness). Manage chats and workspaces, switch models, use DSH plugins, or grant the assistant permission to interact with other apps.
 
-**DSH runs on your phone. The model may not.** If you choose a cloud model, requests go to that provider. You can chat without enabling phone control.
+**DSH runs in a native Android Node.js process.** Cloud model requests go to your chosen provider. You can chat without enabling phone control. Remote hosts may offer additional tools.
+
+An in-place upgrade keeps chats, skills, settings and workspace files. After checking your data, you can remove the previous system backup under Settings → Local engine. This also deletes files you added to the old system directories. See [Local engine](src/flutter/assets/skills/dsh-go-guide/en-03-engine-hosts.md).
 
 ## Install and use
 
@@ -21,7 +23,7 @@ make analyze-flutter
 make test
 ```
 
-After cloning or running `flutter clean`, use `make setup-flutter` to generate localizations and initialize Flutter dependencies. `make i18n-check` only needs Python 3 and Make. Source checks and unit tests do not need the DSH runtime. [Building an APK](docs/development.md#构建-apk) requires a separate runtime bundle for the target ABI.
+After cloning or running `flutter clean`, use `make setup-flutter` to generate localizations and initialize Flutter dependencies. `make i18n-check` only needs Python 3 and Make. Flutter and JVM tests run independently. Before [building an APK](docs/development.md#构建-apk), use the [native runtime build script](runtime/native/README.md) to prepare Node and the two JS layers for the target ABI.
 
 [Architecture](docs/architecture.md) · [Localization](docs/i18n.md) · [Submit a PR](CONTRIBUTING.en.md) · [Report a security issue privately](SECURITY.en.md)
 

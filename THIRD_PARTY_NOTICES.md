@@ -1,6 +1,6 @@
 # 第三方声明（Third-Party Notices）
 
-本文件集中列出 dsh-go 复制或改写进源码的第三方代码与素材，以及随 App 一起分发的字体、原生库和 Linux 运行时组件。源文件头用 `SPDX-FileCopyrightText` / `SPDX-License-Identifier` 标记版权与许可，并指向本文件；各项目的派生关系见各条目。
+本文件集中列出 dsh-go 复制或改写进源码的第三方代码与素材，以及随 App 一起分发的字体、原生库和 Node.js 运行时组件。源文件头用 `SPDX-FileCopyrightText` / `SPDX-License-Identifier` 标记版权与许可，并指向本文件；各项目的派生关系见各条目。
 
 - App 内「设置 › 开源许可」页随 APK 分发同样的声明（`src/flutter/lib/ui/common/third_party_licenses.dart`，字体在 `src/flutter/lib/ui/settings/font_licenses.dart`）。
 - Dart / Flutter 依赖应按 `src/flutter/pubspec.lock`（以及本地包的 lock）核对直接与传递依赖；Flutter 从包根 `LICENSE` 收集许可并显示在许可证页。这里不逐包重复，发行前仍须核验实际 APK 的许可资产，不能仅凭依赖声明认定已收录。
@@ -427,7 +427,6 @@ Copyright (c) 2026 Anywhere Labs, used under the MIT License.
 | spake2-android（libadb-android 的依赖） | 2.2.1 | LGPL-3.0 | Copyright 2021 Muntashir Al-Islam | 无线调试配对的 SPAKE2 |
 | Conscrypt（`org.conscrypt:conscrypt-android`） | 2.8.0 | Apache-2.0 | Copyright 2016 The Android Open Source Project | libadb 的 TLS；NOTICE 原文见文末 |
 | Bouncy Castle（`bcprov`、`bcpkix-jdk15to18`） | 1.81 | Bouncy Castle Licence（MIT 条款） | Copyright (c) 2000-2023 The Legion of the Bouncy Castle Inc. | 自签名 ADB 客户端证书 |
-| XZ for Java（`org.tukaani:xz`） | 1.10 | 0BSD | Copyright (C) The XZ for Java authors and contributors | 解压 `.tar.xz` 运行时包 |
 | AndroidX WebKit | 1.15.0 | Apache-2.0 | The Android Open Source Project | 网页插件的深色模式 |
 | AndroidX Media3（`androidx.media3:media3-exoplayer`） | 1.8.0 | Apache-2.0 | The Android Open Source Project | 自定义启动视频和视频壁纸的播放（壁纸无缝循环） |
 | flutter_webrtc（pub 包，含 Android 插件代码） | 1.6.3 | MIT；其 NOTICE 另含 react-native-webrtc（MIT，Copyright (c) 2015 Howard Yang）与 `SimulcastVideoEncoderFactoryWrapper.kt`（Apache-2.0，Copyright 2017, Lyo Kato；Copyright 2017-2021, Shiguredo Inc.），原文见文末 | Copyright (c) 2018 湖北捷智云技术有限公司 | DSH Remote 直连（P2P / TURN）的 DataChannel；只用数据通道，不碰麦克风、摄像头和音频会话 |
@@ -441,13 +440,6 @@ Copyright (c) 2026 Anywhere Labs, used under the MIT License.
 | smart-turn v3.2（模型文件 `assets/speech/smart-turn-v3.2-cpu.onnx`） | `f766f81` | BSD-2-Clause | Copyright (c) 2024–2025, Daily | 语音通话判断一句话说完没有 |
 | sherpa-onnx（pub 包 `sherpa_onnx`、`sherpa_onnx_android_*`） | 1.13.4 | Apache-2.0 | Xiaomi Corporation 与 k2-fsa 贡献者 | 手机上的流式语音识别；它带的 `libonnxruntime.so` 也是 ONNX Runtime 1.27.0，只打包一份 |
 | Streaming Zipformer 中英双语模型（不随 APK，按需下载，csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20） | `98590b7` | Apache-2.0 | csukuangfj；上游 pfluo/k2fsa-zipformer-chinese-english-mixed | 实时字幕；许可全文随 APK 的 `assets/licenses/streaming-asr-model-APACHE-2.0.txt` |
-
-### tawcroot（tawc，MIT）
-
-「tawcroot 加速启动」用的 `libtawcroot.so`，由 `runtime/tawcroot/build.py` 从 [tawc](https://github.com/wmww/tawc) 固定提交 `a49a4075228f4801dadc1eee584aed33fe8ea4ce`（源码归档 SHA-256 `74487243bde86c303e786e79cd4a13e98c3279cae4ab7725dcf5fa51c0b530c1`）的 `tawcroot/src`、`tawcroot/include` 编译；编译前打上本地覆片 `runtime/tawcroot/bind-aware-oracle.diff`（修复经手机存储快捷链接访问子路径误报 EACCES）及 `runtime/tawcroot/shm-bind-precedence.diff`（显式 `/dev/shm` 绑定优先，保留跨进程共享语义），其余是上游原样。tawc 的 README 写明 `deps/` 以外的代码都是 MIT（[LICENSE.MIT](https://github.com/wmww/tawc/blob/a49a4075228f4801dadc1eee584aed33fe8ea4ce/LICENSE.MIT)）；整个项目因 `deps/` 里的 GPLv3 代码按 GPLv3 发布，那部分我们不编译、不分发。
-
-- 版权：Copyright (c) 2026 Sophie Winter
-- 许可：MIT（全文见文末「MIT License」），App 内「开源许可」页的 `tawcroot (tawc)` 条目附全文
 
 ### WebRTC 150.7871.04 核对记录（2026-10-30）
 
@@ -518,36 +510,18 @@ PY_APK
 
 原生版使用 [unicode-segmenter 0.17.3](https://www.npmjs.com/package/unicode-segmenter/v/0.17.3) 为模型标签和终端文本划分字素簇。Copyright (c) 2024 Hyeseong Kim，MIT 许可，原文保留在 `deps.tgz` 内的 `node_modules/unicode-segmenter/LICENSE`。
 
-### 默认 Linux 运行时
-
-APK 内置的 Linux 运行时作为[独立构建输入](docs/development.md#构建-apk)提供，以下组件来自上游二进制或软件包，各自保留许可证；构建会裁剪文件，并为 APK 命名规则修改 proot 的 DT_NEEDED 和 libtalloc 的 DT_SONAME，具体修改记录在构建报告中：原生部分的许可证文本在 APK 的 `assets/runtime/licenses/` 下，Ubuntu 软件包的版权文件保留在运行时的 `/usr/share/doc/`。
-
-| 组件 | 版本 | 来源 | 许可 |
-|---|---|---|---|
-| proot | 5.1.107.105 | Termux（源码 https://github.com/termux/proot） | GPL-2.0（`licenses/proot-COPYING.txt`） |
-| libtalloc | 2.5.0 | Termux | LGPL-3.0-or-later（`licenses/libtalloc-notice.txt`） |
-| libandroid-shmem | 0.7 | Termux | BSD-3-Clause（`licenses/libandroid-shmem-copyright.txt`） |
-| Ubuntu Base 与软件包（tzdata、ca-certificates、git 及依赖） | 24.04.5 | Canonical / Ubuntu | 各包自带，见 `/usr/share/doc/` |
-| Node.js | 24.22.3 | https://nodejs.org | MIT 及其捆绑组件的许可 |
-| CPython | 3.12.15 | astral-sh/python-build-standalone | PSF-2.0 及其捆绑组件的许可 |
-| pnpm | 11.28.5 | npm | MIT |
-| DeepSeek Harness 主包（`@deepseek-ai/dsh`） | 0.3.0-rc.4 | npm | MIT；实际补丁见 APK 中 `assets/runtime/manifest.json` 的 `dshPatches` |
-
-GPL / LGPL 组件的对应源码：proot、libtalloc、libandroid-shmem 的二进制取自 Termux 官方 apt 仓库（https://packages.termux.dev/apt/termux-main ），`runtime/build-runtime.sh` 固定了每个 .deb 的 SHA-256。源码分别在 https://github.com/termux/proot （tag `v5.1.107.105`，构建时一并下载并核对哈希）、https://www.samba.org/ftp/talloc/ （2.5.0）、https://github.com/termux/libandroid-shmem （0.7）；Termux 的构建配方在 https://github.com/termux/termux-packages 。本项目对这三个二进制的修改只有上面说的 DT_NEEDED / DT_SONAME 改名。
+DeepSeek Harness 主包（`@deepseek-ai/dsh`，0.3.0-rc.4）按 MIT 许可分发。实际补丁见 APK 中 `assets/runtime/manifest.json` 的 `dshPatches`。
 
 ### npm 传递依赖与发行核验
 
-主包的 MIT 许可不覆盖所有传递依赖。当前依赖由运行时归档内的 `/opt/dsh/package-lock.json` 固定，摘要见清单 `build.dshLockSha256`。以下版本和许可对应这份 lock；可选平台包是否分发，以目标 ABI 的实际 rootfs 文件清单为准。
+DSH 及其依赖由 [npm 锁文件](runtime/native/package-lock.json)固定。以下列出主要组件，具体随包文件以 `deps.tgz` 和 `dsh.tgz` 为准。各依赖保留各自的许可。
 
 | 组件 | 固定版本 | 许可声明与随包条款 | 发行边界 |
 |---|---|---|---|
-| DeepSeek Harness 功能包（`@deepseek-ai/dsh-*`，包括对话导入、设备管理、SessionData、SQLite 存储及工具 registry） | 0.3.0-rc.4 | MIT | 保留各包 LICENSE；该范围不包括下面单列的 LibreOffice 与原生系统包 |
-| `@deepseek-ai/libreoffice-kit` | 0.2.5 | MPL-2.0，另附组件通知 | 保留 LICENSE、NOTICE 与 `frame-forwarding/LICENSE`；字体数据和 Windows delay-load 的独立通知也随对应文件保留 |
-| `@deepseek-ai/libreoffice-kit-linux-arm64-glibc`、`@deepseek-ai/libreoffice-kit-linux-x64-glibc` | 0.2.4 | MPL-2.0；捆绑库另有各自许可 | 按 ABI 保留平台包的 LICENSE、`licenses/` 与 `sources/`；对应源码和第三方通知由具体引擎发行物确定 |
-| `@deepseek-ai/node-addon-system` 及 Linux 原生平台包 | 0.1.2 | 包声明 BSD-3-Clause；入口包另附 DeepSeek MIT 通知 | 保留原生平台包的 BSD 三条款及 node-addon-landlock-run contributors 版权声明，同时保留入口包通知 |
+| DeepSeek Harness 功能包（`@deepseek-ai/dsh-*`，包括对话导入、设备管理、SessionData、SQLite 存储及工具 registry） | 0.3.0-rc.4 | MIT | 保留各包 LICENSE。原生系统包单列 |
+| `@deepseek-ai/node-addon-system` | 0.1.2 | 包声明 BSD-3-Clause，入口包另附 DeepSeek MIT 通知 | 保留入口包通知。文件锁和排他发布由本项目的 Android 原生库提供。 |
 | `@earendil-works/pi-ai` | 1.10.0 | MIT | 版权所有 © 2026 Earendil Inc.；来源为[上游 v1.10.0 许可](https://github.com/earendil-works/pi/blob/v1.10.0/LICENSE)，版权行与 MIT 全文见下文 |
 | `@modelcontextprotocol/core`、`@modelcontextprotocol/client`、`@modelcontextprotocol/server` | 2.2.0 | 包声明 MIT；实际 LICENSE 同时包含 Apache-2.0 与 MIT 文本 | 保留完整迁移说明与许可全文，按各贡献适用的条款分发，见下文 |
-| `@img/sharp-libvips-linux-arm64`、`@img/sharp-libvips-linux-x64` | 1.3.4 | LGPL-3.0-or-later | 按目标 ABI 的实际安装结果核对 libvips 及其捆绑组件许可与对应源码 |
 | `@isaacs/fs-minipass` | 4.0.1 | ISC | 保留 Isaac Z. Schlueter and Contributors 的版权与 ISC 许可 |
 | `chownr` | 3.0.0 | BlueOak-1.0.0 | 保留完整 LICENSE.md，包括其中对各源码组件许可的说明 |
 | `minipass` | 7.1.3 | BlueOak-1.0.0 | 保留 LICENSE.md 或[Blue Oak 1.0.0 许可链接](https://blueoakcouncil.org/license/1.0.0) |
@@ -565,7 +539,7 @@ GPL / LGPL 组件的对应源码：proot、libtalloc、libandroid-shmem 的二�
 
 MCP 2.2.0 的随包 LICENSE 与[上游同版本文本](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.2.0/LICENSE)一致：已取得重新授权的贡献及新代码、规范贡献按 Apache-2.0，尚未取得同意的原 MIT 贡献继续按 MIT；文档贡献（不含规范）按 CC-BY-4.0。发行时保留这一说明及其附带的 Apache-2.0、MIT 全文，不能只根据 package.json 的 MIT 字段裁掉其余条款。
 
-`runtime/lib/rtbuild.py` 保留 Node 发行包的 `LICENSE` 为 `/opt/node/LICENSE`，保留 Ubuntu `/usr/share/doc/*/copyright`，npm 的许可文件不属于常规开发元数据裁剪项。仍须对最终归档检查许可文件和 symlink 目标是否可用，特别是 npm 包未附许可正文的情形。保留许可文本与提供 GPL/LGPL 等组件适用的对应源码是不同检查项；应为具体发行物记录版本、构建配方、修改和可获取的对应源码，不能只用项目主页或一份声明代替。
+发行核验时请按实际归档、原生库和锁定版本检查许可及通知。请记录构建配方和本地修改，并保留所需的对应源码和许可文件。
 
 ### Unicode Character Database 15.0.0（Unicode 数据许可）
 
@@ -1000,24 +974,6 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 DEALINGS IN THE SOFTWARE.
 ```
 
-### BSD Zero Clause License（XZ for Java）
-
-```text
-Copyright (C) The XZ for Java authors and contributors
-
-Permission to use, copy, modify, and/or distribute this
-software for any purpose with or without fee is hereby granted.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL
-WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED
-WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL
-THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR
-CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
-LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
-NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
-CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-```
-
 ### NOTICE：flutter_webrtc 1.6.3（pub 包原文照录）
 
 ```text
@@ -1139,8 +1095,7 @@ of the date such litigation is filed.
 
 - SIL Open Font License 1.1：`src/flutter/assets/fonts/OFL.txt`
 - CC0 1.0 Universal（KayKit: Furniture Bits (1.0)）：https://creativecommons.org/publicdomain/zero/1.0/ ；上游原始声明全文随 App 资产存放于 `flutter/assets/licenses/kaykit-furniture-bits.txt`
-- GNU LGPL-3.0（spake2-android、libtalloc）：https://www.gnu.org/licenses/lgpl-3.0.txt ；它以 GNU GPL-3.0 为基础，两份全文一并附在 App 内许可页的 spake2-android 条目里：https://www.gnu.org/licenses/gpl-3.0.txt
-- GNU GPL-2.0（proot）：随 APK 附带于 `assets/runtime/licenses/proot-COPYING.txt`
+- GNU LGPL-3.0（spake2-android）：https://www.gnu.org/licenses/lgpl-3.0.txt ；它以 GNU GPL-3.0 为基础，两份全文一并附在 App 内许可页的 spake2-android 条目里：https://www.gnu.org/licenses/gpl-3.0.txt
 
 ## Google ML Kit Text Recognition (Chinese)
 

@@ -1,6 +1,6 @@
 # Terminal
 
-The conversation's terminal runs commands in the same workspace as the AI, using the engine on your phone.
+On a remote host with terminal support, run commands in the current conversation’s workspace. The on-device engine has no interactive terminal. Android Shell in Phone control requires separate permission.
 
 The terminal belongs to the open conversation, so open one first.
 

@@ -1,11 +1,11 @@
 # 项目架构
 
-DSH Go 只构建 Android 客户端。Flutter 负责页面与状态，Kotlin 负责 Android 系统交互和本机引擎生命周期，纯 Dart 的 `dsh_client` 负责 DSH 协议。两种本机引擎都通过回环地址提供相同接口，模型请求按配置发给所选服务。
+DSH Go 只构建 Android 客户端。Flutter 负责页面与状态，Kotlin 负责 Android 系统交互和本机引擎生命周期，纯 Dart 的 `dsh_client` 负责 DSH 协议。Android 原生 Node.js 子进程在回环地址提供本机接口，模型请求按配置发给所选服务。
 
 ```mermaid
 flowchart LR
     UI["Flutter 页面与状态"] <-->|"RuntimeBridge：状态和生命周期"| Host["Kotlin Android 宿主"]
-    Host -->|"安装与启动"| Runtime["本机 DSH 运行时（dsh web）"]
+    Host -->|"安装与启动"| Runtime["Android Node.js · dsh web"]
     UI <-->|"应用 API 与流式事件"| Client["dsh_client"]
     Client <-->|"HTTP / WebSocket（回环）"| Runtime
     Runtime -->|"模型请求"| Model["所选模型服务"]
@@ -33,9 +33,11 @@ flowchart LR
 
 ## 宿主与引擎
 
-- 默认构建使用 Linux 运行时，打包输入在 `runtime/out/`，应用 ID 为 `dsh.go.android`。设置 `DSH_NATIVE_ENGINE=1` 时构建 [Android 原生托管版](../runtime/native/README.md)，输入在 `runtime/out-native/`，应用 ID 为 `dsh.go.android.node`。两者各自保存会话、工作区和凭据。原生版单独打包 DSH 代码与依赖，改代码时可以复用依赖层。
-- [LocalPaths](../src/flutter/lib/runtime/local_paths.dart) 通过 `guestRoot` 区分 Linux 路径与原生路径。路径只决定引擎如何定位文件。扫描手机下载目录还需要本机连接和「访问手机文件」开关，实际访问由 Android 宿主校验。
-- 设置、分享、通知和权限向导直接使用 Android 通道。远程主机提供的能力由插件层判断，历史会话中的工具结果仍按 DSH 协议展示。
+- [Android 宿主](../src/kotlin/dsh/app/runtime/)通过 `DshService` 维护前台服务。`NativeLaunch` 从 Android 的 `nativeLibraryDir` 启动 `libdshnode.so`，加载 `libnode.so`，把 DSH 入口和各项覆盖配置逐个作为参数传入。正常、恢复索引和安全模式使用同一个 Node 进程入口。安全模式使用单独的配置，不启动手机桥。
+- [构建脚本](../runtime/native/README.md)从锁定的 npm 依赖构建 `deps.tgz` 和 `dsh.tgz`。`RuntimeInstaller` 按 schema 3 清单校验差异层，再在暂存目录解压并检查文件。`NativeLayers` 在激活成功后写版本标记。只更新 DSH 时复用依赖层。
+- 数据目录沿用 `files/runtime/rootfs`，使原有文档 ID 继续有效。`opt/node_modules` 放依赖，`opt/dsh` 放 DSH，`root/.dsh` 保存会话、配置和技能，`root/workspace` 是默认工作区。[LocalPaths](../src/flutter/lib/runtime/local_paths.dart)从 Android 私有目录推导实际路径。旧会话里的 `/root` 在读取时转换，磁盘上的原始头保持不变。访问手机共享目录还要检查本机连接、用户开关和 Android 权限。
+- [旧版迁移](../src/kotlin/dsh/app/runtime/LegacyRuntimeMigration.kt)把旧文件链接转换为 Android 能读取的文件，保留用户主目录和救援数据。其他旧系统文件移至 `files/runtime/previous-system`，不会被启动。中断后可重试，确认数据无误后可从本机引擎页单独删除备份。
+- 本机提供聊天、文件、内置网页与插件管理。需要交互式终端、Python、Office 或市场包管理器时，连接具备相应能力的远程主机。手机工具的 Android sh 由用户单独授权。
 
 ## RuntimeStatus
 
@@ -45,7 +47,7 @@ flowchart LR
 - 进入 `running` 且已有本机地址与启动令牌后，Dart 才连接 `dsh web`。引擎进程存活不等于会话已连通；RPC 错误或事件重连应在客户端层处理。
 - 通道字段调整时同时修改原生生产者、Dart 解码与测试。不要把启动令牌、凭据或完整私有路径写进用户可分享的日志。
 
-Android `namespace` 为 `dsh.app`，正式安装的 `applicationId` 为 `dsh.go.android`；不要为了目录整理而改包标识。Gradle 有意将 `targetSdk` 设为 28，为应用私有目录中的 Linux 可执行文件保留兼容性；当前配置不面向 Google Play。改运行时或 SDK 前应在两个 ABI 验证编译，再上真机验证安装、启动和升级，不能只看 Flutter 测试。
+Android `namespace` 为 `dsh.app`，正式安装的 `applicationId` 为 `dsh.go.android`。当前 `targetSdk` 保持 28。测试包 `dsh.go.android.test` 使用独立的数据目录，验证覆盖升级时须保持应用 ID 和签名一致。
 
 ## 诊断包
 

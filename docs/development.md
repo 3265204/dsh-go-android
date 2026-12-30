@@ -36,7 +36,7 @@ make test
 | --- | --- |
 | Flutter 设置页 | 完成初始化后运行 `(cd src/flutter && flutter test --no-pub ../../test/flutter/settings)`；全量用 `make test-flutter`。测试位于工程外，不能省略路径。 |
 | 客户端通信 | `(cd src/packages/dsh_client && dart pub get && dart analyze)`，再运行受影响的 Flutter 会话和连接测试。 |
-| Kotlin 或平台通道 | `make test-android` 对应 `:app:testX64DebugUnitTest`，在开发机执行，不是模拟器测试。通道变更还要验证 Dart 对端。 |
+| Kotlin 或平台通道 | `make test-android` 对应 `:app:testArm64DebugUnitTest`，在开发机执行，不是模拟器测试。通道变更还要验证 Dart 对端。 |
 | 翻译 | `make i18n-check` 只读校验；`make test-i18n` 加跑校验器测试。修改 Flutter 分片后先执行 `make i18n`，见[本地化](i18n.md)。 |
 | 应用内用户指南 | 完成初始化后运行 `(cd src/flutter && flutter test --no-pub ../../test/flutter/guide_bundle_test.dart)`，检查打包后的章节、双语索引和页面链接。 |
 
@@ -51,45 +51,22 @@ make test
 
 ## 构建 APK
 
-[Android 原生托管版本](../runtime/native/README.md)使用独立的应用 ID 和构建目录，可离线更新 DSH 代码层。下面介绍默认的 Linux 版本。
-
-默认运行时使用 [DSH 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4) 和 Node.js 24.22.3，版本和必要补丁见 [engine.json](../runtime/engine.json)。不能直接用桌面 npm 包替换 Android 运行时。构建方需保留 Android 适配，在 `dsh-app-boot.diff` 后应用[手机端补丁](../runtime/patches/android-no-desktop-cua.diff)，并在清单的 `dshPatches` 中列出。该补丁不加载桌面电脑操控，也不在迁移旧配置时自动开启它；手机操控仍由本机权限控制。
-
-为 RC4 构建时，用仓库中的 [Bash 工具补丁](../runtime/patches/companion/dsh-tool-bash.diff) 替换原补丁集的同名文件。先保留上游参数校验和展示逻辑，再为完整工具定义接入手机端执行结果处理。完成 Android 补丁集后，依次应用上下文优化和自动记忆补丁。
-
-选择**目标设备**的 ABI。Gradle 风味 `arm64` 对应 `arm64-v8a`，`x64` 对应 `x86_64`。仓库不分发运行时归档或生成器。向可信构建方取得与版本和 ABI 匹配的完整输入，核对校验和，按[构建脚本](../src/flutter/android/app/build.gradle.kts)放置：
-
-```text
-runtime/out/<abi>/
-├── assets/runtime/
-│   ├── manifest.json
-│   └── 清单指定的 rootfs 归档，或 base 和 engine 两个分层归档
-└── jniLibs/<abi>/
-    ├── libproot.so
-    ├── libproot-loader.so
-    ├── libtalloc.so
-    └── libandroid-shmem.so
-```
-
-合并资源前，Gradle 校验 ABI、引擎和 Node.js 版本、必要补丁、运行时版本格式、启动配置、分层元数据和归档的大小及 SHA-256。四个原生库都必须存在且非空；清单提供 `jniLibs` 时还会核验大小及摘要。这些检查验证文件与清单是否一致，不能证明清单来源可信。
-
-先用 `make setup-flutter` 准备 Flutter 依赖，再选择以下目标。直接调用 Gradle 的 Flutter 编译任务会重新合并最新分片，不会重新解析 Pub 依赖。
-
-ARM64 调试包：
+[Android 原生 Node 运行时](../runtime/native/README.md)使用 [DSH 0.3.0-rc.4](../runtime/engine.json) 和 [nodejs-mobile 24.24.0-0](../runtime/native/engine.json)。在 Linux x86_64 构建机安装 Python 3.11 及以上、Git、curl、Node.js 24、npm 和 Android NDK。以下命令生成 ARM64 运行时，并构建与正式版并存的调试包。
 
 ```sh
-(cd src/flutter/android && ./gradlew :app:verifyArm64DebugRuntime)
-(cd src/flutter && ./build-fast.sh)
+export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+make setup-flutter
+python3 runtime/native/build.py arm64-v8a
+python3 -B -m unittest discover -s test/tool -p test_native_runtime.py
+(cd src/flutter/android && DSH_SIDE_BUILD=1 ./gradlew -Ptarget-platform=android-arm64 :app:verifyArm64DebugRuntime :app:assembleArm64Debug)
+python3 test/tool/verify_native_apk.py src/flutter/build/app/outputs/apk/arm64/debug/app-arm64-debug.apk
 ```
 
-x64 调试包（需另备 x86_64 运行时）：
+默认应用 ID 是 `dsh.go.android`。`DSH_SIDE_BUILD=1` 使用 `dsh.go.android.test`，不与正式版共享数据。完整的测试包在 `src/flutter/build/app/outputs/apk/arm64/debug/app-arm64-debug.apk`。在隔离设备安装并完成首次启动后，可用 `bash test/tool/run_native_device.sh -s <设备序列号>` 运行 ARM64 设备测试。验证旧版升级时，用相同应用 ID 和签名的两个版本做覆盖安装。
 
-```sh
-(cd src/flutter/android && ./gradlew :app:verifyX64DebugRuntime)
-(cd src/flutter && flutter build apk --debug --flavor x64 --target-platform android-x64 --no-pub)
-```
+Gradle 从 `runtime/out-native/<abi>/` 读取 `assets/runtime/{manifest.json,deps.tgz,dsh.tgz}` 和 `jniLibs/<abi>/` 中的 `libdshnode.so`、`libnode.so`、`libc++_shared.so`、`libdshfs.so`。它检查 ABI、ELF 架构、版本、补丁、层名、长度和 SHA-256。校验只确认文件与清单一致，构建输入仍须来自可信来源。x64 目标对应 `x86_64`、`android-x64` 和 `:app:assembleX64Debug`。
 
-默认输出目录为 `src/flutter/build/app/outputs/flutter-apk/`。如需与正式版并存，可用 `(cd src/flutter && DSH_SIDE_BUILD=1 ./build-fast.sh)` 生成应用 ID 带 `.test` 后缀的测试包。并存安装不能验证升级兼容性。
+已缓存构建输入时，可给 Python 构建脚本加 `--offline`。直接调用 Gradle 的 Flutter 编译任务会重新合并本地化分片，不重新解析 Pub 依赖。
 
 ## 发布前检查
 
