@@ -9,7 +9,6 @@ import '../../runtime/local_footprint.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
 import '../../state/engine/connection_state.dart';
-import '../../state/core/android_features.dart';
 import '../../state/engine/hosts_state.dart';
 import '../../state/phone/phone_overlay_prefs.dart';
 import '../../state/phone/phone_skills_state.dart';
@@ -554,36 +553,35 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
               ],
               ListPageCard(
                 children: [
-                  if (ref.watch(operatingSystemProvider) == 'android') const PhoneOperatorModelPicker(),
+                  const PhoneOperatorModelPicker(),
                   ListPageRow(
                     key: const ValueKey('phone-self-check-entry'),
                     icon: AppIcons.readScreen,
                     title: l10n.phoneSelfCheckTitle,
                     onTap: () => _push(const PhoneSelfCheckPage()),
                   ),
-                  if (dismiss != null || ref.watch(operatingSystemProvider) == 'android')
-                    MergeSemantics(
-                      child: ListPageRow(
-                        icon: AppIcons.close,
-                        title: l10n.phoneAutoDismissTitle,
-                        subtitle: dismiss == null ? l10n.phoneCheckUnknown : l10n.phoneAutoDismissSummary,
-                        subtitleMaxLines: 3,
-                        trailing: dismiss == null
-                            ? FixButton(
-                                key: const ValueKey('phone-auto-dismiss-retry'),
-                                label: l10n.commonRetry,
-                                onPressed: _dismissSaving ? null : () => unawaited(_retryAutoDismiss()),
-                              )
-                            : Switch(
-                                key: const ValueKey('phone-auto-dismiss-switch'),
-                                value: dismiss,
-                                onChanged: feelToggle(
-                                  _dismissSaving ? null : (value) => unawaited(_setAutoDismiss(value)),
-                                ),
+                  MergeSemantics(
+                    child: ListPageRow(
+                      icon: AppIcons.close,
+                      title: l10n.phoneAutoDismissTitle,
+                      subtitle: dismiss == null ? l10n.phoneCheckUnknown : l10n.phoneAutoDismissSummary,
+                      subtitleMaxLines: 3,
+                      trailing: dismiss == null
+                          ? FixButton(
+                              key: const ValueKey('phone-auto-dismiss-retry'),
+                              label: l10n.commonRetry,
+                              onPressed: _dismissSaving ? null : () => unawaited(_retryAutoDismiss()),
+                            )
+                          : Switch(
+                              key: const ValueKey('phone-auto-dismiss-switch'),
+                              value: dismiss,
+                              onChanged: feelToggle(
+                                _dismissSaving ? null : (value) => unawaited(_setAutoDismiss(value)),
                               ),
-                        chevron: false,
-                      ),
+                            ),
+                      chevron: false,
                     ),
+                  ),
                 ],
               ),
               gap,

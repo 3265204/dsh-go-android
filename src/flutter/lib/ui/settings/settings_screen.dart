@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import '../../state/core/android_features.dart';
 import '../../state/plugins/ask_ai.dart' show askAiAvailableProvider;
 import '../../state/session/sessions_state.dart';
 import '../../state/settings/settings_state.dart';
@@ -14,7 +13,6 @@ import '../engine_settings/engine_settings_hub.dart';
 import '../engine_settings/web_search_page.dart';
 import '../features/permission_page.dart';
 import '../phone/phone_control_screen.dart';
-import '../phone/system_actions_page.dart';
 import '../plugins/plugins_screen.dart';
 import '../plugins/seats/plugin_settings_tiles.dart';
 import '../plugins/seats/seat_probe.dart';
@@ -62,8 +60,6 @@ class SettingsScreen extends ConsumerWidget {
     final foldTurns = ref.watch(settingsProvider.select((s) => s.foldCompletedTurns));
     final colors = DshColors.of(context);
     final notifier = ref.read(settingsProvider.notifier);
-    final android = ref.watch(androidSystemFeaturesProvider);
-    final ios = ref.watch(operatingSystemProvider) == 'ios';
     final plugins = pluginSettingsTiles(ref, tint: SettingsHues.abilities);
     final page = AppPage(
       title: l10n.commonSettings,
@@ -109,20 +105,12 @@ class SettingsScreen extends ConsumerWidget {
           title: l10n.hubGroupCapabilities,
           retainRows: plugins.isEmpty,
           children: [
-            if (android || ios)
-              SettingsTile(
-                icon: AppIcons.phoneControl,
-                tint: SettingsHues.abilities,
-                spot: SettingsIndex.entry(SettingsPageId.phone),
-                onTap: () => _push(context, const PhoneControlScreen()),
-              )
-            else
-              SettingsTile(
-                icon: AppIcons.phoneControl,
-                tint: SettingsHues.abilities,
-                spot: SettingsIndex.entry(SettingsPageId.systemActions),
-                onTap: () => _push(context, const SystemActionsPage()),
-              ),
+            SettingsTile(
+              icon: AppIcons.phoneControl,
+              tint: SettingsHues.abilities,
+              spot: SettingsIndex.entry(SettingsPageId.phone),
+              onTap: () => _push(context, const PhoneControlScreen()),
+            ),
             SettingsTile(
               icon: AppIcons.webSearch,
               tint: SettingsHues.abilities,
@@ -152,7 +140,7 @@ class SettingsScreen extends ConsumerWidget {
               icon: AppIcons.systemAccess,
               tint: SettingsHues.general,
               spot: SettingsIndex.entry(SettingsPageId.systemAccess),
-              subtitle: android ? l10n.hubSettingsSystemAccessHint : null,
+              subtitle: l10n.hubSettingsSystemAccessHint,
               onTap: () => _push(context, const SystemAccessPage()),
             ),
             const NotificationSettingsTile(tint: SettingsHues.general),

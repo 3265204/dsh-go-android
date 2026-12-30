@@ -5,9 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/phone/access_state.dart';
-import '../../state/core/android_features.dart';
 import '../../state/phone/phone_state.dart';
-import '../access/access_pick_page.dart';
 import '../access/access_summary_page.dart';
 import '../access/access_walk.dart';
 import '../access/access_widgets.dart';
@@ -68,12 +66,6 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
   void _walked() {
     if (_walkedOnce) return;
     _walkedOnce = true;
-    final readings = ref.read(accessReadingsProvider).value;
-    // 系统操作 alone has no system permission to review.
-    if (accessWalk(ref.read(accessSetupProvider).features ?? const {}, readings?.vendor).isEmpty) {
-      unawaited(_finish());
-      return;
-    }
     setState(() => _summary = true);
   }
 
@@ -271,42 +263,27 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
       );
     }
     final readings = ref.watch(accessReadingsProvider).value;
-    final os = ref.watch(operatingSystemProvider);
-    final features = setup.features ?? (_summary ? accessFeaturesFor(os).toSet() : null);
+    final features = setup.features ?? (_summary ? AccessFeature.values.toSet() : null);
     final Widget page;
     if (setup.loaded && (features == null || _intro)) {
-      // Android starts with every supported item, not a pre-selected subset.
       final l10n = context.l10n;
-      page = os == 'android'
-          ? OnboardingScaffold(
-              key: const ValueKey('review-intro'),
-              children: [
-                const Spacer(),
-                OnboardingHeader(
-                  icon: AppIcons.systemAccess,
-                  title: l10n.accessPickTitle,
-                  message: l10n.accessReviewIntro,
-                ),
-                const Spacer(flex: 2),
-                const SizedBox(height: 24),
-                AccessActions(
-                  primary: l10n.accessReviewStart,
-                  onPrimary: () {
-                    if (setup.features == null) unawaited(ref.read(accessSetupProvider.notifier).startReview());
-                    setState(() => _intro = false);
-                  },
-                  secondary: [(l10n.accessSkip, () => unawaited(_skipReview()))],
-                ),
-              ],
-            )
-          : AccessPickPage(
-              key: const ValueKey('pick'),
-              onPicked: (picked) {
-                unawaited(ref.read(accessSetupProvider.notifier).choose(picked));
-                setState(() => _intro = false);
-              },
-              onSkip: () => unawaited(_skipReview()),
-            );
+      page = OnboardingScaffold(
+        key: const ValueKey('review-intro'),
+        children: [
+          const Spacer(),
+          OnboardingHeader(icon: AppIcons.systemAccess, title: l10n.accessPickTitle, message: l10n.accessReviewIntro),
+          const Spacer(flex: 2),
+          const SizedBox(height: 24),
+          AccessActions(
+            primary: l10n.accessReviewStart,
+            onPrimary: () {
+              if (setup.features == null) unawaited(ref.read(accessSetupProvider.notifier).startReview());
+              setState(() => _intro = false);
+            },
+            secondary: [(l10n.accessSkip, () => unawaited(_skipReview()))],
+          ),
+        ],
+      );
       return AppStepTransition(step: 0, child: _withBack(page, widget.onBack));
     } else if (features == null || readings == null || !setup.loaded) {
       page = OnboardingScaffold(
@@ -322,7 +299,7 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
       return _withBack(page, widget.onBack);
     } else {
       final items = accessWalk(features, readings.vendor);
-      final review = setup.reviewAll || (widget.startAtSummary && os == 'android');
+      final review = setup.reviewAll || widget.startAtSummary;
       page = _summary
           ? AccessSummaryPage(
               key: const ValueKey('summary'),

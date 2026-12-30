@@ -8,7 +8,6 @@ import '../../phone/phone_channel.dart';
 import '../../l10n/l10n.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
-import '../core/android_features.dart';
 import '../engine/connection_state.dart';
 import '../engine/engine_control.dart';
 import '../engine/hosts_state.dart';
@@ -417,8 +416,6 @@ const _phoneSettingsObservingChannel = MethodChannel('dsh/phone/settings_observi
 /// is mounted, so [phoneStopWatcherProvider]'s permanent event sink does not keep
 /// 2 s foreground status polling running on unrelated screens.
 final phoneSettingsObservingProvider = Provider.autoDispose<void>((ref) {
-  if (ref.watch(operatingSystemProvider) != 'android') return;
-
   Future<void> setObserving(bool observing) async {
     try {
       await _phoneSettingsObservingChannel.invokeMethod<void>('setSettingsObserving', {'observing': observing});
@@ -485,7 +482,7 @@ final phoneStopWatcherProvider = Provider<void>((ref) {
     var userStopped = status.task.stopped && (status.task.stopSource == null || status.task.stopSource == 'USER');
     var active = status.task.active;
     var launch = status.callerCapability?.launch;
-    // iOS reports its authenticated singleton owner on task, without Android's task list.
+    // An existing task may identify its session before the full task list arrives.
     var modernSeen =
         status.callerCapability?.modernSeen == true ||
         status.task.ownerSessionId != null ||

@@ -3,9 +3,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../l10n/l10n.dart';
-import '../state/core/android_features.dart';
-
 import '../ui/settings/index/spots.dart';
 import './link_router.dart';
 
@@ -19,8 +16,7 @@ import './link_router.dart';
 // Pages only, from a fixed list: the settings index's pages and rows (a row
 // opens its page) and a few 全部功能 pages; nothing that switches the
 // conversation or the host, opens a sheet, runs an action, or needs an open
-// conversation. An unknown page gets the router's 「无法打开这个链接」; one this
-// OS doesn't have yet says that instead.
+// conversation. Unknown pages fall through to the router's standard error.
 
 /// The host of page links: `dshgo://open/<page>`.
 const pageLinkHost = 'open';
@@ -58,29 +54,11 @@ typedef PageResolver = Widget? Function(String id, String? sessionId);
 /// Registered pages are extensions to the catalog, not dependencies of the link parser.
 Widget? registeredPageForId(String id) => _registeredPages[id]?.call();
 
-final appPageResolverProvider = Provider<PageResolver>((ref) => registeredPageForIdIgnoringSession);
-
-Widget? registeredPageForIdIgnoringSession(String id, String? sessionId) => registeredPageForId(id);
-
-/// The configured page resolver (tests can substitute light pages); on HarmonyOS, Android's own pages
-/// lead to its form of them ([SettingsIndex.ohosLink]) or have none
-/// ([registerPageLinks] says so). Android and iOS have nothing of HarmonyOS's own;
-/// iOS has none of Android's own but what it has too ([SettingSpot.iosToo]).
-final pageLinkResolverProvider = Provider<PageResolver>((ref) {
-  final pageForId = ref.watch(appPageResolverProvider);
-  final os = ref.watch(operatingSystemProvider);
-  if (os == 'ohos') {
-    return (id, sessionId) {
-      final target = SettingsIndex.ohosLink(id);
-      return SettingsIndex.androidOnlyLink(target) ? null : pageForId(target, sessionId);
-    };
-  }
-  final android = ref.watch(androidSystemFeaturesProvider);
-  return (id, sessionId) =>
-      SettingsIndex.ohosOnlyLink(id) || (!android && SettingsIndex.androidOnlyLink(id, ios: os == 'ios'))
-      ? null
-      : pageForId(id, sessionId);
-});
+/// App startup supplies the composed Android pages. Standalone hosts can register their own.
+final appPageResolverProvider = Provider<PageResolver>(
+  (ref) =>
+      (id, sessionId) => registeredPageForId(id),
+);
 
 /// Routes `dshgo://open/…` to its page, pushed over the home route. [session]
 /// reads the conversation open in the chat. Returns the unregister function.
@@ -90,11 +68,7 @@ VoidCallback registerPageLinks(LinkRouter router, {String? Function()? session, 
       final context = router.context;
       if (id == null || context == null || !context.mounted) return false;
       final widget = page(id, session?.call());
-      if (widget == null) {
-        if (!SettingsIndex.androidOnlyLink(id)) return false;
-        router.toast(appL10n.harmonyPageUnavailable);
-        return true;
-      }
+      if (widget == null) return false;
       unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => widget)));
       return true;
     });

@@ -7,12 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../runtime/runtime_state.dart';
-import '../../state/core/android_features.dart';
 import '../../state/engine/connection_state.dart';
 import '../../state/engine/engine_settings_state.dart' show describeSettingsError;
 import '../../state/plugins/features_state.dart';
 import '../../state/settings/settings_state.dart';
-import '../../state/phone/system_actions_state.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../state/engine/engine_control.dart';
 import '../../state/engine/hosts_state.dart';
@@ -178,7 +176,6 @@ class _PermissionPageState extends ConsumerState<PermissionPage> {
     ];
 
     final phoneFiles = ref.watch(settingsProvider.select((s) => s.phoneStorage));
-    final android = ref.watch(androidSystemFeaturesProvider);
     return AppPage.list(
       title: l10n.hubSettingsAiPermissions,
       subtitle: Text(l10n.featuresPermissionsSubtitle),
@@ -224,7 +221,7 @@ class _PermissionPageState extends ConsumerState<PermissionPage> {
               ),
             ),
         ],
-        if (android && ref.watch(activeHostProvider).isLocal) ...[
+        if (ref.watch(activeHostProvider).isLocal) ...[
           const SizedBox(height: 24),
           ListPageCard(
             title: l10n.hubPermissionPhone,
@@ -245,8 +242,7 @@ class _PermissionPageState extends ConsumerState<PermissionPage> {
               ),
             ],
           ),
-        ] else if (!android && ref.watch(systemActionsProvider.select((s) => s.enabled)))
-          FeatureNote(l10n.systemActionsPermissionNote),
+        ],
       ],
     );
   }

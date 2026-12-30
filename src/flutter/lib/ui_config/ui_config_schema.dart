@@ -1,8 +1,6 @@
 // The fixed vocabulary of `$DSH_HOME/dsh-go/ui.json` v1. The same lists and
 // limits are in the skill's `schema.json` (assets/skills/dsh-go-ui/), which the
-// zero-dependency checker `check.mjs` reads;
-// test/ui_config/schema_sync_test.dart keeps the two equal, and the shared
-// fixtures keep both validators' output equal.
+// zero-dependency checker `check.mjs` reads. The Android route tests compare the page lists.
 
 /// Version, limits and value sets of ui.json v1.
 abstract final class UiSchema {
@@ -154,7 +152,6 @@ abstract final class UiSchema {
     'general',
     'account',
     'phone',
-    'system-actions',
     'engine',
     'diagnostics',
     'web',

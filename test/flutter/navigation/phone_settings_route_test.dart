@@ -1,7 +1,6 @@
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/plugins/native/native_state.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
-import 'package:dsh_app/state/core/android_features.dart';
 import 'package:dsh_app/state/engine/connection_state.dart';
 import 'package:dsh_app/state/engine/hosts_state.dart';
 import 'package:dsh_app/state/phone/phone_state.dart';
@@ -57,7 +56,6 @@ Future<void> _show(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        operatingSystemProvider.overrideWithValue('android'),
         activeHostProvider.overrideWithBuild((ref, _) => HostRef.local),
         activeConnectionProvider.overrideWithValue(
           AsyncData(
@@ -113,8 +111,8 @@ void main() {
         SettingsIndex.on(SettingsPageId.permission).map((spot) => spot.id),
         ['permission-current', 'permission-default', 'phone-files'],
       );
-      expect(SettingsIndex.androidOnlyLink('phone-confirm'), isTrue);
-      expect(SettingsIndex.ohosLink('phone-confirm'), 'permission');
+      expect(SettingsIndex.spotForLink('phone-confirm'), Spots.phoneConfirm);
+      expect(pageForId('system-actions', null), isNull);
     },
   );
 

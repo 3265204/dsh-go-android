@@ -2,41 +2,19 @@ import 'package:flutter/widgets.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/phone/access_state.dart';
-import '../../state/core/android_features.dart';
 import '../../state/account/app_info.dart';
 import '../theme/app_icons.dart';
 
 // Names, icons and one-line reasons for the system-permission items
-// (lib/state/access_state.dart). The makers' switches are named as each
+// (lib/state/phone/access_state.dart). The makers' switches are named as each
 // maker names them, with where they live.
 
 extension AccessFeatureText on AccessFeature {
-  IconData get icon => switch (this) {
-    AccessFeature.files => AppIcons.fileAccess,
-    AccessFeature.phone => AppIcons.phoneControl,
-    AccessFeature.background => AppIcons.keepAlive,
-    AccessFeature.calendar => AppIcons.calendar,
-    AccessFeature.alerts => AppIcons.notifications,
-    AccessFeature.systemActions => AppIcons.phoneControl,
-  };
-
   String title(L10n l10n) => switch (this) {
     AccessFeature.files => l10n.accessFeatureFiles,
     AccessFeature.phone => l10n.accessFeaturePhone,
     AccessFeature.background => l10n.accessFeatureBackground,
     AccessFeature.calendar => l10n.accessCalendarTitle,
-    AccessFeature.alerts => l10n.accessFeatureAlerts,
-    AccessFeature.systemActions => l10n.systemActionsTitle,
-  };
-
-  /// What it needs, in one line.
-  String needs(L10n l10n) => switch (this) {
-    AccessFeature.files => l10n.accessFeatureFilesNeeds,
-    AccessFeature.phone => l10n.accessFeaturePhoneNeeds,
-    AccessFeature.background => l10n.accessFeatureBackgroundNeeds,
-    AccessFeature.calendar => l10n.accessCalendarWhy,
-    AccessFeature.alerts => l10n.accessFeatureAlertsNeeds,
-    AccessFeature.systemActions => l10n.catalogSystemActionsSummary,
   };
 }
 
@@ -69,12 +47,10 @@ extension AccessItemText on AccessItem {
     AccessItem.popup => l10n.accessPopupTitle,
   };
 
-  /// Why, in one line. On HarmonyOS and iOS an alert can only go out while the
-  /// app runs.
-  String why(L10n l10n, {required String os}) => switch (this) {
+  String why(L10n l10n) => switch (this) {
     AccessItem.storage => l10n.accessStorageWhy,
     AccessItem.calendar => l10n.accessCalendarWhy,
-    AccessItem.notifications => androidSystemFeaturesOn(os) ? l10n.accessNotifyWhy : l10n.harmonyNotifyWhy,
+    AccessItem.notifications => l10n.accessNotifyWhy,
     AccessItem.battery => l10n.accessBatteryWhy,
     AccessItem.vendorBackground => l10n.accessVendorBackgroundWhy,
     AccessItem.autostart => l10n.accessAutostartWhy,

@@ -10,7 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/l10n.dart';
 import '../runtime/runtime_bridge.dart';
 import '../runtime/runtime_state.dart';
-import '../state/core/android_features.dart' show operatingSystemProvider;
 import '../state/engine/hosts_state.dart';
 import './ui_config_state.dart';
 
@@ -80,21 +79,14 @@ typedef UiAssetReader = Future<String> Function(String key);
 
 /// Reads a bundled skill (manifest first): [uiSkillName] unless [name] says
 /// otherwise.
-Future<UiSkillBundle> loadUiSkillBundle([UiAssetReader? read, String name = uiSkillName, String? os]) async {
+Future<UiSkillBundle> loadUiSkillBundle([UiAssetReader? read, String name = uiSkillName]) async {
   // Read once per engine start: kept in the bundle's cache, the skills'
   // text (about 1 MiB) would stay in memory for the whole run.
   final reader = read ?? (String key) => rootBundle.loadString(key, cache: false);
   final assetDir = 'assets/skills/$name/';
   final manifest = jsonDecode(await reader('${assetDir}manifest.json'));
   final files = (manifest as Map)['files'] as Map;
-  // What HarmonyOS says differently takes the same path, so nothing of Android's
-  // is left behind when it installs over an earlier copy.
-  final harmony = os == 'ohos' ? manifest['harmony'] as Map? : null;
-  final assets = {
-    for (final MapEntry(key: asset, value: target) in files.entries) '$target': '$asset',
-    if (harmony != null)
-      for (final MapEntry(key: asset, value: target) in harmony.entries) '$target': '$asset',
-  };
+  final assets = {for (final MapEntry(key: asset, value: target) in files.entries) '$target': '$asset'};
   final loaded = await Future.wait([
     for (final MapEntry(key: target, value: asset) in assets.entries)
       reader('$assetDir$asset').then((text) => MapEntry(target, text)),
@@ -170,13 +162,10 @@ final uiSkillBundleLoaderProvider = Provider<UiSkillBundleLoader>((ref) => loadU
 
 /// The other skills installed next to [uiSkillName] on each engine start.
 final extraSkillLoadersProvider = Provider<List<UiSkillBundleLoader>>((ref) {
-  final os = ref.watch(operatingSystemProvider);
   return [
     () => loadUiSkillBundle(null, pluginSkillName),
-    () => loadUiSkillBundle(null, guideSkillName, os),
+    () => loadUiSkillBundle(null, guideSkillName),
     () => loadUiSkillBundle(null, supportSkillName),
-    // Before the companion skills: iOS and HarmonyOS do not take those, and a
-    // refused one can end the batch.
     () => loadUiSkillBundle(null, visualSkillName),
   ];
 });

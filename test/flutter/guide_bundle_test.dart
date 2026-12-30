@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:dsh_app/links/page_links.dart';
 import 'package:dsh_app/ui/app_navigation.dart';
-import 'package:dsh_app/ui/settings/index/spots.dart';
 import 'package:dsh_app/ui_config/ui_skill.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,7 +13,7 @@ void main() {
   test('the Android guide ships only indexed pages in both languages', () async {
     final manifest = jsonDecode(await read('$root/manifest.json')) as Map;
     final files = Map<String, String>.from(manifest['files'] as Map);
-    final bundle = await loadUiSkillBundle(read, guideSkillName, 'android');
+    final bundle = await loadUiSkillBundle(read, guideSkillName);
     expect(isManagedUiSkill(bundle.skillMd), isTrue);
     expect(bundle.files.length, files.length);
     final packaged = Directory(root).listSync().map((f) => f.uri.pathSegments.last);
@@ -29,7 +28,7 @@ void main() {
   });
 
   test('the guide links to existing chapters and openable Android pages', () async {
-    final bundle = await loadUiSkillBundle(read, guideSkillName, 'android');
+    final bundle = await loadUiSkillBundle(read, guideSkillName);
     final links = RegExp(r'\]\(([^)]+)\)');
     for (final entry in bundle.files.entries) {
       for (final match in links.allMatches(entry.value)) {
@@ -39,8 +38,7 @@ void main() {
         if (uri.scheme == 'dshgo') {
           final id = pageLinkId(uri);
           expect(id, isNotNull, reason: reason);
-          expect(SettingsIndex.ohosOnlyLink(id!), isFalse, reason: reason);
-          expect(pageForId(id, null), isNotNull, reason: reason);
+          expect(pageForId(id!, null), isNotNull, reason: reason);
         } else {
           final path = Uri.parse(entry.key).resolveUri(uri).path;
           expect(bundle.files.keys, contains(path), reason: reason);

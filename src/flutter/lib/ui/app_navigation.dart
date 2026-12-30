@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
 import '../links/page_links.dart';
-import '../state/core/android_features.dart';
 import '../state/session/sessions_state.dart';
 import './features/all_features_page.dart' show dshWebOpenerProvider;
 import './features/feature_catalog.dart';
@@ -40,17 +39,8 @@ Widget? pageForId(String id, String? sessionId) {
 
 /// An app page by its ui.json / 全部功能 id, `new-chat` or `settings`.
 Future<void> openNativePage(BuildContext context, WidgetRef ref, String id, {String? sessionId}) async {
-  final os = ref.read(operatingSystemProvider);
-  // On HarmonyOS, Android's own pages lead to its form of them; with none, say so.
-  final page = os == 'ohos' ? SettingsIndex.ohosLink(id) : id;
-  if (!ref.read(androidSystemFeaturesProvider) && SettingsIndex.androidOnlyLink(page, ios: os == 'ios')) {
-    _navigationToast(context, context.l10n.harmonyPageUnavailable);
-    return;
-  }
-  // A page only HarmonyOS has is no page at all elsewhere.
-  if (os != 'ohos' && SettingsIndex.ohosOnlyLink(page)) return;
   final navigator = Navigator.of(context);
-  switch (page) {
+  switch (id) {
     case 'new-chat':
       navigator.popUntil((route) => route.isFirst);
       ref.read(currentSessionProvider.notifier).select(null);
@@ -59,10 +49,10 @@ Future<void> openNativePage(BuildContext context, WidgetRef ref, String id, {Str
       await navigator.push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
       return;
   }
-  final item = [for (final section in featureSections) ...section.items].where((i) => i.id == page).firstOrNull;
+  final item = [for (final section in featureSections) ...section.items].where((i) => i.id == id).firstOrNull;
   if (item == null) {
     // Settings left 全部功能 for 设置; their ids still open the same page.
-    if (settingsPageForLink(page, sessionId: sessionId) case final settings? when context.mounted) {
+    if (settingsPageForLink(id, sessionId: sessionId) case final settings? when context.mounted) {
       await navigator.push(MaterialPageRoute<void>(builder: (_) => settings));
     }
     return;

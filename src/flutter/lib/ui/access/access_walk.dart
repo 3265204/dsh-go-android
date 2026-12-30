@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/phone/access_state.dart';
-import '../../state/core/android_features.dart';
 import '../../state/phone/phone_state.dart';
 import '../common/step_transition.dart';
 import '../onboarding/onboarding_scaffold.dart';
@@ -272,7 +271,7 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
       }
     });
     // A system dialog answers when the call returns.
-    if (item.dialogOn(ref.read(operatingSystemProvider))) await _onResume();
+    if (item.opensDialog) await _onResume();
   }
 
   Future<void> _confirmVendor(AccessItem item) async {
@@ -362,10 +361,7 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
       _ when item.vendor => (l10n.accessOpenSettings, () => unawaited(_go(item))),
       AccessItem.accessibility => (l10n.phoneRestrictedOpenAccessibility, () => unawaited(_go(item))),
       _ when tries > 0 => (l10n.commonRetry, () => unawaited(_go(item))),
-      _ when item.dialogOn(ref.read(operatingSystemProvider)) || item == AccessItem.battery => (
-        l10n.accessGrantAction,
-        () => unawaited(_go(item)),
-      ),
+      _ when item.opensDialog || item == AccessItem.battery => (l10n.accessGrantAction, () => unawaited(_go(item))),
       _ => (l10n.accessOpenSettings, () => unawaited(_go(item))),
     };
     final skip = (_reviewsEach ? l10n.accessSkipItem : l10n.accessSkip, () => _skip(item));
@@ -389,7 +385,7 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
           child: AccessHeader(
             icon: item.icon,
             title: item.title(l10n, vendor: widget.vendor ?? readings.vendor),
-            message: item.why(l10n, os: ref.read(operatingSystemProvider)),
+            message: item.why(l10n),
             counter: counter,
             done: done,
           ),

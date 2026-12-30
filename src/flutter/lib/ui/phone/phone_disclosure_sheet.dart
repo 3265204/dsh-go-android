@@ -15,12 +15,12 @@ enum PhoneDisclosureAnswer { agree, notNow, ask }
 
 /// Only explicit agreement authorizes the next step. Let the disclosure close
 /// before a caller opens system settings or enables control.
-Future<bool> showPhoneDisclosure(BuildContext context, {bool harmony = false, bool onboarding = false}) async {
+Future<bool> showPhoneDisclosure(BuildContext context, {bool onboarding = false}) async {
   final answer = await showAppSheet<PhoneDisclosureAnswer>(
     context,
     isScrollControlled: true,
     waitUntilClosed: true,
-    builder: (_) => PhoneDisclosureSheet(harmony: harmony, onboarding: onboarding),
+    builder: (_) => PhoneDisclosureSheet(onboarding: onboarding),
   );
   if (answer == PhoneDisclosureAnswer.ask && context.mounted) {
     unawaited(askAi(context, AskAiTopic.phoneControl));
@@ -29,25 +29,16 @@ Future<bool> showPhoneDisclosure(BuildContext context, {bool harmony = false, bo
 }
 
 class PhoneDisclosureSheet extends ConsumerWidget {
-  const PhoneDisclosureSheet({super.key, this.harmony = false, this.onboarding = false});
+  const PhoneDisclosureSheet({super.key, this.onboarding = false});
 
-  final bool harmony;
   final bool onboarding;
 
-  List<Widget> _items(L10n l10n) => harmony
-      ? [
-          _Item(AppIcons.operate, l10n.systemActionsDisclosureWhatTitle, l10n.systemActionsDisclosureWhatBody),
-          _Item(AppIcons.time, l10n.systemActionsDisclosureWhenTitle, l10n.systemActionsDisclosureWhenBody),
-          _Item(AppIcons.cloud, l10n.systemActionsDisclosureWhoTitle, l10n.systemActionsDisclosureWhoBody),
-          _Item(AppIcons.blocked, l10n.systemActionsDisclosureNeverTitle, l10n.systemActionsDisclosureNeverBody),
-          _Item(AppIcons.lock, l10n.systemActionsDisclosureStopTitle, l10n.systemActionsDisclosureStopBody),
-        ]
-      : [
-          _Item(AppIcons.readText, l10n.phoneDisclosureWhatTitle, l10n.phoneDisclosureWhatBody),
-          _Item(AppIcons.cloud, l10n.phoneDisclosureWhoTitle, l10n.phoneDisclosureWhoBody),
-          _Item(AppIcons.blocked, l10n.phoneDisclosureNeverTitle, l10n.phoneDisclosureNeverBody),
-          _Item(AppIcons.operate, l10n.phoneDisclosureStopTitle, l10n.phoneDisclosureStopBody),
-        ];
+  List<Widget> _items(L10n l10n) => [
+    _Item(AppIcons.readText, l10n.phoneDisclosureWhatTitle, l10n.phoneDisclosureWhatBody),
+    _Item(AppIcons.cloud, l10n.phoneDisclosureWhoTitle, l10n.phoneDisclosureWhoBody),
+    _Item(AppIcons.blocked, l10n.phoneDisclosureNeverTitle, l10n.phoneDisclosureNeverBody),
+    _Item(AppIcons.operate, l10n.phoneDisclosureStopTitle, l10n.phoneDisclosureStopBody),
+  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -55,14 +46,14 @@ class PhoneDisclosureSheet extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = DshColors.of(context);
     // The question it would ask is about reading the screen.
-    final canAsk = !onboarding && !harmony && ref.watch(askAiAvailableProvider);
+    final canAsk = !onboarding && ref.watch(askAiAvailableProvider);
     return SafeArea(
       top: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SheetHeader(harmony ? l10n.systemActionsDisclosureTitle : l10n.phoneDisclosureTitle, maxLines: null),
+          SheetHeader(l10n.phoneDisclosureTitle, maxLines: null),
           Flexible(
             child: SingleChildScrollView(
               child: Column(
@@ -71,12 +62,12 @@ class PhoneDisclosureSheet extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(kSheetGutter, 0, kSheetGutter, 12),
                     child: Text(
-                      harmony ? l10n.systemActionsDisclosureIntro : l10n.phoneDisclosureIntro,
+                      l10n.phoneDisclosureIntro,
                       style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
                   ),
                   SheetGroup(children: _items(l10n)),
-                  if (!onboarding && !harmony)
+                  if (!onboarding)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(kSheetGutter, 10, kSheetGutter, 0),
                       child: Text(

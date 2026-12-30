@@ -2,7 +2,6 @@ import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/account/account_state.dart';
 import 'package:dsh_app/state/account/balance_state.dart';
-import 'package:dsh_app/state/core/android_features.dart';
 import 'package:dsh_app/state/plugins/ask_ai.dart';
 import 'package:dsh_app/state/settings/settings_state.dart';
 import 'package:dsh_app/ui/features/permission_page.dart';
@@ -30,7 +29,6 @@ Future<void> _show(WidgetTester tester, Widget page, {Size size = const Size(420
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        operatingSystemProvider.overrideWithValue('android'),
         askAiAvailableProvider.overrideWithValue(true),
         accountProvider.overrideWithBuild((ref, notifier) => const AccountState(phase: AccountPhase.signedOut)),
         settingsProvider.overrideWithBuild((ref, notifier) => const AppSettings()),
@@ -53,7 +51,7 @@ void main() {
   testWidgets('Each native Android hub search result has one row under its advertised heading', (tester) async {
     await _show(tester, const SettingsScreen());
     for (final spot in SettingsIndex.on(SettingsPageId.hub)) {
-      if (spot.ohosOnly || (spot.opens != null && !SettingsIndex.page(spot.opens!).row)) continue;
+      if (spot.opens != null && !SettingsIndex.page(spot.opens!).row) continue;
       final row = find.byKey(SpotKey(spot.id));
       expect(row, findsOneWidget, reason: spot.id);
       final section = tester.widget<SettingsSection>(find.ancestor(of: row, matching: find.byType(SettingsSection)));

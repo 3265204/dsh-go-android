@@ -8,10 +8,6 @@ import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import './access_text.dart';
 
-// The pieces the system-permission pages share: the step header, a feature
-// row with its checkbox, an item row with its state, and the buttons under
-// a step.
-
 /// Top of a step, drawn as `OnboardingHeader` is (52 tile, 22, title, 6, one
 /// line), with an optional counter level with the tile's centre and the tile
 /// turning into a check once the item is on.
@@ -83,126 +79,6 @@ class AccessHeader extends StatelessWidget {
           Text(message, style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
         ],
       ],
-    );
-  }
-}
-
-/// One line under a feature's name: what it needs, or what it costs.
-typedef AccessLine = ({String text, Color? color});
-
-/// A feature to pick: line icon，name over what it needs，checkbox.
-class AccessFeatureRow extends StatelessWidget {
-  const AccessFeatureRow({
-    super.key,
-    required this.feature,
-    required this.selected,
-    required this.onTap,
-    this.lines = const [],
-  });
-
-  final AccessFeature feature;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  /// Under the name; empty: [AccessFeatureText.needs].
-  final List<AccessLine> lines;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return CheckRow(
-      inkKey: ValueKey('access-feature-${feature.name}'),
-      checkKey: ValueKey('access-check-${feature.name}'),
-      icon: feature.icon,
-      title: feature.title(l10n),
-      lines: lines.isEmpty ? [(text: feature.needs(l10n), color: null)] : lines,
-      selected: selected,
-      onTap: onTap,
-    );
-  }
-}
-
-/// Something to tick: line icon，name over its [lines]，checkbox. The
-/// checkbox ends 16 in, as far in as the icon starts.
-class CheckRow extends StatelessWidget {
-  const CheckRow({
-    super.key,
-    this.inkKey,
-    this.checkKey,
-    required this.icon,
-    required this.title,
-    required this.lines,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final Key? inkKey;
-  final Key? checkKey;
-  final IconData icon;
-  final String title;
-  final List<AccessLine> lines;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  static const box = 22.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final colors = DshColors.of(context);
-    return MergeSemantics(
-      child: Semantics(
-        checked: selected,
-        child: InkWell(
-          key: inkKey,
-          onTap: onTap,
-          splashFactory: rowSplash(context),
-          highlightColor: scheme.onSurface.withValues(alpha: 0.05),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: SettingsMetrics.rowHeightTwoLine),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(SettingsMetrics.inset, 10, SettingsMetrics.inset, 10),
-              child: Row(
-                children: [
-                  SettingsLineIcon(icon),
-                  const SizedBox(width: SettingsMetrics.iconGap),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(title, style: settingsTitleStyle(context)?.copyWith(color: scheme.onSurface)),
-                        for (final line in lines) ...[
-                          const SizedBox(height: 1),
-                          Text(
-                            line.text,
-                            style: theme.textTheme.bodySmall?.copyWith(color: line.color ?? colors.textTertiary),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: SettingsMetrics.iconGap),
-                  SizedBox.square(
-                    key: checkKey,
-                    dimension: box,
-                    child: AnimatedSwitcher(
-                      duration: AppMotion.of(context, AppMotion.quick),
-                      child: Icon(
-                        selected ? AppIcons.checkboxOn : AppIcons.checkboxOff,
-                        key: ValueKey(selected),
-                        size: box,
-                        color: selected ? scheme.primary : scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

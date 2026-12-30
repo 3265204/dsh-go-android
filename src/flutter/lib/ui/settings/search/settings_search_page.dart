@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../../performance/performance_state.dart';
-import '../../../state/core/android_features.dart';
 import '../../../state/plugins/ask_ai.dart' show askAiAvailableProvider;
 import '../../../state/engine/engine_settings_state.dart';
 import '../../../state/engine/hosts_state.dart';
@@ -134,10 +133,9 @@ class _SettingsSearchPageState extends ConsumerState<SettingsSearchPage> {
     final l10n = context.l10n;
     final query = _field.text;
     ref.watch(_pluginSpotsProvider); // alive between searches, as before the index
-    final androidFeatures = ref.watch(androidSystemFeaturesProvider);
-    List<SearchHit> search({required bool androidFeatures}) =>
-        ref.watch(_searchIndexProvider((androidFeatures: androidFeatures, locale: l10n.localeName))).search(query);
-    final hits = query.trim().isEmpty ? const <SearchHit>[] : search(androidFeatures: androidFeatures);
+    final hits = query.trim().isEmpty
+        ? const <SearchHit>[]
+        : ref.watch(_searchIndexProvider(l10n.localeName)).search(query);
     final session = ref.watch(currentSessionProvider);
     return AppPage(
       title: l10n.searchSettingsHint,
@@ -159,7 +157,7 @@ class _SettingsSearchPageState extends ConsumerState<SettingsSearchPage> {
             if (query.trim().isEmpty)
               ..._idle(context)
             else if (hits.isEmpty)
-              _NoResults(query: query.trim(), notHere: !androidFeatures && search(androidFeatures: true).isNotEmpty)
+              _NoResults(query: query.trim())
             else ...[
               for (final (title, group) in [
                 (l10n.commonSettings, hits.where((h) => !h.isFeature).toList()),
@@ -229,18 +227,14 @@ class _SettingsSearchPageState extends ConsumerState<SettingsSearchPage> {
   }
 }
 
-typedef _IndexKey = ({bool androidFeatures, String locale});
-
 /// Catalog or language changes rebuild the index; query edits do not.
 /// Older plugin titles use AppLocale.current even when passed a locale.
-final _searchIndexProvider = Provider.autoDispose.family<SettingsSearchIndex, _IndexKey>(
+final _searchIndexProvider = Provider.autoDispose.family<SettingsSearchIndex, String>(
   (ref, key) => SettingsSearchIndex(
     spots: [...SettingsIndex.spots, ...ref.watch(_pluginSpotsProvider)],
     features: ref.watch(featureSectionsProvider),
     zh: lookupL10n(AppLocale.zhCN),
     en: lookupL10n(AppLocale.en),
-    androidFeatures: key.androidFeatures,
-    ios: ref.watch(operatingSystemProvider) == 'ios',
   ),
 );
 
@@ -283,7 +277,7 @@ class _SpotResult extends ConsumerWidget {
     final reason =
         unavailableReason(ref, spot.condition, l10n) ??
         (spot.isEntry ? null : unavailableReason(ref, SettingsIndex.page(spot.page).condition, l10n));
-    final title = spot.titleOn(harmony: ref.watch(operatingSystemProvider) == 'ohos')(l10n);
+    final title = spot.title(l10n);
     return SettingsTile(
       title: title,
       subtitle: reason ?? SettingsIndex.path(spot, l10n).join(' › '),
@@ -295,12 +289,9 @@ class _SpotResult extends ConsumerWidget {
 /// No settings matched: the question, as typed, for 问 AI (not in 网页模式,
 /// where there is no native chat to take it).
 class _NoResults extends ConsumerWidget {
-  const _NoResults({required this.query, required this.notHere});
+  const _NoResults({required this.query});
 
   final String query;
-
-  /// Android's version would have found it: a feature this one lacks, not a typo.
-  final bool notHere;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -308,7 +299,7 @@ class _NoResults extends ConsumerWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        FeatureMessage(icon: AppIcons.noResults, title: notHere ? l10n.harmonySearchUnavailable : l10n.searchNoResults),
+        FeatureMessage(icon: AppIcons.noResults, title: l10n.searchNoResults),
         if (ref.watch(askAiAvailableProvider))
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: SettingsMetrics.inset),

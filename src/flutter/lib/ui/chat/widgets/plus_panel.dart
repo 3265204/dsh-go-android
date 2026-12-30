@@ -8,21 +8,18 @@ import '../../../l10n/l10n.dart';
 import '../../../plugins/native/native_model.dart';
 import '../../../plugins/native/native_state.dart';
 import '../../../runtime/runtime_state.dart';
-import '../../../state/core/android_features.dart';
 import '../../../state/chat/chat_state.dart';
 import '../../../state/engine/connection_state.dart';
 import '../../../state/plugins/features_state.dart';
 import '../../../state/engine/hosts_state.dart';
 import '../../../state/session/session_modes.dart';
 import '../../../state/settings/settings_state.dart';
-import '../../../state/phone/system_actions_state.dart';
 import '../../common/app_sheet.dart';
 import '../../common/list_page_row.dart';
 import '../../common/sheet_navigator.dart';
 import '../../common/sheet_title_bar.dart';
 import '../../features/feature_format.dart';
 import '../../features/permission_page.dart' show confirmPermission, writePermissionDefault;
-import '../../phone/system_actions_page.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../new_chat_options.dart' show effectiveNewChatPermission;
@@ -123,11 +120,6 @@ class _PlusRoot extends ConsumerWidget {
         ),
         const _PluginTools(),
         if (sessionId != null) ...[const SizedBox(height: 16), _ThisChatCard(sessionId: sessionId)],
-        if (ref.watch(operatingSystemProvider) == 'ohos' &&
-            ref.watch(systemActionsProvider.select((s) => s.enabled))) ...[
-          const SizedBox(height: 24),
-          const _SystemActionsCard(),
-        ],
         const SizedBox(height: 20),
       ],
     );
@@ -287,30 +279,6 @@ class _PlanModeRowState extends ConsumerState<PlanModeRow> {
         onTap: _busy ? null : () => unawaited(_togglePlan(!plan)),
         trailing: Switch.adaptive(value: plan, onChanged: _busy ? null : (v) => unawaited(_togglePlan(v))),
       ),
-    );
-  }
-}
-
-// System actions inherit session permissions and have no separate confirmation mode.
-class _SystemActionsCard extends StatelessWidget {
-  const _SystemActionsCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return ListPageCard(
-      title: l10n.systemActionsTitle,
-      margin: const EdgeInsets.symmetric(horizontal: PlusPanelMetrics.side),
-      children: [
-        ListPageRow(
-          title: l10n.systemActionsConfirmTitle,
-          value: l10n.systemActionsConfirmValue,
-          onTap: () => Navigator.of(
-            context,
-            rootNavigator: true,
-          ).push(MaterialPageRoute<void>(builder: (_) => const SystemActionsPage())),
-        ),
-      ],
     );
   }
 }

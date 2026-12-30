@@ -8,34 +8,15 @@ import '../../runtime/background_net.dart' show backgroundSettingsProvider;
 import '../../runtime/runtime_bridge.dart' show RuntimePhase;
 import '../../runtime/runtime_state.dart';
 
-import '../core/android_features.dart';
 import '../engine/engine_control.dart';
 import '../account/notify_state.dart';
 import './phone_state.dart';
 import '../settings/settings_state.dart';
-import './system_actions_state.dart';
 
 // First run and Settings use the same feature-to-permission mapping and system channels.
 
-/// What a person picks on first run: things DSH Go does, not permission names.
-/// What [os] offers is [accessFeaturesFor]'s, never all of these.
-enum AccessFeature { files, phone, background, calendar, alerts, systemActions }
-
-/// What first run and 系统权限 offer on [os], in their order. HarmonyOS and iOS
-/// have only what works there: their files and windows over other apps aren't
-/// reachable, and nothing keeps a turn running in the background (后台运行 says
-/// so), which leaves notifications their own feature. HarmonyOS reaches the
-/// phone only through 系统操作, which needs no permission of its own.
-List<AccessFeature> accessFeaturesFor(String os) => switch (os) {
-  'ohos' => const [AccessFeature.alerts, AccessFeature.systemActions],
-  _ when androidSystemFeaturesOn(os) => const [
-    AccessFeature.files,
-    AccessFeature.phone,
-    AccessFeature.background,
-    AccessFeature.calendar,
-  ],
-  _ => const [AccessFeature.alerts],
-};
+/// Android features grouped by the permissions they need during setup.
+enum AccessFeature { files, phone, background, calendar }
 
 /// Native prompts first, followed by system and device-specific settings.
 enum AccessItem {
@@ -59,11 +40,8 @@ enum AccessItem {
     _ => null,
   };
 
-  /// Asked for on [os] with a system dialog: the answer is back when the call
-  /// returns. HarmonyOS and iOS ask for notifications that way; Android's come
-  /// with their channels, and this opens their settings page.
-  bool dialogOn(String os) =>
-      this == storage || this == calendar || (this == notifications && !androidSystemFeaturesOn(os));
+  /// These permission calls finish when the system dialog closes. Others return on launch.
+  bool get opensDialog => this == storage || this == calendar;
 }
 
 /// Where an item stands.
@@ -112,8 +90,6 @@ List<AccessItem> accessItemsFor(AccessFeature feature, String? vendor) {
       AccessItem.autostart,
     ],
     AccessFeature.calendar => [AccessItem.calendar],
-    AccessFeature.alerts => [AccessItem.notifications],
-    AccessFeature.systemActions => <AccessItem>[],
   };
   return [
     for (final item in AccessItem.values)
@@ -223,15 +199,6 @@ class SystemAccessDriver implements AccessDriver {
 
   @override
   Future<AccessReadings> read() async {
-    // Only what [accessFeaturesFor] offers there: the runtime's storage and
-    // battery answers on HarmonyOS and iOS aren't readings (always not granted,
-    // an error) and the rest has no native side. Unread, none can show as off.
-    if (!androidSystemFeaturesOn(ref.read(operatingSystemProvider))) {
-      final notify = _readNotifications();
-      final readings = AccessReadings(notifications: await notify);
-      ref.invalidate(notifySystemStatusProvider);
-      return readings;
-    }
     final bridge = ref.read(runtimeBridgeProvider);
     final phone = ref.read(phoneProvider.notifier);
     final info = _safe(() => ref.read(backgroundSettingsProvider.future));
@@ -287,11 +254,7 @@ class SystemAccessDriver implements AccessDriver {
           return true;
         case AccessItem.notifications:
           final notify = ref.read(notifyChannelProvider);
-          if (again || androidSystemFeaturesOn(ref.read(operatingSystemProvider))) return notify.openSettings();
-          // The system's dialog; refused, the step says so and 重试 comes back
-          // here with [again], for the settings a dialog can no longer reach.
-          await notify.requestPermission();
-          return true;
+          return notify.openSettings();
         case AccessItem.battery:
           return await bridge.requestBatteryExempt() ?? false;
         case AccessItem.vendorBackground || AccessItem.autostart || AccessItem.popup:
@@ -384,7 +347,7 @@ class AccessSetup {
 
   final bool loaded;
 
-  /// Picked, and being walked; null before the pick (or after a skip).
+  /// Older reviews can include a subset. Null before review or after a skip.
   final Set<AccessFeature>? features;
 
   /// Items passed over with 「跳过」.
@@ -404,8 +367,7 @@ class AccessSetup {
 final accessDndDeviceReadyProvider = Provider.autoDispose<bool>((ref) {
   final phone = ref.watch(phoneProvider);
   final status = phone.status;
-  return ref.watch(operatingSystemProvider) == 'android' &&
-      phone.loaded &&
+  return phone.loaded &&
       phone.disclosureAccepted &&
       status.ready &&
       status.enabled &&
@@ -441,8 +403,7 @@ class AccessSetupController extends Notifier<AccessSetup> {
         if (list is List)
           for (final n in list) ?values.asNameMap()[n],
       };
-      final features = names(map['features'], AccessFeature.values)
-        ..retainAll(accessFeaturesFor(ref.read(operatingSystemProvider)));
+      final features = names(map['features'], AccessFeature.values);
       state = AccessSetup(
         loaded: true,
         features: features.isEmpty ? null : features,
@@ -477,18 +438,8 @@ class AccessSetupController extends Notifier<AccessSetup> {
     } catch (_) {}
   }
 
-  /// Keep the choice across a trip to Settings.
-  Future<void> choose(Set<AccessFeature> features) async {
-    state = AccessSetup(loaded: true, features: {...features});
-    await _save();
-  }
-
   Future<void> startReview() async {
-    state = AccessSetup(
-      loaded: true,
-      features: accessFeaturesFor(ref.read(operatingSystemProvider)).toSet(),
-      reviewAll: true,
-    );
+    state = AccessSetup(loaded: true, features: AccessFeature.values.toSet(), reviewAll: true);
     await _save();
   }
 
@@ -571,9 +522,6 @@ class AccessSetupController extends Notifier<AccessSetup> {
       if (!ref.read(phoneProvider).status.enabled) {
         restarting = (await attempt(() => phone.setEnabled(true)))?.restarting ?? false;
       }
-    }
-    if (features.contains(AccessFeature.systemActions)) {
-      await attempt(() => ref.read(systemActionsProvider.notifier).setEnabled(true));
     }
     final phase = ref.read(localRuntimeProvider).status.phase;
     if (restart && !restarting && (phase == RuntimePhase.running || phase == RuntimePhase.starting)) {

@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../state/session/sessions_state.dart' show currentSessionProvider;
 import '../ui/share_hosted/hosted_link_host.dart' show registerHostedLinks;
 import './link_router.dart';
-import './page_links.dart' show pageLinkResolverProvider, registerPageLinks;
+import './page_links.dart' show appPageResolverProvider, registerPageLinks;
 import './plugin_links.dart' show registerPluginLinks;
 export './link_router.dart';
 
@@ -23,13 +23,11 @@ class _LinkHostState extends ConsumerState<LinkHost> {
   late final VoidCallback _offHosted;
   late final VoidCallback _offPlugins;
   late final VoidCallback _offPages;
-  late final VoidCallback _offSocial;
 
   @override
   void initState() {
     super.initState();
     _router = ref.read(linkRouterProvider);
-    _offSocial = () {};
     // Hosted conversation links: no feature page owns them, the replay opens.
     _offHosted = registerHostedLinks(_router);
     // A plugin's page in the official market: its detail sheet.
@@ -38,7 +36,7 @@ class _LinkHostState extends ConsumerState<LinkHost> {
     _offPages = registerPageLinks(
       _router,
       session: () => ref.read(currentSessionProvider),
-      page: ref.read(pageLinkResolverProvider),
+      page: ref.read(appPageResolverProvider),
     );
     // After the first frame: the home route is laid out before a sheet opens.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -53,7 +51,6 @@ class _LinkHostState extends ConsumerState<LinkHost> {
 
   @override
   void dispose() {
-    _offSocial();
     _offHosted();
     _offPlugins();
     _offPages();
