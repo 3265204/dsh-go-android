@@ -1,0 +1,27 @@
+--- a/node_modules/@deepseek-ai/dsh-client-connection/lib/index.js
++++ b/node_modules/@deepseek-ai/dsh-client-connection/lib/index.js
+@@ -88,6 +88,8 @@
+ 		signal: abort.signal
+ 	});
+ 	const response = await apiHandler.fetch(request, peer);
++	// Let node:http close an unread upload after sending the response. Destroying
++	// the request here can reset the same socket before the client gets the error.
+ 	const requestUnread = streamingBody && !req.readableEnded;
+ 	const responseHeaders = Object.fromEntries(response.headers.entries());
+ 	res.writeHead(response.status, requestUnread ? {
+@@ -96,7 +98,6 @@
+ 	} : responseHeaders);
+ 	if (response.body === null) {
+ 		res.end();
+-		if (requestUnread) req.destroy();
+ 		return;
+ 	}
+ 	for await (const chunk of response.body) {
+@@ -112,7 +113,6 @@
+ 		});
+ 	}
+ 	res.end();
+-	if (requestUnread) req.destroy();
+ }
+ //#endregion
+ //#region lib/types/loopback-hostname.js

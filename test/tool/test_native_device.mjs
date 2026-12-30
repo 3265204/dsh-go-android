@@ -3,7 +3,7 @@
 // server and a loopback-only model fixture. Never use an existing app session.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -178,6 +178,16 @@ async function verify() {
   assert.ok(binary.file.attachmentId)
   assert.deepEqual(binary.file, inline.file)
   await assert.rejects(rpc.upload({ sessionId: 'absent', name }, bytes), /session\/not-found/)
+  // A 1x1 transparent-channel PNG. Admission decodes and may transcode it.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
+  const pixel = { name: '像素.png', mediaType: 'image/png' }
+  // Reject an unsupported format before reading the body, then reuse the client.
+  await assert.rejects(rpc.upload({ sessionId, ...pixel, mediaType: 'image/bmp' }, png), /session\/attachment-invalid/)
+  const { image } = await rpc.upload({ sessionId, ...pixel }, png)
+  assert.equal(image.width, 1)
+  assert.equal(image.height, 1)
+  assert.equal(image.name, pixel.name)
+  await assert.rejects(rpc.upload({ sessionId, ...pixel }, Buffer.from('broken')), /session\/attachment-invalid/)
   const file = { workspaceFileScopeId: sessionId, path: '中文 space.txt', range: { offset: 1, limit: 20 } }
   assert.equal((await rpc('directoryPicker/list', { path: cwd })).path, cwd)
   const listing = await rpc('workspaceFiles/list', { workspaceFileScopeId: sessionId, path: '.' })
@@ -203,7 +213,12 @@ async function verify() {
     if (found) break
   }
   assert.ok(found && prompts > 0, 'loopback model reply not indexed')
-  request.content.push({ type: 'file', receiptId: binary.receiptId })
+  const inlineImage = { type: 'image', ...pixel, data: png.toString('base64') }
+  const broken = { ...inlineImage, data: Buffer.from('broken').toString('base64') }
+  await assert.rejects(rpc('session/prompt', {
+    request: { ...request, requestId: randomUUID(), content: [request.content[0], broken] },
+  }), /session\/attachment-invalid/)
+  request.content.push({ type: 'file', receiptId: binary.receiptId }, inlineImage)
   await rpc('session/prompt', { request: { ...request, requestId: randomUUID() } })
   // Let the next turn claim the receipt before checking that it cannot be used twice.
   for (let attempt = 0; attempt < 50; attempt++) {
@@ -229,6 +244,12 @@ async function verify() {
     request: { address: { kind: 'session', sessionId }, throughSeq: rows[0].projections.asOfSeq },
   })
   assert.ok(JSON.stringify(history.records).includes(name))
+  assert.ok(JSON.stringify(history.records).includes(image.attachmentId))
+  const stored = await resumed('session/attachment', { request: { sessionId, attachment: image } })
+  const decoded = Buffer.from(stored.data, 'base64')
+  assert.equal(decoded.length, image.bytes)
+  assert.equal('sha256:' + createHash('sha256').update(decoded).digest('hex'), image.attachmentId)
+  console.log('Image admission, malformed data rejection and normalized bytes after restart passed')
   console.log('Binary and inline uploads, duplicate content, one-use receipts and durable file reference passed')
   assert.equal(rows[0].projections.values.title, title)
   assert.ok((await resumed('session/search', lookup)).items.some(row => row.sessionId === sessionId))
