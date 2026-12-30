@@ -41,6 +41,7 @@
   "phoneEngineSafeUnsupported": "This runtime doesn’t support Safe mode. Update DSH.",
   "phoneEngineRuntimeIncomplete": "The bundled runtime is incomplete. Reinstall DSH.",
   "phoneEngineInstallPercent": "Installing, {percent}%",
+  "engineBannerSemantics": "{title}. {body}",
   "phoneEngineStatusSemantics": "{prefix} engine: {status}",
   "phoneEngineRunningAt": "Running, {address}",
   "phoneEngineSafeAt": "Safe mode, {address}",

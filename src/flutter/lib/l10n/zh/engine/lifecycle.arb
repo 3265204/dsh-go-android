@@ -48,6 +48,17 @@
       }
     }
   },
+  "engineBannerSemantics": "{title}。{body}",
+  "@engineBannerSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "body": {
+        "type": "String"
+      }
+    }
+  },
   "phoneEngineStatusSemantics": "{prefix}引擎：{status}",
   "@phoneEngineStatusSemantics": {
     "placeholders": {
