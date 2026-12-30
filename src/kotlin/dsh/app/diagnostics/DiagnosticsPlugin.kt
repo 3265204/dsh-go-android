@@ -9,8 +9,8 @@ import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import dsh.app.runtime.RuntimeManifest
+import dsh.app.runtime.requiredRuntimeInstallSpace
 import dsh.app.update.ApkInstaller
-import org.json.JSONObject
 import java.io.File
 import java.io.RandomAccessFile
 import kotlin.concurrent.thread
@@ -22,7 +22,7 @@ import kotlin.concurrent.thread
  *   android, sdkInt, abis, memoryMb, freeStorageMb, display: {widthPx, heightPx, density,
  *   densityDpi, fontScale}}, manifest: {runtimeVersion, abi,
  *   dshVersion, nodeVersion, pnpmVersion, ubuntuVersion, prootVersion, rootfsBytes,
- *   uncompressedBytes, files}}` (the bundled runtime's `assets/runtime/manifest.json`).
+ *   uncompressedBytes, installBytes, requiredInstallBytes, files}}` (the bundled runtime's `assets/runtime/manifest.json`).
  * - `engineLog {maxBytes}` → the last lines of the engine's log file (`dsh.log`, and the
  *   rotated `dsh.log.1` before it), which outlives the app process. Lines were already
  *   masked when written (`CrashClassifier.redact`); Dart masks them again.
@@ -112,8 +112,8 @@ class DiagnosticsPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     }
 
     private fun manifest(): Map<String, Any?> {
-        val json = runCatching { RuntimeManifest.load(context).raw }.getOrNull() ?: return emptyMap()
-        return manifestSummary(json)
+        val image = runCatching { RuntimeManifest.load(context) }.getOrNull() ?: return emptyMap()
+        return manifestSummary(image)
     }
 
     private fun engineLog(maxBytes: Int): List<String> {
@@ -133,7 +133,10 @@ class DiagnosticsPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         private const val MAX_LOG_BYTES = 4 * 1024 * 1024
 
         /** The manifest fields a bug report needs; checksums, notes and launch details left out. */
-        fun manifestSummary(json: JSONObject): Map<String, Any?> {
+        internal fun manifestSummary(image: RuntimeManifest): Map<String, Any?> {
+            val json = image.raw
+            // First installation needs all the layers. Use the same on-disk estimates as the installer.
+            val layers = image.archives.takeIf { json.optInt("schema") == 3 }
             fun str(key: String) = json.optString(key).ifEmpty { null }
             fun long(key: String) = json.optLong(key, -1L).takeIf { it >= 0 }
             val entries = json.optJSONObject("entries")
@@ -146,7 +149,9 @@ class DiagnosticsPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 "ubuntuVersion" to str("ubuntuVersion"),
                 "prootVersion" to str("prootVersion"),
                 "rootfsBytes" to long("rootfsBytes"),
-                "uncompressedBytes" to long("uncompressedBytes"),
+                "uncompressedBytes" to (layers?.sumOf { it.uncompressedBytes } ?: long("uncompressedBytes")),
+                "installBytes" to layers?.sumOf { it.installBytes },
+                "requiredInstallBytes" to layers?.let(::requiredRuntimeInstallSpace),
                 "files" to entries?.optLong("file", -1L)?.takeIf { it >= 0 },
             ).filterValues { it != null }
         }
