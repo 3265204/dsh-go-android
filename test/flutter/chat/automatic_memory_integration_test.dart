@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/secrets/secure_storage.dart';
 import 'package:dsh_app/state/chat/automatic_memory_dispatch.dart';
 import 'package:dsh_app/state/chat/automatic_memory_route.dart';
@@ -105,7 +106,6 @@ const _account = 'deepseek-account';
 const _api = 'deepseek-official';
 const _providers = [_account, _api, 'custom'];
 const _model = 'deepseek-flash';
-const _r20 = 'r20-dsh0.3.0-rc.4-node24.22.3-ubuntu24.04.5-123456789abc';
 const _field = 'crossChatMemoryV1';
 const _git = '以后只提交，不推送 GitHub';
 const _query = '交个 commit';
@@ -120,13 +120,13 @@ class _Fixture {
   late final ProviderContainer container;
   bool current = true;
 
-  _Fixture({String version = _r20, String? base, bool account = true}) {
+  _Fixture({bool supported = true, String? base, bool account = true}) {
     final routes = MemoryRoutes.verify(
       client: client,
       current: () => current,
       account: account ? const ReadListIdentity('account-A') : null,
       hasAppKey: true,
-      runtimeVersion: version,
+      supportsPromptMemory: supported,
       settings: SettingsDescription.fromJson({
         'namespaces': [
           for (final ns in ['llm-deepseek-account', 'llm-deepseek'])
@@ -233,6 +233,25 @@ class _Fixture {
 }
 
 void main() {
+  test('automatic memory requires the installed bundle patch and normal mode', () {
+    final fields = {
+      'bundledVersion': 'native-0.3.0-rc.4-123456789abcdef0',
+      'installedVersion': 'native-0.3.0-rc.4-123456789abcdef0',
+      'bundledPromptMemory': true,
+    };
+    expect(RuntimeStatus.fromMap(fields).supportsPromptMemory, isTrue);
+    for (final entry in <Map<String, Object?>>[
+      {'mode': 'safe'},
+      {'installedVersion': 'previous'},
+      {'installedVersion': null, 'bundledVersion': null},
+      {'bundledPromptMemory': false},
+      {'bundledPromptMemory': 'true'},
+    ]) {
+      expect(RuntimeStatus.fromMap({...fields, ...entry}).supportsPromptMemory, isFalse);
+    }
+    expect(RuntimeStatus.fromMap({}).supportsPromptMemory, isFalse);
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('a same-scope refresh and turn/start before ACK do not lose a newly accepted fact', () async {
@@ -343,7 +362,7 @@ void main() {
     await custom.send(custom.open('a'), _git);
     await custom.send(custom.open('b', provider: _api), _git);
     expect(custom.storage.reads, 0);
-    final old = _Fixture(version: 'r18');
+    final old = _Fixture(supported: false);
     await old.send(old.open('a'), _git);
     expect(old.storage.data, contains('不推送'));
     final reads = old.storage.reads;

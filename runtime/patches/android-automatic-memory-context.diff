@@ -1,57 +1,54 @@
 --- a/node_modules/@deepseek-ai/dsh-api-session-controller/lib/typert.host.js
 +++ b/node_modules/@deepseek-ai/dsh-api-session-controller/lib/typert.host.js
-@@ -1955,6 +1955,7 @@
+@@ -1954,6 +1954,7 @@
    'type': z.literal("file").readonly(),
    'receiptId': z.string().readonly(),
  })])).readonly().describe('Non-whitespace text or attachments; an empty array continues an eligible failed idle Session.'),
 +  'crossChatMemoryV1': z.string().optional().catch(undefined),
    'clientTimeZone': z.string().readonly().optional(),
- }), z.object({
-   'kind': z.literal("companion-screen-line").readonly(),
-@@ -2244,6 +2245,7 @@
+ }))
+ let _deepseek_ai_dsh_api_session_controller_session_prompt_result$schema$value
+@@ -2222,6 +2223,7 @@
    'type': z.literal("file").readonly(),
    'receiptId': z.string().readonly(),
  })])).readonly().describe('Non-whitespace text or attachments; an empty array continues an eligible failed idle Session.'),
 +  'crossChatMemoryV1': z.string().optional().catch(undefined),
    'clientTimeZone': z.string().readonly().optional(),
- }), z.strictObject({
-   'kind': z.literal("companion-screen-line").readonly(),
-@@ -2734,13 +2736,13 @@
+ }))
+ let _deepseek_ai_dsh_api_session_controller_session_rename_parameter_0_strict$schema$value
+@@ -2701,13 +2703,13 @@
              mode: 'strict',
              typeSymbol: '@deepseek-ai/dsh-api-session-controller/types#SessionPromptRequest',
              create: _deepseek_ai_dsh_api_session_controller_session_prompt_parameter_0$schema,
--            jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","const":"user"},"requestId":{"type":"string","description":"Client-minted identity persisted on the accepted inbox input, including empty continuation."},"sessionId":{"type":"string"},"mode":{"type":"string","enum":["queue","steer"]},"content":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"type":{"type":"string","const":"text"},"text":{"type":"string"}},"required":["type","text"],"additionalProperties":true},{"type":"object","properties":{"type":{"type":"string","const":"image"},"mediaType":{"type":"string","enum":["image/png","image/jpeg","image/webp","image/gif"]},"data":{"type":"string"},"name":{"type":"string"}},"required":["type","mediaType","data"],"additionalProperties":true},{"type":"object","properties":{"type":{"type":"string","const":"file"},"receiptId":{"type":"string"}},"required":["type","receiptId"],"additionalProperties":true}]},"description":"Non-whitespace text or attachments; an empty array continues an eligible failed idle Session."},"clientTimeZone":{"type":"string"}},"required":["requestId","sessionId","mode","content"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"companion-screen-line"},"sessionId":{"type":"string"},"id":{"type":"string"},"text":{"type":"string"},"saw":{"type":"string"},"saidAtUtc":{"type":"number"},"source":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["kind","sessionId","id","text","saidAtUtc","source"],"additionalProperties":true}]},
-+            jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","const":"user"},"requestId":{"type":"string","description":"Client-minted identity persisted on the accepted inbox input, including empty continuation."},"sessionId":{"type":"string"},"mode":{"type":"string","enum":["queue","steer"]},"content":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"type":{"type":"string","const":"text"},"text":{"type":"string"}},"required":["type","text"],"additionalProperties":true},{"type":"object","properties":{"type":{"type":"string","const":"image"},"mediaType":{"type":"string","enum":["image/png","image/jpeg","image/webp","image/gif"]},"data":{"type":"string"},"name":{"type":"string"}},"required":["type","mediaType","data"],"additionalProperties":true},{"type":"object","properties":{"type":{"type":"string","const":"file"},"receiptId":{"type":"string"}},"required":["type","receiptId"],"additionalProperties":true}]},"description":"Non-whitespace text or attachments; an empty array continues an eligible failed idle Session."},"crossChatMemoryV1":{"type":"string"},"clientTimeZone":{"type":"string"}},"required":["requestId","sessionId","mode","content"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"companion-screen-line"},"sessionId":{"type":"string"},"id":{"type":"string"},"text":{"type":"string"},"saw":{"type":"string"},"saidAtUtc":{"type":"number"},"source":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["kind","sessionId","id","text","saidAtUtc","source"],"additionalProperties":true}]},
+-            jsonSchema: {"type":"object","properties":{"requestId":{"type":"string","description":"Client-minted identity persisted on the accepted inbox input, including empty continuation."},"sessionId":{"type":"string"},"mode":{"type":"string","enum":["queue","steer"]},"content":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"type":{"type":"string","const":"text"},"text":{"type":"string"}},"required":["type","text"],"additionalProperties":true},{"type":"object","properties":{"type":{"type":"string","const":"image"},"mediaType":{"type":"string","enum":["image/png","image/jpeg","image/webp","image/gif"]},"data":{"type":"string"},"name":{"type":"string"}},"required":["type","mediaType","data"],"additionalProperties":true},{"type":"object","properties":{"type":{"type":"string","const":"file"},"receiptId":{"type":"string"}},"required":["type","receiptId"],"additionalProperties":true}]},"description":"Non-whitespace text or attachments; an empty array continues an eligible failed idle Session."},"clientTimeZone":{"type":"string"}},"required":["requestId","sessionId","mode","content"],"additionalProperties":true},
++            jsonSchema: {"type":"object","properties":{"requestId":{"type":"string","description":"Client-minted identity persisted on the accepted inbox input, including empty continuation."},"sessionId":{"type":"string"},"mode":{"type":"string","enum":["queue","steer"]},"content":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"type":{"type":"string","const":"text"},"text":{"type":"string"}},"required":["type","text"],"additionalProperties":true},{"type":"object","properties":{"type":{"type":"string","const":"image"},"mediaType":{"type":"string","enum":["image/png","image/jpeg","image/webp","image/gif"]},"data":{"type":"string"},"name":{"type":"string"}},"required":["type","mediaType","data"],"additionalProperties":true},{"type":"object","properties":{"type":{"type":"string","const":"file"},"receiptId":{"type":"string"}},"required":["type","receiptId"],"additionalProperties":true}]},"description":"Non-whitespace text or attachments; an empty array continues an eligible failed idle Session."},"crossChatMemoryV1":{"type":"string"},"clientTimeZone":{"type":"string"}},"required":["requestId","sessionId","mode","content"],"additionalProperties":true},
            },
            strictCodec: {
              mode: 'strict',
              typeSymbol: '@deepseek-ai/dsh-api-session-controller/types#SessionPromptRequest',
              create: _deepseek_ai_dsh_api_session_controller_session_prompt_parameter_0_strict$schema,
--            jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","const":"user"},"requestId":{"type":"string","description":"Client-minted identity persisted on the accepted inbox input, including empty continuation."},"sessionId":{"type":"string"},"mode":{"type":"string","enum":["queue","steer"]},"content":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"type":{"type":"string","const":"text"},"text":{"type":"string"}},"required":["type","text"],"additionalProperties":false},{"type":"object","properties":{"type":{"type":"string","const":"image"},"mediaType":{"type":"string","enum":["image/png","image/jpeg","image/webp","image/gif"]},"data":{"type":"string"},"name":{"type":"string"}},"required":["type","mediaType","data"],"additionalProperties":false},{"type":"object","properties":{"type":{"type":"string","const":"file"},"receiptId":{"type":"string"}},"required":["type","receiptId"],"additionalProperties":false}]},"description":"Non-whitespace text or attachments; an empty array continues an eligible failed idle Session."},"clientTimeZone":{"type":"string"}},"required":["requestId","sessionId","mode","content"],"additionalProperties":false},{"type":"object","properties":{"kind":{"type":"string","const":"companion-screen-line"},"sessionId":{"type":"string"},"id":{"type":"string"},"text":{"type":"string"},"saw":{"type":"string"},"saidAtUtc":{"type":"number"},"source":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":false}},"required":["kind","sessionId","id","text","saidAtUtc","source"],"additionalProperties":false}]},
-+            jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","const":"user"},"requestId":{"type":"string","description":"Client-minted identity persisted on the accepted inbox input, including empty continuation."},"sessionId":{"type":"string"},"mode":{"type":"string","enum":["queue","steer"]},"content":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"type":{"type":"string","const":"text"},"text":{"type":"string"}},"required":["type","text"],"additionalProperties":false},{"type":"object","properties":{"type":{"type":"string","const":"image"},"mediaType":{"type":"string","enum":["image/png","image/jpeg","image/webp","image/gif"]},"data":{"type":"string"},"name":{"type":"string"}},"required":["type","mediaType","data"],"additionalProperties":false},{"type":"object","properties":{"type":{"type":"string","const":"file"},"receiptId":{"type":"string"}},"required":["type","receiptId"],"additionalProperties":false}]},"description":"Non-whitespace text or attachments; an empty array continues an eligible failed idle Session."},"crossChatMemoryV1":{"type":"string"},"clientTimeZone":{"type":"string"}},"required":["requestId","sessionId","mode","content"],"additionalProperties":false},{"type":"object","properties":{"kind":{"type":"string","const":"companion-screen-line"},"sessionId":{"type":"string"},"id":{"type":"string"},"text":{"type":"string"},"saw":{"type":"string"},"saidAtUtc":{"type":"number"},"source":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":false}},"required":["kind","sessionId","id","text","saidAtUtc","source"],"additionalProperties":false}]},
+-            jsonSchema: {"type":"object","properties":{"requestId":{"type":"string","description":"Client-minted identity persisted on the accepted inbox input, including empty continuation."},"sessionId":{"type":"string"},"mode":{"type":"string","enum":["queue","steer"]},"content":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"type":{"type":"string","const":"text"},"text":{"type":"string"}},"required":["type","text"],"additionalProperties":false},{"type":"object","properties":{"type":{"type":"string","const":"image"},"mediaType":{"type":"string","enum":["image/png","image/jpeg","image/webp","image/gif"]},"data":{"type":"string"},"name":{"type":"string"}},"required":["type","mediaType","data"],"additionalProperties":false},{"type":"object","properties":{"type":{"type":"string","const":"file"},"receiptId":{"type":"string"}},"required":["type","receiptId"],"additionalProperties":false}]},"description":"Non-whitespace text or attachments; an empty array continues an eligible failed idle Session."},"clientTimeZone":{"type":"string"}},"required":["requestId","sessionId","mode","content"],"additionalProperties":false},
++            jsonSchema: {"type":"object","properties":{"requestId":{"type":"string","description":"Client-minted identity persisted on the accepted inbox input, including empty continuation."},"sessionId":{"type":"string"},"mode":{"type":"string","enum":["queue","steer"]},"content":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"type":{"type":"string","const":"text"},"text":{"type":"string"}},"required":["type","text"],"additionalProperties":false},{"type":"object","properties":{"type":{"type":"string","const":"image"},"mediaType":{"type":"string","enum":["image/png","image/jpeg","image/webp","image/gif"]},"data":{"type":"string"},"name":{"type":"string"}},"required":["type","mediaType","data"],"additionalProperties":false},{"type":"object","properties":{"type":{"type":"string","const":"file"},"receiptId":{"type":"string"}},"required":["type","receiptId"],"additionalProperties":false}]},"description":"Non-whitespace text or attachments; an empty array continues an eligible failed idle Session."},"crossChatMemoryV1":{"type":"string"},"clientTimeZone":{"type":"string"}},"required":["requestId","sessionId","mode","content"],"additionalProperties":false},
            },
          },
        ],
-@@ -4156,7 +4158,7 @@
+@@ -4003,7 +4005,7 @@
            },
            {
-             "name": "SessionUserPromptRequest",
--            "declaration": "export interface SessionUserPromptRequest {\n    readonly kind?: 'user';\n    readonly requestId: SessionRequestId;\n    readonly sessionId: SessionId;\n    readonly mode: 'queue' | 'steer';\n    readonly content: readonly PromptContentPart[];\n    readonly clientTimeZone?: string;\n}"
-+            "declaration": "export interface SessionUserPromptRequest {\n    readonly kind?: 'user';\n    readonly requestId: SessionRequestId;\n    readonly sessionId: SessionId;\n    readonly mode: 'queue' | 'steer';\n    readonly content: readonly PromptContentPart[];\n    readonly clientTimeZone?: string;\n    readonly crossChatMemoryV1?: string;\n}"
+             "name": "SessionPromptRequest",
+-            "declaration": "export interface SessionPromptRequest {\n    readonly requestId: SessionRequestId;\n    readonly sessionId: SessionId;\n    readonly mode: 'queue' | 'steer';\n    readonly content: readonly PromptContentPart[];\n    readonly clientTimeZone?: string;\n}"
++            "declaration": "export interface SessionPromptRequest {\n    readonly requestId: SessionRequestId;\n    readonly sessionId: SessionId;\n    readonly mode: 'queue' | 'steer';\n    readonly content: readonly PromptContentPart[];\n    readonly crossChatMemoryV1?: string;\n    readonly clientTimeZone?: string;\n}"
            },
            {
-             "name": "SessionWaitOutput",
+             "name": "SessionPromptValue",
 --- a/node_modules/@deepseek-ai/dsh-api-session-controller/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-api-session-controller/lib/index.js
-@@ -1,6 +1,6 @@
+@@ -1,3 +1,4 @@
++import { dshGoPromptMemory } from "@deepseek-ai/dsh-llm";
  import { Service } from "@deepseek-ai/cordis";
  import z from "@deepseek-ai/schemastery";
--import { AssistantStreamAccumulator, createUserMessage, errorChain, freezeMessage } from "@deepseek-ai/dsh-llm";
-+import { dshGoPromptMemory, AssistantStreamAccumulator, createUserMessage, errorChain, freezeMessage } from "@deepseek-ai/dsh-llm";
- import { Remote, RemoteError, TypertRemoteService, principalOf, remoteErrorOf } from "@deepseek-ai/dsh-typert-protocol";
- import { canonicalClientTimeZone } from "@deepseek-ai/dsh-util-time";
- import { assertNever } from "@deepseek-ai/dsh-util-values";
-@@ -843,7 +843,7 @@
+ import { AssistantStreamAccumulator, createUserMessage, errorChain, freezeMessage } from "@deepseek-ai/dsh-llm";
+@@ -827,7 +828,7 @@
  	* @param source - caller metadata recorded on the accepted ordinary or retry user message.
  	* @returns acknowledgement that the Agent accepted the prompt.
  	*/
@@ -60,7 +57,7 @@
  		const agent = await this.resolveAgent(request.sessionId);
  		if (this.hasPromptRequest(agent.session, request.requestId)) return { accepted: true };
  		if (request.content.length === 0) try {
-@@ -888,6 +888,7 @@
+@@ -872,6 +873,7 @@
  					if (this.ctx.agents.get(agent.id) !== agent) throw new RemoteError("session/not-found", `session "${agent.id}" was disposed during prompt admission`, { sessionId: agent.id });
  					const binding = __addDisposableResource$5(env_2, this.ctx.fileUploads.bindPrompt(agent, admission.receiptIds, request.requestId), false);
  					if (request.mode === "steer") agent.steer(message);
@@ -68,14 +65,14 @@
  					else agent.followup(message);
  					binding.commit();
  				} catch (e_2) {
-@@ -3917,6 +3918,13 @@
+@@ -3823,6 +3825,13 @@
  				...clientTimeZone === void 0 ? {} : { clientTimeZone },
  				...principal === void 0 ? {} : { principal }
  			};
 +			if (request.crossChatMemoryV1 !== void 0) {
 +				const { crossChatMemoryV1, ...ordinary } = request;
 +				const peer = this.ctx.invocation?.peer;
-+				const eligible = peer?.principal.kind === "owner" && peer.signal && !signal.aborted &&
++				const eligible = peer?.principal?.kind === "owner" && peer.signal && !signal.aborted &&
 +					request.mode === "queue" && request.content.length === 1 && request.content[0].type === "text";
 +				return this.commands.prompt(ordinary, source, eligible ? { raw: crossChatMemoryV1, peer: peer.signal } : void 0);
 +			}
@@ -84,37 +81,33 @@
  		/**
 --- a/node_modules/@deepseek-ai/dsh-agent-loop/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-agent-loop/lib/index.js
-@@ -2,7 +2,7 @@
+@@ -1,3 +1,4 @@
++import { dshGoPromptMemory } from "@deepseek-ai/dsh-llm";
+ import { Service } from "@deepseek-ai/cordis";
  import z from "@deepseek-ai/schemastery";
  import { AgentModel, agentEvents, assembleContextFor, modelSelectionProjectionDefinition } from "@deepseek-ai/dsh-agent";
- import { SessionPreparation, canonicalHeader, headerEquals } from "@deepseek-ai/dsh-session-store";
--import { dshGoRecall, AssistantStreamAccumulator, BlockAssembler, LlmError, createAssistantMessage, createDeveloperMessage, createSystemMessage, createUserMessage, errorChain, markAgentLoopRequest } from "@deepseek-ai/dsh-llm";
-+import { dshGoPromptMemory, dshGoRecall, AssistantStreamAccumulator, BlockAssembler, LlmError, createAssistantMessage, createDeveloperMessage, createSystemMessage, createUserMessage, errorChain, markAgentLoopRequest } from "@deepseek-ai/dsh-llm";
- import { assertNever, deepEqualJson, deepFreeze } from "@deepseek-ai/dsh-util-values";
- import { createScope } from "@deepseek-ai/dsh-scope";
- import { ToolCallRecovery, isReplacementSurfaceEvent } from "@deepseek-ai/dsh-session";
-@@ -890,6 +890,7 @@
+@@ -707,6 +708,7 @@
  		if (this.phase.kind !== "running") throw new Error(`agent "${this.id}": pre-step outside running phase`);
  		const signal = this.phase.abort.signal;
  		const claimed = this.inbox.claim(target, position.turn);
 +		if (target === "next-turn" && position.step === 1) dshGoPromptMemory.claim(this, claimed, signal);
- 		const claimedIds = claimed.map((message) => message.id);
- 		const recall = await dshGoRecall.prepare(this.loopCtx, this, position, claimed, signal);
  		const selection = this.model.current();
-@@ -1074,6 +1075,7 @@
+ 		if (selection === void 0) throw new Error(`agent "${this.id}" has no provider/model: set AgentOptions.provider and AgentOptions.model or record a model selection`);
+ 		const toolStep = ToolStep.capture(this.loopCtx.tools, this);
+@@ -880,6 +882,7 @@
+ 				turn,
  				step
  			}, startsRequestSeries, signal);
- 			dshGoRecall.bindRequest(request, recallOrigin);
-+			if (step === 1 && recallOrigin === void 0) dshGoPromptMemory.bind(this, request);
++			if (step === 1) dshGoPromptMemory.bind(this, request);
  			const live = new AssistantStreamAttempt(this.session.id, ++this.assistantAttemptCounter, () => ++this.assistantStreamRevision, turn, step, (frame) => {
  				this.dispatch.emit("agent/assistant-stream", { frame });
  			});
 --- a/node_modules/@deepseek-ai/dsh-llm/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-llm/lib/index.js
-@@ -12,6 +12,85 @@
+@@ -6,6 +6,85 @@
+ import { HarnessError } from "@deepseek-ai/dsh-error";
+ import z from "@deepseek-ai/schemastery";
  import { MAX_TIMER_DELAY_MS } from "@deepseek-ai/dsh-timeout";
- //#region dsh-go companion recall admission
- // Process-local identities never travel in model-visible request fields.
 +// The inbox and session only ever see the ordinary message. Admission must
 +// synchronously claim that message; queued work, restarts and retries lose it.
 +const submitting = new WeakMap();
@@ -178,7 +171,7 @@
 +				request.purpose !== void 0 || request.signal.aborted || peer.aborted || agent.dshGoDeleting ||
 +				agent.phase.abort.signal !== request.signal || agent.phase.step !== 1 ||
 +				agent.loopCtx.agents.get(agent.id) !== agent || agent.loopCtx.agents.currentInitiator() !== agent ||
-+				recallRequests.has(request) || phoneMemoryRequests.has(request) ||
++				agent.loopCtx.get("dshGoCompanionContext") || agent.loopCtx.get("dshGoPhoneMemory") ||
 +				typeof init.body !== "string" || init.body.length > 2097152) return false;
 +			const user = request.messages.findLast((entry) => entry.role === "user" && entry.source?.kind === "user");
 +			if (user?.id !== message.id || user.source.rpcId !== message.source.rpcId) return false;
@@ -194,49 +187,92 @@
 +		} catch { return false; }
 +	}
 +});
- const RECALL_HISTORY_TYPE = "plugin:dsh-go/companion-recall";
- const recallDrivers = new WeakMap();
- const recallRequests = new WeakMap();
-@@ -2812,6 +2891,11 @@
- 						}
- 					}
+ //#region lib/types/error.js
+ /**
+ * LLM failure codes and helpers over the shared Harness error base. The base
+@@ -2405,7 +2484,13 @@
+ 					};
+ 					if (Object.isFrozen(resolvedOptions)) deepFreeze(projectedOptions);
  				}
+-				iterator = dispatch(this.forAdapter(projectedOptions, adapter))[Symbol.asyncIterator]();
++				const adapterOptions = this.forAdapter(projectedOptions, adapter);
 +				if (physicalRequests.has(options) && adapterOptions !== options) {
 +					const pending = physicalRequests.get(options);
 +					physicalRequests.delete(options);
-+					if (!phoneMemoryRequests.has(adapterOptions)) physicalRequests.set(adapterOptions, pending);
++					physicalRequests.set(adapterOptions, pending);
 +				}
- 				iterator = dispatch(dshGoRecall.inheritRequest(options, adapterOptions))[Symbol.asyncIterator]();
++				iterator = dispatch(adapterOptions)[Symbol.asyncIterator]();
  			} catch (error) {
- 				dshGoRecall.chatObserve(chatUsage, "close", error, options.signal?.aborted === true);
+ 				yield adapterFailureChunk(error, options.signal);
+ 				return;
 --- a/node_modules/@deepseek-ai/dsh-llm-deepseek/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-llm-deepseek/lib/index.js
-@@ -1,7 +1,7 @@
+@@ -1,3 +1,4 @@
++import { dshGoPromptMemory } from "@deepseek-ai/dsh-llm";
  import z from "@deepseek-ai/schemastery";
  import { isVolatile } from "@deepseek-ai/cosmokit";
  import { assertNever, deepEqualJson } from "@deepseek-ai/dsh-util-values";
--import { dshGoRecall, APP_IDENTITY, LlmAdapter, LlmError, RetryPolicySchema, attributionHeaders, contentHasImage, errorChain, isContextWindowExceededError, isQuotaExceededError, offloadedImageText, projectOffloadedImages, requestImageHandleText, resolveImageAttachmentAccess, resolveRetryPolicy, textOnlyImageText } from "@deepseek-ai/dsh-llm";
-+import { dshGoPromptMemory, dshGoRecall, APP_IDENTITY, LlmAdapter, LlmError, RetryPolicySchema, attributionHeaders, contentHasImage, errorChain, isContextWindowExceededError, isQuotaExceededError, offloadedImageText, projectOffloadedImages, requestImageHandleText, resolveImageAttachmentAccess, resolveRetryPolicy, textOnlyImageText } from "@deepseek-ai/dsh-llm";
- import { MAX_TIMER_DELAY_MS, deadline, idleWatchdog, timeoutOf } from "@deepseek-ai/dsh-timeout";
- import { isAttachmentError, longEdgeDimensions, requestImageDimensions } from "@deepseek-ai/dsh-attachment";
- import { brandString } from "@deepseek-ai/dsh-brand";
-@@ -2539,6 +2539,7 @@
- 				// Headers and extensions may invoke plugins. Finish them before the final
- 				// admission, including on every stale-file retry, then send without await.
- 				await dshGoRecall.beforeFetch(options);
-+				const hasMemory = auxiliary === void 0 && dshGoPromptMemory.attach(options, messagesURL, init);
+@@ -2372,7 +2373,7 @@
+ 				});
  				live.throwIfAborted();
- 				dshGoRecall.guardFetch(options);
- 				const physical = { observer: void 0 };
-@@ -2567,6 +2568,11 @@
- 					yield* translate(parseSse(response.body, activity, auxiliary), options.model, auxiliary, physical.observer);
- 					return;
- 				} catch (error) {
-+					// Provider HTTP and SSE failures can echo the entire submitted body.
-+					if (hasMemory) {
-+						const { code, status, providerRetryAfterMs, offloadImages } = error instanceof LlmError ? error.failure : { code: "TRANSPORT" };
-+						error = new LlmError("DeepSeek Messages request failed: " + code, code, { status, providerRetryAfterMs, offloadImages });
+ 				const betas = [...fileIds !== void 0 && fileIds.size > 0 ? [MESSAGES_FILES_BETA] : [], ...body.messages.some((message) => message.content.some((block) => block.type === "tool_addition" || block.type === "tool_removal")) ? [MESSAGES_TOOL_CHANGES_BETA] : []];
+-				const response = await fetch(messagesURL, {
++				const init = {
+ 					method: "POST",
+ 					signal: live,
+ 					body: extensions.payload,
+@@ -2389,26 +2390,35 @@
+ 						...auth.headers,
+ 						...requestIdentity.purpose === "compaction" ? { "x-deepseek-harness-compact": "1" } : {}
+ 					}
+-				});
+-				if (!response.ok) {
+-					const text = await response.text();
+-					let raw;
+-					try {
+-						raw = JSON.parse(text);
+-					} catch (_nonJsonGatewayError) {}
+-					const detail = providerErrorDetail$1(raw);
+-					if (await files.retry(detail)) continue;
+-					const failure = providerError(raw, response.status, response.headers);
+-					const message = files.errorMessage(response.status, failure.message, detail);
+-					throw LlmError.fromFailure({
+-						...failure.failure,
+-						message
+-					}, { cause: new Error(text) });
++				};
++				const hasMemory = dshGoPromptMemory.attach(options, messagesURL, init);
++				try {
++					const response = await fetch(messagesURL, init);
++					if (!response.ok) {
++						const text = await response.text();
++						let raw;
++						try {
++							raw = JSON.parse(text);
++						} catch (_nonJsonGatewayError) {}
++						const detail = providerErrorDetail$1(raw);
++						if (await files.retry(detail)) continue;
++						const failure = providerError(raw, response.status, response.headers);
++						const message = files.errorMessage(response.status, failure.message, detail);
++						throw LlmError.fromFailure({
++							...failure.failure,
++							message
++						}, { cause: new Error(text) });
 +					}
- 					observationError = error;
- 					throw error;
- 				} finally {
++					await extensions.accept();
++					if (response.body === null) throw new LlmError("DeepSeek Messages returned no response body", "EMPTY_RESPONSE");
++					yield* translate(parseSse(response.body, activity), options.model);
++					return;
++				} catch (error) {
++					if (!hasMemory) throw error;
++					// HTTP and SSE failures can echo the private request body.
++					const { code, status, providerRetryAfterMs, offloadImages } = error instanceof LlmError ? error.failure : { code: "TRANSPORT" };
++					throw new LlmError("DeepSeek Messages request failed: " + code, code, { status, providerRetryAfterMs, offloadImages });
+ 				}
+-				await extensions.accept();
+-				if (response.body === null) throw new LlmError("DeepSeek Messages returned no response body", "EMPTY_RESPONSE");
+-				yield* translate(parseSse(response.body, activity), options.model);
+-				return;
+ 			}
+ 		} catch (error) {
+ 			if (auth.onRequestError !== void 0) {

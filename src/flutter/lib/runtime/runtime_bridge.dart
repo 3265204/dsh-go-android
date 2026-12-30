@@ -150,6 +150,7 @@ class RuntimeStatus {
     this.installedVersion,
     this.dshVersion,
     this.nodeVersion,
+    this.bundledPromptMemory = false,
     this.baseUrl,
     this.token,
     this.managedSkillGeneration,
@@ -193,6 +194,11 @@ class RuntimeStatus {
   final String? installedVersion;
   final String? dshVersion;
   final String? nodeVersion;
+  final bool bundledPromptMemory;
+
+  /// Only an installed, matching build can accept ephemeral prompt metadata.
+  bool get supportsPromptMemory =>
+      bundledPromptMemory && !inSafeMode && installedVersion != null && installedVersion == bundledVersion;
   final String? baseUrl;
   final String? token;
 
@@ -305,6 +311,7 @@ class RuntimeStatus {
     installedVersion: map['installedVersion'] as String?,
     dshVersion: map['dshVersion'] as String?,
     nodeVersion: map['nodeVersion'] as String?,
+    bundledPromptMemory: map['bundledPromptMemory'] == true,
     baseUrl: map['baseUrl'] as String?,
     token: map['token'] as String?,
     managedSkillGeneration: switch (map['managedSkillGeneration']) {
