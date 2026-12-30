@@ -12,7 +12,7 @@ node="$libraries/arm64/libdshnode.so"
 "${device[@]}" shell run-as "$package" test -x "$node"
 root=files/runtime/rootfs
 "${device[@]}" shell run-as "$package" test -f "$root/opt/dsh-app/search.patch.yml"
-for script in test_native_model_listing.mjs test_native_session_paths.mjs test_native_device.mjs; do
+for script in test_native_model_listing.mjs test_native_session_paths.mjs test_native_phone.mjs test_native_device.mjs test_native_phone_bridge.mjs; do
     "${device[@]}" shell -T run-as "$package" tee "cache/$script" < "$here/$script" >/dev/null
     "${device[@]}" shell run-as "$package" "$node" --expose-internals "cache/$script" "$root"
 done

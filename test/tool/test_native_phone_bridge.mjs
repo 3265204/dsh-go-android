@@ -1,0 +1,50 @@
+// Read the real Android bridge's capabilities. Deliberately never invoke a phone tool.
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { resolve, join } from 'node:path'
+import { createInterface } from 'node:readline'
+import { pathToFileURL } from 'node:url'
+
+async function test() {
+  const root = resolve(process.argv[2])
+  const moduleDir = join(root, 'opt/dsh-app/phone')
+  const relay = join(moduleDir, 'relay.cjs')
+  const bridge = join(root, 'var/lib/dsh-app/phone/bridge.json')
+  const overlay = await readFile(join(moduleDir, 'phone.patch.yml'), 'utf8')
+  for (const value of [relay, bridge, 'dshGoPhoneCaller: true', join(moduleDir, 'skills.mjs')]) {
+    assert.ok(overlay.includes(value), 'missing native phone integration ' + value)
+  }
+  const home = await mkdtemp(join(root, 'phone-fixture-'))
+  try {
+    process.env.DSH_HOME = home
+    const { guestPhoneNames } = await import(pathToFileURL(join(moduleDir, 'skills.mjs')))
+    assert.deepEqual(await guestPhoneNames(), [])
+    for (const name of ['phone-test', 'other', 'phone-']) await mkdir(join(home, 'skills', name), { recursive: true })
+    assert.deepEqual(await guestPhoneNames(), ['phone-test'])
+  } finally {
+    await rm(home, { recursive: true })
+  }
+  const child = spawn(process.execPath, [relay, bridge], { stdio: ['pipe', 'pipe', 'inherit'] })
+  const timer = setTimeout(() => child.kill(), 10000)
+  try {
+    const lines = createInterface({ input: child.stdout })
+    const responses = new Map()
+    for (const [id, method] of [[1, 'initialize'], [2, 'ping'], [3, 'tools/list']]) {
+      child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params: {} }) + '\n')
+    }
+    for await (const line of lines) {
+      const row = JSON.parse(line)
+      if (row.id) responses.set(row.id, row.result)
+      if (responses.size === 3) break
+    }
+    assert.equal(responses.get(1)?.capabilities?.experimental?.['dsh-go/phone-caller']?.runLifecycle, 1)
+    assert.deepEqual(responses.get(2), {})
+    assert.ok(Array.isArray(responses.get(3)?.tools))
+    console.log('PASS Android phone relay, native skill directory and read-only MCP handshake')
+  } finally {
+    clearTimeout(timer)
+    child.kill()
+  }
+}
+await test().catch(error => { console.error(error.stack); process.exitCode = 1 })

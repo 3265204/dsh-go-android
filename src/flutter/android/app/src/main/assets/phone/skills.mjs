@@ -5,7 +5,9 @@ import { spawn } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { pathToFileURL } from 'node:url';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const name = 'dsh-go-phone-skills';
 export const inject = ['skills', 'systemPrompt', 'tools', 'llm', 'agents'];
@@ -16,15 +18,16 @@ const MAX_RESPONSE = 32 * 1024;
 // A known draft release may drain within one relay connection window during shutdown.
 const RELEASE_GRACE_MS = 3000;
 
-const hostPath = path => globalThis[Symbol.for('dsh.go.direct')]?.toHost(path) ?? path;
+const skillsRoot = join(process.env.DSH_HOME ?? join(homedir(), '.dsh'), 'skills');
+const relay = fileURLToPath(new URL('./relay.cjs', import.meta.url));
+const bridgeConfig = fileURLToPath(new URL('../../../var/lib/dsh-app/phone/bridge.json', import.meta.url));
 
 // Reuse the launch's authenticated relay. A failed request is never replayed; a later
 // independent operation may connect using a newly published endpoint in bridge.json.
 export function nativeBridge() {
   let peer, serial = 0, disposed = false;
   function connect() {
-    const child = spawn(process.execPath, [hostPath('/opt/dsh-app/phone/relay.cjs'),
-      hostPath('/var/lib/dsh-app/phone/bridge.json')], { stdio: ['pipe', 'pipe', 'inherit'] });
+    const child = spawn(process.execPath, [relay, bridgeConfig], { stdio: ['pipe', 'pipe', 'inherit'] });
     const connection = { child, pending: new Map(), buffer: '', closed: false };
     peer = connection;
     connection.fail = () => {
@@ -136,9 +139,9 @@ export function selectSkills(skills, hint) {
   return available.slice(0, MAX_INDEX).sort((a, b) => Number(b.state === 'active') - Number(a.state === 'active'));
 }
 
-export async function guestPhoneNames(directory = '/root/.dsh/skills') {
+export async function guestPhoneNames(directory = skillsRoot) {
   try {
-    return (await readdir(hostPath(directory), { withFileTypes: true }))
+    return (await readdir(directory, { withFileTypes: true }))
       .filter(entry => entry.isDirectory() && /^phone-[a-z]+(?:-[a-z]+)*$/.test(entry.name) &&
         entry.name.length <= 64)
       .map(entry => entry.name);
@@ -185,8 +188,8 @@ function summary(skill, state) {
     name: skill.name, description: skillDescription(skill),
     whenToUse: skill.whenToUse,
     provider: PROVIDER, source: 'user-dsh',
-    path: '/root/.dsh/skills/' + skill.name + '/SKILL.md',
-    resourceBase: { kind: 'directory', path: '/root/.dsh/skills/' + skill.name },
+    path: join(skillsRoot, skill.name, 'SKILL.md'),
+    resourceBase: { kind: 'directory', path: join(skillsRoot, skill.name) },
     invocation: { modelInvocable: enabled && state.selected.has(skill.name), userInvocable: enabled },
     rank: -1, locator: skill.name,
   };
@@ -584,7 +587,7 @@ export function attachPhoneSkills(ctx, bridge, renderSkillContent, guestNames = 
 }
 
 export async function apply(ctx) {
-  const require = createRequire(realpathSync(hostPath(process.argv[1])));
+  const require = createRequire(realpathSync(process.argv[1]));
   const { renderSkillContent } = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-skill')));
   const { isAgentLoopRequest } = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-llm')));
   const bridge = nativeBridge();
