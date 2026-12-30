@@ -1,0 +1,13 @@
+--- a/node_modules/@deepseek-ai/dsh-storage-domain/lib/index.js
++++ b/node_modules/@deepseek-ai/dsh-storage-domain/lib/index.js
+@@ -388,5 +388,9 @@
+ 			const backend = this.ctx.storage.backend.get(backendName);
+ 			if (!backend.kv) throw new DomainError("facet-unsupported", `backend '${backendName}' routed for domain '${spec.name}' has no kv facet`);
+-			const unit = await backend.kv.open(descriptorOf(spec));
++			// A damaged workspace index must never be opened or replaced during recovery.
++			// Keep the public domain and event names stable. Route only its stored bytes.
++			const descriptor = descriptorOf(spec);
++			const recovery = spec.name === "workspace" && process.env.DSH_APP_WORKSPACE_RECOVERY === "1";
++			const unit = await backend.kv.open(recovery ? { ...descriptor, name: "dsh_go_workspace_recovery" } : descriptor);
+ 			try {
+ 				const snapshot = await unit.loadAll();
