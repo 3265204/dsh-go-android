@@ -87,6 +87,15 @@ class NativeBundleTest(unittest.TestCase):
             for name, dest in (("deps", "opt"), ("dsh", "opt/dsh")):
                 with tarfile.open(assets.parent / f"{name}.tgz") as archive:
                     archive.extractall(Path(tmp) / dest, filter="data")
+            dsh = Path(tmp) / "opt/dsh"
+            scope = dsh / "node_modules/@deepseek-ai"
+            for name in ("dsh-web-frontend/dist/index.html", "dsh-client-ui-session/lib/client.js",
+                         "dsh-client-ui-settings/lib/client.js"):
+                with self.subTest(asset=name):
+                    self.assertGreater((scope / name).stat().st_size, 0)
+            policy = (dsh / "android.patch.yml").read_text()
+            for row in ("modules", "plugin-manager"):
+                self.assertNotIn(f"- id: {row}\n  disabled: true", policy)
             for name in ("test_native_model_listing.mjs", "test_native_session_paths.mjs"):
                 with self.subTest(script=name):
                     script = Path(__file__).with_name(name)

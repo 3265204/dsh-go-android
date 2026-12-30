@@ -9,13 +9,9 @@
   disabled: true
 - id: ui-sidebar-documentpreview
   disabled: true
-- id: plugin-manager
-  disabled: true
 - id: preset-minimal
   disabled: true
-# Flutter consumes the API directly. Omit browser composition and live reload.
-- id: modules
-  disabled: true
+# Serve the packaged frontend to the Android WebView without live reload.
 - id: client-hmr
   disabled: true
 - id: creation-recommendations

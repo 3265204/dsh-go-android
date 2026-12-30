@@ -88,6 +88,16 @@ def android_modules(root):
             replace_once(path, old, new)
         path.write_text('import { publishExclusive, publishAlias } from "@deepseek-ai/node-addon-system/flock";\n'
                         + path.read_text())
+    # Keep the inventory and enable/disable APIs. Mutations that need pnpm must fail
+    # before editing a profile, including when requested from the bundled browser UI.
+    manager = scope / "dsh-plugin-manager/lib/index.js"
+    for method in ("installBundle(spec, options)", "updateBundle(name, version, options)", "removeBundle(name)"):
+        entry = method + " {"
+        replace_once(manager, entry, entry + """
+            if (process.platform === "android") throw new RemoteError(
+                "plugin-manager/install-unavailable",
+                "This Android runtime supports enabling and disabling bundled plugins only.",
+                { reason: "ANDROID_PLUGIN_INSTALL_UNAVAILABLE" });""")
     for preset in ("standard", "cordis", "ptc"):
         path = scope / f"dsh-web-app/presets/{preset}.patch.yml"
         replace_once(path, "name: '@deepseek-ai/dsh-tool-bash'\n            disabled: !!js process.platform === 'win32'",
@@ -111,10 +121,6 @@ def include(path, dsh):
         if package.startswith(("dsh-experimental-", "dsh-cua", "libreoffice-kit")) or "src" in path.parts:
             return False
         if "locale" in path.parts and path.suffix == ".json" and path.name not in ("en.json", "zh.json"):
-            return False
-        if package == "dsh-web-frontend" and "dist" in path.parts:
-            return False
-        if package.startswith("dsh-client-ui-") and ("assets" in path.parts or path.name.startswith("client.")):
             return False
     elif path.parts[0] in ("node-pty", "sherpa-onnx-node", "node-addon-api", "koffi"):
         return False
