@@ -98,4 +98,30 @@ void main() {
     expect(rows['new']['t'], 'message');
     expect(container.read(draftStoreProvider).drafts['new']?.attachments, hasLength(1));
   });
+
+  testWidgets('hide during restore preserves another conversation and respects rapid clear and delete', (tester) async {
+    seed({
+      'bad': false,
+      'untouched': {'t': 'preserved', 'at': 'unknown'},
+      'gone': {'t': 'remove me', 'at': 40},
+      'new': {'t': 'old text', 'at': 50},
+      'deleted': {'t': 'deleted text', 'at': 60},
+    });
+    final store = container.read(draftStoreProvider.notifier);
+    store.clear('gone');
+    store.clear('gone');
+    store.forget('deleted');
+    store.save('deleted', 'late edit', const []);
+    store.clear('new');
+    store.save('new', 'latest edit', const []);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final rows = await saved();
+    expect(rows.keys, unorderedEquals(['new', 'untouched']));
+    expect(rows['new']['t'], 'latest edit');
+    expect(rows['untouched']['t'], 'preserved');
+  });
 }

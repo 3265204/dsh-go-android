@@ -35,6 +35,8 @@ class DraftStore extends Notifier<DraftState> {
   static const limit = 30;
 
   Timer? _write;
+  bool _dirty = false;
+  Future<void> _writes = Future.value();
   final _forgotten = <String>{};
   Future<void>? _restored;
   // Null once preferences were read; until then, keep even cleared edits.
@@ -44,7 +46,7 @@ class DraftStore extends Notifier<DraftState> {
   DraftState build() {
     final lifecycle = AppLifecycleListener(
       onHide: () {
-        if (_write != null) unawaited(flush());
+        if (_dirty) unawaited(flush());
       },
     );
     ref.onDispose(lifecycle.dispose);
@@ -141,14 +143,21 @@ class DraftStore extends Notifier<DraftState> {
   }
 
   void _scheduleWrite() {
+    _dirty = true;
     _write?.cancel();
     _write = Timer(const Duration(milliseconds: 400), () => unawaited(flush()));
   }
 
   /// Writes the texts now (also done 400 ms after the last change).
-  Future<void> flush() async {
+  Future<void> flush() {
     _write?.cancel();
     _write = null;
+    // A hide can overlap a timer write. Retry a failed write with the latest text.
+    return _writes = _writes.then((_) => _persist());
+  }
+
+  Future<void> _persist() async {
+    if (!_dirty || !ref.mounted) return;
     // Writing before the saved drafts are in would drop them.
     await _restored;
     if (_restored == null) {
@@ -158,13 +167,17 @@ class DraftStore extends Notifier<DraftState> {
     }
     await _restored;
     if (!ref.mounted || _editedBeforeRestore != null) return;
+    final drafts = state.drafts;
     final json = jsonEncode({
-      for (final MapEntry(:key, :value) in state.drafts.entries)
+      for (final MapEntry(:key, :value) in drafts.entries)
         if (value.text.isNotEmpty) key: {'t': value.text, 'at': value.updatedAt.millisecondsSinceEpoch},
     });
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(preferenceKey, json);
+      if (!ref.mounted) return;
+      if (await prefs.setString(preferenceKey, json) && ref.mounted && identical(drafts, state.drafts)) {
+        _dirty = false;
+      }
     } catch (_) {}
   }
 }
