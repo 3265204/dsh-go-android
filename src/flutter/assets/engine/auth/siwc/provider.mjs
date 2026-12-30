@@ -5,12 +5,12 @@ import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 
-// The engine entry lives under the real rootfs path in Android Direct mode.
+// The engine entry lives inside the installed Android DSH package.
 // CI runs the adapter outside the engine with an explicit locked prefix.
 const testPrefix = process.env.DSH_TEST_PREFIX
 const hostRequire = createRequire(testPrefix
   ? resolve(testPrefix, 'package.json')
-  : resolve(process.argv[1] ?? '/opt/dsh/package.json'))
+  : resolve(process.argv[1]))
 // On Android the shared npm layer is above both the DSH install and this module.
 const piAi = process.platform === 'android' && !testPrefix
   ? new URL('./', import.meta.resolve('@earendil-works/pi-ai'))

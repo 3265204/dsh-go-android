@@ -5,8 +5,6 @@
   "phoneFailureKilledHint": "多半是内存不足或系统省电",
   "phoneFailureLaunch": "本机运行环境未能启动",
   "phoneFailureLaunchHint": "查看日志了解原因，或连接远程主机继续使用",
-  "phoneFailureTawcHint": "PRoot 启动本机引擎失败，可改用 tawcroot 启动，原有运行环境和数据不受影响。",
-  "phoneFailureRetryWithTawcroot": "用 tawcroot 启动",
   "phoneFailureNoSpaceHint": "清理一些空间后重试",
   "phoneFailureStartup": "本机引擎没能启动",
   "phoneFailureCrashedEarly": "本机引擎启动后很快退出",

@@ -4,7 +4,7 @@ import './redact.dart';
 final _hostLine = RegExp(r'^(\[mono=\d{1,20}ms\] \[dsh-app\] )(.+)$');
 final _safeEvent = RegExp(
   r'^(?:'
-  r'launch method: (?:proot|direct-glibc|tawcroot|native)(?: \(safe recovery\))?|'
+  r'launch method: native|'
   r'install (?:verify|extract|activate|sync): \d+ ms|'
   r'runtime ready in \d+s|'
   r'startup: (?:app \d+ ms, )?prepare \d+ ms, dsh \d+ ms|'
@@ -13,8 +13,7 @@ final _safeEvent = RegExp(
   r'(?: \(safe mode\))?; consecutive failures: \d+|'
   r'killed from outside; restarting in \d+s|'
   r'log queue dropped: disk=\d+ delivery=\d+|'
-  r'restarting in safe mode|'
-  r'upgrading engine; preserving installed Linux system and user tools'
+  r'restarting in safe mode'
   r')$',
 );
 const _eventLabels = {
@@ -23,15 +22,11 @@ const _eventLabels = {
   'install assets: ': 'installing bundled assets',
   'install failed:': 'runtime installation failed',
   'start failed:': 'runtime startup failed',
-  'direct fallback:': 'direct launch fallback',
-  'tawcroot fallback:': 'tawcroot fallback',
-  'tawcroot launch failed ': 'tawcroot launch failed',
-  'direct launch failed ': 'direct launch failed',
   'reset failed:': 'runtime reset failed',
   'safe mode: booting profile ': 'starting safe mode',
 };
 
-/// Guest stdout or exception details may contain prompts, paths or credentials.
+/// Engine stdout or exception details may contain prompts, paths or credentials.
 /// Only known host lifecycle events enter the shareable log, not raw payloads.
 String diagnosticRuntimeLog(Iterable<String> lines) {
   final out = StringBuffer();

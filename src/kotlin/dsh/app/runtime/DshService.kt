@@ -10,7 +10,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
-import android.net.LinkProperties
 import android.net.Network
 import android.net.Uri
 import android.os.Build
@@ -189,10 +188,6 @@ class DshService : Service() {
         val watch = controller.onNetworkWatchStarted()
         networkWatch = watch
         val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) {
-                controller.refreshDns(watch, properties)
-            }
-
             // API 29+: the system cut (or restored) this uid's network, e.g. a vendor background policy.
             override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {
                 controller.onNetworkBlocked(watch, blocked, MainActivity.inForeground)

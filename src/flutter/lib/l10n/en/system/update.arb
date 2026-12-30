@@ -24,7 +24,7 @@
   "updateInstallUnconfirmed": "Installation result not confirmed",
   "updateInstallUnconfirmedMessage": "The package is saved. Check any system prompts, then retry or open it with the system installer.",
   "updateSignatureMismatch": "App signatures don’t match",
-  "updateSignatureMismatchMessage": "The installed version has a different signature (likely a test build), so uninstall it before installing this update.\n\nNote: uninstalling erases chats, Linux, and settings.",
+  "updateSignatureMismatchMessage": "This package has a different signature. Look for an update signed with the same key as the installed app.\n\nBack up your data before uninstalling. Uninstalling erases local chats, files and settings.",
   "updateWrongPackage": "This isn’t a DSH package",
   "updateWrongPackageMessage": "The wrong file was downloaded and deleted. Try again later.",
   "updateDowngradeBlocked": "Can’t install an older version",

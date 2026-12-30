@@ -8,9 +8,7 @@ data class RuntimeProcessRecord(
     val argv: List<String>,
     val marker: String?,
     val cwd: String?,
-) {
-    val proot: Boolean get() = argv.firstOrNull()?.substringAfterLast('/') in setOf("libproot.so", "proot")
-}
+)
 
 /** A missing process is distinct from an observation that failed. */
 interface RuntimeProcessReader {
@@ -39,7 +37,6 @@ internal class RuntimeCleanupState {
 
 /**
  * Root-specific ownership, plus descendants captured before any parent is killed.
- * Unlike matching "dsh web" or "/opt/node" anywhere, another rootfs does not match.
  * An inherited marker/cwd catches detached children after the engine parent exits.
  */
 object RuntimeProcessOwnership {
@@ -94,10 +91,7 @@ object RuntimeProcessOwnership {
     fun owned(records: List<RuntimeProcessRecord>, roots: Set<String>, appPid: Int, known: Map<Int, String> = emptyMap()): List<RuntimeProcessRecord> {
         val owned = records.filter { record ->
             record.pid != appPid && (known[record.pid] == record.started || roots.any { root ->
-                record.marker == root || within(record.cwd, root) || record.argv.any { arg ->
-                    within(arg, root) || arg == "--rootfs=$root" || arg.startsWith("$root:") ||
-                        arg.split(':').any { within(it, root) }
-                }
+                record.marker == root || within(record.cwd, root) || record.argv.any { within(it, root) }
             })
         }.mapTo(mutableSetOf()) { it.pid }
         var changed: Boolean

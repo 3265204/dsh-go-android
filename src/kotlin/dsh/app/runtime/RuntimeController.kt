@@ -7,7 +7,6 @@ import dsh.app.files.saf.RootMaintenanceActiveException
 import dsh.app.files.saf.SafSharePrefs
 import dsh.app.performance.PerformancePolicy
 import android.content.Intent
-import android.net.LinkProperties
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -78,8 +77,6 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     internal val isInitialProbeReady: Boolean get() = initialProbe.isReady
     @Volatile private var process: DshProcess? = null
     @Volatile private var lastLaunch: LaunchDiagnostics? = null
-    /** The start in progress is turning PRoot's fake hard links into real files (see [L2sMigration]). */
-    @Volatile private var tidyingFiles = false
 
     @Volatile var phase: Phase = Phase.NOT_INSTALLED
         private set
@@ -126,7 +123,6 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     @Volatile private var bootProfile: ProfileSnapshot? = null
     private val runTail = ArrayDeque<String>()
     private val networkAccess = NetworkAccess()
-    private val dnsLog = DnsConfigLog()
 
     /** Start → spawn → listening, logged in one line when DSH comes up. */
     private val timeline = StartupTimeline.forThisProcess()
@@ -190,8 +186,6 @@ class RuntimeController private constructor(private val app: Context) : DshProce
 
     /** Reads status without blocking on [initialProbe]; safe while holding this controller's monitor. */
     internal fun statusSnapshot(): Map<String, Any?> {
-        val direct = directEngine()
-        val tawc = tawcEngine()
         return mapOf(
             "abi" to (runCatching { manifest.abi }.getOrNull() ?: Build.SUPPORTED_ABIS.firstOrNull()),
             "bundledVersion" to runCatching { manifest.runtimeVersion }.getOrNull(),
@@ -199,6 +193,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             "dshVersion" to runCatching { manifest.dshVersion }.getOrNull(),
             "nodeVersion" to runCatching { manifest.nodeVersion }.getOrNull(),
             "bundledPromptMemory" to runCatching { manifest.hasPromptMemory }.getOrDefault(false),
+            "hasLegacyBackup" to runCatching { installer.legacy.hasBackup() }.getOrDefault(false),
             "phase" to phase.wire,
             "baseUrl" to baseUrl,
             "token" to token,
@@ -219,72 +214,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             "healthyAt" to healthyAt,
             "networkBlocked" to networkAccess.isBlocked,
             "networkBlockedAt" to networkAccess.blockedAt,
-            "directEngineEnabled" to direct.enabled,
-            "directEngineAvailable" to direct.available,
-            "directEngineActive" to (process?.executionMode == "direct"),
-            "directEngineFallbackReason" to lastLaunch?.fallbackReason,
-            "tawcEngineEnabled" to tawc.enabled,
-            "tawcEngineAvailable" to tawc.available,
-            "tawcEngineActive" to (process?.executionMode == "tawcroot"),
-            "tawcRecoveryAvailable" to (failure?.prootCompatibilityFailure == true && !currentModeSafe() &&
-                tawc.saved != true && tawc.available),
             "currentExecutionMode" to process?.executionMode,
             "launchSelectedMode" to lastLaunch?.selectedMode,
             "launchSpawned" to (lastLaunch?.spawned == true),
             "launchFailureReason" to lastLaunch?.failureReason,
-            "tidyingFiles" to tidyingFiles,
         )
-    }
-
-    private fun directEngine() = DirectLaunch.Preference(
-        saved = if (prefs.contains(K_DIRECT_ENGINE)) prefs.getBoolean(K_DIRECT_ENGINE, false) else null,
-        available = directEngineAvailable(),
-        failedRuntime = prefs.getString(K_DIRECT_FAILED, null),
-        runtime = runCatching { manifest.runtimeVersion }.getOrNull(),
-    )
-    private fun tawcEngine(): DirectLaunch.Preference {
-        val available = tawcEngineUnavailable() == null
-        return DirectLaunch.Preference(
-            // On by default where this build can run it, unless Direct was chosen. A start that
-            // never gets DSH up falls back to PRoot for this runtime (K_TAWC_FAILED).
-            saved = if (prefs.contains(K_TAWC_ENGINE)) prefs.getBoolean(K_TAWC_ENGINE, false)
-                else available && !prefs.getBoolean(K_DIRECT_ENGINE, false),
-            available = available,
-            failedRuntime = prefs.getString(K_TAWC_FAILED, null),
-            runtime = runCatching { manifest.runtimeVersion }.getOrNull(),
-        )
-    }
-    private fun tawcEngineUnavailable(): String? =
-        TawcrootLaunch.unavailable(app.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT)
-
-    private fun directEngineAvailable(): Boolean = runCatching {
-        manifest.raw.optJSONObject("directEngine")?.optInt("schema") == 2
-    }.getOrDefault(false)
-
-    /**
-     * An App-local option, on by default; a running process never changes its execution world.
-     * Any explicit choice also forgets an earlier failed Direct launch, so turning it on tries again.
-     */
-    @Synchronized fun setDirectEngine(enabled: Boolean) {
-        check(process == null && phase !in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) && !resetting) { "stop the engine before changing its launch method" }
-        check(!enabled || directEngineAvailable()) { "this bundled runtime does not support direct launch" }
-        val edit = prefs.edit().putBoolean(K_DIRECT_ENGINE, enabled).remove(K_DIRECT_FAILED)
-        if (enabled) edit.putBoolean(K_TAWC_ENGINE, false)
-        edit.apply()
-        emitStatus()
-    }
-
-    /**
-     * The tawcroot launch, on by default; same rules as [setDirectEngine]. Only one
-     * of the two is on at a time. Turning it on forgets an earlier failed tawcroot start.
-     */
-    @Synchronized fun setTawcEngine(enabled: Boolean) {
-        check(process == null && phase !in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) && !resetting) { "stop the engine before changing its launch method" }
-        check(!enabled || tawcEngineUnavailable() == null) { "this build does not include tawcroot" }
-        val edit = prefs.edit().putBoolean(K_TAWC_ENGINE, enabled).remove(K_TAWC_FAILED)
-        if (enabled) edit.putBoolean(K_DIRECT_ENGINE, false)
-        edit.apply()
-        emitStatus()
     }
 
     /** Selects a separate workspace index for the next launch; never opens either index here. */
@@ -401,7 +335,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 log("[dsh-app] unpacking runtime ${manifest.runtimeVersion} (${manifest.abi})", "system")
                 val started = System.currentTimeMillis()
                 if (installer.rootfs.exists() &&
-                    !DshProcess(app, manifest, installer.rootfs, this).killStrays()) {
+                    !DshProcess(app, installer.rootfs, this).killStrays()) {
                     throw RuntimeUpgradeBlocked("running")
                 }
                 if (dropKept) log("[dsh-app] installing without what could not be kept", "system")
@@ -692,16 +626,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             var launched: DshProcess? = null
             var siwcStore: SiwcStoreBridge? = null
             try {
-                try {
-                    installer.cleanupCommittedUpgrade()
-                } catch (e: Exception) {
-                    // The new engine is ready; a later start can retry only the retired payload.
-                    log("[dsh-app] completed engine cleanup failed: ${e.message}", "system")
-                }
-                if (!manifest.nativeEngine) noteDns(GuestSetup.writeResolvConf(app, installer.rootfs), DnsConfigSource.START)
-                val storage = pendingPhoneStorage && PhoneStorage.isGranted(app) && PhoneStorage.binds().isNotEmpty()
-                if (!manifest.nativeEngine) PhoneStorage.syncShortcut(installer.rootfs, storage)
-                // Phone control: bridge up and guest files written before DSH starts; off in safe mode.
+                val storage = pendingPhoneStorage && PhoneStorage.isGranted(app) && File(PhoneStorage.hostRoot()).canRead()
                 val phone = PhoneControl.get(app).prepareLaunch(installer.rootfs, safe) { log(it, "system") }
                 val searchOverlay = !safe && SessionSearchGuest.writeFiles(installer.rootfs)
                 if (!safe && !searchOverlay) {
@@ -716,10 +641,9 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 env["TZ"] = java.util.TimeZone.getDefault().id
                 env.putAll(pendingEnv)
                 workspaceRecovery.applyEnvironment(env)
-                PerformancePolicy.applyEngineEnvironment(app, env, manifest.launchArgv, manifest.launchEnv)
+                PerformancePolicy.applyEngineEnvironment(app, env)
                 if (safe) {
                     SafeMode.prepare(installer.rootfs, briefing())
-                    env.putAll(SafeMode.GUEST_ENV)
                     bootProfile = null
                     log("[dsh-app] safe mode: booting profile ${SafeMode.PROFILE} rebuilt from the web template, plugins off", "system")
                 } else {
@@ -751,7 +675,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 val p = synchronized(this@RuntimeController) {
                     if (stopGen >= gen || gen != runGen) null
                     else DshProcess(
-                        app, manifest, installer.rootfs,
+                        app, installer.rootfs,
                         object : DshProcess.Listener by this@RuntimeController {
                             override fun onExit(source: DshProcess, code: Int, expected: Boolean) {
                                 launchStore?.close()
@@ -781,18 +705,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                     return@execute
                 }
                 timeline.spawned()
-                val direct = directEngine()
-                val tawc = tawcEngine()
-                p.start(env, if (storage && !manifest.nativeEngine) PhoneStorage.binds() else emptyList(), safe, phone, direct.requested, direct.failed, searchOverlay, authOverlay,
-                    tawcEngine = tawc.saved == true, tawcFailed = tawc.failed) { actualDirect ->
-                    // SafeMode.prepare writes its own briefing; leave the original home untouched.
-                    if (!safe) GuestSetup.writeAgentsMd(
-                        installer.rootfs, storage, phone && PhoneControl.switchedOn(app), pendingVisualReplies, actualDirect,
-                        nativeEngine = manifest.nativeEngine,
-                        nativeLocale = if (AppStrings.isEnglish(app)) "en" else "zh-CN",
-                    )
-                }
-                if (phone) PhoneControl.get(app).launched(p.phoneMounted)
+                if (!safe) GuestSetup.writeAgentsMd(
+                    installer.rootfs, storage, phone && PhoneControl.switchedOn(app), pendingVisualReplies,
+                    nativeLocale = if (AppStrings.isEnglish(app)) "en" else "zh-CN",
+                )
+                p.start(env, safe, phone, searchOverlay, authOverlay)
             } catch (e: Throwable) {
                 siwcStore?.close()
                 // Keep ownership while the old UID sweep runs, including a
@@ -803,22 +720,6 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                     if (gen != runGen) return@execute
                     process = null
                     PhoneControl.peek()?.onEngineStopped()
-                    val failedProcess = launched
-                    if (failedProcess != null &&
-                        SafePolicy.tawcStartExceptionFailed(e, failedProcess.tawc, failedProcess.tawcLaunchAttempted) &&
-                        stopGen < gen && !resetting) {
-                        // A tawcroot start that threw: the same fallback as onExit's, unless
-                        // onExit (through awaitExit) already took it.
-                        val runtime = manifest.runtimeVersion
-                        if (prefs.getString(K_TAWC_FAILED, null) != runtime) {
-                            prefs.edit().putString(K_TAWC_FAILED, runtime).apply()
-                            log("[dsh-app] tawcroot launch failed (${e.message ?: e.javaClass.simpleName}); starting again with compatible launch", "system")
-                            error = null
-                            setPhase(Phase.STARTING)
-                            restartNow("with compatible launch")
-                        }
-                        return@execute
-                    }
                     val startupError = launched?.startupError
                     if (startupError == null && stopGen >= gen) {
                         // A cancelled preparation can throw before a waiter exists.
@@ -862,25 +763,6 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         return true
     }
 
-    /** The default network changed: point the guest's resolv.conf at its DNS. */
-    internal fun refreshDns(watch: NetworkAccess.Watch, properties: LinkProperties) {
-        val gen = runGen
-        if (dsh.app.BuildConfig.NATIVE_ENGINE) return
-        val servers = GuestSetup.pickDns(properties.dnsServers)
-        worker.execute {
-            if (phase == Phase.RUNNING || phase == Phase.STARTING) {
-                // Check ownership where this queued write executes, not only in the callback.
-                // If a stop/start follows this check, its startup DNS write is later on this worker.
-                if (gen != runGen || stopGen >= gen || !networkAccess.isCurrent(watch)) return@execute
-                noteDns(GuestSetup.writeResolvConf(installer.rootfs, servers), DnsConfigSource.NETWORK)
-            }
-        }
-    }
-
-    private fun noteDns(report: DnsConfigReport, source: DnsConfigSource) {
-        dnsLog.line(report, source, System.currentTimeMillis(), SystemClock.elapsedRealtime())?.let { log(it, "system") }
-    }
-
     /** The system blocked or restored this app's network (DshService's default network callback). */
     internal fun onNetworkBlocked(watch: NetworkAccess.Watch, blocked: Boolean, inForeground: Boolean) {
         val line = networkAccess.onBlocked(watch, blocked, inForeground) ?: return
@@ -914,7 +796,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 }
                 // A finished waiter may have reported incomplete cleanup. Captured identities
                 // outlive its launcher; do not retire their rootfs while any still remain.
-                val cleanup = DshProcess(app, manifest, installer.rootfs, this).reapStrays()
+                val cleanup = DshProcess(app, installer.rootfs, this).reapStrays()
                 check(cleanup.complete) { "runtime stop incomplete; retry reset after cleanup" }
                 lastLaunch = null
                 try {
@@ -964,6 +846,19 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 }
                 main.post { onDone(e) }
             }
+        }
+    }
+
+    /** The same worker serializes cleanup with installation and reset. Never delete a
+     * backup while activation is incomplete, even if an older settings page is still open. */
+    fun discardLegacyBackup(onDone: (Throwable?) -> Unit) {
+        worker.execute {
+            val error = runCatching {
+                check(!resetting && !safShare.state.runtimeBlocked && installer.isCurrent())
+                installer.legacy.discardBackup()
+            }.exceptionOrNull()
+            emitStatus()
+            main.post { onDone(error) }
         }
     }
 
@@ -1116,7 +1011,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         }
         RuntimeRecoveryGate.check(state, mainProfileOnly) {
             // onExit can follow an incomplete sweep; inspect the shared captured identities again.
-            DshProcess(app, manifest, installer.rootfs, this).killStrays()
+            DshProcess(app, installer.rootfs, this).killStrays()
         }
     }
 
@@ -1233,7 +1128,6 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 recent = list("recent"),
                 diagnostics = if (json.isNull("diagnostics")) null else json.optString("diagnostics"),
                 upSeconds = if (json.isNull("upSeconds")) null else json.optLong("upSeconds"),
-                prootCompatibilityFailure = json.optBoolean("prootCompatibilityFailure"),
             )
         }
     } catch (_: Exception) {
@@ -1246,12 +1140,6 @@ class RuntimeController private constructor(private val app: Context) : DshProce
 
     override fun onLog(line: String, stream: String, storageLine: String) {
         log(line, stream, storageLine)
-    }
-
-    override fun onTidying(active: Boolean) {
-        if (tidyingFiles == active) return
-        tidyingFiles = active
-        emitStatus()
     }
 
     override fun onStartupFailure(source: DshProcess) {
@@ -1327,20 +1215,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             val tail = synchronized(runTail) { runTail.toList() }
             var f = CrashClassifier.classify(
                 code, readyAt, SystemClock.elapsedRealtime(), System.currentTimeMillis(), tail, runSafe,
-                directEngine = source.direct, nativeEngine = manifest.nativeEngine,
             )
-            if (readyAt == null && !expected && stopGen < runGen &&
-                SafePolicy.tawcLaunchFailed(f, source.tawc, source.tawcLaunchAttempted)) {
-                // tawcroot never got DSH up: PRoot from now on with this runtime, no failure card,
-                // no strike. A new runtime, or turning tawcroot on again, gives it another try.
-                prefs.edit().putString(K_TAWC_FAILED, manifest.runtimeVersion).apply()
-                log("[dsh-app] tawcroot launch failed (exit $code${source.startupError?.let { ": $it" } ?: ""}); starting again with compatible launch", "system")
-                // A startup deadline already published its card and STOPPING: this retry replaces both.
-                error = null
-                setPhase(Phase.STARTING)
-                restartNow("with compatible launch")
-                return
-            }
             val startupError = source.startupError
             // A token deadline must not hide crash evidence already in the tail (#75); a silent
             // loader or a STOP that followed still ends as a plain startup failure.
@@ -1358,19 +1233,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 DshService.stopSelfIfRunning(app, runGen, serviceRecovery.runStopOwner)
                 return
             }
-            if (SafePolicy.directLaunchFailed(f, source.direct)) {
-                // Direct can't launch on this device: PRoot from now on with this runtime, no failure card,
-                // no strike. A new runtime, or the user turning Direct on again, gives it another try.
-                prefs.edit().putString(K_DIRECT_FAILED, manifest.runtimeVersion).apply()
-                log("[dsh-app] direct launch failed (${f.summary}); starting again with compatible launch", "system")
-                restartNow("with compatible launch")
-                return
-            }
-            if (!runSafe) f = f.copy(
-                recent = recentChanges(),
-                prootCompatibilityFailure = source.launchDiagnostics.selectedMode == "proot" &&
-                    CrashClassifier.isProotCompatibilityFailure(f, tail),
-            )
+            if (!runSafe) f = f.copy(recent = recentChanges())
             val outcome = SafePolicy.onFailure(safeState, strikes, f, autoSafe(),
                 AppStrings.get(app, R.string.safe_probation_failed), AppStrings.get(app, R.string.safe_auto_started))
             val now = SystemClock.elapsedRealtime()
@@ -1462,12 +1325,6 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         private const val K_AUTO_SAFE = "autoSafe"
         private const val K_WORKSPACE_RECOVERY = "workspaceRecovery"
         private const val K_SERVICE_RECOVERY = "serviceRecoveryOptions"
-        private const val K_DIRECT_ENGINE = "directEngine"
-        /** Runtime version Direct failed to launch with (see [SafePolicy.directLaunchFailed]). */
-        private const val K_DIRECT_FAILED = "directEngineFailedRuntime"
-        private const val K_TAWC_ENGINE = "tawcEngine"
-        /** Runtime version tawcroot failed to start DSH with. */
-        private const val K_TAWC_FAILED = "tawcEngineFailedRuntime"
         private const val MAIN_FAILURE_LOG = "failure-normal.log"
         private const val LATEST_FAILURE_LOG = "failure-latest.log"
 

@@ -88,7 +88,10 @@ PluginFailure describeOperationFailure(
   final detail = [?result.error?.diagnostic, if (run != null && run.output.trim().isNotEmpty) run.output].join('\n\n');
   final d = detail.isEmpty ? null : detail;
   // Older remote engines report this diagnostic instead of a capability flag.
-  if (d != null && d.contains('OHOS_PLUGIN_INSTALL_UNAVAILABLE')) return _installRefusedFailure();
+  if (d != null &&
+      (d.contains('OHOS_PLUGIN_INSTALL_UNAVAILABLE') || d.contains('ANDROID_PLUGIN_INSTALL_UNAVAILABLE'))) {
+    return _installRefusedFailure();
+  }
   if (result.application == PluginApplication.cancelled) {
     // The host stopped an operation that had already started, so it may have
     // written something. Only a job cancelled before it ran (the queue's
@@ -259,6 +262,8 @@ PluginFailure describeOperationFailure(
 /// Maps an exception from a plugin call to user copy.
 PluginFailure describePluginError(Object error) {
   switch (error) {
+    case DshRemoteException(code: 'plugin-manager/install-unavailable'):
+      return _installRefusedFailure();
     case DshRemoteException(code: 'METHOD_NOT_ALLOWED'):
       return PluginFailure(
         PluginFailureKind.unsupported,

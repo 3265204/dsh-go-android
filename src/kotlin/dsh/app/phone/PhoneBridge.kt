@@ -24,9 +24,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
 /**
- * The phone bridge: a unix-domain socket in the abstract namespace that the guest relay
- * connects to. proot passes abstract addresses through untranslated (filesystem socket paths are
- * rewritten into the rootfs and may exceed sun_path), so a Node process inside proot reaches it.
+ * The app's Node relay connects to an abstract Unix socket in the Android namespace.
  *
  * Every connection must come from this app's uid (SO_PEERCRED) and start with a hello line
  * carrying this launch's token; then it is MCP over newline-delimited JSON-RPC, served by

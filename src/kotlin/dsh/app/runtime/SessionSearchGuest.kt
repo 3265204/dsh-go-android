@@ -13,14 +13,11 @@ import java.io.IOException
  * punctuation, so English words and identifiers are found, while a Chinese word inside an
  * unpunctuated run is not. The first search reads every log once to build the index.
  *
- * Written at every engine start like phone control's overlay (no rootfs rebuild); passed with
+ * Written at every engine start like phone control's overlay; passed with
  * --patch on normal launches only, never in safe mode, and only when the file is in place.
  */
 object SessionSearchGuest {
     const val PATCH = "/opt/dsh-app/search.patch.yml"
-
-    private const val WEB_PATCH_ARG = "--patch /etc/dsh-app/dsh-web.patch.yml"
-    private const val DSH_WEB = "/usr/local/bin/dsh web"
 
     // l10n:keep guest config comment
     val PATCH_YAML = """# dsh-app: message search (搜索对话). The DSH App rewrites this file at every engine start and
@@ -30,15 +27,6 @@ object SessionSearchGuest {
     path: !!js dshHomePath('session-search.sqlite')
     openAt: first-search
 """
-
-    /** The launch shell command with the overlay right after the app's own one; null when [arg] is not the `dsh web` launch. */
-    fun launchArg(arg: String): String? {
-        val web = arg.indexOf("$DSH_WEB ")
-        if (web < 0 || arg.indexOf("$DSH_WEB ", web + 1) >= 0 || arg.contains("--profile")) return null
-        val patch = arg.indexOf(WEB_PATCH_ARG, web)
-        val at = if (patch >= 0 && arg.indexOf(WEB_PATCH_ARG, patch + 1) < 0) patch + WEB_PATCH_ARG.length else web + DSH_WEB.length
-        return arg.substring(0, at) + " --patch $PATCH" + arg.substring(at)
-    }
 
     fun file(rootfs: File) = File(rootfs, PATCH.removePrefix("/"))
 

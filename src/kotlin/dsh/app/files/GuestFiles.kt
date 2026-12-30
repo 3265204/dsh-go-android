@@ -2,21 +2,14 @@ package dsh.app.files
 
 import android.content.Context
 import dsh.app.runtime.PhoneStorage
-import dsh.app.runtime.TawcrootLinks
+import dsh.app.runtime.LegacyFileLinks
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.LinkOption
 
 /**
- * Where a path of the local Linux environment lives on Android.
- *
- * proot maps the guest root onto the rootfs (`filesDir/runtime/rootfs`, see
- * RuntimeInstaller) and, with phone storage on, binds the shared storage at
- * `/sdcard` and `/storage` (PhoneStorage.binds). Symlinks usually hold guest
- * targets (`/usr/lib/…`), but `--link2symlink` uses host-absolute targets in
- * the rootfs's `/root/.l2s`. Rebase those targets before following each link
- * in the guest world, not by Android. tawc's opaque hard-link names instead
- * refer to objects in the rootfs's sibling store.
+ * Resolves native Android engine paths and historical attachment paths. Early reads before
+ * migration can still encounter either legacy link format. External storage is opt-in.
  */
 object GuestFiles {
     private const val MAX_LINKS = 16
@@ -30,7 +23,7 @@ object GuestFiles {
     internal fun resolve(rootfs: File, path: String, phoneRoot: String): File? {
         if (!path.startsWith("/")) return null
         val rootPaths = listOf(rootfs.absolutePath, rootfs.canonicalPath)
-        // Direct media results already name the physical rootfs before any symlink is followed.
+        // Native media results already name the physical directory before any symlink is followed.
         val initialRoot = rootPaths.firstOrNull { path == it || path.startsWith("$it/") }
         val pending = ArrayDeque(segments(if (initialRoot == null) path else path.removePrefix(initialRoot)))
         val resolved = ArrayList<String>()
@@ -47,12 +40,12 @@ object GuestFiles {
             if (!Files.isSymbolicLink(nio)) continue
             if (++links > MAX_LINKS) return null
             var target = try { Files.readSymbolicLink(nio).toString() } catch (_: Exception) { return null }
-            if (target.startsWith(TawcrootLinks.PREFIX)) {
+            if (target.startsWith(LegacyFileLinks.PREFIX)) {
                 // Shared-storage links must not index the app's private store.
                 if (resolved.first() == PhoneStorage.GUEST_PATH.removePrefix("/") || resolved.first() == "storage") return null
-                val token = target.removePrefix(TawcrootLinks.PREFIX)
+                val token = target.removePrefix(LegacyFileLinks.PREFIX)
                 if (!Regex("[0-9]+(-[0-9]+)?").matches(token)) return null
-                val obj = File(TawcrootLinks.storeOf(rootfs), "link/$token")
+                val obj = File(LegacyFileLinks.storeOf(rootfs), "link/$token")
                 if (Files.isSymbolicLink(obj.toPath())) {
                     // A hard-linked symlink still resolves from its guest name's parent.
                     target = try { Files.readSymbolicLink(obj.toPath()).toString() } catch (_: Exception) { return null }

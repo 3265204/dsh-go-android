@@ -21,7 +21,7 @@ import '../safe_mode/safe_mode_card.dart';
 import '../safe_mode/safe_mode_settings.dart';
 import '../settings/background_guide_page.dart';
 import '../settings/diagnostics_page.dart';
-import '../settings/direct_engine_settings.dart';
+import '../phone/trace/phone_trace_page.dart';
 import '../settings/settings_widgets.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -35,10 +35,10 @@ import './root_maintenance_banner.dart';
 import './log_view.dart';
 import './workspace_recovery_settings.dart';
 
-/// `rN-dsh…-HASH` → `rN，HASH8`; anything else is shown as is.
+/// Show the runtime family and a short build ID, including during an upgrade.
 String shortRuntimeVersion(String? v) {
   if (v == null || v.isEmpty) return '—';
-  final m = RegExp(r'^(r\d+)-.*-([0-9a-f]{8,})$').firstMatch(v);
+  final m = RegExp(r'^(native|r\d+)-.*-([0-9a-f]{8,})$').firstMatch(v);
   return m == null ? v : '${m.group(1)}，${m.group(2)!.substring(0, 8)}';
 }
 
@@ -51,11 +51,7 @@ String engineDetail(RuntimeStatus status) {
           ? appL10n.phoneEngineSafeAt(Uri.tryParse(status.baseUrl ?? '')?.authority ?? appL10n.commonThisPhone)
           : appL10n.phoneEngineRunningAt(Uri.tryParse(status.baseUrl ?? '')?.authority ?? appL10n.commonThisPhone),
     RuntimePhase.starting =>
-      status.inSafeMode
-          ? appL10n.phoneEngineStartingSafeEllipsis
-          : status.tidyingFiles
-          ? appL10n.phoneEngineTidyingFilesEllipsis
-          : appL10n.phoneEngineStartingEllipsis,
+      status.inSafeMode ? appL10n.phoneEngineStartingSafeEllipsis : appL10n.phoneEngineStartingEllipsis,
     RuntimePhase.stopping =>
       isLocalStartupFailure(status)
           ? appL10n.phoneStartupFailureStoppingDetail(
@@ -200,17 +196,29 @@ class EngineScreen extends ConsumerWidget {
                   mono: true,
                 ),
                 InfoRow(label: l10n.phoneEngineArchitecture, value: status.abi ?? '—', mono: true),
-                ...engineCapabilityRows(l10n, ref.watch(runtimeCapabilitiesProvider).value),
+                ...engineCapabilityRows(l10n, localNodeCapabilities),
               ],
             ),
-            const DirectEngineSettings(),
-            // Host-side SAF directory sharing & rootfs maintenance mode (works even if rootfs won't boot).
+            SettingsSection(
+              title: l10n.phoneDeveloperOptions,
+              children: [
+                SettingsTile(
+                  title: '${l10n.phoneControlTitle}，${l10n.activityTraceTitle}',
+                  onTap: () =>
+                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PhoneTracePage())),
+                ),
+              ],
+            ),
             const FileSharingSettings(),
             // A way around a broken index, next to the other ways out of trouble.
             if (!missing) const WorkspaceRecoverySettings(),
             if (!missing)
               SettingsSection(
                 children: [
+                  if (status.hasLegacyBackup &&
+                      status.installedVersion != null &&
+                      status.installedVersion == status.bundledVersion)
+                    _LegacyBackupRow(enabled: !status.phase.isBusy && !status.rootMaintenanceEnabled),
                   _ResetRow(enabled: !status.phase.isBusy && !status.rootMaintenanceEnabled),
                   LocalUninstallRow(enabled: !status.phase.isBusy && !status.rootMaintenanceEnabled),
                 ],
@@ -379,6 +387,66 @@ class _Capsule extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _LegacyBackupRow extends ConsumerStatefulWidget {
+  const _LegacyBackupRow({required this.enabled});
+
+  final bool enabled;
+
+  @override
+  ConsumerState<_LegacyBackupRow> createState() => _LegacyBackupRowState();
+}
+
+class _LegacyBackupRowState extends ConsumerState<_LegacyBackupRow> {
+  bool busy = false;
+
+  Future<void> _confirm() async {
+    final l10n = context.l10n;
+    final confirmed = await showAppDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        scrollable: true,
+        title: Text(l10n.engineLegacyBackupTitle),
+        content: Text(l10n.engineLegacyBackupBody),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: DshColors.of(dialog).danger,
+              foregroundColor: DshColors.of(dialog).onDanger,
+            ),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(l10n.engineLegacyBackupConfirm),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || !widget.enabled || busy || confirmed != true) return;
+    setState(() => busy = true);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      await ref.read(localRuntimeProvider.notifier).discardLegacyBackup();
+      messenger?.showSnackBar(SnackBar(content: Text(l10n.engineLegacyBackupDone)));
+    } catch (_) {
+      messenger?.showSnackBar(SnackBar(content: Text(l10n.engineLegacyBackupFailed)));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return SettingsTile(
+      icon: AppIcons.delete,
+      title: l10n.engineLegacyBackup,
+      subtitle: busy ? l10n.engineLegacyBackupBusy : l10n.engineLegacyBackupHint,
+      tinted: false,
+      chevron: false,
+      onTap: widget.enabled && !busy ? _confirm : null,
     );
   }
 }

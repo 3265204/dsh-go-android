@@ -2,7 +2,7 @@ package dsh.app.files.saf
 
 import java.io.Closeable
 
-class RootMaintenanceActiveException : IllegalStateException("Ubuntu root maintenance mode is active")
+class RootMaintenanceActiveException : IllegalStateException("DSH directory maintenance mode is active")
 
 class SafShareSaveException(cause: Throwable? = null) :
     IllegalStateException("could not save document sharing; retry the change", cause)

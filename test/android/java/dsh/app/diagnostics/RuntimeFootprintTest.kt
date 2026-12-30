@@ -10,7 +10,8 @@ class RuntimeFootprintTest {
         fun layer(name: String, bytes: Long, estimate: Long?) = JSONObject()
             .put("asset", "$name.tgz").put("sha256", "a".repeat(64))
             .put("bytes", 128).put("uncompressedBytes", bytes).put("installBytes", estimate)
-        return JSONObject().put("schema", 3).put("abi", "arm64-v8a").put("runtimeVersion", "native-test")
+        return JSONObject().put("schema", 3).put("abi", "arm64-v8a").put("runtimeVersion", "native-test-1234567890abcdef")
+            .put("dshVersion", "test").put("nodeVersion", "test")
             .put("layers", JSONObject().put("deps", layer("deps", 600, 8192))
                 .put("dsh", layer("dsh", 300, 4096)))
     }

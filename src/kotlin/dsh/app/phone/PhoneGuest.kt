@@ -6,8 +6,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 /**
- * The DSH side of phone control, written into the rootfs by the app at every engine start
- * (no rootfs rebuild):
+ * The DSH side of phone control, written into the app directory at every engine start.
  *
  *  - `/opt/dsh-app/phone/relay.cjs`: stdio ⇄ the bridge socket, no tool definitions.
  *  - `/opt/dsh-app/phone/phone.patch.yml`: an extra `--patch` overlay that inserts DSH's own
@@ -28,34 +27,13 @@ object PhoneGuest {
     const val STATE_DIR = "/var/lib/dsh-app/phone"
     const val CONFIG = "$STATE_DIR/bridge.json"
 
-    /** Where the overlay goes in the launch command: right after the app's own overlay, else after `dsh web`. */
-    private const val WEB_PATCH_ARG = "--patch /etc/dsh-app/dsh-web.patch.yml"
-    private const val DSH_WEB = "/usr/local/bin/dsh web"
-
     /** MCP server name: the model sees `mcp__phone__<tool>`. */
     const val SERVER_NAME = "phone"
 
     /** DSH's per-server MCP timeout; 11 min only for `handoff`, everything else has its own native budget. */
     const val TOOL_CALL_TIMEOUT_MS = 660_000L
 
-    /** Recorded in the installed runtime's manifest only after the matching MCP schema is patched. */
-    internal const val CALLER_PATCH = "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-phone-caller.diff"
-
     data class Endpoint(val abstractName: String?, val tcpPort: Int?, val token: String)
-
-    /**
-     * The launch shell command with the phone overlay added, or null when [arg] has no anchor
-     * (then phone control can't be mounted with this runtime's template). Launcher flags must come
-     * before the first app flag (`--host`), so the overlay is inserted next to the existing one.
-     */
-    fun launchArg(arg: String): String? {
-        // Only the normal `dsh web` launch; never a command that selects another profile (safe mode).
-        val web = arg.indexOf("$DSH_WEB ")
-        if (web < 0 || arg.indexOf("$DSH_WEB ", web + 1) >= 0 || arg.contains("--profile")) return null
-        val patch = arg.indexOf(WEB_PATCH_ARG, web)
-        val at = if (patch >= 0 && arg.indexOf(WEB_PATCH_ARG, patch + 1) < 0) patch + WEB_PATCH_ARG.length else web + DSH_WEB.length
-        return arg.substring(0, at) + " --patch $PATCH" + arg.substring(at)
-    }
 
     // l10n:keep agent config comment
     val PATCH_YAML = """# dsh-app: phone control (手机操控). The DSH App rewrites this file at every engine start and
@@ -70,10 +48,11 @@ object PhoneGuest {
         args:
           - $RELAY
           - $CONFIG
-        env:
-          NODE_OPTIONS: !!js (process.env.NODE_OPTIONS || '').split(/\s+/).filter(a => a && !(a.startsWith('--import=') && a.endsWith('proot-dns.mjs'))).join(' ')
         toolCallTimeoutMs: $TOOL_CALL_TIMEOUT_MS
         failOnStartupError: false
+        dshGoPhoneCaller: true
+    - id: dsh-app-phone-skills
+      name: '$SKILLS'
 """
 
     const val DIAGNOSTICS_POLICY_JS = """export const name = 'dsh-go-diagnostics-policy';
@@ -95,7 +74,7 @@ export function apply(ctx) {
           - id: diagnostics-policy
             name: '/opt/dsh-app/phone/diagnostics-policy.mjs'
           - id: diagnostics-native-executor
-            name: '@deepseek-ai/dsh-tool-executor-native'
+            name: '@deepseek-ai/dsh-tool-registry-native'
           - id: persona
             name: '@deepseek-ai/dsh-persona'
             config:
@@ -148,35 +127,15 @@ export function apply(ctx) {
         writeIfChanged(File(dir, "relay.cjs"), RELAY_JS)
         writeIfChanged(File(dir, "diagnostics-policy.mjs"), DIAGNOSTICS_POLICY_JS)
         writeIfChanged(File(dir, "skills.mjs"), skillsModule)
-        val patch = patchYaml(rootfs)
-        val yaml = if (dsh.app.BuildConfig.NATIVE_ENGINE) patch
+        val yaml = (PATCH_YAML + DIAGNOSTICS_PRESET_YAML)
             .replace(GUEST_DIR, dir.absolutePath)
-            .replace(CONFIG, guestFile(rootfs, CONFIG).absolutePath) else patch
+            .replace(CONFIG, guestFile(rootfs, CONFIG).absolutePath)
         writeIfChanged(File(dir, "phone.patch.yml"), yaml)
     }
 
     private fun writeIfChanged(file: File, text: String) {
         if (!Files.isSymbolicLink(file.toPath()) && file.isFile && runCatching { file.readText() }.getOrNull() == text) return
         writeAtomic(file, text, ownerOnly = false)
-    }
-
-    internal fun patchYaml(rootfs: File): String {
-        val info = runCatching { Json.parse(guestFile(rootfs, "/etc/dsh-app/runtime.json").readText()) as? Map<*, *> }.getOrNull()
-        val nativeCaller = dsh.app.BuildConfig.NATIVE_ENGINE &&
-            guestFile(rootfs, "/opt/dsh/node_modules/@deepseek-ai/dsh-mcp-client/lib/phone-runs.js").isFile
-        val supported = nativeCaller || (info?.get("dshPatches") as? List<*>)?.any {
-            it == CALLER_PATCH || it == "dsh-mcp-client.diff"
-        } == true
-        return PATCH_YAML + (if (supported) "        dshGoPhoneCaller: true\n" +
-            "    - id: dsh-app-phone-skills\n      name: '$SKILLS'\n" else "") + diagnosticsPresetYaml(rootfs)
-    }
-
-    private fun diagnosticsPresetYaml(rootfs: File): String {
-        // New tool registries replaced executors; an older installed runtime must still boot.
-        val registry = "@deepseek-ai/dsh-tool-registry-native"
-        return if (guestFile(rootfs, "/opt/dsh/node_modules/$registry/package.json").isFile) {
-            DIAGNOSTICS_PRESET_YAML.replace("@deepseek-ai/dsh-tool-executor-native", registry)
-        } else DIAGNOSTICS_PRESET_YAML
     }
 
     /** Writes this launch's socket name and token, owner-only. */
@@ -226,8 +185,8 @@ export function apply(ctx) {
     }
 
     /**
-     * MCP stdio ⇄ the app's bridge. Tries the abstract unix socket (proot passes abstract
-     * addresses through untranslated), then loopback TCP if this launch offers it. Sends one hello
+     * MCP stdio ⇄ the app's bridge. Tries the abstract Unix socket, then
+     * loopback TCP if this launch offers it. Sends one hello
      * line with the token, then copies bytes both ways. No tool definitions live here: they come
      * from the APK. Written without the dollar sign so the Kotlin raw string needs no escaping.
      */
@@ -239,12 +198,12 @@ export function apply(ctx) {
 const fs = require('fs')
 const net = require('net')
 
-const CONFIG = process.argv[2] || '/var/lib/dsh-app/phone/bridge.json'
+const CONFIG = process.argv[2]
 function say (line) { try { process.stderr.write('[phone-relay] ' + line + '\n') } catch (e) {} }
 
 let cfg
 try {
-  cfg = JSON.parse(fs.readFileSync(globalThis[Symbol.for('dsh.go.direct')]?.toHost(CONFIG) ?? CONFIG, 'utf8'))
+  cfg = JSON.parse(fs.readFileSync(CONFIG, 'utf8'))
 } catch (e) {
   say('phone control is not available (' + CONFIG + ': ' + (e.code || e.message) + ')')
   process.exit(1)

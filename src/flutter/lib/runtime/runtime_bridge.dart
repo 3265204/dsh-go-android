@@ -151,6 +151,7 @@ class RuntimeStatus {
     this.dshVersion,
     this.nodeVersion,
     this.bundledPromptMemory = false,
+    this.hasLegacyBackup = false,
     this.baseUrl,
     this.token,
     this.managedSkillGeneration,
@@ -166,19 +167,10 @@ class RuntimeStatus {
     this.healthyAt,
     this.networkBlocked = false,
     this.networkBlockedAt,
-    this.directEngineEnabled = false,
-    this.directEngineAvailable = false,
-    this.directEngineActive = false,
-    this.directEngineFallbackReason,
-    this.tawcEngineEnabled = false,
-    this.tawcEngineAvailable = false,
-    this.tawcEngineActive = false,
-    this.tawcRecoveryAvailable = false,
     this.currentExecutionMode,
     this.launchSelectedMode,
     this.launchSpawned = false,
     this.launchFailureReason,
-    this.tidyingFiles = false,
     this.safShareAvailable = false,
     this.workspaceShareEnabled = false,
     this.rootMaintenanceEnabled = false,
@@ -195,6 +187,7 @@ class RuntimeStatus {
   final String? dshVersion;
   final String? nodeVersion;
   final bool bundledPromptMemory;
+  final bool hasLegacyBackup;
 
   /// Only an installed, matching build can accept ephemeral prompt metadata.
   bool get supportsPromptMemory =>
@@ -240,31 +233,13 @@ class RuntimeStatus {
   /// When the latest such block started; kept after it lifts.
   final DateTime? networkBlockedAt;
 
-  /// App-local launch option. Unknown/older runtimes remain on the default path.
-  final bool directEngineEnabled;
-  final bool directEngineAvailable;
-  final bool directEngineActive;
-  final String? directEngineFallbackReason;
-
-  /// The tawcroot launch, on by default (native `TawcrootLaunch`); one of it and Direct is on at most.
-  final bool tawcEngineEnabled;
-  final bool tawcEngineAvailable;
-  final bool tawcEngineActive;
-
-  /// Android can offer the opt-in launcher for the most recent PRoot failure.
-  final bool tawcRecoveryAvailable;
-
-  /// Native process observation, never inferred from the saved direct preference.
+  /// Native process observation for the current run.
   final String? currentExecutionMode;
 
   /// Latest attempt, including attempts that failed before spawning a process.
   final String? launchSelectedMode;
   final bool launchSpawned;
   final String? launchFailureReason;
-
-  /// The start in progress has been turning PRoot's fake hard links into real
-  /// files for more than a moment (once per install, before Direct launch).
-  final bool tidyingFiles;
 
   /// Android: SAF DocumentsProvider sharing switches are supported by this host.
   final bool safShareAvailable;
@@ -279,13 +254,6 @@ class RuntimeStatus {
   final String? documentsAuthority;
 
   Map<String, Object?> get launchDiagnostics => {
-    'directEngineEnabled': directEngineEnabled,
-    'directEngineAvailable': directEngineAvailable,
-    'directEngineActive': directEngineActive,
-    'directEngineFallbackReason': directEngineFallbackReason,
-    'tawcEngineEnabled': tawcEngineEnabled,
-    'tawcEngineAvailable': tawcEngineAvailable,
-    'tawcEngineActive': tawcEngineActive,
     'currentExecutionMode': currentExecutionMode,
     'launchSelectedMode': launchSelectedMode,
     'launchSpawned': launchSpawned,
@@ -312,6 +280,7 @@ class RuntimeStatus {
     dshVersion: map['dshVersion'] as String?,
     nodeVersion: map['nodeVersion'] as String?,
     bundledPromptMemory: map['bundledPromptMemory'] == true,
+    hasLegacyBackup: map['hasLegacyBackup'] == true,
     baseUrl: map['baseUrl'] as String?,
     token: map['token'] as String?,
     managedSkillGeneration: switch (map['managedSkillGeneration']) {
@@ -336,19 +305,10 @@ class RuntimeStatus {
       final num ms => DateTime.fromMillisecondsSinceEpoch(ms.toInt()),
       _ => null,
     },
-    directEngineEnabled: map['directEngineEnabled'] == true,
-    directEngineAvailable: map['directEngineAvailable'] == true,
-    directEngineActive: map['directEngineActive'] == true,
-    directEngineFallbackReason: map['directEngineFallbackReason'] as String?,
-    tawcEngineEnabled: map['tawcEngineEnabled'] == true,
-    tawcEngineAvailable: map['tawcEngineAvailable'] == true,
-    tawcEngineActive: map['tawcEngineActive'] == true,
-    tawcRecoveryAvailable: map['tawcRecoveryAvailable'] == true,
     currentExecutionMode: map['currentExecutionMode'] as String?,
     launchSelectedMode: map['launchSelectedMode'] as String?,
     launchSpawned: map['launchSpawned'] == true,
     launchFailureReason: map['launchFailureReason'] as String?,
-    tidyingFiles: map['tidyingFiles'] == true,
     safShareAvailable: map['safShareAvailable'] == true,
     workspaceShareEnabled: map['workspaceShareEnabled'] == true,
     rootMaintenanceEnabled: map['rootMaintenanceEnabled'] == true,
@@ -434,7 +394,7 @@ class SafeHazard {
   final String detail;
 }
 
-/// Whether the Linux environment can see the phone's shared storage.
+/// Android storage permissions available to the on-device engine.
 class StorageAccess {
   const StorageAccess({
     required this.granted,
@@ -706,10 +666,6 @@ class RuntimeBridge {
     }
   }
 
-  /// Takes effect on the next start; native code rejects changes while active.
-  Future<void> setDirectEngine(bool enabled) => _methods.invokeMethod<void>('setDirectEngine', {'enabled': enabled});
-  Future<void> setTawcEngine(bool enabled) => _methods.invokeMethod<void>('setTawcEngine', {'enabled': enabled});
-
   /// Output around the last failure, tokens masked.
   Future<List<String>> failureLog() async => (await _methods.invokeListMethod<String>('failureLog')) ?? const [];
 
@@ -829,7 +785,10 @@ class RuntimeBridge {
   Future<void> setLocalWorkRunning(bool running) =>
       _methods.invokeMethod<void>('localWorkRunning', {'running': running});
 
-  /// Deletes the runtime with everything in /root except [keep].
+  /// Deletes only the previous runtime backup after a completed upgrade.
+  Future<void> discardLegacyBackup() => _methods.invokeMethod<void>('discardLegacyBackup');
+
+  /// Deletes the runtime and the contents of the application home except [keep].
   Future<void> reset({ResetKeep keep = const ResetKeep()}) => _methods.invokeMethod<void>('reset', {'keep': keep.wire});
 
   Future<List<String>> logs({int lines = 500}) async =>

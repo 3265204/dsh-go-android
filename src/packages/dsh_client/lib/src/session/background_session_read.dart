@@ -97,7 +97,7 @@ const _maxActive = 2;
 const _maxPending = 8;
 // Waiting for the one parse slot, and parsing in it. Waiting for an active
 // slot gets the request's own timeout, as the HTTP read does: on a slow cold
-// start (proot, ~5 s a read) two slots take well over ten seconds to reach
+// start with slow reads, two slots take well over ten seconds to reach
 // the last of a full queue.
 const _stageTimeout = Duration(seconds: 10);
 // A long-used host's list (hundreds of sessions with their context headers)

@@ -31,6 +31,10 @@ internal class NativeLayers(private val base: File) {
         if (archive.asset == "deps.tgz") File(dir, "node-addon-require-builtin/lib/index.js").isFile
         else File(dir, NativeLaunch.ENTRY).isFile && File(dir, "android.patch.yml").isFile
 
+    fun requireStaged(archive: RuntimeArchive) {
+        check(valid(directory(archive, installed = false), archive)) { "incomplete native JS layer" }
+    }
+
     fun current(archive: RuntimeArchive): Boolean {
         val dir = directory(archive, installed = true)
         val stamp = File(dir, ".installed-sha256")
@@ -51,8 +55,8 @@ internal class NativeLayers(private val base: File) {
         check(opt.canonicalFile == opt.absoluteFile && (opt.isDirectory || opt.mkdirs()))
         for (archive in changed) {
             val source = directory(archive, installed = false)
-            check(valid(source, archive)) { "incomplete native JS layer" }
-            File(source, ".installed-sha256").writeText(requireNotNull(archive.sha256))
+            requireStaged(archive)
+            File(source, ".installed-sha256").writeText(archive.sha256)
         }
         if (Files.deleteIfExists(File(base, "rootfs.version").toPath())) syncDir(base)
         for (archive in changed) {
@@ -64,7 +68,7 @@ internal class NativeLayers(private val base: File) {
         }
         for (name in listOf("root/workspace", "tmp")) {
             val dir = File(root, name)
-            check(dir.isDirectory || dir.mkdirs())
+            check(dir.canonicalFile == dir.absoluteFile && (dir.isDirectory || dir.mkdirs()))
         }
         restore()
         sync()

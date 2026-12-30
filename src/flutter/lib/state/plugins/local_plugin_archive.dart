@@ -25,9 +25,6 @@ class LocalPluginArchive {
   final String name;
   final String version;
 
-  // Android direct launch sees the physical rootfs, unlike PRoot/tawcroot.
-  String specFor({required bool direct}) => direct ? '${_dir.path}/package.tgz' : spec;
-
   static Future<LocalPluginArchive> stage(File source, GuestFs guest) async {
     final length = await source.length();
     if (length > _archiveLimit) throw LocalPluginArchiveProblem.tooLarge;
@@ -38,12 +35,7 @@ class LocalPluginArchive {
       // Validate the same snapshot the engine will install, not the picker path.
       await source.openRead(0, length).pipe(File(path).openWrite());
       final manifest = await Isolate.run(() => _readManifest(path));
-      return LocalPluginArchive._(
-        dir,
-        '$_root/${dir.uri.pathSegments.where((s) => s.isNotEmpty).last}/package.tgz',
-        manifest.name,
-        manifest.version,
-      );
+      return LocalPluginArchive._(dir, path, manifest.name, manifest.version);
     } on Object {
       await _discard(dir);
       rethrow;

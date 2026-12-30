@@ -157,7 +157,7 @@ class ArtifactFiles {
   /// An Android file holding [artifact]; [onProgress] gets 0–1 (null while
   /// the size is unknown) during a download. [asked]: a path something other
   /// than the person named (a web preview's page asked for it), read only if
-  /// the session's file service would read it — also on this phone's Linux,
+  /// the session's file service would read it — also on Android,
   /// whose files are otherwise opened directly.
   Future<File> materialize(
     String sessionId,

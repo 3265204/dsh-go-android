@@ -96,40 +96,9 @@ object PerformanceRules {
     fun threadPool(availableProcessors: Int?, light: Boolean): Int =
         (availableProcessors?.takeIf { it > 0 } ?: 4).coerceIn(1, if (light) 2 else 4)
 
-    /** Extract only env assignments before the guest command, without parsing shell text. */
-    fun manifestEnvironment(argv: List<String>, hostEnv: Map<String, String>): Map<String, String> {
-        val out = LinkedHashMap(hostEnv)
-        val start = argv.indexOf("/usr/bin/env")
-        if (start < 0) return out
-        for (arg in argv.drop(start + 1)) {
-            if (arg == "{GUEST_ENV}") break
-            if (arg == "-i" || arg == "--ignore-environment") continue
-            val split = arg.indexOf('=')
-            if (split <= 0 || !ENV_NAME.matches(arg.substring(0, split))) break
-            out[arg.substring(0, split)] = arg.substring(split + 1)
-        }
-        return out
+    /** Respect explicit runtime settings, including an empty value. */
+    fun applyEngineEnvironment(profile: DeviceProfile, light: Boolean, environment: MutableMap<String, String>) {
+        environment.putIfAbsent("NODE_OPTIONS", "--max-old-space-size=${oldSpaceMiB(profile.totalMemoryBytes)}")
+        environment.putIfAbsent("UV_THREADPOOL_SIZE", threadPool(profile.availableProcessors, light).toString())
     }
-
-    /** Same result for proot and direct launch; caller-provided entries win, including empty ones. */
-    fun engineEnvironment(
-        p: DeviceProfile,
-        light: Boolean,
-        explicit: Map<String, String>,
-        manifestDefaults: Map<String, String>,
-    ): Map<String, String> = LinkedHashMap(explicit).apply {
-        if (!containsKey("NODE_OPTIONS")) {
-            val original = manifestDefaults["NODE_OPTIONS"].orEmpty()
-            put("NODE_OPTIONS", if (HEAP_LIMIT.containsMatchIn(original)) original else {
-                listOf(original.trim(), "--max-old-space-size=${oldSpaceMiB(p.totalMemoryBytes)}")
-                    .filter { it.isNotEmpty() }.joinToString(" ")
-            })
-        }
-        if (!containsKey("UV_THREADPOOL_SIZE")) {
-            put("UV_THREADPOOL_SIZE", manifestDefaults["UV_THREADPOOL_SIZE"] ?: threadPool(p.availableProcessors, light).toString())
-        }
-    }
-
-    private val ENV_NAME = Regex("[A-Za-z_][A-Za-z0-9_]*")
-    private val HEAP_LIMIT = Regex("(?:^|[\\s\"'])--(?:max[-_]old[-_]space[-_]size(?:[-_]percentage)?|max[-_]heap[-_]size)(?:[=\\s\"']|$)")
 }

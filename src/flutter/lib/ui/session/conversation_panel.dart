@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../state/engine/runtime_capabilities_state.dart';
 import '../../state/session/quick_panel_state.dart';
 import '../shell/drawer/drawer_destination.dart';
 import '../shell/quick_panel.dart';
@@ -40,12 +41,13 @@ class ConversationPanel extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              _Key(
-                key: const ValueKey('pane-terminal'),
-                icon: AppIcons.terminal,
-                label: l10n.hubTerminal,
-                onTap: () => Navigator.of(context).push(TerminalPage.route(sessionId)),
-              ),
+              if (ref.watch(showTerminalProvider))
+                _Key(
+                  key: const ValueKey('pane-terminal'),
+                  icon: AppIcons.terminal,
+                  label: l10n.hubTerminal,
+                  onTap: () => Navigator.of(context).push(TerminalPage.route(sessionId)),
+                ),
               _Key(
                 key: const ValueKey('pane-open-full'),
                 icon: AppIcons.openExternal,
@@ -58,10 +60,7 @@ class ConversationPanel extends ConsumerWidget {
         Expanded(
           // Not the chat's scroll controller, which a tap on the status bar goes to.
           child: PrimaryScrollController.none(
-            child: KeyedSubtree(
-              key: ValueKey(sessionId),
-              child: ConversationPane.overview.build(sessionId),
-            ),
+            child: KeyedSubtree(key: ValueKey(sessionId), child: ConversationPane.overview.build(sessionId)),
           ),
         ),
         if (destinations.isNotEmpty)

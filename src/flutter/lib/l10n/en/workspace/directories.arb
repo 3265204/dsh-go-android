@@ -12,7 +12,7 @@
   "remoteDirectoryRecent": "Recent",
   "remoteDirectoryEnterPath": "Enter path",
   "remoteDirectoryGo": "Go",
-  "remoteDirectoryAbsolutePath": "Enter the full path, like /root/workspace or C:/Users/me",
+  "remoteDirectoryAbsolutePath": "Enter a full path like /home/me or C:/Users/me",
   "remoteDirectoryNewFolder": "New folder",
   "remoteDirectoryParentCaption": "In “{name}”",
   "remoteDirectoryFolderName": "Folder name",

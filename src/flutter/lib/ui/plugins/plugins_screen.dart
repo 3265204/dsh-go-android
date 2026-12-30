@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
-import '../../runtime/runtime_state.dart';
 import '../../share_code/guest_fs.dart';
 import '../../state/engine/hosts_state.dart';
 import '../../state/plugins/local_plugin_archive.dart';
@@ -84,13 +83,11 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
     final mux = host.client.mux;
     final generation = mux.generation;
     final ready = mux.lastReadyGenerationNumber;
-    final direct = ref.read(localRuntimeProvider).status.directEngineActive;
     bool currentHost() =>
         mounted &&
         identical(host, ref.read(pluginHostProvider)) &&
         mux.generation == generation &&
-        mux.lastReadyGenerationNumber == ready &&
-        ref.read(localRuntimeProvider).status.directEngineActive == direct;
+        mux.lastReadyGenerationNumber == ready;
 
     setState(() => _importing = true);
     LocalPluginArchive? archive;
@@ -130,7 +127,7 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
         messenger?.showBriefNotice(l10n.pluginsOperationHostChanged);
         return;
       }
-      final spec = staged.specFor(direct: direct);
+      final spec = staged.spec;
       final job = await runPluginInstall(
         context,
         PluginInstallRequest(name: staged.name, spec: spec, localArchive: true),

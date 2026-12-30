@@ -43,8 +43,6 @@ class EngineStatusView {
         StatusTone.busy,
         status.inSafeMode
             ? appL10n.phoneEngineStartingSafe
-            : status.tidyingFiles
-            ? appL10n.phoneEngineTidyingFiles
             : appL10n.phoneEngineStarting,
       ),
       RuntimePhase.running =>
@@ -85,10 +83,11 @@ String? humanizeRuntimeError(String? raw) {
   }
   if (text.startsWith('runtime_upgrade_blocked:')) {
     return switch (text.substring('runtime_upgrade_blocked:'.length)) {
-      'base' => appL10n.phoneRuntimeUpgradeBase,
+      'legacy_links' => appL10n.phoneRuntimeUpgradeLinks,
+      'space' => appL10n.phoneRuntimeUpgradeSpace,
       'running' => appL10n.phoneRuntimeUpgradeRunning,
-      'symlink' => appL10n.phoneRuntimeUpgradeSymlink,
-      'transaction' || 'legacy_interrupted' => appL10n.phoneRuntimeUpgradeInterrupted,
+      'layout' => appL10n.phoneRuntimeUpgradeSymlink,
+      'legacy_interrupted' => appL10n.phoneRuntimeUpgradeInterrupted,
       _ => appL10n.phoneRuntimeUpgradeManifest,
     };
   }

@@ -5,68 +5,20 @@
 // rewritten as Chinese instructions for a ```dsh-ui fenced block in a phone chat.
 package dsh.app.runtime
 
-import android.content.Context
-import android.net.ConnectivityManager
-import android.system.ErrnoException
-import android.system.Os
-import dsh.app.files.GuestFiles
 import dsh.app.phone.PhoneGuest
 import java.io.File
-import java.io.IOException
-import java.net.Inet4Address
-import java.net.InetAddress
 import java.nio.file.Files
 import java.nio.file.LinkOption
-import java.nio.file.Path
 
-/** Small files inside the rootfs that must reflect the device before each start. */
+/** Install app-managed instructions without replacing a user-authored file. */
 object GuestSetup {
-    private val FALLBACK_DNS = listOf("223.5.5.5", "119.29.29.29", "8.8.8.8")
-
     private const val AGENTS_MARKER = "<!-- dsh-app:managed"
-    private const val MAX_LINKS = 40
-
-    // l10n:keep agent prompt
-    private val AGENTS_MD = ("""
-        |<!-- dsh-app:managed — 删除这一行后，DSH App 不再覆盖本文件 -->
-        |# 运行环境（DSH 手机版）
-        |
-        |- 你运行在 Android 手机上的 Ubuntu 24.04 环境里（proot，免 Root）。这里没有可用的沙箱后端（bubblewrap / Landlock 都不可用），`workspace-write` 沙箱模式一定会被拒绝。
-""" +
-        // l10n:keep agent prompt
-        """        |- 需要执行 bash 命令时，直接用 `sandbox_permissions: "danger-full-access"` 申请运行，并用一句话写明理由；不要先试沙箱模式。
-        |- 默认工作目录是 `/root/workspace`。{STORAGE_LINE}
-        |- 已预装 node / npm / pnpm、python3 / pip、git；npm 和 pnpm 默认用国内镜像 registry.npmmirror.com。缺别的工具可以 `apt-get update && apt-get install -y <包名>`（需要联网）。
-        |- 手机屏幕小：回复尽量简洁，代码块不要太宽；用用户使用的语言回答。
-        |
-        |## 界面与技能
-        |
-        |- 编写插件时使用官方 cordis-plugin-development 技能和普通 DSH Cordis bundle。手机端只打开 DSH Web 插件主页；不要新增 dshGo 清单或 ctx.dshGo 依赖。App 外观仍用 dsh-go-ui（ui.json）。
-        |- 用户报障、排查问题、写 bug 反馈时加载 `dsh-go-support` 技能：它教你怎么读本机诊断、按症状定位、生成脱敏的 issue 草稿。
-        |""").trimMargin()
-
-    private val AGENTS_MD_EN = """
-        |<!-- dsh-app:managed — Remove this line to prevent DSH App from overwriting this file -->
-        |# Runtime environment (DSH mobile app)
-        |
-        |- You are running in an Ubuntu 24.04 environment (proot, no root required) on an Android phone. There is no usable sandbox backend here (neither bubblewrap nor Landlock is available), and the `workspace-write` sandbox mode will always be rejected.
-        |- When you need to run a bash command, request execution directly with `sandbox_permissions: "danger-full-access"` and give a one-sentence reason; do not try sandbox mode first.
-        |- The default working directory is `/root/workspace`. {STORAGE_LINE}
-        |- node / npm / pnpm, python3 / pip, and git are preinstalled; npm and pnpm use the Chinese mirror registry.npmmirror.com by default. If other tools are missing, you can use `apt-get update && apt-get install -y <package-name>` (requires network access).
-        |- Phone screens are small: keep replies as concise as possible and avoid overly wide code blocks; reply in the language the user uses.
-        |
-        |## Interface and skills
-        |
-        |- Use the upstream cordis-plugin-development skill and a standard DSH Cordis bundle. The phone opens the plugin page in DSH Web; do not add a dshGo manifest or ctx.dshGo dependency. Use dsh-go-ui (ui.json) for app appearance.
-        |- When the user reports an issue, when troubleshooting, or when writing a bug report, load the `dsh-go-support` skill: it explains how to read local diagnostics, investigate by symptom, and generate a redacted issue draft.
-        |""".trimMargin()
 
     /**
      * Appended while 「可视化回复」 is on (default): only what every reply needs to write a
      * ```dsh-ui card. The rest (live cards, every chart kind, ```dsh-app) is the
      * dsh-go-visual skill (app/assets/skills/dsh-go-visual/), which the last line points
-     * to. EngineChannel.swift and RuntimeController.ets carry the same Chinese text
-     * (app/test/chat/dsh_ui/dsh_ui_skill_examples_test.dart compares them).
+     * to.
      */
     // l10n:keep agent prompt
     private val DSH_UI_SECTION = ("""
@@ -125,68 +77,39 @@ object GuestSetup {
         |""".trimMargin()
 
     // l10n:keep guest path
-    private const val STORAGE_GRANTED_EN = "The user has authorized access to phone storage: internal phone storage is mounted at `/sdcard` (`/root/手机存储` is a shortcut to it; photos are in `/sdcard/DCIM`, and downloads are in `/sdcard/Download`). Before modifying or deleting user files, explain the change and obtain confirmation; put files produced for the user in `/sdcard/Download/DSH-Go/`."
     private const val STORAGE_UNAVAILABLE_EN = "User files such as phone photos and downloads are not in this environment and cannot be seen here; if access is needed, ask the user to turn on \"Access phone files\" in the App's settings."
-    private const val DIRECT_ENVIRONMENT_FROM_EN = "Ubuntu 24.04 environment (proot, no root required)"
-    private const val DIRECT_ENVIRONMENT_TO_EN = "Ubuntu 24.04 runtime environment (the engine starts directly; bash/git/python/apt tools still run through proot)"
-    private const val DIRECT_PATH_NOTE_EN = "\n- File tools, session directories, @ references, AGENTS, and skills use the same full absolute path; that path is also visible under the same name in the shell. Legacy `/root` paths remain available to file tools. Shell output is not rewritten; do not remove path prefixes.\n"
-
     /** Global DSH instructions ($DSH_HOME/AGENTS.md); left alone once the user removes the marker. */
     fun writeAgentsMd(
         rootfs: File,
         phoneStorage: Boolean,
         phoneControl: Boolean = false,
         visualReplies: Boolean = true,
-        directEngine: Boolean = false,
         nativeLocale: String = "zh-CN",
-        nativeEngine: Boolean = false,
     ) {
         try {
             val file = File(rootfs, "root/.dsh/AGENTS.md")
-            val source = file.takeIf { it.isFile } ?: GuestFiles.resolve(
-                rootfs, "/root/.dsh/AGENTS.md", phoneRoot = PhoneStorage.GUEST_PATH,
-            )
-            val existing = source?.readText()
+            if (Files.isSymbolicLink(file.toPath()) || file.parentFile!!.canonicalFile != file.parentFile!!.absoluteFile) return
+            val existing = file.takeIf { it.isFile }?.readText()
             if (Files.exists(file.toPath(), LinkOption.NOFOLLOW_LINKS) &&
                 existing?.startsWith(AGENTS_MARKER) != true) return
             val english = nativeLocale == "en"
-            val instructions = if (english) AGENTS_MD_EN else AGENTS_MD
-            val environment = if (nativeEngine) {
-                val cwd = File(rootfs, "root/workspace").absolutePath
-                if (english) {
-                    "$AGENTS_MARKER -->\nDSH runs directly on Android. Use file tools in `$cwd`. " +
-                        "Bash, Python, Git and Office are unavailable. {STORAGE_LINE}\n"
-                } else {
-                    // l10n:keep agent prompt
-                    "$AGENTS_MARKER -->\nDSH 在 Android 上直接运行。请使用文件工具访问 `$cwd`。" +
-                        "当前环境未提供 Bash、Python、Git 和 Office。{STORAGE_LINE}\n"
-                }
-            } else if (directEngine) {
-                val directInstructions = if (english) {
-                    instructions.replace(DIRECT_ENVIRONMENT_FROM_EN, DIRECT_ENVIRONMENT_TO_EN)
-                } else {
-                    // l10n:keep agent prompt
-                    instructions.replace("Ubuntu 24.04 环境里（proot，免 Root）", "Ubuntu 24.04 运行环境里（引擎直接启动，bash/git/python/apt 工具仍经 proot）")
-                }
-                val pathNote = if (english) DIRECT_PATH_NOTE_EN else {
-                    // l10n:keep agent prompt
-                    "\n- 文件工具、会话目录、@ 引用、AGENTS 和 skills 使用同一个完整绝对路径；该路径在 shell 内也同名可见。旧的 `/root` 路径仍可用于文件工具。shell 的输出不改写，不要删除路径的前缀。\n"
-                }
-                directInstructions.replace("`/root/workspace`", "`${rootfs.canonicalPath}/root/workspace`") + pathNote
-            } else instructions
+            val cwd = File(rootfs, "root/workspace").absolutePath
+            val environment = if (english) {
+                "$AGENTS_MARKER -->\nDSH runs directly on Android. Use file tools in `$cwd`. " +
+                    "Bash, Python, Git and Office are unavailable. {STORAGE_LINE}\n"
+            } else {
+                // l10n:keep agent prompt
+                "$AGENTS_MARKER -->\nDSH 在 Android 上直接运行。请使用文件工具访问 `$cwd`。" +
+                    "当前环境未提供 Bash、Python、Git 和 Office。{STORAGE_LINE}\n"
+            }
             val text = environment.replace(
                 "{STORAGE_LINE}",
-                if (nativeEngine && phoneStorage) {
+                if (phoneStorage) {
                     if (english) {
                         "The user has enabled phone storage at `/sdcard`. Explain changes and ask for confirmation before editing or deleting user files. Save deliverables in `/sdcard/Download/DSH-Go/`."
                     } else {
                         // l10n:keep agent prompt
                         "用户已授权访问手机存储 `/sdcard`。修改或删除用户文件前先说明并确认。给用户的产出文件放到 `/sdcard/Download/DSH-Go/`。"
-                    }
-                } else if (phoneStorage) {
-                    if (english) STORAGE_GRANTED_EN else {
-                        // l10n:keep agent prompt
-                        "用户已授权访问手机存储：手机内部存储挂载在 `/sdcard`（`/root/手机存储` 是它的快捷方式；相册在 `/sdcard/DCIM`，下载在 `/sdcard/Download`）。改动或删除用户文件前先说明并确认；给用户的产出文件放到 `/sdcard/Download/DSH-Go/`。"
                     }
                 } else {
                     if (english) STORAGE_UNAVAILABLE_EN else {
@@ -200,111 +123,8 @@ object GuestSetup {
                 if (english) PhoneGuest.AGENTS_SECTION_EN else PhoneGuest.AGENTS_SECTION
             } else "") + (if (english) DIAGNOSTICS_SECTION_EN else DIAGNOSTICS_SECTION)
             file.parentFile?.mkdirs()
-            // Read shared contents, but publish changes at their guest name.
-            if (existing != text) SafeMode.writeAtomic(agentsWriteTarget(rootfs, file), text)
+            if (existing != text) SafeMode.writeAtomic(file, text)
         } catch (_: Exception) {
-        }
-    }
-
-    private fun agentsWriteTarget(rootfs: File, file: File): File {
-        val pool = File(rootfs, "root/.l2s")
-        if (!Files.isDirectory(pool.toPath(), LinkOption.NOFOLLOW_LINKS)) return file.canonicalFile
-        val directory = pool.canonicalFile.toPath()
-        fun entry(path: Path): Path =
-            path.parent?.toFile()?.canonicalFile?.toPath()?.resolve(path.fileName) ?: path
-        fun target(path: Path, value: Path): Path = entry(path.resolveSibling(value))
-        fun completePool(first: Path): Boolean {
-            var current = first
-            repeat(MAX_LINKS) {
-                if (current.parent != directory) return false
-                if (Files.isRegularFile(current, LinkOption.NOFOLLOW_LINKS)) return true
-                if (!Files.isSymbolicLink(current)) return false
-                current = target(current, Files.readSymbolicLink(current))
-            }
-            return false
-        }
-        var current = entry(file.toPath().toAbsolutePath())
-        repeat(MAX_LINKS) {
-            if (current.startsWith(directory)) throw IOException("Cannot replace a shared PRoot object")
-            if (!Files.isSymbolicLink(current)) return file.canonicalFile
-            val value = Files.readSymbolicLink(current)
-            if (value.toString().startsWith(TawcrootLinks.PREFIX)) return file.canonicalFile
-            val next = target(current, value)
-            if (next.parent == directory) {
-                if (!completePool(next)) throw IOException("Incomplete PRoot instructions link")
-                return current.toFile()
-            }
-            current = next
-        }
-        throw IOException("Too many instructions links")
-    }
-
-    /** glibc in the guest reads /etc/resolv.conf; Android has none, so mirror the active network's DNS. */
-    fun writeResolvConf(context: Context, rootfs: File): DnsConfigReport =
-        writeResolvConfFromNetwork(rootfs, {
-            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-            cm.getLinkProperties(cm.activeNetwork)?.dnsServers.orEmpty()
-        }, Os::rename)
-
-    internal fun writeResolvConfFromNetwork(
-        rootfs: File,
-        readNetwork: () -> List<InetAddress>,
-        replace: (String, String) -> Unit,
-    ): DnsConfigReport {
-        var networkRead = DnsNetworkRead.READ
-        val addresses = try {
-            readNetwork().also { if (it.isEmpty()) networkRead = DnsNetworkRead.EMPTY }
-        } catch (_: Exception) {
-            networkRead = DnsNetworkRead.FAILED
-            emptyList()
-        }
-        return writeResolvConf(rootfs, pickDns(addresses), replace).copy(networkRead = networkRead)
-    }
-
-    /** Up to two of the network's servers, IPv4 first, then the public fallbacks: three in all. */
-    fun pickDns(addrs: List<InetAddress>): List<String> {
-        val network = addrs.filterNot { it.isLinkLocalAddress }
-            .sortedBy { if (it is Inet4Address) 0 else 1 }
-            .mapNotNull { it.hostAddress?.substringBefore('%') }.distinct().take(2)
-        return (network + FALLBACK_DNS).distinct().take(3)
-    }
-
-    fun writeResolvConf(rootfs: File, servers: List<String>): DnsConfigReport =
-        writeResolvConf(rootfs, servers, Os::rename)
-
-    internal fun writeResolvConf(
-        rootfs: File,
-        servers: List<String>,
-        replace: (String, String) -> Unit,
-    ): DnsConfigReport {
-        val requested = servers.take(3).toList()
-        val text = buildString {
-            appendLine("# written by dsh-app from the device's active network")
-            servers.forEach { appendLine("nameserver $it") }
-            appendLine("options ${DnsConfigReport.OPTIONS}")
-        }
-        var stage = DnsConfigStage.PREPARE
-        try {
-            val etc = File(rootfs, "etc")
-            if (!etc.isDirectory && !etc.mkdirs() && !etc.isDirectory) throw IOException("Cannot prepare resolver directory")
-            val target = File(etc, "resolv.conf")
-            stage = DnsConfigStage.READ
-            if (target.isFile && target.readText() == text) return DnsConfigReport(DnsConfigOutcome.UNCHANGED, requested)
-            // Swapped in whole while DSH runs; also replaces a symlink (e.g. to systemd-resolved) with a plain file.
-            val temp = File(etc, ".resolv.conf.dsh-tmp")
-            stage = DnsConfigStage.WRITE
-            temp.writeText(text)
-            stage = DnsConfigStage.REPLACE
-            replace(temp.path, target.path)
-            return DnsConfigReport(DnsConfigOutcome.WRITTEN, requested)
-        } catch (e: Exception) {
-            val error = when (e) {
-                is ErrnoException -> DnsConfigError.NATIVE
-                is SecurityException -> DnsConfigError.SECURITY
-                is IOException -> DnsConfigError.IO
-                else -> DnsConfigError.OTHER
-            }
-            return DnsConfigReport(DnsConfigOutcome.FAILED, requested, stage, error, (e as? ErrnoException)?.errno)
         }
     }
 }

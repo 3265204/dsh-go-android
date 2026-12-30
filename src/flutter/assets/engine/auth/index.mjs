@@ -11,7 +11,7 @@
 //   appAuth/cancel {attemptId}    → {}
 //   appAuth/signOut {provider}    → {}
 //
-// The app writes this directory into the guest (/opt/dsh-app/auth/) at every
+// The app writes this directory next to the Android engine at every
 // engine start and mounts it with an extra `--patch` overlay that inserts this
 // file by absolute path; the logic lives in bridge.mjs.
 //
@@ -33,14 +33,11 @@ import { pathToFileURL } from 'node:url'
 
 import { AuthBridge } from './bridge.mjs'
 
-/** Where the dsh-app rootfs installs DSH (the `dsh` shim runs this file). */
-const GUEST_DSH_BIN = '/opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js'
-
 /** Imports a package from the running DSH install. */
 async function hostImport(specifier) {
-  const anchors = [process.argv[1], GUEST_DSH_BIN].filter((anchor) => typeof anchor === 'string' && anchor.length > 0)
   const failures = []
-  for (const anchor of anchors) {
+  const anchor = process.argv[1]
+  if (anchor) {
     try {
       return await import(pathToFileURL(createRequire(anchor).resolve(specifier)).href)
     } catch (error) {

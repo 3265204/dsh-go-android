@@ -1784,7 +1784,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     // route proof here; the provider itself stays dormant without consent.
     if (local && connected) ref.listen(automaticMemoryRoutesProvider, (_, _) {});
     final starting = local && ref.watch(localRuntimeProvider.select((s) => s.status.phase == RuntimePhase.starting));
-    final tidying = starting && ref.watch(localRuntimeProvider.select((s) => s.status.tidyingFiles));
     // The engine stopped on its own: the failure card above the empty state
     // carries the recovery, so the empty state offers no second one.
     final failureCard = local && ref.watch(localRuntimeProvider.select((s) => EngineFailureCard.visibleFor(s.status)));
@@ -2137,7 +2136,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                     tips: const [],
                                     connecting: connAsync.isLoading,
                                     starting: starting,
-                                    tidying: tidying,
                                     idle: idle,
                                     onReconnect: connAsync.hasError && !connAsync.isLoading && !failureCard
                                         ? _reconnect

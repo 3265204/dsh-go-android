@@ -80,7 +80,7 @@ void main() {
           task: PhoneTaskStatus(sessionId: _payload, runId: _payload, app: _payload),
         ),
         engineLog: [
-          '[mono=100ms] [dsh-app] launch method: proot',
+          '[mono=100ms] [dsh-app] launch method: native',
           '[mono=110ms] [dsh-app] DSH is listening at $_url',
           '[mono=111ms] [dsh-app] launching KEY=private-api-key',
           '{"role": "user", "content": "$_payload"}',
@@ -109,7 +109,7 @@ void main() {
     for (final secret in ['127.0.0.1', 'raw-login-token', 'private-api-key', 'unredacted-value', _payload]) {
       expect(joined, isNot(contains(secret)), reason: secret);
     }
-    expect(content, containsPair('runtime/engine.log', contains('launch method: proot')));
+    expect(content, containsPair('runtime/engine.log', contains('launch method: native')));
     expect(content, containsPair('runtime/failure.log', contains('DSH exited with code 1')));
     expect(content['app/errors.json'], contains('package:dsh_app/ui/example.dart:12:10'));
     expect(jsonDecode(content['runtime/crash.json']!)['latest']['kind'], 'startupFailed');

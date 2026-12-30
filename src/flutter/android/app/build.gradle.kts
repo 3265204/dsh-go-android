@@ -38,10 +38,8 @@ val hasWholeReleaseKey = listOf("storeFile", "keyAlias").all { !keyProps.getProp
 // Separate application IDs let test builds coexist with a signed installation.
 val sideBuild = providers.environmentVariable("DSH_SIDE_BUILD").orNull == "1"
 val runBuild = providers.environmentVariable("DSH_RUN_BUILD").orNull == "1"
-val nativeEngine = providers.environmentVariable("DSH_NATIVE_ENGINE").orNull == "1"
-check(listOf(sideBuild, runBuild, nativeEngine).count { it } <= 1) { "Choose only one DSH build track" }
+check(!sideBuild || !runBuild) { "Choose only one DSH build track" }
 val variantSuffix = when {
-    nativeEngine -> ".node"
     runBuild -> ".run"
     sideBuild -> ".test"
     else -> ""
@@ -100,9 +98,7 @@ abstract class VariantResources : DefaultTask() {
 
 // Per-ABI runtime bundles are supplied separately; see README.
 val runtimeRoot = rootProject.file("../../../runtime")
-val runtimeOut = runtimeRoot.resolve(if (nativeEngine) "out-native" else "out")
-// libtawcroot.so for the opt-in tawcroot launch method (runtime/tawcroot/build.py; missing = unavailable).
-val tawcrootOut = rootProject.file("../../../runtime/out-tawcroot")
+val runtimeOut = runtimeRoot.resolve("out-native")
 
 // Keep the existing UTC+8 build-number scheme for IDE runs using the +1
 // placeholder. Otherwise prefer the explicit Flutter build number.
@@ -133,18 +129,14 @@ android {
 
     defaultConfig {
         applicationId = "dsh.go.android"
-        buildConfigField("boolean", "NATIVE_ENGINE", nativeEngine.toString())
         if (variantSuffix.isNotEmpty()) applicationIdSuffix = variantSuffix
         manifestPlaceholders["appLabel"] = when {
-            nativeEngine -> "DSH Go 原生"
             runBuild -> "DSH Run"
             sideBuild -> "DSH Go 测试"
             else -> "DSH Go"
         }
-        // java.nio.file (symlinks while unpacking the rootfs) needs API 26.
         minSdk = 26
-        // Target 28 like Termux, so the API 29+ exec restriction on app-private
-        // files does not apply to binaries inside the rootfs.
+        // Preserve the existing shared-storage permission model during the engine migration.
         targetSdk = 28
         versionCode = flutter.versionCode.takeIf { it > 1 } ?: buildMinuteVersionCode()
         // The updater compares the downloaded APK's own name to its release tag.
@@ -164,9 +156,6 @@ android {
     }
 
     sourceSets {
-        getByName("main") {
-            if (!nativeEngine) jniLibs.srcDir(File(tawcrootOut, "jniLibs"))
-        }
         getByName("arm64") {
             assets.srcDir(File(runtimeOut, "arm64-v8a/assets"))
             jniLibs.srcDir(File(runtimeOut, "arm64-v8a/jniLibs"))
@@ -178,15 +167,12 @@ android {
     }
 
     packaging {
-        // proot and friends ship as lib*.so; they must be extracted to
-        // nativeLibraryDir so they can be executed.
+        // The Node executable and its libraries must be available in nativeLibraryDir.
         jniLibs {
             useLegacyPackaging = true
-            // Keep the Termux binaries byte-identical to runtime/out (their hashes are in the manifest).
-            if (nativeEngine) keepDebugSymbols += listOf(
+            keepDebugSymbols += listOf(
                 "**/libnode.so", "**/libdshnode.so", "**/libdshfs.so", "**/libc++_shared.so",
             )
-            else keepDebugSymbols += listOf("**/libproot.so", "**/libproot-loader.so", "**/libtalloc.so", "**/libandroid-shmem.so", "**/libtawcroot.so")
         }
         // BouncyCastle's Picnic signature tables (1.2 MB compressed): nothing here registers the PQC provider.
         resources.excludes += listOf(
@@ -205,7 +191,7 @@ android {
     }
 
     androidResources {
-        noCompress += listOf("gz", "xz", "zst", "tar", "tgz")
+        noCompress += "tgz"
     }
 
     signingConfigs {
@@ -263,9 +249,6 @@ dependencies {
     // Android stubs do not implement JSONObject in local JVM upgrade tests.
     testImplementation("org.json:json:20240303")
 
-    // .tar.xz support for the rootfs bundle.
-    implementation("org.tukaani:xz:1.10")
-
     // 不打扰模式 (phone/background): a shell-uid privileged display via Shizuku or self-ADB.
     implementation("dev.rikka.shizuku:api:13.1.5")       // MIT
     implementation("dev.rikka.shizuku:provider:13.1.5")  // MIT
@@ -310,7 +293,6 @@ val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
 // Match RuntimeManifest and the installer's digest check before merging assets.
 abstract class VerifyRuntimeBundle : DefaultTask() {
     @get:Input abstract val abi: Property<String>
-    @get:Input abstract val native: Property<Boolean>
     @get:InputFile @get:PathSensitive(PathSensitivity.NONE)
     abstract val androidSpec: RegularFileProperty
     @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -324,7 +306,7 @@ abstract class VerifyRuntimeBundle : DefaultTask() {
     private fun Map<*, *>.size(key: String): Long {
         val value = this[key]
         check(value is Int || value is Long) { "Missing or invalid runtime size: $key" }
-        return (value as Number).toLong().also { check(it >= 0) { "Negative runtime size: $key" } }
+        return (value as Number).toLong().also { check(it in 1..(Long.MAX_VALUE / 230)) { "Invalid runtime size: $key" } }
     }
     private val sha256 = Regex("[a-f0-9]{64}")
 
@@ -352,93 +334,44 @@ abstract class VerifyRuntimeBundle : DefaultTask() {
         check(manifest.isFile) { "Missing runtime manifest. Supply the $target runtime bundle at $root (see README)." }
         val data = JsonSlurper().parse(manifest) as? Map<*, *> ?: error("Invalid manifest: $manifest")
         check(data["abi"] == target) { "Expected $target in $manifest" }
-        check(data.string("runtimeVersion").matches(Regex("[A-Za-z0-9._-]+"))) { "Invalid runtimeVersion" }
+        val version = data.string("runtimeVersion")
+        check(version == "native-${data.string("dshVersion")}-${version.takeLast(16)}" &&
+            version.takeLast(16).matches(Regex("[0-9a-f]{16}"))) { "Invalid runtimeVersion" }
+        check(root.resolve("assets").list()?.toSet() == setOf("runtime") &&
+            root.resolve("jniLibs").list()?.toSet() == setOf(target)) { "Unexpected files in the $target runtime" }
         val spec = JsonSlurper().parse(engineSpec.get().asFile) as Map<*, *>
-        val engine = if (native.get()) JsonSlurper().parse(androidSpec.get().asFile) as Map<*, *> else spec
+        val engine = JsonSlurper().parse(androidSpec.get().asFile) as Map<*, *>
         check(data.string("dshVersion") == spec.string("dshVersion")) { "Unexpected DSH version" }
         check(data.string("nodeVersion") == engine.string("nodeVersion")) { "Unexpected Node version" }
         val patches = data["dshPatches"] as? List<*> ?: error("Missing Android patches in $manifest")
         for (patch in engine["requiredPatches"] as List<*>) {
             check(patch in patches) { "Missing Android patch $patch in $manifest" }
         }
-        if (native.get()) {
-            check(data["schema"] == 3 && "launch" !in data && "rootfs" !in data)
-            val layers = data.section("layers")
-            val names = setOf("deps", "dsh")
-            check(layers.keys == names && assets.list()?.toSet() == names.map { "$it.tgz" }.toSet() + "manifest.json")
-            for (name in names) {
-                val info = layers.section(name)
-                check(info.string("asset") == "$name.tgz" && info.size("uncompressedBytes") > 0)
-                verify(assets.resolve("$name.tgz"), info.size("bytes"), info.string("sha256"))
-            }
-            val libs = setOf("libnode.so", "libc++_shared.so", "libdshnode.so", "libdshfs.so")
-            val dir = root.resolve("jniLibs/$target")
-            check(dir.list()?.toSet() == libs && data.section("jniLibs").keys == libs)
-            for (name in libs) {
-                val info = data.section("jniLibs").section(name)
-                verify(dir.resolve(name), info.size("bytes"), info.string("sha256"))
-            }
-            return
+        check(data["schema"] == 3 && data.keys.none { it in setOf("launch", "rootfs", "rootfsFormat", "rootfsSha256", "upgrade", "directEngine", "baseCompatibility") }) {
+            "Expected an Android Node runtime (schema 3)"
         }
-        val launch = data.section("launch")
-        val argv = launch["argv"] as? List<*>
-        check(!argv.isNullOrEmpty() && argv.all { it is String }) { "Missing or invalid runtime launch.argv" }
-        if ("env" in launch) check(launch.section("env").values.all { it is String }) { "Invalid launch.env" }
-        val schema = if ("schema" in data) data["schema"] else 1
-        if (schema == 2 || "upgrade" in data) verifyUpgrade(data.section("upgrade"))
-        when (schema) {
-            1 -> {
-                check("layers" !in data) { "Unexpected layers in a schema 1 runtime" }
-                val name = data.string("rootfs")
-                check(name == File(name).name && listOf(".tar.xz", ".tar.gz", ".tgz", ".tar").any(name::endsWith)) {
-                    "Invalid rootfs archive: $name"
-                }
-                verify(assets.resolve(name), data.size("rootfsBytes"), data.string("rootfsSha256").lowercase())
-            }
-            2 -> {
-                check(listOf("rootfs", "rootfsSha256", "rootfsFormat").none { it in data }) {
-                    "Unexpected legacy rootfs fields in a layered runtime"
-                }
-                val base = data.section("baseCompatibility")
-                val os = base.section("osRelease")
-                check(base["schema"] == 1 && "python3Sha256" in base &&
-                    (base["python3Sha256"] == null || base.string("python3Sha256").matches(sha256)) &&
-                    os.string("ID").isNotBlank() && os.string("VERSION_ID").isNotBlank()) { "Invalid baseCompatibility" }
-                val layers = data.section("layers")
-                for (part in listOf("base", "engine")) {
-                    val layer = layers.section(part)
-                    val name = layer.string("asset")
-                    check(name in listOf("$part-$target.tar.xz", "$part-$target.tar.gz") &&
-                        layer.string("tarSha256").matches(sha256)) { "Invalid $part layer metadata in $manifest" }
-                    layer.size("tarBytes")
-                    layer.size("uncompressedBytes")
-                    verify(assets.resolve(name), layer.size("bytes"), layer.string("sha256"))
-                }
-            }
-            else -> error("Unsupported runtime schema in $manifest")
+        val layers = data.section("layers")
+        val names = setOf("deps", "dsh")
+        check(layers.keys == names && assets.list()?.toSet() == names.map { "$it.tgz" }.toSet() + "manifest.json")
+        for (name in names) {
+            val info = layers.section(name)
+            val size = info.size("uncompressedBytes")
+            check(info.string("asset") == "$name.tgz" && size > 0)
+            if ("installBytes" in info) check(info.size("installBytes") >= size)
+            verify(assets.resolve("$name.tgz"), info.size("bytes"), info.string("sha256"))
         }
-        for (name in listOf("libproot.so", "libproot-loader.so", "libtalloc.so", "libandroid-shmem.so")) {
-            val lib = root.resolve("jniLibs/$target/$name")
-            if ("jniLibs" in data) {
-                val entry = data.section("jniLibs").section(name)
-                verify(lib, entry.size("bytes"), entry.string("sha256"))
-            } else {
-                check(lib.isFile && lib.length() > 0) { "Missing $lib" }
-            }
-        }
-    }
-
-    private fun verifyUpgrade(upgrade: Map<*, *>) {
-        // EngineUpgradeSpec rejects even a different ordering of these paths.
-        val enginePaths = listOf(
-            "opt/dsh", "opt/node", "opt/dsh-go", "etc/dsh-app",
-            "etc/profile.d/dsh-app.sh", "usr/local/lib/node_modules/pnpm",
-            "usr/local/bin/dsh", "usr/local/bin/node", "usr/local/bin/npm", "usr/local/bin/npx",
-            "usr/local/bin/corepack", "usr/local/bin/pnpm", "usr/local/bin/pnpx", "usr/local/bin/pn", "usr/local/bin/pnx",
-        )
-        check(upgrade["schema"] == 1 && upgrade.string("baseId").matches(sha256) &&
-            upgrade.string("ubuntuVersion").isNotBlank() && upgrade["paths"] == enginePaths) {
-            "Invalid runtime upgrade metadata or unexpected engine paths"
+        val libs = setOf("libnode.so", "libc++_shared.so", "libdshnode.so", "libdshfs.so")
+        val dir = root.resolve("jniLibs/$target")
+        check(dir.list()?.toSet() == libs && data.section("jniLibs").keys == libs)
+        for (name in libs) {
+            val info = data.section("jniLibs").section(name)
+            val file = dir.resolve(name)
+            verify(file, info.size("bytes"), info.string("sha256"))
+            val header = file.inputStream().use { it.readNBytes(20) }
+            val machine = if (target == "arm64-v8a") 183 else 62
+            // ELF64 little-endian and e_machine for the selected Android ABI.
+            check(header.size == 20 && header.copyOf(6).contentEquals(byteArrayOf(127, 69, 76, 70, 2, 1)) &&
+                header[18] == machine.toByte() && header[19] == 0.toByte()) { "Wrong native architecture: $file" }
         }
     }
 }
@@ -455,7 +388,6 @@ androidComponents.onVariants(androidComponents.selector().all()) { variant ->
         group = "verification"
         abi.set(targetAbi)
         bundle.set(runtimeOut.resolve(targetAbi))
-        native.set(nativeEngine)
         androidSpec.set(runtimeRoot.resolve("native/engine.json"))
         engineSpec.set(runtimeRoot.resolve("engine.json"))
     }

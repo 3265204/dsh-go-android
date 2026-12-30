@@ -12,7 +12,7 @@ import java.nio.file.LinkOption
  * (`app/assets/engine/auth/`, Remote service `appAuth`) does, and declares the provider's route
  * once a sign-in succeeds.
  *
- * Written at every engine start like message search (no rootfs rebuild): the bridge modules go to
+ * Written at every engine start like message search: the bridge modules go to
  * [GUEST_DIR] straight from the Flutter asset bundle, then the overlay that inserts the plugin by
  * absolute path. The overlay is passed with --patch on normal launches only, never in safe mode,
  * and only when everything was written. A plugin that fails to load leaves DSH running (it reports
@@ -27,9 +27,6 @@ object AppAuthGuest {
     private const val ASSET_DIR = "flutter_assets/assets/engine/auth"
     private val MODULES = listOf("index.mjs", "bridge.mjs")
 
-    private const val WEB_PATCH_ARG = "--patch /etc/dsh-app/dsh-web.patch.yml"
-    private const val DSH_WEB = "/usr/local/bin/dsh web"
-
     val PATCH_YAML = """# dsh-app: subscription sign-in (ChatGPT, Claude). The DSH App rewrites this directory at every
 # engine start and passes this file with --patch on normal launches (never in safe mode). Edits do
 # not survive.
@@ -37,15 +34,6 @@ object AppAuthGuest {
     - id: dsh-app-auth
       name: $ENTRY
 """
-
-    /** The launch shell command with the overlay right after the app's own one; null when [arg] is not the `dsh web` launch. */
-    fun launchArg(arg: String): String? {
-        val web = arg.indexOf("$DSH_WEB ")
-        if (web < 0 || arg.indexOf("$DSH_WEB ", web + 1) >= 0 || arg.contains("--profile")) return null
-        val patch = arg.indexOf(WEB_PATCH_ARG, web)
-        val at = if (patch >= 0 && arg.indexOf(WEB_PATCH_ARG, patch + 1) < 0) patch + WEB_PATCH_ARG.length else web + DSH_WEB.length
-        return arg.substring(0, at) + " --patch $PATCH" + arg.substring(at)
-    }
 
     fun file(rootfs: File) = File(rootfs, PATCH.removePrefix("/"))
 
@@ -63,8 +51,7 @@ object AppAuthGuest {
                 val bytes = context.assets.open("$ASSET_DIR/$name").use { it.readBytes() }
                 writeIfChanged(File(dir, name), bytes)
             }
-            val yaml = if (dsh.app.BuildConfig.NATIVE_ENGINE)
-                PATCH_YAML.replace(ENTRY, File(dir, "index.mjs").absolutePath) else PATCH_YAML
+            val yaml = PATCH_YAML.replace(ENTRY, File(dir, "index.mjs").absolutePath)
             writeIfChanged(patch, yaml.toByteArray())
             true
         } catch (_: Exception) {

@@ -20,8 +20,7 @@ import './onboarding_button.dart';
 import './onboarding_scaffold.dart';
 import './setup_progress.dart';
 
-/// Unpacks the bundled Linux runtime (about 150 MB of xz into about 750 MB;
-/// the exact figures are in its manifest, see `local_footprint.dart`).
+/// Installs the bundled Node.js layers using the sizes in the runtime manifest.
 ///
 /// The screen is meant to be calm: one slowly filling halo, a percentage, one
 /// short line about what is happening, and a rough time estimate. Logs are one

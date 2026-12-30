@@ -53,7 +53,7 @@ class ImportTarget {
   /// The on-device engine runs its repair profile: no installs.
   final bool safeMode;
 
-  /// This remote engine reports that market installation is unsupported.
+  /// This engine does not support market installation. Local skill files are independent.
   final bool installRefused;
 
   bool get isLocal => connection.isLocal;

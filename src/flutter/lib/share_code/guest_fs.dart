@@ -7,7 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import '../runtime/local_paths.dart';
 import './share_models.dart';
 
-// The on-device engine's Linux files, read and written from the app for what
+// The on-device engine's private files, read and written from the app for what
 // DSH has no remote method for (user skills and the user's AGENTS.md in a
 // profile share). The guest root is the rootfs under the app's files dir
 // (RuntimeInstaller.kt: `filesDir/runtime/rootfs`); DSH home is `/root/.dsh`.

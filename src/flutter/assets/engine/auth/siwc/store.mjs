@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// Android's guest reports process.platform === 'linux'. The app-only launch variable
-// plus a live, authenticated abstract socket identifies the native endpoint.
+// Android Node receives a per-launch descriptor for the native storage endpoint.
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { createConnection } from 'node:net'
 
@@ -93,7 +92,7 @@ function request(address, secret, op, payload) {
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 
 export async function openSiwcStore() {
-  if (process.platform !== 'linux' && process.platform !== 'android') return null
+  if (process.platform !== 'android') return null
   if (!launchEndpoint) return null
   const { address, secret } = launchEndpoint
   const call = (op, payload) => request(address, secret, op, payload)

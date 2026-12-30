@@ -21,8 +21,7 @@ import kotlin.concurrent.thread
  * - `info` → `{app: {versionName, versionCode, abi}, device: {manufacturer, brand, model,
  *   android, sdkInt, abis, memoryMb, freeStorageMb, display: {widthPx, heightPx, density,
  *   densityDpi, fontScale}}, manifest: {runtimeVersion, abi,
- *   dshVersion, nodeVersion, pnpmVersion, ubuntuVersion, prootVersion, rootfsBytes,
- *   uncompressedBytes, installBytes, requiredInstallBytes, files}}` (the bundled runtime's `assets/runtime/manifest.json`).
+ *   dshVersion, nodeVersion, uncompressedBytes, installBytes, requiredInstallBytes}}`.
  * - `engineLog {maxBytes}` → the last lines of the engine's log file (`dsh.log`, and the
  *   rotated `dsh.log.1` before it), which outlives the app process. Lines were already
  *   masked when written (`CrashClassifier.redact`); Dart masks them again.
@@ -133,28 +132,15 @@ class DiagnosticsPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         private const val MAX_LOG_BYTES = 4 * 1024 * 1024
 
         /** The manifest fields a bug report needs; checksums, notes and launch details left out. */
-        internal fun manifestSummary(image: RuntimeManifest): Map<String, Any?> {
-            val json = image.raw
-            // First installation needs all the layers. Use the same on-disk estimates as the installer.
-            val layers = image.archives.takeIf { json.optInt("schema") == 3 }
-            fun str(key: String) = json.optString(key).ifEmpty { null }
-            fun long(key: String) = json.optLong(key, -1L).takeIf { it >= 0 }
-            val entries = json.optJSONObject("entries")
-            return mapOf(
-                "runtimeVersion" to str("runtimeVersion"),
-                "abi" to str("abi"),
-                "dshVersion" to str("dshVersion"),
-                "nodeVersion" to str("nodeVersion"),
-                "pnpmVersion" to str("pnpmVersion"),
-                "ubuntuVersion" to str("ubuntuVersion"),
-                "prootVersion" to str("prootVersion"),
-                "rootfsBytes" to long("rootfsBytes"),
-                "uncompressedBytes" to (layers?.sumOf { it.uncompressedBytes } ?: long("uncompressedBytes")),
-                "installBytes" to layers?.sumOf { it.installBytes },
-                "requiredInstallBytes" to layers?.let(::requiredRuntimeInstallSpace),
-                "files" to entries?.optLong("file", -1L)?.takeIf { it >= 0 },
-            ).filterValues { it != null }
-        }
+        internal fun manifestSummary(image: RuntimeManifest): Map<String, Any?> = mapOf(
+            "runtimeVersion" to image.runtimeVersion,
+            "abi" to image.abi,
+            "dshVersion" to image.dshVersion,
+            "nodeVersion" to image.nodeVersion,
+            "uncompressedBytes" to image.archives.sumOf { it.uncompressedBytes },
+            "installBytes" to image.archives.sumOf { it.installBytes },
+            "requiredInstallBytes" to requiredRuntimeInstallSpace(image.archives),
+        )
 
         /** The last whole lines of [file] within [maxBytes]; empty when it is missing. */
         fun tail(file: File, maxBytes: Int): List<String> {

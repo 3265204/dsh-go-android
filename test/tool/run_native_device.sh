@@ -12,11 +12,15 @@ node="$libraries/arm64/libdshnode.so"
 "${device[@]}" shell run-as "$package" test -x "$node"
 root=files/runtime/rootfs
 "${device[@]}" shell run-as "$package" test -f "$root/opt/dsh-app/search.patch.yml"
+# Keep concurrent runs and interrupted copies away from one another.
+scratch=$("${device[@]}" shell run-as "$package" mktemp -d cache/dsh-native-check-XXXXXX | tr -d '\r')
+[[ $scratch =~ ^cache/dsh-native-check-[a-zA-Z0-9]+$ ]] || exit 1
+trap '"${device[@]}" shell run-as "$package" rm -rf "$scratch"' EXIT
 for script in test_native_model_listing.mjs test_native_session_paths.mjs test_native_phone.mjs test_native_device.mjs test_native_phone_bridge.mjs; do
-    "${device[@]}" shell -T run-as "$package" tee "cache/$script" < "$here/$script" >/dev/null
-    "${device[@]}" shell run-as "$package" "$node" --expose-internals "cache/$script" "$root"
+    "${device[@]}" shell -T run-as "$package" tee "$scratch/$script" < "$here/$script" >/dev/null
+    "${device[@]}" shell run-as "$package" "$node" --expose-internals "$scratch/$script" "$root"
 done
 for script in test_automatic_memory_context.mjs test_context_optimization.mjs; do
-    "${device[@]}" shell -T run-as "$package" tee "cache/$script" < "$here/$script" >/dev/null
-    "${device[@]}" shell run-as "$package" "$node" --expose-internals "cache/$script" "$root/opt/dsh"
+    "${device[@]}" shell -T run-as "$package" tee "$scratch/$script" < "$here/$script" >/dev/null
+    "${device[@]}" shell run-as "$package" "$node" --expose-internals "$scratch/$script" "$root/opt/dsh"
 done
