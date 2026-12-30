@@ -16,7 +16,7 @@ import './empty_actions.dart';
 import './widgets/stream_row.dart' show StreamChevron;
 import './widgets/whale_tail.dart';
 
-/// 首页建议：点按后预填问题。
+/// 首页建议，点按即可发送完整问题。
 class ChatSuggestion {
   const ChatSuggestion(
     this.icon,
@@ -42,7 +42,7 @@ class ChatSuggestion {
   final String? _onTapHint;
   final int? _defaultIndex;
 
-  /// Show the actual question before the user chooses to fill the composer.
+  /// Show the actual question so the user can read it before sending.
   final bool showDraftPreview;
 
   String get label =>

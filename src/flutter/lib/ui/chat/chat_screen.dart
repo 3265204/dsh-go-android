@@ -1694,17 +1694,34 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     }
   }
 
-  void _onSuggestion(ChatSuggestion suggestion) {
-    // A suggested draft must not replace text the user already entered.
-    if (_input.text.trim().isNotEmpty) {
-      _focus.requestFocus();
-      return;
-    }
-    _input.value = TextEditingValue(
-      text: suggestion.prompt,
-      selection: TextSelection.collapsed(offset: suggestion.prompt.length),
+  Future<void> _onSuggestion(ChatSuggestion suggestion) async {
+    // A late or repeated tap must not replace an in-flight message or a different chat's draft.
+    if (!mounted || !_routeCurrent || _creating != null || ref.read(currentSessionProvider) != null) return;
+    final client = ref.read(activeConnectionProvider).asData?.value?.client;
+    if (client == null) return;
+    final generation = client.mux.generation;
+    final scope = _draftScope;
+    bool current() => identical(scope, _draftScope) && _sameConnection(client, generation);
+    final text = suggestion.prompt;
+    final memoryConsent = composerMemoryConsent(ref, text);
+
+    // Discard the start-page draft before session creation can move it into the new chat.
+    _focus.unfocus();
+    _showDraft(null);
+    _draftStore.clear(_draftKey);
+    ref.read(composerQuoteProvider.notifier).clear(_draftKey);
+    if (ref.read(generateModeProvider).byKey[_draftKey] != null) _exitGenerate();
+
+    final sessionId = await _ensureSession(isCurrent: current);
+    if (sessionId == null || !current() || _draftKey != sessionId) return;
+    final chat = ref.read(chatProvider(sessionId).notifier);
+    final sent = await chat.send(
+      text,
+      allowCrossChatMemory: memoryConsent?.call() == true,
+      deliveryAllowed: () => current() && _draftKey == sessionId,
     );
-    _focus.requestFocus();
+    if (sent) Feel.cue(Cue.send);
+    if (!sent && _sameHost(client)) _giveBack(sessionId, text, const []);
   }
 
   Future<void> _showModelSheet() {
