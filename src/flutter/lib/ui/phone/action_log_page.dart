@@ -46,12 +46,12 @@ String phoneDecisionLabel(PhoneLogEntry e) => switch (e.decision) {
     'stale' => appL10n.phoneDecisionScreenChanged,
     _ => appL10n.phoneDecisionFailed,
   },
-  // 系统操作's own words, for what isn't simply done or failed (HarmonyOS).
+  // Preserve structured outcomes in existing phone-action logs.
   PhoneDecision.unknown => switch (e.rawDecision) {
-    'opened_ui' => appL10n.systemActionsOpenedUi,
-    'reminder_scheduled' => appL10n.harmonyReminderSet,
-    'result_unknown' => appL10n.systemActionsResultUnknown,
-    'unsupported' => appL10n.systemActionsNotSupported,
+    'opened_ui' => appL10n.phoneActionOpenedUi,
+    'reminder_scheduled' => appL10n.phoneReminderSet,
+    'result_unknown' => appL10n.phoneActionResultUnknown,
+    'unsupported' => appL10n.phoneActionNotSupported,
     final raw => raw ?? '',
   },
 };

@@ -7,8 +7,7 @@ import '../../l10n/l10n.dart';
 
 // 桌面图标: which of the four launcher icons the phone shows. Native side:
 // android/.../icons/ (LauncherIconPlugin, LauncherIcons; MethodChannel
-// `dsh/launcher_icon`), one <activity-alias> per icon; on HarmonyOS
-// ohos/.../LauncherIconPlugin.ets, the system's alternate icons.
+// `dsh/launcher_icon`), one <activity-alias> per icon.
 
 /// The launcher icons, in the picker's order. [mist] is every install's.
 enum AppIcon {

@@ -145,7 +145,7 @@ abstract final class AppMotion {
   /// 页面级的步骤切换(引导各步、启动页 → 主页)。
   static const page = Duration(milliseconds: 300);
 
-  /// 二级页推入 / 推出(iOS 式水平推入)。
+  /// 二级页的水平推入与推出。
   static const push = Duration(milliseconds: 300);
 
   /// 灵动档的二级页:卡片展开成页面要走得更远。

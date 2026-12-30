@@ -13,8 +13,7 @@ import './native_inbox.dart';
 // three latest conversations) and the Quick Settings tile (新对话). Native
 // side: android/.../shortcuts/ (EntryActivity, ShortcutsPlugin — MethodChannel
 // `dsh/shortcuts`) and tile/NewChatTileService.kt. Routed by
-// lib/ui/shell/system_entry_host.dart. HarmonyOS has the two static shortcuts
-// (ohos/.../ShortcutsPlugin.ets): no tile, and no public API for recent ones.
+// lib/ui/shell/system_entry_host.dart.
 
 /// Where a launcher shortcut or the tile asked to go.
 sealed class LauncherEntry {
@@ -46,8 +45,6 @@ sealed class LauncherEntry {
   }
 
   static final _draftUuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
-
-
 }
 
 /// Internal phone-control repair notification. Never initiates a grant.
@@ -60,7 +57,6 @@ class NewChatEntry extends LauncherEntry {
   const NewChatEntry({this.text = ''});
 
   final String text;
-
 }
 
 /// One of the recent conversations.
@@ -162,4 +158,3 @@ final recentShortcutsProvider = Provider<List<RecentShortcut>?>((ref) {
       ),
   ];
 });
-

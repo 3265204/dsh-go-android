@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
-import 'package:dsh_app/state/core/android_features.dart';
 import 'package:dsh_app/state/phone/access_state.dart';
 import 'package:dsh_app/state/phone/phone_state.dart';
 import 'package:dsh_app/ui/onboarding/access_step.dart';
@@ -133,7 +132,6 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          operatingSystemProvider.overrideWithValue('android'),
           phoneProvider.overrideWith(() => phone),
           phoneChannelProvider.overrideWithValue(accessibility),
           phoneBlockerProvider.overrideWithValue(null),

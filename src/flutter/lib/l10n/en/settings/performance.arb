@@ -27,8 +27,5 @@
   "performanceRefreshMax": "Max",
   "performanceRefreshSystem": "System",
   "performanceRefreshHint": "Max (default): requests the highest rate in the foreground, at higher battery cost. Auto: boosts on touch or motion, then hands back to the system. System: no app preference.",
-  "performanceRefreshHintOhos": "Auto: fastest while things move, handed back when still; Max: always fastest, more battery and heat; System: asks for nothing extra.",
-  "performanceFrameCache": "Frame cache",
-  "performanceFrameCacheHint": "Smoother, with slightly more touch delay",
   "searchKwRefreshRate": "refresh rate high refresh 120Hz 90Hz smooth"
 }

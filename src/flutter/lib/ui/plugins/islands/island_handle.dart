@@ -8,6 +8,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../plugins/seams/seat_models.dart';
 import '../../web/web_file_chooser.dart';
+import '../../web/web_view_guard.dart';
 import './island_assets.dart';
 import './island_messages.dart';
 import './island_navigation.dart';
@@ -219,7 +220,7 @@ class IslandHandle extends ChangeNotifier {
         controller.addJavaScriptChannel('DshGoIsland', onMessageReceived: (m) => _onMessage(m.message)),
       ].map((f) => f.catchError((Object _) {})),
     );
-    _webViewId = _identifierOf(controller);
+    _webViewId = WebViewGuard.identifierOf(controller);
     final id = _webViewId;
     // Closed (e.g. evicted by the budget) before the id existed: close() had
     // nothing to destroy then, so the WebView is ours to destroy now.
@@ -242,18 +243,6 @@ class IslandHandle extends ChangeNotifier {
     if (_phase != IslandPhase.loading) return;
     _readyTimer = Timer(recipe?.ready ?? IslandTiming.ready, () => _fail(IslandFailure.timeout));
     await controller.loadRequest(_loadUrl).catchError((Object _) => _fail(IslandFailure.load));
-  }
-
-  /// The platform controller's `webViewIdentifier` (webview_flutter_android's
-  /// and webview_flutter_ohos's alike), without depending on either package (the
-  /// app only depends on webview_flutter). Null where a controller has none.
-  static int? _identifierOf(WebViewController c) {
-    try {
-      final Object? id = (c.platform as dynamic).webViewIdentifier;
-      return id is int ? id : null;
-    } catch (_) {
-      return null;
-    }
   }
 
   NavigationDecision _onNavigation(NavigationRequest request) {

@@ -27,8 +27,5 @@
   "performanceRefreshMax": "最高",
   "performanceRefreshSystem": "系统",
   "performanceRefreshHint": "默认选择「最高」，应用在前台时持续请求最高刷新率，耗电更多。「自动」仅在触摸或播放动画时请求高刷。「系统」由系统决定。",
-  "performanceRefreshHintOhos": "「自动」在滚动或播放动画时请求高刷。「最高」持续请求最高刷新率，可能增加耗电和发热。「系统」由系统决定。",
-  "performanceFrameCache": "帧缓存",
-  "performanceFrameCacheHint": "画面更流畅，触控响应可能稍慢",
   "searchKwRefreshRate": "刷新率 高刷 120Hz 90Hz 流畅"
 }

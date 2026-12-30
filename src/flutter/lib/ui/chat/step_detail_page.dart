@@ -260,7 +260,7 @@ class _ToolStep extends StatelessWidget {
     }
     final result = view.shownResultText.trimRight();
     if (result.isNotEmpty) {
-      // A phone tool's reported outcome that isn't a fault (HarmonyOS) isn't an error.
+      // An unknown phone action outcome does not establish a failure.
       final fault = view.phoneResult?.isFault ?? true;
       final title = tool.status == ToolStatus.failed && fault
           ? l10n.activityStepError

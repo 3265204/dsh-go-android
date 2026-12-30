@@ -1,6 +1,6 @@
 # 项目架构
 
-DSH Go Android 有三层源码：Flutter 应用、Kotlin Android 宿主和纯 Dart DSH 客户端。安装包另带本机 DSH 运行时，运行时不是这个仓库的源码。引擎在手机运行，模型请求仍按配置发给所选服务。
+DSH Go 只构建 Android 客户端。Flutter 负责页面与状态，Kotlin 负责 Android 系统交互和本机引擎生命周期，纯 Dart 的 `dsh_client` 负责 DSH 协议。两种本机引擎都通过回环地址提供相同接口，模型请求按配置发给所选服务。
 
 ```mermaid
 flowchart LR
@@ -31,11 +31,17 @@ flowchart LR
 
 [本机记忆库](../src/flutter/lib/state/chat/automatic_memory_store.dart) 按账号、工作区和主题应用更新。替换同一规则时保留完整的条件和例外，可能改口但无法明确提取的旧规则先停止召回。新对话首条消息只在主题、身份和预算可核实的情况下选取完整条目，以临时上下文交给匹配的主模型，不写入聊天正文，也不参与标题生成；无法核实就照常发送原消息。健康等敏感条目只有独立开启出站选项后才可随相关请求发给云端。关闭会停止新召回，清除不会改写已经发送的对话。
 
+## 宿主与引擎
+
+- 默认构建使用 Linux 运行时，打包输入在 `runtime/out/`，应用 ID 为 `dsh.go.android`。设置 `DSH_NATIVE_ENGINE=1` 时构建 [Android 原生托管版](../runtime/native/README.md)，输入在 `runtime/out-native/`，应用 ID 为 `dsh.go.android.node`。两者各自保存会话、工作区和凭据。原生版单独打包 DSH 代码与依赖，改代码时可以复用依赖层。
+- [LocalPaths](../src/flutter/lib/runtime/local_paths.dart) 通过 `guestRoot` 区分 Linux 路径与原生路径。路径只决定引擎如何定位文件。扫描手机下载目录还需要本机连接和「访问手机文件」开关，实际访问由 Android 宿主校验。
+- 设置、分享、通知和权限向导直接使用 Android 通道。远程主机提供的能力由插件层判断，历史会话中的工具结果仍按 DSH 协议展示。
+
 ## RuntimeStatus
 
 `RuntimeStatus` 是 Kotlin 向 Dart 提供的运行时快照，不是聊天连接状态。[RuntimeBridge](../src/flutter/lib/runtime/runtime_bridge.dart) 通过 `dsh/runtime` 调用生命周期方法，通过 `dsh/runtime/events` 接收事件；[RuntimeController](../src/kotlin/dsh/app/runtime/RuntimeController.kt) 负责安装、进程和故障状态。
 
-- 首次安装将随包运行时解包到应用私有目录。开发机的 `runtime/out/` 是打包输入，不是手机上的运行时目录。
+- 首次安装将随包运行时解包到应用私有目录。
 - 进入 `running` 且已有本机地址与启动令牌后，Dart 才连接 `dsh web`。引擎进程存活不等于会话已连通；RPC 错误或事件重连应在客户端层处理。
 - 通道字段调整时同时修改原生生产者、Dart 解码与测试。不要把启动令牌、凭据或完整私有路径写进用户可分享的日志。
 

@@ -238,7 +238,7 @@ class BundleSheet extends ConsumerWidget {
       return FilledButton(
         style: FilledButton.styleFrom(minimumSize: size),
         onPressed: null,
-        child: Text(l10n.harmonyPluginRemoveRefused, maxLines: 1, overflow: TextOverflow.ellipsis),
+        child: Text(l10n.marketRemoveRefused, maxLines: 1, overflow: TextOverflow.ellipsis),
       );
     }
     if (!host.canInstall) {

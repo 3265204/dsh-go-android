@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,15 +13,12 @@ import '../../phone/phone_skills_page.dart';
 
 /// Above the composer of the chat a phone task ran in (docs/design/phone-control.md):
 /// the skill DSH drafted from it, to accept, edit or discard; and a
-/// short note when one of its skills is promoted or turned off. Draws nothing
-/// off Android or without a draft from this chat.
+/// short note when one of its skills is promoted or turned off.
 class PhoneSkillBanner extends ConsumerStatefulWidget {
   const PhoneSkillBanner({super.key, required this.sessionId, this.padding = EdgeInsets.zero});
 
   final String sessionId;
   final EdgeInsets padding;
-
-  static bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   @override
   ConsumerState<PhoneSkillBanner> createState() => _PhoneSkillBannerState();
@@ -37,22 +33,20 @@ class _PhoneSkillBannerState extends ConsumerState<PhoneSkillBanner> {
   @override
   void initState() {
     super.initState();
-    if (PhoneSkillBanner.supported) {
-      _lifecycle = AppLifecycleListener(
-        onResume: () {
-          if (ModalRoute.isCurrentOf(context) == false) return;
-          final listing = ref.read(phoneSkillsProvider);
-          if (listing.hasError &&
-              !listing.hasValue &&
-              !listing.isLoading &&
-              !listing.retrying &&
-              ref.read(localRuntimeProvider).status.installedVersion != null) {
-            // A failed first list released its subscription. Rebuilding reinstates both.
-            ref.invalidate(phoneSkillsProvider);
-          }
-        },
-      );
-    }
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (ModalRoute.isCurrentOf(context) == false) return;
+        final listing = ref.read(phoneSkillsProvider);
+        if (listing.hasError &&
+            !listing.hasValue &&
+            !listing.isLoading &&
+            !listing.retrying &&
+            ref.read(localRuntimeProvider).status.installedVersion != null) {
+          // A failed first list released its subscription. Rebuilding reinstates both.
+          ref.invalidate(phoneSkillsProvider);
+        }
+      },
+    );
   }
 
   void _listen({required bool listed}) {
@@ -111,7 +105,6 @@ class _PhoneSkillBannerState extends ConsumerState<PhoneSkillBanner> {
 
   @override
   Widget build(BuildContext context) {
-    if (!PhoneSkillBanner.supported) return const SizedBox.shrink();
     final hidden = ref.watch(hiddenSkillDraftsProvider);
     final data = ref.watch(phoneSkillsProvider);
     final listing = data.value;

@@ -14,7 +14,6 @@
   "shellUsagePrivacyTitle": "隐私说明",
   "shellUsagePrivacyBody": "引擎在手机上运行，但云端模型和第三方插件仍可能将数据发送给各自的服务商。开启读屏后，当前模型也可能收到屏幕内容。\n\n此版本不发送 DSH Go 使用统计。内置引擎向 DeepSeek 请求模型回复时，不额外附带对话日志。",
   "shellUsagePrivacyAndroid": "手机操控使用 Google ML Kit 识别屏幕文字。该组件可能单独向 Google 发送使用统计。",
-  "setupAppearanceTitle": "选择外观",
   "setupAppearanceMessage": "稍后可在设置中更改",
   "setupLightMode": "轻量模式",
   "setupLocalMessage": "安装期间可继续设置外观和应用权限。",

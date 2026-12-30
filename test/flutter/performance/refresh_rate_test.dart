@@ -1,6 +1,5 @@
 import 'package:dsh_app/performance/performance_state.dart';
 import 'package:dsh_app/performance/refresh_rate.dart';
-import 'package:dsh_app/state/core/android_features.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,9 +10,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('Refresh rate defaults to auto without changing saved modes', () async {
-    Future<void> check(String os, String? saved, RefreshRateMode expected) async {
+    Future<void> check(String? saved, RefreshRateMode expected) async {
       SharedPreferences.setMockInitialValues({PerformancePrefsController.refreshRateKey: ?saved});
-      final container = ProviderContainer(overrides: [operatingSystemProvider.overrideWithValue(os)]);
+      final container = ProviderContainer();
       try {
         final notifier = container.read(performancePrefsProvider.notifier);
         expect(container.read(performancePrefsProvider).refreshRate, RefreshRateMode.auto);
@@ -24,27 +23,23 @@ void main() {
       }
     }
 
-    await check('android', null, RefreshRateMode.auto);
-    await check('android', 'bad', RefreshRateMode.auto);
-    await check('android', 'max', RefreshRateMode.max);
-    await check('android', 'auto', RefreshRateMode.auto);
-    await check('android', 'system', RefreshRateMode.system);
-    await check('ohos', null, RefreshRateMode.auto);
+    await check(null, RefreshRateMode.auto);
+    await check('bad', RefreshRateMode.auto);
+    await check('max', RefreshRateMode.max);
+    await check('auto', RefreshRateMode.auto);
+    await check('system', RefreshRateMode.system);
   });
 
   testWidgets('Android starts in auto and boosts before the first scroll frame', (tester) async {
     final service = RefreshRateService.instance;
-    final os = RefreshRateService.operatingSystem;
     final calls = <MethodCall>[];
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(RefreshRateService.channel, (call) async {
       calls.add(call);
       return null;
     });
-    RefreshRateService.operatingSystem = 'android';
     service.resetForTest();
     addTearDown(() {
-      RefreshRateService.operatingSystem = os;
       service.resetForTest();
       messenger.setMockMethodCallHandler(RefreshRateService.channel, null);
     });

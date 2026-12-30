@@ -246,7 +246,7 @@ class _DshUiPlotZoomState extends State<DshUiPlotZoom> with SingleTickerProvider
       final dy = direction.dy * d * perY;
       _show((x0: from.x0 + dx, x1: from.x1 + dx, y0: from.y0 + dy, y1: from.y1 + dy));
     });
-    // iOS's normal scroll deceleration, stopped once it no longer shows.
+    // Stop the normal scroll deceleration when motion is no longer visible.
     _motion.animateWith(FrictionSimulation(0.135, 0, speed, tolerance: const Tolerance(distance: 0.5, velocity: 20)));
   }
 

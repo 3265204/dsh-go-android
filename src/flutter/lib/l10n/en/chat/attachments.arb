@@ -28,8 +28,6 @@
   "stateShareNamedFileTooLarge": "“{name}” is too large and wasn’t added",
   "stateShareTextTruncated": "{count, plural, =1{Text is too long. Kept the first character.} other{Text is too long. Kept the first {count} characters.}}",
   "statePasteEmpty": "No text on the clipboard to paste",
-  "statePasteDenied": "Paste wasn’t allowed. Tap Paste again.",
-  "statePasteBusy": "The paste prompt is still closing. Finish or cancel it, then retry.",
   "statePasteFailed": "Couldn’t read clipboard. Retry or type it in.",
   "viewAttachmentSeparator": ", "
 }

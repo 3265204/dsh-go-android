@@ -1,6 +1,5 @@
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/links/launcher_entries.dart';
-import 'package:dsh_app/state/core/android_features.dart';
 import 'package:dsh_app/state/phone/access_state.dart';
 import 'package:dsh_app/state/phone/phone_state.dart';
 import 'package:dsh_app/ui/access/access_walk.dart';
@@ -89,7 +88,6 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          operatingSystemProvider.overrideWithValue('android'),
           accessDriverProvider.overrideWithValue(driver),
           phoneProvider.overrideWith(() => _Phone(disclosed: disclosed, a11y: a11y)),
           phoneBlockerProvider.overrideWithValue(null),

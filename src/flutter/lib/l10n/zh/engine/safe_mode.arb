@@ -21,7 +21,6 @@
   "phoneSafeDisableThirdPartyIntro": "会从启用列表里移出这些第三方插件，再以正常模式重启：",
   "phoneSafeDisableThirdPartyNote": "不会卸载插件、不删对话和设置，随时可在插件管理里重新启用。",
   "phoneSafeDisableThirdPartyStarting": "已停用第三方插件，正在正常启动…",
-  "phoneSafeDisableThirdPartyReopening": "已停用第三方插件，正在重新打开应用以生效…",
   "phoneSafeDisableThirdPartyFailed": "未能停用第三方插件，请查看日志后重试。",
   "phoneSafeDisableThirdPartySettings": "停用第三方插件并重启",
   "phoneSafeLeaveTitle": "恢复正常模式？",

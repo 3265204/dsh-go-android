@@ -97,7 +97,6 @@ class LaunchImport {
     Future<Directory> Function()? directory,
     DateTime Function()? now,
     this.maxBytes = CustomLaunch.maxVideoBytes,
-    this.videos = true,
     this.pictureLimit,
     this.action = 'launch',
   }) : platform = platform ?? MethodNativeFilePlatform(),
@@ -110,25 +109,14 @@ class LaunchImport {
   final Future<Directory> Function() directory;
   final DateTime Function() now;
 
-  /// Files over this are refused (the picker's budget too): the launch screen's 30 MB by default,
-  /// the wallpaper's own (15 MB) for its import.
+  /// Upper bound for one import, including the picker request.
   final int maxBytes;
 
-  /// Clips too (the launch screen). False: the picker shows photos only, and a clip is
-  /// [LaunchImportProblem.unsupported] (the wallpaper's import).
-  final bool videos;
-
-  /// A picture or an animation over this is [LaunchImportProblem.tooLarge]: it is decoded whole.
-  /// [pictureLimit] when given (the wallpaper's 15 MB next to its clips' 30); else, next to clips
-  /// (the launch screen), 8 MB, and with photos only, [maxBytes].
-  int get maxPictureBytes => math.min(pictureLimit ?? (videos ? CustomLaunch.maxImageBytes : maxBytes), maxBytes);
+  /// Still and animated images must fit the tighter in-memory decode budget.
+  int get maxPictureBytes => math.min(pictureLimit ?? CustomLaunch.maxImageBytes, maxBytes);
 
   /// A picture's own limit, under [maxBytes]; null: the launch screen's rule ([maxPictureBytes]).
   final int? pictureLimit;
-
-  /// Over [maxBytes]: next to clips, [LaunchImportProblem.overLimit] (a picture's own limit is
-  /// lower); photos only, the picture is [LaunchImportProblem.tooLarge].
-  LaunchImportProblem get _over => videos ? LaunchImportProblem.overLimit : LaunchImportProblem.tooLarge;
 
   /// The picker request's name.
   final String action;
@@ -151,7 +139,7 @@ class LaunchImport {
             request: owner,
             action: action,
             images: true,
-            visual: videos,
+            visual: true,
             maxFiles: 1,
             own: true,
             maxBytes: maxBytes,
@@ -159,14 +147,14 @@ class LaunchImport {
           ),
         );
       } on PlatformException catch (e) {
-        return (null, e.code == 'too-large' ? _over : LaunchImportProblem.unavailable);
+        return (null, e.code == 'too-large' ? LaunchImportProblem.overLimit : LaunchImportProblem.unavailable);
       }
       if (files.isEmpty) return (null, LaunchImportProblem.cancelled);
       final file = files.first;
-      if ((file.length ?? 0) > maxBytes) return (null, _over);
+      if ((file.length ?? 0) > maxBytes) return (null, LaunchImportProblem.overLimit);
       return await keep(file.openRead(), previous: previous);
     } on PlatformException catch (e) {
-      return (null, e.code == 'too-large' ? _over : LaunchImportProblem.unreadable);
+      return (null, e.code == 'too-large' ? LaunchImportProblem.overLimit : LaunchImportProblem.unreadable);
     } catch (_) {
       return (null, LaunchImportProblem.unreadable);
     } finally {
@@ -197,11 +185,11 @@ class LaunchImport {
       } finally {
         await sink.close();
       }
-      if (over) return (null, _over);
+      if (over) return (null, LaunchImportProblem.overLimit);
       if (total == 0) return (null, LaunchImportProblem.unreadable);
       final head = await _head(incoming);
       final type = LaunchFileType.sniff(head);
-      if (type == null || (type.isVideo && !videos)) return (null, LaunchImportProblem.unsupported);
+      if (type == null) return (null, LaunchImportProblem.unsupported);
       // A picture or an animation is decoded whole: the launch screen's are held to 8 MB.
       if (!type.isVideo && total > maxPictureBytes) return (null, LaunchImportProblem.tooLarge);
       final kept = File('${dir.path}/custom-$stamp.${type.extension}');

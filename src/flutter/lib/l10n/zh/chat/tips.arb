@@ -20,8 +20,6 @@
   "activityTipAllFeatures": "对话列表底部圆键直达全部功能",
   "activityTipSchedules": "定时任务能让 AI 按时自动干活",
   "activityTipAndroidPhoneControl": "授权手机操控后，AI 可以按你的要求点击、滑动和输入。",
-  "activityTipOhosSystemActions": "开启系统操作，可帮开应用设日程",
-  "activityTipOhosLinux": "设置可开 Linux 环境，跑命令行",
   "viewTipNext": "下一条小技巧",
   "viewTipLabel": "小技巧：{value}",
   "@viewTipLabel": {

@@ -159,7 +159,7 @@ bool isTextLikePath(String path) {
 }
 
 /// App 里能直接预览的:位图、PDF、Markdown、文本与代码、CSV / TSV / XLSX、
-/// 网页与 SVG、ZIP 的目录,安卓和鸿蒙上还有音频和视频;
+/// 网页与 SVG、ZIP 的目录,以及音频和视频;
 /// [officeToPdf](Host 能转换)时还有 Office 文档(转成 PDF 再看)。
 bool artifactPreviewable(Artifact artifact, {bool officeToPdf = false}) {
   final mode = previewModeOf(artifact.path, officeToPdf: officeToPdf);

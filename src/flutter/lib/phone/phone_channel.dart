@@ -1,7 +1,5 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
@@ -466,7 +464,7 @@ class PhoneTaskStatus {
   final bool waived;
   final PhoneConfirmMode confirmMode;
 
-  /// Explicit owner supplied by the authenticated iOS engine bridge.
+  /// Explicit owner from the authenticated engine, when available.
   final String? ownerSessionId;
 }
 
@@ -1388,13 +1386,9 @@ class PhonePreviewFrame {
 /// Typed wrapper over the private phone method, status, and preview channels.
 class PhoneChannel {
   PhoneChannel({MethodChannel? methods, EventChannel? events, EventChannel? preview})
-    : canListenBeforeSkillListing = events != null || (!kIsWeb && Platform.isAndroid),
-      _methods = methods ?? const MethodChannel('dsh/phone'),
+    : _methods = methods ?? const MethodChannel('dsh/phone'),
       _pushes = events == null ? _defaultPushes : _eventStream(events),
       _preview = preview ?? const EventChannel('dsh/phone/preview');
-
-  /// The Android host registers PhonePlugin before Dart starts. An injected event channel supplies its own source.
-  final bool canListenBeforeSkillListing;
 
   final MethodChannel _methods;
   final EventChannel _preview;
@@ -1404,7 +1398,7 @@ class PhoneChannel {
       events.receiveBroadcastStream().where((raw) => raw is SkillWireMap).cast<SkillWireMap>();
   final Stream<SkillWireMap> _pushes;
 
-  /// Status snapshots from all supported platforms are untagged.
+  /// Legacy status snapshots are untagged.
   late final Stream<PhoneStatus> statusChanges = _pushes
       .where((map) => map['type'] == null || map['type'] == 'status')
       .map(PhoneStatus.fromMap);

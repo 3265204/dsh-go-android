@@ -1,26 +1,15 @@
-import 'dart:io' show Platform;
-
 import 'package:flutter/foundation.dart';
 
 import 'agpl3_license.dart';
 
-/// Registers the licences of the third-party code, assets and libraries that ship in the APK
-/// or HAP with [LicenseRegistry], so `showLicensePage` lists them. Call once in `main()` before
-/// `runApp`; the bundled fonts are registered by `registerFontLicenses()`. [os] is the OS by
-/// Dart's name for it, for tests.
+/// Register third-party notices from the Android package at startup.
 ///
 /// MIT, Apache-2.0 and LGPL-3.0 require the notices to travel with every copy, and the APK is
 /// a copy, so the one-line source headers are not enough. Copyright holders and licences match
 /// THIRD_PARTY_NOTICES.md at the repository root; each package appears in exactly one entry.
-void registerThirdPartyLicenses({String? os}) {
-  final harmony = (os ?? Platform.operatingSystem) == 'ohos';
+void registerThirdPartyLicenses() {
   LicenseRegistry.addLicense(
-    () => Stream<LicenseEntry>.fromIterable([
-      ..._appLicense,
-      ..._copiedCode,
-      ...harmony ? _inTheHap : _inTheApk,
-      ..._iconsAndData,
-    ]),
+    () => Stream<LicenseEntry>.fromIterable([..._appLicense, ..._copiedCode, ..._inTheApk, ..._iconsAndData]),
   );
 }
 
@@ -42,6 +31,7 @@ const _copiedCode = <LicenseEntry>[
 
 /// Libraries bundled by Gradle.
 const _inTheApk = <LicenseEntry>[
+  LicenseEntryWithLineBreaks(<String>['Node.js'], _nodeMit),
   LicenseEntryWithLineBreaks(<String>['Google ML Kit Text Recognition (Chinese)'], _mlkitNotice),
   LicenseEntryWithLineBreaks(<String>['Shizuku-API'], _shizukuMit),
   LicenseEntryWithLineBreaks(<String>['libadb-android'], _libadbNotice + _apache2),
@@ -57,13 +47,6 @@ const _inTheApk = <LicenseEntry>[
   LicenseEntryWithLineBreaks(<String>['smart-turn'], _smartTurnBsd2),
   // Native launcher built from source (runtime/tawcroot/build.py).
   LicenseEntryWithLineBreaks(<String>['tawcroot (tawc)'], _tawcMit),
-];
-
-/// What the HAP carries instead: Node in its native library, and the virtual shell's
-/// packages, whose own licence texts go with the runtime in the package.
-const _inTheHap = <LicenseEntry>[
-  LicenseEntryWithLineBreaks(<String>['Node.js'], _nodeMit),
-  LicenseEntryWithLineBreaks(<String>['HarmonyOS runtime packages'], _harmonyRuntimeNotice),
 ];
 
 /// Icons and data.
@@ -87,13 +70,6 @@ MIT License
 
 $_mitTerms''';
 
-const _harmonyRuntimeNotice = '''
-just-bash 3.6.0, isomorphic-git 1.44.9, re2js 1.3.3 and the packages they depend on (91 in all)
-run the on-device engine's shell, search and Git on HarmonyOS. Each one keeps its own licence:
-the texts are in the runtime this app unpacks, under runtime/ohos/licenses/texts, and listed in
-runtime/ohos/licenses/README.md in the source.
-''';
-
 /// The MIT terms; each MIT entry puts its own copyright line above them.
 const _mitTerms = '''
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -116,7 +92,7 @@ SOFTWARE.
 ''';
 const _nodeMit =
     '''
-Node.js 24.22.3 (Android Linux) / 24.24.0 (Android nodejs-mobile) / 24.22.1 (iOS, HarmonyOS)
+Node.js 24.22.3 (Android Linux) / 24.24.0 (Android nodejs-mobile)
 Copyright Node.js contributors. All rights reserved.
 
 $_mitTerms
@@ -580,7 +556,6 @@ const _lgpl3 = r'''
  Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>
  Everyone is permitted to copy and distribute verbatim copies
  of this license document, but changing it is not allowed.
-
 
   This version of the GNU Lesser General Public License incorporates
 the terms and conditions of version 3 of the GNU General Public

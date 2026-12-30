@@ -25,7 +25,6 @@ migrate_working_dir/
 
 # Flutter/Dart/Pub related
 **/doc/api/
-**/ios/Flutter/.last_build_id
 .dart_tool/
 .flutter-plugins-dependencies
 .pub-cache/
@@ -47,7 +46,7 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
-# HarmonyOS builds only (tooling/ohos/build-hap.sh); never left behind for Android.
+# Local Pub dependency overrides.
 /pubspec_overrides.yaml
 
 # 伙伴小屋: the pack carried inside release builds (companion_pack.dart). It stays

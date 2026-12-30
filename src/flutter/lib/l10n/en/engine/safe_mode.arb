@@ -21,7 +21,6 @@
   "phoneSafeDisableThirdPartyIntro": "These third-party plugins will be disabled before restarting in normal mode:",
   "phoneSafeDisableThirdPartyNote": "No plugins are uninstalled and your chats and settings stay intact. Re-enable them anytime in Plugin Manager.",
   "phoneSafeDisableThirdPartyStarting": "Third-party plugins disabled. Starting normally…",
-  "phoneSafeDisableThirdPartyReopening": "Third-party plugins disabled. Reopening the app to apply…",
   "phoneSafeDisableThirdPartyFailed": "Couldn’t disable third-party plugins",
   "phoneSafeDisableThirdPartySettings": "Disable third-party plugins and restart",
   "phoneSafeLeaveTitle": "Return to normal mode?",

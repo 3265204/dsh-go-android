@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../state/core/android_features.dart';
 import './performance_policy.dart';
 export './performance_policy.dart';
 
@@ -29,17 +28,6 @@ class PerformanceChannel {
       return map == null ? const PerformanceSnapshot(loaded: true) : PerformanceSnapshot.fromMap(map);
     } on MissingPluginException {
       return const PerformanceSnapshot(loaded: true);
-    }
-  }
-
-  /// HarmonyOS only; see [PerformancePrefs.frameCache].
-  Future<void> setFrameCache(bool enabled) async {
-    try {
-      await _methods.invokeMethod<void>('setFrameCache', {'enabled': enabled});
-    } on MissingPluginException {
-      // No handler, no cache to set.
-    } on PlatformException {
-      // The row still shows the choice, and the next launch tries again.
     }
   }
 
@@ -120,7 +108,6 @@ class PerformancePrefsController extends Notifier<PerformancePrefs> {
   static const textScrambleKey = 'performance.text_scramble';
   static const dynamicToolbarKey = 'performance.dynamic_toolbar';
   static const refreshRateKey = 'performance.refresh_rate';
-  static const frameCacheKey = 'performance.frame_cache';
   late Future<void> ready;
 
   @override
@@ -141,11 +128,9 @@ class PerformancePrefsController extends Notifier<PerformancePrefs> {
         textScramble: prefs.getBool(textScrambleKey),
         dynamicToolbar: prefs.getBool(dynamicToolbarKey),
         refreshRate: RefreshRateMode.values.asNameMap()[prefs.getString(refreshRateKey)] ?? defaultRefreshRateMode,
-        frameCache: prefs.getBool(frameCacheKey) ?? true,
         loaded: true,
       );
       // The engine starts with it on, so only the other answer has anything to say.
-      if (!state.frameCache) _sendFrameCache(false);
     } catch (_) {
       if (ref.mounted) state = state.copyWith(loaded: true);
     }
@@ -178,16 +163,6 @@ class PerformancePrefsController extends Notifier<PerformancePrefs> {
       _save((s) => s.copyWith(dynamicToolbar: value), (p) => p.setBool(dynamicToolbarKey, value));
   Future<void> setRefreshRate(RefreshRateMode mode) =>
       _save((s) => s.copyWith(refreshRate: mode), (p) => p.setString(refreshRateKey, mode.name));
-  Future<void> setFrameCache(bool value) async {
-    await _save((s) => s.copyWith(frameCache: value), (p) => p.setBool(frameCacheKey, value));
-    if (ref.mounted) _sendFrameCache(value);
-  }
-
-  void _sendFrameCache(bool value) {
-    if (ref.read(operatingSystemProvider) != 'ohos') return;
-    unawaited(ref.read(performanceChannelProvider).setFrameCache(value));
-  }
-
   Future<void> resetEffects() => _save((s) => s.copyWith(resetEffects: true), (p) async {
     await p.remove(animationsKey);
     await p.remove(fluidKey);
@@ -224,7 +199,6 @@ Map<String, Object?> performanceDiagnostics(Ref ref) {
       'textScrambleOverride': prefs.textScramble,
       'dynamicToolbarOverride': prefs.dynamicToolbar,
       'refreshRate': prefs.refreshRate.name,
-      if (ref.read(operatingSystemProvider) == 'ohos') 'frameCache': prefs.frameCache,
     },
     'defaults': ref.read(performanceDefaultsProvider).toMap(),
   };

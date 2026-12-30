@@ -58,8 +58,7 @@ abstract final class DshAppTiming {
   static const lookSettle = Duration(milliseconds: 160);
 }
 
-/// Whether this platform has a WebView (Android, HarmonyOS through the
-/// fork); desktop builds and tests have none. Tests set
+/// Whether a WebView is registered. Tests set
 /// [debugDshAppWebView] (with a fake `WebViewPlatform` when true): the
 /// platform instance can't be unset, and bundled test files share it.
 bool get dshAppWebViewSupported => debugDshAppWebView ?? WebViewPlatform.instance != null;
@@ -201,7 +200,7 @@ class DshAppSession extends ChangeNotifier {
     try {
       await call();
     } catch (_) {
-      // Not on this platform (the HarmonyOS fork, a test's fake): it does without.
+      // The controller may not implement this optional operation.
     }
   }
 

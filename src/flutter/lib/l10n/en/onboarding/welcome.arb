@@ -14,7 +14,6 @@
   "shellUsagePrivacyTitle": "Privacy notice",
   "shellUsagePrivacyBody": "A local engine does not mean an offline model. Cloud models and third-party plugins may process data on their own services. Screen content can reach the selected model when you enable screen reading. This build does not send DSH Go usage statistics, and its bundled engine does not attach session logs to DeepSeek model requests.",
   "shellUsagePrivacyAndroid": "Phone control's text recognition uses Google ML Kit, which may independently report metrics to Google.",
-  "setupAppearanceTitle": "Choose a look",
   "setupAppearanceMessage": "You can change this anytime in Settings",
   "setupLightMode": "Lightweight mode",
   "setupLocalMessage": "Choose a theme and review app permissions while DSH installs.",

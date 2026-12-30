@@ -7,7 +7,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import './pressable.dart';
 
-/// iOS-style search: a filled capsule, no outline. The glass and the clear
+/// Search uses a filled capsule without an outline. The glass and the clear
 /// key each take a 44 slot, so the field keeps its size with or without text.
 class SearchCapsule extends StatelessWidget {
   const SearchCapsule({

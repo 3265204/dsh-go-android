@@ -179,8 +179,7 @@ class DshAppLook {
       Object.hash(dark, textZoom, Object.hashAllUnordered(vars.entries.map((e) => Object.hash(e.key, e.value))));
 }
 
-const _font =
-    'system-ui, -apple-system, "PingFang SC", "HarmonyOS Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif';
+const _font = 'system-ui, "Noto Sans CJK SC", sans-serif';
 const _mono = 'ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace';
 
 /// The base stylesheet: the variables, and plain HTML made to look like the
@@ -438,7 +437,7 @@ enum DshAppNavigation {
 }
 
 ///
-/// On Android and HarmonyOS a main-frame "stay" is cancelled and loaded again
+/// On Android a main-frame "stay" is cancelled and loaded again
 /// by URL (webview_flutter can only let main-frame loads through that way),
 /// so only the app's own address, give or take a `#fragment`, stays: that is
 /// a jump inside the loaded page. Its other paths and queries, or a blank

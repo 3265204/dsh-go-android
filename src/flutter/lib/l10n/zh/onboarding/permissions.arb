@@ -1,8 +1,6 @@
 {
   "@@locale": "zh",
   "accessPickTitle": "设置系统权限",
-  "accessPickMessage": "选择你要用的功能，再决定是否授权。跳过也能聊天，之后可在设置里调整。",
-  "accessPickConfirm": "逐项授权",
   "accessReviewIntro": "逐项查看权限用途。可单独授权或跳过，不影响普通聊天。",
   "accessReviewStart": "逐项查看",
   "accessNextItem": "下一项",
@@ -12,13 +10,8 @@
   "accessOnNotUsed": "系统已授权，未允许 AI 使用",
   "accessSkip": "跳过",
   "accessFeatureFiles": "读写手机里的文件",
-  "accessFeatureFilesNeeds": "允许后，AI 才能按你的要求读写共享文件。",
   "accessFeaturePhone": "手机操控",
-  "accessFeaturePhoneNeeds": "无障碍用于读取界面和代你点按，通知用来提醒你确认。",
   "accessFeatureBackground": "后台持续运行",
-  "accessFeatureBackgroundNeeds": "允许通知并调整省电设置，切到别的 App 后更不容易中断任务。",
-  "accessFeatureAlerts": "回复提醒",
-  "accessFeatureAlertsNeeds": "需要通知权限",
   "accessFilesRiskBody": "AI 可读取和修改共享存储中的文件，包括照片、下载的文件和文档。",
   "accessStepCount": "{index} / {total}",
   "@accessStepCount": {

@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
-import '../../state/core/android_features.dart';
 import '../../state/core/app_mode_state.dart';
 import '../../state/engine/engine_settings_state.dart';
 import '../../state/session/quick_panel_state.dart';
@@ -55,8 +54,6 @@ class InterfacePage extends ConsumerWidget {
     final quickPanel = ref.watch(quickPanelProvider);
     final startup = ref.watch(appModeProvider.select((s) => s.startup));
     final modes = ref.watch(slimModeProvider.select((s) => s.modes));
-    final os = ref.watch(operatingSystemProvider);
-    final sounds = os != 'ohos';
     return AppPage.list(
       title: l10n.hubSettingsInterface,
       children: [
@@ -141,23 +138,20 @@ class InterfacePage extends ConsumerWidget {
                   onChanged: feel.haptics && fine ? (v) => unawaited(Feel.set(feel.copyWith(streamHaptics: v))) : null,
                 ),
               ),
-              // HarmonyOS has no player for them yet.
-              if (sounds) ...[
-                SettingsSwitchTile(
-                  spot: Spots.feelSounds,
-                  subtitle: l10n.feelSoundsHint,
-                  value: feel.sounds,
-                  playSound: false,
-                  onChanged: (v) => unawaited(Feel.set(feel.copyWith(sounds: v))),
-                ),
-                SettingsSwitchTile(
-                  spot: Spots.feelLaunchSound,
-                  subtitle: l10n.feelLaunchSoundHint,
-                  value: feel.sounds && feel.launchSound,
-                  playSound: false,
-                  onChanged: feel.sounds ? (v) => unawaited(Feel.set(feel.copyWith(launchSound: v))) : null,
-                ),
-              ],
+              SettingsSwitchTile(
+                spot: Spots.feelSounds,
+                subtitle: l10n.feelSoundsHint,
+                value: feel.sounds,
+                playSound: false,
+                onChanged: (v) => unawaited(Feel.set(feel.copyWith(sounds: v))),
+              ),
+              SettingsSwitchTile(
+                spot: Spots.feelLaunchSound,
+                subtitle: l10n.feelLaunchSoundHint,
+                value: feel.sounds && feel.launchSound,
+                playSound: false,
+                onChanged: feel.sounds ? (v) => unawaited(Feel.set(feel.copyWith(launchSound: v))) : null,
+              ),
             ],
           ),
         ),

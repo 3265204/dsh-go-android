@@ -236,26 +236,10 @@ List<String> get universalTipPhrases => [
   appL10n.activityTipSchedules,
 ];
 
-/// Android 专属技巧(仅在 `operatingSystem == 'android'` 混入)。
-List<String> get androidTipPhrases => [
-  appL10n.activityTipAndroidPhoneControl,
-];
+/// Android 操作技巧。
+List<String> get androidTipPhrases => [appL10n.activityTipAndroidPhoneControl];
 
-/// 鸿蒙专属技巧(仅在 `operatingSystem == 'ohos'` 混入)。
-List<String> get ohosTipPhrases => [
-  appL10n.activityTipOhosSystemActions,
-  appL10n.activityTipOhosLinux,
-];
-
-/// 按系统返回可用的技巧池:未指定或其他平台只含通用技巧,其他情况加入对应平台的专属项。
-List<String> tipPhrasesFor(String? operatingSystem) => switch (operatingSystem) {
-  'android' => [...universalTipPhrases, ...androidTipPhrases],
-  'ohos' => [...universalTipPhrases, ...ohosTipPhrases],
-  _ => universalTipPhrases,
-};
-
-/// 默认(通用)技巧池。
-List<String> get tipPhrases => tipPhrasesFor(null);
+List<String> get tipPhrases => [...universalTipPhrases, ...androidTipPhrases];
 
 /// 00:00–06:00 混进思考池。
 List<String> get nightPhrases => [
@@ -598,9 +582,8 @@ typedef ActivityFlavor = ({String text, FlavorSource source});
 ///
 /// 轮换的话和相邻窗口实际显示的那句不重复([_rotateAt]);同样的输入永远
 /// 同样的输出。去重不看时区(种子、窗口都按时间戳和经过的时间算);节日、
-/// 周末、深夜照旧按本地时间。[operatingSystem] 为 `'android'` /
-/// `'ohos'` 时会混入对应平台的专属技巧,缺省只用全平台通用技巧。
-ActivityFlavor? activityFlavor(RunActivity a, DateTime now, {String? operatingSystem}) {
+/// 周末、深夜照旧按本地时间。
+ActivityFlavor? activityFlavor(RunActivity a, DateTime now) {
   final hostNow = now.subtract(a.skew);
   final phaseStart = a.since ?? a.turnStart;
   final elapsed = phaseStart == null ? Duration.zero : _nonNegative(hostNow.difference(phaseStart));
@@ -628,7 +611,7 @@ ActivityFlavor? activityFlavor(RunActivity a, DateTime now, {String? operatingSy
     return (text: narration, source: FlavorSource.narration);
   }
 
-  final tips = tipPhrasesFor(operatingSystem);
+  final tips = tipPhrases;
 
   // What window k draws from. The first window may open with an egg; a rare
   // turn rotates through the rare lines; tip slots (1, 4, 7, …) interleave

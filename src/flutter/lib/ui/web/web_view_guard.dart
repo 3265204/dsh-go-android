@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../plugins/islands/island_platform.dart';
 
@@ -36,16 +37,10 @@ class WebViewGuard {
 
   IslandPlatform get _platform => IslandPlatform.instance;
 
-  /// The platform controller's `webViewIdentifier` (webview_flutter_android's
-  /// and webview_flutter_ohos's alike), without depending on either package.
-  /// Null where a controller has none, as in tests.
+  /// Android exposes this id to the renderer guard. Test controllers may omit it.
   static int? identifierOf(WebViewController controller) {
-    try {
-      final Object? id = (controller.platform as dynamic).webViewIdentifier;
-      return id is int ? id : null;
-    } catch (_) {
-      return null;
-    }
+    final platform = controller.platform;
+    return platform is AndroidWebViewController ? platform.webViewIdentifier : null;
   }
 
   /// Guards [controller]'s WebView. Call after its navigation delegate is

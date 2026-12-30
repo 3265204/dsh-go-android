@@ -67,7 +67,6 @@ class PerformancePrefs {
     this.textScramble,
     this.dynamicToolbar,
     this.refreshRate = defaultRefreshRateMode,
-    this.frameCache = true,
     this.loaded = false,
   });
 
@@ -87,9 +86,6 @@ class PerformancePrefs {
   final bool? dynamicToolbar;
   final RefreshRateMode refreshRate;
 
-  /// HarmonyOS's engine holds back one frame to smooth rate changes, at slightly more touch
-  /// delay. A switch because the difference can only be judged on a device.
-  final bool frameCache;
   final bool loaded;
 
   /// Whether any per-effect override is active instead of following the profile.
@@ -104,7 +100,6 @@ class PerformancePrefs {
     bool? textScramble,
     bool? dynamicToolbar,
     RefreshRateMode? refreshRate,
-    bool? frameCache,
     bool? loaded,
     bool resetEffects = false,
   }) => PerformancePrefs(
@@ -115,7 +110,6 @@ class PerformancePrefs {
     textScramble: resetEffects ? null : textScramble ?? this.textScramble,
     dynamicToolbar: resetEffects ? null : dynamicToolbar ?? this.dynamicToolbar,
     refreshRate: refreshRate ?? this.refreshRate,
-    frameCache: frameCache ?? this.frameCache,
     loaded: loaded ?? this.loaded,
   );
 }

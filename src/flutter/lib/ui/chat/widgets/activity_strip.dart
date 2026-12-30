@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
-import '../../../state/core/android_features.dart';
 import '../../../state/chat/chat_state.dart';
 import '../../../state/chat/run_pulse.dart';
 import '../../common/fluid_bits.dart';
@@ -86,7 +85,6 @@ class _ActivityStripSlotState extends ConsumerState<ActivityStripSlot> with Sing
     final sessionId = widget.sessionId;
     final activity = ref.watch(runActivityProvider(sessionId));
     final pulse = ref.watch(runPulseProvider(sessionId));
-    final operatingSystem = ref.watch(operatingSystemProvider);
     return ListenableBuilder(
       listenable: pulse,
       builder: (context, _) {
@@ -113,7 +111,6 @@ class _ActivityStripSlotState extends ConsumerState<ActivityStripSlot> with Sing
                 tokensPerSecond: () => pulse.tokensPerSecond,
                 onTap: shown == null ? null : widget.onTap,
                 todoProgress: widget.todoProgress,
-                operatingSystem: operatingSystem,
               ),
             ),
           ),
@@ -133,7 +130,6 @@ class ActivityStrip extends StatefulWidget {
     this.whaleColor,
     this.todoProgress = true,
     this.whale = true,
-    this.operatingSystem,
   });
 
   final RunActivity activity;
@@ -153,9 +149,6 @@ class ActivityStrip extends StatefulWidget {
 
   /// 左端的鲸尾。宠物站在胶囊上时收起(位置一起收掉,左右内边距相等)。
   final bool whale;
-
-  /// 当前运行平台(`operatingSystemProvider`),用于混入对应平台的专属技巧。
-  final String? operatingSystem;
 
   /// 长按后统计显示多久。
   static const statsFor = Duration(seconds: 4);
@@ -242,7 +235,6 @@ class _ActivityStripState extends State<ActivityStrip> {
                         activity: a,
                         elapsed: elapsed,
                         stats: _statsTimer == null ? null : _stats(a, widget.tokensPerSecond?.call() ?? 0),
-                        operatingSystem: widget.operatingSystem,
                       ),
                     ),
                   ),
@@ -275,12 +267,11 @@ class _ActivityStripState extends State<ActivityStrip> {
 
 /// 标题 + 第二段(工具目标 / 自述 / 文案 / 统计)+ 本轮用时。
 class _Line extends StatelessWidget {
-  const _Line({required this.activity, required this.elapsed, this.stats, this.operatingSystem});
+  const _Line({required this.activity, required this.elapsed, this.stats});
 
   final RunActivity activity;
   final Duration? elapsed;
   final String? stats;
-  final String? operatingSystem;
 
   @override
   Widget build(BuildContext context) {
@@ -291,7 +282,7 @@ class _Line extends StatelessWidget {
 
     // Three tiers: what (title, onSurface 600) › on what (detail, secondary)
     // › colour (narration secondary, fun copy and the clock tertiary).
-    final flavor = stats != null ? null : activityFlavor(a, runClock(), operatingSystem: operatingSystem);
+    final flavor = stats != null ? null : activityFlavor(a, runClock());
     final secondary = colors.onSurfaceVariant;
     final body = theme.textTheme.bodySmall?.copyWith(height: 1.3);
     final spans = <TextSpan>[

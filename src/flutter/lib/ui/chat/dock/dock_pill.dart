@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../state/core/android_features.dart';
 import '../../common/expand_reveal.dart';
 
 import '../../theme/theme.dart';
@@ -179,7 +178,6 @@ class DockCardParentData extends ContainerBoxParentData<RenderBox> {
     // ExpandReveal's fade caches the card even at full opacity.
     _face?.markNeedsPaint();
   }
-
 }
 
 /// Keep this below the pet's leader so the pet still follows the clipped card.
@@ -191,7 +189,6 @@ class DockCardFace extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(operatingSystemProvider) != 'android') return child;
     final finish = DshSurface(
       tier: SurfaceTier.chrome,
       borderRadius: DockMetrics.shape,
@@ -326,7 +323,7 @@ class _DockSlotState extends ConsumerState<DockSlot> {
     if (last == null) return const SizedBox(width: double.infinity);
     return ExpandReveal(
       open: child != null,
-      clipWhenOpen: ref.watch(operatingSystemProvider) != 'android',
+      clipWhenOpen: false,
       duration: AppMotion.standard,
       curve: AppMotion.std,
       child: Padding(

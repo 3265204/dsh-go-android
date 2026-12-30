@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/runtime/local_footprint.dart';
-import 'package:dsh_app/state/core/android_features.dart';
 import 'package:dsh_app/state/phone/access_state.dart';
 import 'package:dsh_app/ui/access/access_walk.dart';
 import 'package:dsh_app/ui/onboarding/access_step.dart';
@@ -43,7 +42,6 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          operatingSystemProvider.overrideWithValue('android'),
           localFootprintProvider.overrideWith((ref) async => const LocalFootprint(unpackedMb: 1100)),
           accessDriverProvider.overrideWithValue(driver),
         ],

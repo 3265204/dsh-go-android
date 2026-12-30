@@ -1,6 +1,5 @@
 import 'package:dsh_app/feel/feel.dart';
 import 'package:dsh_app/l10n/l10n.dart';
-import 'package:dsh_app/state/core/android_features.dart';
 import 'package:dsh_app/ui/onboarding/appearance_step.dart';
 import 'package:dsh_app/ui/theme/app_theme.dart';
 import 'package:flutter/services.dart';
@@ -50,7 +49,6 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [operatingSystemProvider.overrideWithValue('android')],
         child: MaterialApp(
           theme: buildLightTheme(),
           home: AppearanceStepPage(onDone: onDone),

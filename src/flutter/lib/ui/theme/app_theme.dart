@@ -1,7 +1,5 @@
 import './design_tokens.dart';
 
-import 'dart:io' show Platform;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -98,12 +96,6 @@ SystemUiOverlayStyle dshSystemOverlay(Brightness brightness) {
   );
 }
 
-/// What Material should behave as on [os]. HarmonyOS is meant to feel like the
-/// Android app: page transitions, ink, dialogs and text limits all read this.
-/// Written as the Android value because stock Flutter has no `TargetPlatform.ohos`.
-@visibleForTesting
-TargetPlatform? themePlatformFor(String os) => os == 'ohos' ? TargetPlatform.android : null;
-
 /// Material You (Material 3) default: seed-generated tonal palette, flat
 /// surface roles and stock M3 component shapes instead of the glass treatment.
 ThemeData _buildMaterialYou({required Brightness brightness, required AppAccent accent, required bool instantPages}) {
@@ -137,7 +129,6 @@ ThemeData _buildMaterialYou({required Brightness brightness, required AppAccent 
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
-    platform: themePlatformFor(Platform.operatingSystem),
     extensions: [colors, surfaces, style],
     visualDensity: VisualDensity.standard,
     cardTheme: CardThemeData(
@@ -272,7 +263,6 @@ ThemeData _build(
 
   final theme = ThemeData(
     useMaterial3: true,
-    platform: themePlatformFor(Platform.operatingSystem),
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
     canvasColor: scheme.surface,

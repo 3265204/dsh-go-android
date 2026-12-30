@@ -5,7 +5,6 @@ import 'package:dsh_app/runtime/local_footprint.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/account/account_state.dart';
-import 'package:dsh_app/state/core/android_features.dart';
 import 'package:dsh_app/state/core/onboarding_state.dart';
 import 'package:dsh_app/state/phone/access_state.dart';
 import 'package:dsh_app/state/settings/settings_state.dart';
@@ -120,7 +119,6 @@ void main() {
           settingsProvider.overrideWithBuild(
             (_, _) => AppSettings(loaded: true, apiKey: configured ? 'configured' : ''),
           ),
-          operatingSystemProvider.overrideWithValue('android'),
           uiSkillAutoInstallProvider.overrideWithBuild((_, _) => null),
           accountEngineStarterProvider.overrideWithValue(() async {}),
           accountProvider.overrideWith(() => account),
@@ -207,8 +205,7 @@ void main() {
     final sensitiveCloud = find.byKey(const ValueKey('sensitive-memory-cloud'));
 
     expect(tester.getTopLeft(homeAi).dy, lessThan(tester.getTopLeft(contextOptimization).dy));
-    bool enabled(Finder row) =>
-        tester.widget<Switch>(find.descendant(of: row, matching: find.byType(Switch))).value;
+    bool enabled(Finder row) => tester.widget<Switch>(find.descendant(of: row, matching: find.byType(Switch))).value;
     expect(enabled(homeAi), false);
     expect(enabled(contextOptimization), false);
     expect(enabled(crossChatMemory), false);

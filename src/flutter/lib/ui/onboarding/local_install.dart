@@ -7,7 +7,6 @@ import '../../l10n/l10n.dart';
 import '../../runtime/local_footprint.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
-import '../../state/core/android_features.dart';
 import '../../state/engine/engine_control.dart';
 import '../../state/engine/hosts_state.dart';
 import '../../state/core/onboarding_state.dart';
@@ -171,7 +170,7 @@ class LocalInstallConfirmation extends ConsumerWidget {
         ),
         if (firstRun)
           TextButton(
-            onPressed: () => showUsagePrivacyNotice(context, platform: ref.read(operatingSystemProvider)),
+            onPressed: () => showUsagePrivacyNotice(context),
             child: Text(l10n.shellUsagePrivacyNotice, textAlign: TextAlign.center),
           ),
       ],

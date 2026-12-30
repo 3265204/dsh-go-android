@@ -48,28 +48,23 @@ class PhoneSkillsController extends AsyncNotifier<PhoneSkillListing> {
       }
     }
 
-    StreamSubscription<PhoneSkillEvent> listen() {
-      final sub = channel.skillEvents.listen((event) {
-        if (event is PhoneSkillOutcomeEvent) outcomes.add(event);
-        refresh();
-      }, onError: (_) => refresh());
-      owner.onDispose(sub.cancel);
-      return sub;
-    }
-
-    // A registered event source can start before the snapshot. Other hosts first establish that the native channel exists.
-    final early = channel.canListenBeforeSkillListing ? listen() : null;
+    // PhonePlugin is registered before Dart starts. Listen before the first
+    // snapshot so a change while it is in flight schedules a second read.
+    final subscription = channel.skillEvents.listen((event) {
+      if (event is PhoneSkillOutcomeEvent) outcomes.add(event);
+      refresh();
+    }, onError: (_) => refresh());
+    owner.onDispose(subscription.cancel);
     late final PhoneSkillListing listing;
     try {
       listing = await channel.listSkills();
     } catch (_) {
       // Release the listener now. The original list error starts the retry timer.
-      unawaited(early?.cancel());
+      unawaited(subscription.cancel());
       rethrow;
     }
     if (!owner.mounted) return listing;
     initialRead = false;
-    if (early == null) listen();
     return changed ? channel.listSkills() : listing;
   }
 

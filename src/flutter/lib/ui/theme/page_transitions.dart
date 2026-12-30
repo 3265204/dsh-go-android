@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
@@ -28,7 +27,7 @@ abstract final class AppPageMotion {
   }
 }
 
-/// Secondary pages push in from the right, iOS style: the new page slides over
+/// Secondary pages push in from the right: the new page slides over
 /// with a soft shadow on its leading edge while the page underneath drifts a
 /// quarter to the left and dims a little.
 ///
@@ -387,7 +386,7 @@ class _RecedeState extends State<_Recede> {
 
   void _syncSnapshot(AnimationStatus status) {
     // CanvasKit renders on the UI thread: no gain there (see SnapshotWidget).
-    _snapshot.allowSnapshotting = !kIsWeb && _fluid && status.isAnimating && (widget.route?.allowSnapshotting ?? true);
+    _snapshot.allowSnapshotting = _fluid && status.isAnimating && (widget.route?.allowSnapshotting ?? true);
   }
 
   CurvedAnimation _curve() => CurvedAnimation(

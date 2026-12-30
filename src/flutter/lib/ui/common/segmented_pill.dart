@@ -107,7 +107,7 @@ class _SegmentedPillState<T> extends State<SegmentedPill<T>> {
     final enabled = widget.onChanged != null;
     final n = widget.segments.length;
     final track = dark ? Colors.white.withValues(alpha: 0.07) : colors.onSurface.withValues(alpha: 0.06);
-    // Dark: a lifted grey like iOS's control, clearly apart from the track.
+    // A lighter grey distinguishes the selected option from the dark track.
     final thumb = dark ? Colors.white.withValues(alpha: 0.2) : Colors.white;
     final style = SegmentedPill.labelStyle(context);
     // Grows with large system text instead of squeezing the labels.

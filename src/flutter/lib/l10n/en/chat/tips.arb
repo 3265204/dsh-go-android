@@ -20,8 +20,6 @@
   "activityTipAllFeatures": "Use the hub button for all tools",
   "activityTipSchedules": "Use Schedules for recurring runs",
   "activityTipAndroidPhoneControl": "Phone Control lets AI tap for you",
-  "activityTipOhosSystemActions": "System Actions opens apps for you",
-  "activityTipOhosLinux": "Enable Linux in Settings for CLI",
   "viewTipNext": "Next tip",
   "viewTipLabel": "Tip: {value}",
   "viewTipSteer": "While it works, long-press Send to steer, queue or interrupt",

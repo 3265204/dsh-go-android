@@ -102,8 +102,6 @@ class _WallpaperSectionState extends ConsumerState<WallpaperSection> {
     if (_busy) return;
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.maybeOf(context);
-    // Read now: the page may be gone when the picker returns.
-    final videos = ref.read(wallpaperImportProvider).videos;
     setState(() => _busy = true);
     LaunchImportProblem? problem;
     try {
@@ -115,10 +113,10 @@ class _WallpaperSectionState extends ConsumerState<WallpaperSection> {
       null => l10n.wallpaperChanged,
       LaunchImportProblem.cancelled => null,
       LaunchImportProblem.unavailable => l10n.wallpaperUnavailable,
-      // A picture over 15 MB; a clip over 30 (only where clips are taken).
+      // A picture over 15 MB; a clip over 30.
       LaunchImportProblem.tooLarge => l10n.wallpaperTooLarge,
       LaunchImportProblem.overLimit => l10n.wallpaperOverLimit,
-      LaunchImportProblem.unsupported => videos ? l10n.wallpaperUnsupportedMedia : l10n.wallpaperUnsupported,
+      LaunchImportProblem.unsupported => l10n.wallpaperUnsupportedMedia,
       LaunchImportProblem.unreadable => l10n.wallpaperUnreadable,
     };
     if (text != null) messenger?.showBriefNotice(text);
@@ -253,7 +251,7 @@ class _WallpaperSectionState extends ConsumerState<WallpaperSection> {
                 ),
               SettingsTile(
                 key: const ValueKey('wallpaper-replace'),
-                title: ref.read(wallpaperImportProvider).videos ? l10n.wallpaperReplaceMedia : l10n.wallpaperReplace,
+                title: l10n.wallpaperReplaceMedia,
                 onTap: _busy ? null : () => unawaited(_choose()),
               ),
             ],

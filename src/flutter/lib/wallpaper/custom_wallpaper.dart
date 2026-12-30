@@ -9,7 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 //
 // 取景（缩放 + 位置）按屏幕比例存成相对值，换屏幕尺寸、横竖屏都还对得上；模糊一份，
 // 提亮（浅色）和压暗（深色）各一份。「自动保证文字清晰」可以关掉，关掉后画面完全按这三个值来。
-// 动图记下是动图，可以选择播放还是只用第一帧。视频（MP4，鸿蒙上没有）导入时存下第一帧
+// 动图记下是动图，可以选择播放还是只用第一帧。视频（MP4）导入时存下第一帧
 // （poster）：烘焙、取景都用它，播放时视频循环铺在上面（lib/wallpaper/wallpaper_video.dart）；
 // 有声音的视频按 [CustomWallpaper.volume] 放，默认 0（不出声）。
 

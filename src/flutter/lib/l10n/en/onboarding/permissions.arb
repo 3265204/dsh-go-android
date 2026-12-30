@@ -1,8 +1,6 @@
 {
   "@@locale": "en",
   "accessPickTitle": "Set up permissions",
-  "accessPickMessage": "Choose the features you want, then grant access one permission at a time. You can skip this and still chat.",
-  "accessPickConfirm": "Review permissions",
   "accessReviewIntro": "Review what each permission does. Allow only what you want; you can skip any item and still chat. The app does not grant permissions on your behalf.",
   "accessReviewStart": "Review one at a time",
   "accessNextItem": "Next permission",
@@ -12,13 +10,8 @@
   "accessOnNotUsed": "Granted by the system, not enabled for AI",
   "accessSkip": "Skip",
   "accessFeatureFiles": "Read and write phone files",
-  "accessFeatureFilesNeeds": "File access for photos, downloads and documents",
   "accessFeaturePhone": "Phone control",
-  "accessFeaturePhoneNeeds": "Accessibility to read and tap the screen, notifications to confirm actions",
   "accessFeatureBackground": "Keep running in background",
-  "accessFeatureBackgroundNeeds": "Notifications and battery settings for tasks that run in the background",
-  "accessFeatureAlerts": "Reply alerts",
-  "accessFeatureAlertsNeeds": "Needs notifications",
   "accessFilesRiskBody": "AI can read and edit files in shared storage, including photos, downloads and documents.",
   "accessStepCount": "{index} / {total}",
   "@accessStepCount": {

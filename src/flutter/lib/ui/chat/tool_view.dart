@@ -389,9 +389,8 @@ class ToolView {
   /// 结果文本(原样,含 ANSI)。
   String get resultText => item.resultText;
 
-  /// What a phone tool on HarmonyOS's engine reported, in place of a bare success
-  /// or failure: opening a page isn't the job done, and an unknown isn't a
-  /// failure. Null for everything else (Android's phone tools answer in prose).
+  /// Structured results from remote hosts and older sessions can distinguish
+  /// opening a page, completing an action and an unknown outcome.
   late final DshPhoneResult? phoneResult = _phoneResult();
 
   DshPhoneResult? _phoneResult() {
@@ -565,35 +564,35 @@ extension PhoneResultText on DshPhoneResult {
   };
 
   String get word => switch (status) {
-    DshPhoneStatus.succeeded when evidence == DshPhoneEvidence.openedUi => appL10n.systemActionsOpenedUi,
+    DshPhoneStatus.succeeded when evidence == DshPhoneEvidence.openedUi => appL10n.phoneActionOpenedUi,
     DshPhoneStatus.succeeded when evidence == DshPhoneEvidence.userConfirmed => appL10n.phoneDecisionContinued,
-    DshPhoneStatus.succeeded when effect == DshPhoneEffect.reminderScheduled => appL10n.harmonyReminderSet,
+    DshPhoneStatus.succeeded when effect == DshPhoneEffect.reminderScheduled => appL10n.phoneReminderSet,
     DshPhoneStatus.succeeded => appL10n.phoneDecisionDone,
-    DshPhoneStatus.unknown => appL10n.systemActionsResultUnknown,
+    DshPhoneStatus.unknown => appL10n.phoneActionResultUnknown,
     DshPhoneStatus.cancelled => appL10n.commonStopped,
     DshPhoneStatus.timedOut => appL10n.phoneDecisionTimeout,
-    DshPhoneStatus.failed when _unsupported => appL10n.systemActionsNotSupported,
-    DshPhoneStatus.failed => appL10n.systemActionsNotRun,
+    DshPhoneStatus.failed when _unsupported => appL10n.phoneActionNotSupported,
+    DshPhoneStatus.failed => appL10n.phoneActionNotRun,
   };
 
   String get sentence => switch (status) {
     DshPhoneStatus.succeeded => switch (effect) {
-      DshPhoneEffect.openedUi => appL10n.systemActionsResultOpened,
-      DshPhoneEffect.notificationPublished => appL10n.systemActionsResultNotified,
-      DshPhoneEffect.clipboardWritten => appL10n.systemActionsResultClipboard,
-      DshPhoneEffect.reminderScheduled => appL10n.systemActionsResultReminder,
-      DshPhoneEffect.none => appL10n.systemActionsResultContinued,
+      DshPhoneEffect.openedUi => appL10n.phoneActionResultOpened,
+      DshPhoneEffect.notificationPublished => appL10n.phoneActionResultNotified,
+      DshPhoneEffect.clipboardWritten => appL10n.phoneActionResultClipboard,
+      DshPhoneEffect.reminderScheduled => appL10n.phoneActionResultReminder,
+      DshPhoneEffect.none => appL10n.phoneActionResultContinued,
     },
-    DshPhoneStatus.unknown => appL10n.systemActionsResultUnknownDetail,
-    DshPhoneStatus.cancelled => appL10n.systemActionsResultStopped,
-    DshPhoneStatus.timedOut => appL10n.systemActionsResultTimeout,
+    DshPhoneStatus.unknown => appL10n.phoneActionResultUnknownDetail,
+    DshPhoneStatus.cancelled => appL10n.phoneActionResultStopped,
+    DshPhoneStatus.timedOut => appL10n.phoneActionResultTimeout,
     DshPhoneStatus.failed => switch (code) {
-      'unsupported' => appL10n.systemActionsResultUnsupported,
-      'not_foreground' => appL10n.systemActionsResultOffScreen,
-      'native_unavailable' || 'owner_retired' || 'closed' => appL10n.systemActionsResultUnavailable,
-      'reminder_refused' when AppLocale.isEnglish => appL10n.harmonyReminderRefused,
+      'unsupported' => appL10n.phoneActionResultUnsupported,
+      'not_foreground' => appL10n.phoneActionResultOffScreen,
+      'native_unavailable' || 'owner_retired' || 'closed' => appL10n.phoneActionResultUnavailable,
+      'reminder_refused' when AppLocale.isEnglish => appL10n.phoneReminderRefused,
       // The native side's own reason says which part of it; it only has Chinese.
-      _ => AppLocale.isEnglish ? appL10n.systemActionsResultNotRun : message,
+      _ => AppLocale.isEnglish ? appL10n.phoneActionResultNotRun : message,
     },
   };
 }

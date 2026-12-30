@@ -8,7 +8,7 @@ import './custom_launch.dart';
 import './launch_media.dart';
 
 // A custom launch screen's clip: the platform's player on a Flutter texture
-// (android/.../launch/LaunchClipPlugin.kt, Runner/LaunchChannel.swift, `dsh/launch_clip`), played
+// (android/.../launch/LaunchClipPlugin.kt, `dsh/launch_clip`), played
 // once, with its sound if it has one and the user lets it (CustomLaunch.sound; the ringer on silent
 // keeps it quiet). Its first frame, saved as a poster on import, shows at once and stays under the
 // texture, so the switch to the playing clip can't be seen; the last frame stays when it ends.

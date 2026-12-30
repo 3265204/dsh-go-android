@@ -41,7 +41,6 @@ import './phone_operator_model_picker.dart';
 import './phone_background_guide.dart';
 import './phone_unlock_page.dart';
 import './phone_self_check_panel.dart';
-import '../chat/widgets/phone_skill_banner.dart';
 import './phone_skills_page.dart';
 import './phone_widgets.dart';
 import './paused_phone_tasks.dart';
@@ -357,7 +356,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                 subtitle: dndSummary(status.background),
                 onTap: () => _push(const PhoneDndPage()),
               ),
-              if (PhoneSkillBanner.supported) const _SkillsRow(),
+              const _SkillsRow(),
             ],
           ),
         ],

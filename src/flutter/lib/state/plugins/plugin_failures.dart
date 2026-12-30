@@ -74,7 +74,7 @@ String _requirementText(List<PluginIncompatibility> incompatible) {
 }
 
 PluginFailure _installRefusedFailure() =>
-    PluginFailure(PluginFailureKind.unsupported, appL10n.marketInstallRefused, appL10n.harmonyPluginRefusedHint);
+    PluginFailure(PluginFailureKind.unsupported, appL10n.marketInstallRefused, appL10n.marketInstallRefusedHint);
 
 /// Maps a failed (or cancelled) [result] to user copy. [published] is the
 /// version's index publish time, used to explain pnpm's 24-hour cooldown.
@@ -87,7 +87,7 @@ PluginFailure describeOperationFailure(
   final run = result.packageResult;
   final detail = [?result.error?.diagnostic, if (run != null && run.output.trim().isNotEmpty) run.output].join('\n\n');
   final d = detail.isEmpty ? null : detail;
-  // The engine refused before doing anything: its diagnostic isn't a message.
+  // Older remote engines report this diagnostic instead of a capability flag.
   if (d != null && d.contains('OHOS_PLUGIN_INSTALL_UNAVAILABLE')) return _installRefusedFailure();
   if (result.application == PluginApplication.cancelled) {
     // The host stopped an operation that had already started, so it may have
