@@ -116,7 +116,7 @@ async function start({ recovery = false } = {}) {
   assert.equal(page.status, 200)
   assert.match(page.headers.get('content-type'), /text\/html/)
   assert.ok((await page.text()).includes('__DSH_BOOT__'), 'browser module table absent')
-  return async (method, args = {}) => {
+  const rpc = async (method, args = {}) => {
     const rpcId = randomUUID()
     const res = await fetch(url + '/api/' + method, {
       method: 'POST', headers: { cookie, 'content-type': 'application/json' },
@@ -129,6 +129,17 @@ async function start({ recovery = false } = {}) {
     assert.equal(body.rpcId, rpcId)
     return body.result.value
   }
+  rpc.upload = async (query, bytes) => {
+    const res = await fetch(url + '/api/session/uploadFileBinary?' + new URLSearchParams(query), {
+      method: 'POST', headers: { cookie, 'content-type': 'application/octet-stream' },
+      body: bytes, signal: AbortSignal.timeout(20000),
+    })
+    assert.equal(res.status, 200)
+    const body = await res.json()
+    if (!body.ok) throw Error('binary upload ' + body.error?.code)
+    return body.value
+  }
+  return rpc
 }
 
 async function verify() {
@@ -156,6 +167,17 @@ async function verify() {
 
   const { sessionId } = await rpc('session/create', { request: { cwd } })
   assert.ok(sessionId)
+  const name = '原生 notes.txt'
+  const bytes = Buffer.from('中文 attachment fixture\n')
+  const binary = await rpc.upload({ sessionId, name }, bytes)
+  const inline = await rpc('fileUploads/upload', { agentId: sessionId, request: { name, data: bytes.toString('base64') } })
+  assert.ok(binary.receiptId && inline.receiptId)
+  assert.notEqual(binary.receiptId, inline.receiptId)
+  assert.equal(binary.file.name, name)
+  assert.equal(binary.file.bytes, bytes.length)
+  assert.ok(binary.file.attachmentId)
+  assert.deepEqual(binary.file, inline.file)
+  await assert.rejects(rpc.upload({ sessionId: 'absent', name }, bytes), /session\/not-found/)
   const file = { workspaceFileScopeId: sessionId, path: '中文 space.txt', range: { offset: 1, limit: 20 } }
   assert.equal((await rpc('directoryPicker/list', { path: cwd })).path, cwd)
   const listing = await rpc('workspaceFiles/list', { workspaceFileScopeId: sessionId, path: '.' })
@@ -181,6 +203,17 @@ async function verify() {
     if (found) break
   }
   assert.ok(found && prompts > 0, 'loopback model reply not indexed')
+  request.content.push({ type: 'file', receiptId: binary.receiptId })
+  await rpc('session/prompt', { request: { ...request, requestId: randomUUID() } })
+  // Let the next turn claim the receipt before checking that it cannot be used twice.
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const row = (await rpc('session/list', { _request: {} })).items.find(r => r.sessionId === sessionId)
+    if (row && !row.running && prompts > 1) break
+    await wait(400)
+  }
+  await assert.rejects(rpc('session/prompt', {
+    request: { ...request, requestId: randomUUID() },
+  }), /session\/attachment-invalid/)
   const title = 'Native ARM64'
   assert.equal((await rpc('session/rename', { request: { sessionId, title } })).title, title)
   const archive = { request: { sessionId } }
@@ -192,6 +225,11 @@ async function verify() {
   assert.equal(rows.length, 1)
   assert.equal(rows[0].sessionId, sessionId)
   assert.equal(rows[0].cwd, cwd)
+  const history = await resumed('session/page', {
+    request: { address: { kind: 'session', sessionId }, throughSeq: rows[0].projections.asOfSeq },
+  })
+  assert.ok(JSON.stringify(history.records).includes(name))
+  console.log('Binary and inline uploads, duplicate content, one-use receipts and durable file reference passed')
   assert.equal(rows[0].projections.values.title, title)
   assert.ok((await resumed('session/search', lookup)).items.some(row => row.sessionId === sessionId))
   assert.equal(leaked, false)

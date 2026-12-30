@@ -78,6 +78,13 @@ def android_modules(root):
             ("tempDirName: stagingDirectoryName,", "linkFile: publishExclusive, tempDirName: stagingDirectoryName,"),
         ],
         "dsh-attachment-local": [
+            # Activation already syncs the app-private runtime root. Android apps cannot open
+            # system-owned ancestors for directory fsync. Keep syncing every level below root.
+            ("await ensureDurableDirectory(home, parse(home).root);",
+             """const runtime = process.env.DSH_GO_RUNTIME_ROOT;
+        const boundary = runtime && home.startsWith(resolve(runtime) + "/")
+            ? resolve(runtime) : parse(home).root;
+        await ensureDurableDirectory(home, boundary);"""),
             ("await link(source, target)", "await publishAlias(source, target)"),
             ("await link(staged.path, target)", "publishExclusive(staged.path, target)"),
             ("await unlink(staged.path)", "await rm(staged.path, { force: true })"),
