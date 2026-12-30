@@ -176,7 +176,14 @@ object GuestSetup {
             } else instructions
             val text = environment.replace(
                 "{STORAGE_LINE}",
-                if (phoneStorage) {
+                if (nativeEngine && phoneStorage) {
+                    if (english) {
+                        "The user has enabled phone storage at `/sdcard`. Explain changes and ask for confirmation before editing or deleting user files. Save deliverables in `/sdcard/Download/DSH-Go/`."
+                    } else {
+                        // l10n:keep agent prompt
+                        "用户已授权访问手机存储 `/sdcard`。修改或删除用户文件前先说明并确认。给用户的产出文件放到 `/sdcard/Download/DSH-Go/`。"
+                    }
+                } else if (phoneStorage) {
                     if (english) STORAGE_GRANTED_EN else {
                         // l10n:keep agent prompt
                         "用户已授权访问手机存储：手机内部存储挂载在 `/sdcard`（`/root/手机存储` 是它的快捷方式；相册在 `/sdcard/DCIM`，下载在 `/sdcard/Download`）。改动或删除用户文件前先说明并确认；给用户的产出文件放到 `/sdcard/Download/DSH-Go/`。"

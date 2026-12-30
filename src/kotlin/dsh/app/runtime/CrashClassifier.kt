@@ -2,7 +2,7 @@ package dsh.app.runtime
 
 /**
  * Why the local DSH stopped when nobody asked it to.
- * DSH fatal markers and explicit early V8 heap exhaustion can count toward recovery.
+ * DSH fatal markers, native child crashes and early V8 heap exhaustion can count toward recovery.
  * An unmarked exit (low-memory kill, battery saver, child-process limits) never does.
  */
 enum class FailureKind(val wire: String) {
@@ -114,6 +114,7 @@ object CrashClassifier {
      * syscall it forbids (glibc's `access` on x86_64). The kill prints nothing.
      */
     const val SIGSYS_EXIT = 128 + 31
+    private const val SIGSEGV_EXIT = 128 + 11
     private const val SECCOMP_KILLED = "killed by the system's syscall filter (SIGSYS)"
     private val DIAGNOSTICS = Regex("^Full diagnostics: (\\S+)")
     private val REQUIRED_ROW = Regex("^\\s{2}(\\S+) \\(required\\)")
@@ -160,11 +161,15 @@ object CrashClassifier {
         tail: List<String>,
         safeMode: Boolean,
         directEngine: Boolean = false,
+        nativeEngine: Boolean = false,
     ): RunFailure {
         // V8 running out of heap while starting or just after counts like a DSH fatal (#75);
         // later it stays KILLED, which restarts. Neither names a culprit plugin.
         val early = exitCode != 0 && (readyAt == null || now - readyAt <= EARLY_WINDOW_MS)
-        val fatal = tail.firstOrNull(::isFatal) ?: tail.firstOrNull { HEAP_OOM.matches(it) }?.takeIf { early }
+        // Native Node is our immediate child. Its signal exits can leave stderr empty.
+        val fatal = tail.firstOrNull(::isFatal)
+            ?: tail.firstOrNull { HEAP_OOM.matches(it) }?.takeIf { early }
+            ?: if (nativeEngine && exitCode == SIGSEGV_EXIT) "Native Node exited with code 139 (SIGSEGV)" else null
         val launch = if (readyAt == null && exitCode != 0) tail.firstOrNull {
             EXEC_FAILED.matches(it) || (!directEngine && (PROOT_EXEC_FAILED.matches(it) || it == PROOT_ASSERT_FAILED ||
                 (exitCode == 127 && it == ENV_SHELL_EXEC_FAILED))) ||

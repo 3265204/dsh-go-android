@@ -70,7 +70,7 @@ class RuntimeInstaller(
         if (recoveredVersion == manifest.runtimeVersion) return
         if (native == null && resumeRootfsInstall(baseDir, manifest.runtimeVersion, manifest.abi, manifest.raw,
                 keepDir, dropKept, sync)) return
-        val archives = if (native != null) manifest.archives.filterNot(native::current)
+        val archives = if (native != null) native.forInstall(manifest, installedVersion())
             else manifest.archivesForInstall(Files.exists(rootfs.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS))
         checkFreeSpace(archives)
         staging.mkdirs()
@@ -185,7 +185,8 @@ class RuntimeInstaller(
 }
 
 internal fun requiredRuntimeInstallSpace(archives: List<RuntimeArchive>): Long {
-    val bytes = archives.sumOf { it.uncompressedBytes }
+    if (archives.isEmpty()) return 0
+    val bytes = archives.sumOf { it.installBytes }
     return (bytes.takeIf { it > 0 } ?: 600L * 1024 * 1024) * 115 / 100
 }
 

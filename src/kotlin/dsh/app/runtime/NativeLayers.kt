@@ -38,6 +38,13 @@ internal class NativeLayers(private val base: File) {
             stamp.isFile && !Files.isSymbolicLink(stamp.toPath()) && stamp.readText() == archive.sha256
     }
 
+    /** A current install only reaches this path for a repair after an engine error.
+     * Missing version markers instead resume interrupted activation without re-extracting. */
+    fun forInstall(manifest: RuntimeManifest, installedVersion: String?): List<RuntimeArchive> {
+        val changed = manifest.archives.filterNot(::current)
+        return if (changed.isEmpty() && installedVersion == manifest.runtimeVersion) manifest.archives else changed
+    }
+
     /** Publish the ready marker last. A retry reuses only complete, matching layers. */
     fun activate(changed: List<RuntimeArchive>, version: String, sync: () -> Unit,
                  syncDir: (File) -> Unit = ::syncDirectory, restore: () -> Unit) {

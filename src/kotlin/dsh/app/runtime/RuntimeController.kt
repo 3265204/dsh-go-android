@@ -1324,7 +1324,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             healthyAt = null
             log("[dsh-app] DSH exited with code $code", "system")
             val tail = synchronized(runTail) { runTail.toList() }
-            var f = CrashClassifier.classify(code, readyAt, SystemClock.elapsedRealtime(), System.currentTimeMillis(), tail, runSafe, source.direct)
+            var f = CrashClassifier.classify(
+                code, readyAt, SystemClock.elapsedRealtime(), System.currentTimeMillis(), tail, runSafe,
+                directEngine = source.direct, nativeEngine = manifest.nativeEngine,
+            )
             if (readyAt == null && !expected && stopGen < runGen &&
                 SafePolicy.tawcLaunchFailed(f, source.tawc, source.tawcLaunchAttempted)) {
                 // tawcroot never got DSH up: PRoot from now on with this runtime, no failure card,

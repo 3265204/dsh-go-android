@@ -8,6 +8,7 @@ data class RuntimeArchive(
     val bytes: Long,
     val sha256: String?,
     val uncompressedBytes: Long,
+    val installBytes: Long = uncompressedBytes,
 )
 
 /**
@@ -76,9 +77,10 @@ data class RuntimeManifest(
                         val layer = layers.getJSONObject(name)
                         val digest = layer.getString("sha256")
                         require(layer.getString("asset") == "$name.tgz" && digest.matches(Regex("[a-f0-9]{64}")))
-                        RuntimeArchive("$name.tgz", layer.getLong("bytes"), digest,
-                            layer.getLong("uncompressedBytes")).also {
-                            require(it.bytes > 0 && it.uncompressedBytes > 0)
+                        val rawBytes = layer.getLong("uncompressedBytes")
+                        RuntimeArchive("$name.tgz", layer.getLong("bytes"), digest, rawBytes,
+                            layer.optLong("installBytes", rawBytes)).also {
+                            require(it.bytes > 0 && rawBytes > 0 && it.installBytes >= rawBytes)
                         }
                     }
                 } catch (_: Exception) {

@@ -57,6 +57,16 @@ class NativeRuntimeTest(unittest.TestCase):
         self.assertEqual(original, self.layer("deps"))
         self.assertEqual(build.sha(self.assets.parent / "deps.tgz"), original["sha256"])
 
+    def test_install_estimate_counts_small_files_and_shared_directories(self):
+        root = self.assets / "stage"
+        (root / "module").mkdir(parents=True)
+        (root / "module/one.js").write_bytes(b"x")
+        (root / "module/two.js").write_bytes(b"x" * 4097)
+        archive = build.write_archive(root, self.assets / "test.tgz")
+        self.assertEqual(archive["uncompressedBytes"], 4098)
+        # Three data blocks, two file inodes, one directory with its inode.
+        self.assertEqual(archive["installBytes"], 7 * 4096)
+
     def test_overlay_rejects_symlinks_and_empty_input(self):
         with self.assertRaisesRegex(ValueError, "No runtime files"):
             self.layer("dsh", self.overlay)

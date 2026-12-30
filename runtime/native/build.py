@@ -123,6 +123,8 @@ def include(path, dsh):
 
 def write_archive(root, target):
     total = 0
+    blocks = 0
+    directories = set()
     with target.open("wb") as out, gzip.GzipFile(filename="", fileobj=out, mode="wb", mtime=0, compresslevel=5) as gz:
         with tarfile.open(fileobj=gz, mode="w|") as tar:
             for path in sorted(root.rglob("*")):
@@ -131,9 +133,14 @@ def write_archive(root, target):
                 info = tarfile.TarInfo(path.relative_to(root).as_posix())
                 info.size = path.stat().st_size
                 total += info.size
+                # Budget a 4 KiB inode per entry in addition to rounded data blocks on F2FS.
+                blocks += 1 + (info.size + 4095) // 4096
+                directories.update(path.relative_to(root).parents)
                 with path.open("rb") as src:
                     tar.addfile(info, src)
-    return {"asset": target.name, "uncompressedBytes": total, **metadata(target)}
+    directories.discard(Path("."))
+    install_bytes = (blocks + 2 * len(directories)) * 4096
+    return {"asset": target.name, "uncompressedBytes": total, "installBytes": install_bytes, **metadata(target)}
 
 
 def layer_files(directory, dsh, *, overrides=False):
