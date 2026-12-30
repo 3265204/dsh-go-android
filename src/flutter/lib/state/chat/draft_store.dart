@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -34,6 +35,8 @@ class DraftStore extends Notifier<DraftState> {
   static const limit = 30;
 
   Timer? _write;
+  bool _dirty = false;
+  Future<void> _writes = Future.value();
   final _forgotten = <String>{};
   Future<void>? _restored;
   // Null once preferences were read; until then, keep even cleared edits.
@@ -41,6 +44,12 @@ class DraftStore extends Notifier<DraftState> {
 
   @override
   DraftState build() {
+    final lifecycle = AppLifecycleListener(
+      onHide: () {
+        if (_dirty) unawaited(flush());
+      },
+    );
+    ref.onDispose(lifecycle.dispose);
     ref.onDispose(() => _write?.cancel());
     _restored = _restore();
     return const DraftState();
@@ -54,16 +63,14 @@ class DraftStore extends Notifier<DraftState> {
       readable = true;
       final raw = prefs.getString(preferenceKey);
       if (raw != null) {
-        for (final MapEntry(:key, :value) in (jsonDecode(raw) as Map).entries) {
+        for (final MapEntry(:key, :value) in (jsonDecode(raw) as Map<String, dynamic>).entries) {
+          if (value is! Map || value['t'] is! String) continue;
           // A picture pasted as its bytes (#1684) is no one's draft, and put
           // back in the composer it costs the launch: keep what was typed.
           var text = value['t'] as String;
           if (looksLikeBytes(text)) text = typedBeforeBytes(text);
           if (text.isEmpty) continue;
-          restored[key as String] = ChatDraft(
-            text: text,
-            updatedAt: DateTime.fromMillisecondsSinceEpoch(value['at'] as int),
-          );
+          restored[key] = ChatDraft(text: text, updatedAt: _updatedAt(value['at']));
         }
       }
     } catch (_) {
@@ -81,6 +88,18 @@ class DraftStore extends Notifier<DraftState> {
       drafts: _latest({...restored, ...state.drafts}..removeWhere((key, _) => _forgotten.contains(key))),
       loaded: true,
     );
+  }
+
+  // A missing or out-of-range timestamp should only affect this draft's rank.
+  static DateTime _updatedAt(Object? millis) {
+    if (millis is int) {
+      try {
+        return DateTime.fromMillisecondsSinceEpoch(millis);
+      } on ArgumentError {
+        // Keep the unsent text behind dated drafts.
+      }
+    }
+    return DateTime.fromMillisecondsSinceEpoch(0);
   }
 
   Map<String, ChatDraft> _latest(Map<String, ChatDraft> drafts) {
@@ -103,25 +122,42 @@ class DraftStore extends Notifier<DraftState> {
       next[key] = ChatDraft(text: text, attachments: List.unmodifiable(attachments), updatedAt: DateTime.now());
     }
     state = DraftState(drafts: _latest(next), loaded: state.loaded);
-    _write?.cancel();
-    _write = Timer(const Duration(milliseconds: 400), () => unawaited(flush()));
+    _scheduleWrite();
   }
 
-  void clear(String key) => save(key, '', const []);
+  /// An explicit clear wins even if the old draft has not loaded yet.
+  void clear(String key) {
+    if (!state.drafts.containsKey(key) && _editedBeforeRestore?.add(key) == true) {
+      _scheduleWrite();
+      return;
+    }
+    save(key, '', const []);
+  }
 
   /// A deleted session cannot regain a draft through a late preferences load
   /// or the outgoing chat screen's save-on-selection/dispose callback.
   void forget(String key) {
     _forgotten.add(key);
     state = DraftState(drafts: Map.unmodifiable({...state.drafts}..remove(key)), loaded: state.loaded);
+    _scheduleWrite();
+  }
+
+  void _scheduleWrite() {
+    _dirty = true;
     _write?.cancel();
     _write = Timer(const Duration(milliseconds: 400), () => unawaited(flush()));
   }
 
   /// Writes the texts now (also done 400 ms after the last change).
-  Future<void> flush() async {
+  Future<void> flush() {
     _write?.cancel();
     _write = null;
+    // A hide can overlap a timer write. Retry a failed write with the latest text.
+    return _writes = _writes.then((_) => _persist());
+  }
+
+  Future<void> _persist() async {
+    if (!_dirty || !ref.mounted) return;
     // Writing before the saved drafts are in would drop them.
     await _restored;
     if (_restored == null) {
@@ -131,13 +167,17 @@ class DraftStore extends Notifier<DraftState> {
     }
     await _restored;
     if (!ref.mounted || _editedBeforeRestore != null) return;
+    final drafts = state.drafts;
     final json = jsonEncode({
-      for (final MapEntry(:key, :value) in state.drafts.entries)
+      for (final MapEntry(:key, :value) in drafts.entries)
         if (value.text.isNotEmpty) key: {'t': value.text, 'at': value.updatedAt.millisecondsSinceEpoch},
     });
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(preferenceKey, json);
+      if (!ref.mounted) return;
+      if (await prefs.setString(preferenceKey, json) && ref.mounted && identical(drafts, state.drafts)) {
+        _dirty = false;
+      }
     } catch (_) {}
   }
 }
