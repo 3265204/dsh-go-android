@@ -102,6 +102,7 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
   /// The item that just came on, showing its check.
   AccessItem? _done;
   Timer? _doneTimer;
+  bool _advanceOnRead = false;
   bool _finished = false;
 
   bool _appInfoVisited = false;
@@ -128,7 +129,14 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
 
   /// The next item that needs the person, or done.
   void _advance() {
-    final r = ref.read(accessReadingsProvider).value;
+    final snapshot = ref.read(accessReadingsProvider);
+    if (snapshot.isLoading) {
+      // The first frame retries in build. Remember a skip or an expired timer.
+      _advanceOnRead = _current != null;
+      return;
+    }
+    _advanceOnRead = false;
+    final r = snapshot.value;
     if (r == null) return;
     bool open(AccessItem i) => switch (_stateOf(i, r)) {
       AccessState.on => _reviewsEach && !widget.reviewed.contains(i),
@@ -159,7 +167,9 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
 
   void _show(AccessItem item, {bool revisiting = false}) {
     _doneTimer?.cancel();
-    final reading = ref.read(accessReadingsProvider).value;
+    _advanceOnRead = false;
+    final snapshot = ref.read(accessReadingsProvider);
+    final reading = snapshot.isLoading ? null : snapshot.value;
     final alreadyReviewed =
         revisiting && widget.reviewed.contains(item) && reading != null && _stateOf(item, reading).settled;
     if (alreadyReviewed) _finishedItems.add(item);
@@ -221,7 +231,7 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
     ..showSnackBar(SnackBar(content: Text(text)));
 
   Future<void> _go(AccessItem item, {bool appInfo = false}) async {
-    if (_away || _asking || _done != null || _current != item) return;
+    if (_away || _asking || _done != null || _current != item || ref.read(accessReadingsProvider).isLoading) return;
     if (widget.beforeReview case final review? when !_acceptedForReview.contains(item)) {
       setState(() => _asking = true);
       try {
@@ -231,7 +241,9 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
         if (mounted) setState(() => _asking = false);
       }
     }
-    final currentReading = ref.read(accessReadingsProvider).value;
+    final snapshot = ref.read(accessReadingsProvider);
+    if (snapshot.isLoading) return;
+    final currentReading = snapshot.value;
     if (_reviewsEach && currentReading != null && _stateOf(item, currentReading) == AccessState.on) {
       _celebrate(item);
       return;
@@ -293,20 +305,32 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final colors = DshColors.of(context);
-    final readings = ref.watch(accessReadingsProvider).value;
+    final snapshot = ref.watch(accessReadingsProvider);
+    final readings = snapshot.value;
     ref.watch(accessVisitedProvider);
     // Readings that turn the item on (from the trip, or by any other way).
     ref.listen(accessReadingsProvider, (_, next) {
       if (next.isLoading) return;
       final r = next.value;
       final item = _current;
-      if (r == null || item == null || _away) return;
-      if (_stateOf(item, r) == AccessState.on) _celebrate(item);
+      if (r == null || item == null) return;
+      final current = _stateOf(item, r);
+      if (_done == item && !current.settled) {
+        _doneTimer?.cancel();
+        _finishedItems.remove(item);
+        _advanceOnRead = false;
+        setState(() => _done = null);
+      }
+      if (_advanceOnRead) {
+        _advance();
+      } else if (!_away && current == AccessState.on) {
+        _celebrate(item);
+      }
     });
     final item = _current;
     if (readings == null || item == null) {
       // The first readings came after the first frame: start now.
-      if (readings != null && !_finished) {
+      if (!snapshot.isLoading && readings != null && !_finished) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && _current == null) _advance();
         });
@@ -416,7 +440,7 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
             key: const ValueKey('access-restricted'),
             rom: RomFamily.of(readings.manufacturer ?? readings.vendor ?? widget.vendor),
             suggestAppInfo: suggestAppInfo,
-            onOpen: _away || _asking
+            onOpen: _away || _asking || snapshot.isLoading
                 ? null
                 : (destination) => unawaited(_go(item, appInfo: destination == RestrictedDestination.appInfo)),
           ),
@@ -428,7 +452,9 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
           const SizedBox(height: 24),
           AccessActions(
             primary: done && widget.waitForNext ? l10n.accessNextItem : primary,
-            onPrimary: _away || _asking ? null : (done && widget.waitForNext ? _advance : onPrimary),
+            onPrimary: _away || _asking || snapshot.isLoading
+                ? null
+                : (done && widget.waitForNext ? _advance : onPrimary),
             secondary: done && widget.waitForNext ? const [] : secondary,
             hidden: done && !widget.waitForNext,
           ),
