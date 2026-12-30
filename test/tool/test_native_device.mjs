@@ -6,11 +6,12 @@ import { spawn } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { createServer as createSocket } from 'node:net'
 import { join, resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
+import { zstdCompressSync, zstdDecompressSync } from 'node:zlib'
 
 assert.equal(process.platform, 'android')
 assert.equal(process.arch, 'arm64')
@@ -121,7 +122,7 @@ async function stop() {
   }
 }
 
-async function start({ recovery = false, safe = false } = {}) {
+async function start({ recovery = false, safe = false, dshHome = join(home, '.dsh') } = {}) {
   const socket = createSocket().listen(0, loopback)
   await once(socket, 'listening')
   const port = socket.address().port
@@ -139,7 +140,7 @@ async function start({ recovery = false, safe = false } = {}) {
   ]
   const env = {
     ANDROID_ROOT: '/system', ANDROID_DATA: '/data', PATH: '/system/bin', HOME: home, TMPDIR: tmp,
-    DSH_HOME: join(home, '.dsh'), DSH_GO_RUNTIME_ROOT: tmp,
+    DSH_HOME: dshHome, DSH_GO_RUNTIME_ROOT: tmp,
     DSH_APP_WORKSPACE_RECOVERY: recovery ? '1' : '0',
     DEEPSEEK_API_KEY: 'fixture-only', DEEPSEEK_BASE_URL: base,
   }
@@ -201,6 +202,51 @@ async function start({ recovery = false, safe = false } = {}) {
     return body.value
   }
   return rpc
+}
+
+// Present a real conversation to a fresh profile using the pre-Node project key.
+// The header needs its own Zstandard frame. Do not rewrite message text or paths in it.
+async function verifyLegacyChat(sessionId, title) {
+  const sessions = join(home, '.dsh/sessions')
+  const match = (await readdir(sessions, { recursive: true })).filter(
+    p => p.endsWith('/' + sessionId + '/session.v4.jsonl.zstd'),
+  )
+  assert.equal(match.length, 1)
+  const raw = zstdDecompressSync(await readFile(join(sessions, match[0]))).toString('utf8')
+  const [first, ...events] = raw.trimEnd().split('\n')
+  const header = JSON.parse(first)
+  assert.equal(header.cwd, cwd)
+  assert.ok(events.length > 1)
+  header.cwd = '/root/workspace'
+  const oldBytes = Buffer.concat([
+    zstdCompressSync(JSON.stringify(header) + '\n'),
+    zstdCompressSync(events.join('\n') + '\n'),
+  ])
+  const dshHome = join(tmp, 'legacy')
+  const dir = join(dshHome, 'sessions/--root-workspace--', sessionId)
+  const log = join(dir, 'session.v4.jsonl.zstd')
+  await mkdir(dir, { recursive: true })
+  await writeFile(log, oldBytes)
+  const rpc = await start({ dshHome })
+  const [row] = (await rpc('session/list', { _request: {} })).items
+  assert.equal(row.sessionId, sessionId)
+  assert.equal(row.blank, false)
+  assert.equal(row.cwd, cwd)
+  const projections = await rpc('session/projections', { request: { sessionId } })
+  assert.equal(projections.values.title, title)
+  const page = await rpc('session/page', {
+    request: { address: { kind: 'session', sessionId }, throughSeq: projections.asOfSeq },
+  })
+  assert.ok(JSON.stringify(page.records).includes('ondevicefixture'))
+  const hits = await rpc('session/search', { request: { query: 'ondevicefixture' } })
+  assert.ok(hits.items.some(item => item.sessionId === sessionId))
+  assert.deepEqual(await readFile(log), oldBytes)
+  await rpc('session/rename', { request: { sessionId, title: '迁移后' } })
+  await stop()
+  const appended = await readFile(log)
+  assert.ok(appended.length > oldBytes.length)
+  assert.deepEqual(appended.subarray(0, oldBytes.length), oldBytes)
+  console.log('Populated legacy conversation, title, search and append at original path passed')
 }
 
 async function verify() {
@@ -400,6 +446,7 @@ async function verify() {
   assert.ok((await restored('session/list', { _request: {} })).items.some(row => row.sessionId === sessionId))
   console.log('Workspace recovery and return to the main index passed')
   await stop()
+  await verifyLegacyChat(sessionId, title)
   if (!existsSync(safeOverlay)) {
     console.log('Safe profile skipped. Start Safe mode and return to normal once to test its overlay.')
     return
