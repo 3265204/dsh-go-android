@@ -81,15 +81,27 @@ class LocalConnectionController extends AsyncNotifier<HostConnection?> {
       state = const AsyncData(null);
       state = const AsyncLoading();
     }
+    // Riverpod retains a retrying error even while the next login is in flight.
+    // Only wake the retry if this particular attempt has already failed.
+    var failed = false;
     final kicks = r.watch(networkKicksProvider).listen((_) {
       if (!r.mounted) return;
-      if (state.hasError && !state.isLoading) {
+      if (failed) {
         r.invalidateSelf();
       } else {
         state.value?.client.mux.retryIfWaiting();
       }
     });
     r.onDispose(() => unawaited(kicks.cancel()));
+    try {
+      return await _connect(r);
+    } catch (_) {
+      failed = true;
+      rethrow;
+    }
+  }
+
+  Future<HostConnection?> _connect(Ref r) async {
     final endpoint = r.watch(
       localRuntimeProvider.select((s) {
         final st = s.status;

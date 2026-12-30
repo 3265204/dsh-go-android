@@ -73,9 +73,9 @@ class _Link extends Fake implements DshMuxLink {
   Future<void> close(int code, String reason) async => closed = true;
 }
 
-ProviderContainer _listen(LocalClientConnector connect, {_Runtime? runtime}) {
+ProviderContainer _listen(LocalClientConnector connect, {_Runtime? runtime, bool defaultRetry = false}) {
   final container = ProviderContainer.test(
-    retry: (_, _) => null,
+    retry: defaultRetry ? null : (_, _) => null,
     overrides: [
       localRuntimeProvider.overrideWith(() => runtime ?? _Runtime()),
       localClientConnectorProvider.overrideWithValue(connect),
@@ -186,5 +186,81 @@ void main() {
     await tester.pump();
     expect(container.read(activeConnectionProvider).requireValue?.client.carrier, same(replacement));
     expect(old.links.single.closed, isTrue);
+  });
+
+  for (final exhausted in [false, true]) {
+    final when = exhausted ? 'after automatic retry exhaustion' : 'during the initial connection backoff';
+    testWidgets('resume retries immediately $when', (tester) async {
+      final carrier = _Carrier();
+      var attempts = 0;
+      var available = false;
+      final container = _listen(({required baseUri, required token}) async {
+        attempts++;
+        if (!available) throw const DshTransportException('engine not ready');
+        return DshClient.withCarrier(carrier);
+      }, defaultRetry: true);
+      await tester.pump();
+      for (var i = 0; i < (exhausted ? 10 : 5); i++) {
+        await tester.pump(const Duration(milliseconds: 6400));
+        await tester.pump(Duration.zero);
+      }
+      final failed = container.read(localConnectionProvider);
+      expect(failed.hasError, isTrue);
+      expect(failed.retrying, !exhausted);
+      final before = attempts;
+      available = true;
+      await _resume(tester);
+      final immediate = attempts;
+      await tester.pump(const Duration(milliseconds: 6400));
+      await tester.pump(Duration.zero);
+      carrier.links.single.ready();
+      await tester.pump();
+      expect(container.read(localConnectionProvider).value?.client.mux.state, DshConnectionState.connected);
+      expect(immediate, before + 1);
+      expect(attempts, immediate);
+    });
+  }
+
+  testWidgets('repeated resumes during an automatic retry do not start a second login', (tester) async {
+    final carrier = _Carrier();
+    final login = Completer<DshClient>();
+    var attempts = 0;
+    final container = _listen(({required baseUri, required token}) async {
+      if (++attempts == 1) throw const DshTransportException('engine not ready');
+      return login.future;
+    }, defaultRetry: true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(Duration.zero);
+    expect(attempts, 2);
+    for (var i = 0; i < 5; i++) {
+      await _resume(tester);
+    }
+    expect(attempts, 2);
+    login.complete(DshClient.withCarrier(carrier));
+    await tester.pump();
+    carrier.links.single.ready();
+    await tester.pump();
+    expect(container.read(localConnectionProvider).requireValue?.client.carrier, same(carrier));
+  });
+
+  testWidgets('a login that completes after a restart closes without replacing the live client', (tester) async {
+    final runtime = _Runtime();
+    final login = Completer<DshClient>();
+    final retired = DshClient.withCarrier(_Carrier());
+    final next = _Carrier();
+    final container = _listen(
+      ({required baseUri, required token}) async => token == 'first' ? login.future : DshClient.withCarrier(next),
+      runtime: runtime,
+    );
+    await tester.pump();
+    runtime.restart();
+    await tester.pump(Duration.zero);
+    next.links.single.ready();
+    await tester.pump();
+    login.complete(retired);
+    await tester.pump();
+    expect(retired.mux.state, DshConnectionState.closed);
+    expect(container.read(localConnectionProvider).requireValue?.client.carrier, same(next));
   });
 }
