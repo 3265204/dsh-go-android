@@ -117,6 +117,15 @@ class ApkDownloader {
     void Function()? onVerifying,
     CancelToken? cancel,
   }) async {
+    Future<DownloadOutcome?> verify(File file, DownloadUrl? source) async {
+      if (cancel?.isCancelled ?? false) return const DownloadCancelled();
+      onVerifying?.call();
+      final valid = await hasher(file) == sha256;
+      if (!valid) await file.delete();
+      if (cancel?.isCancelled ?? false) return const DownloadCancelled();
+      return valid ? DownloadDone(file, source) : null;
+    }
+
     final File target;
     final File part;
     try {
@@ -124,10 +133,8 @@ class ApkDownloader {
       target = File('${directory.path}/$fileName');
       part = File('${target.path}.part');
       if (await target.exists()) {
-        if (cancel?.isCancelled ?? false) return const DownloadCancelled();
-        onVerifying?.call();
-        if (await hasher(target) == sha256) return DownloadDone(target, null);
-        await target.delete();
+        final outcome = await verify(target, null);
+        if (outcome != null) return outcome;
       }
     } on FileSystemException {
       return const DownloadFailed(DownloadFailure.storage);
@@ -139,24 +146,20 @@ class ApkDownloader {
       while (true) {
         if (cancel?.isCancelled ?? false) return const DownloadCancelled();
         final step = await _fetch(url, part, expectedSize, onProgress, cancel);
-        if (step == _Step.cancelled) return const DownloadCancelled();
+        if (step == _Step.cancelled || (cancel?.isCancelled ?? false)) return const DownloadCancelled();
         if (step == _Step.storage) return const DownloadFailed(DownloadFailure.storage);
         if (step == _Step.complete || step == _Step.resumed || step == _Step.cached) {
-          // The UI can still cancel while the file is closing or being renamed.
-          if (cancel?.isCancelled ?? false) return const DownloadCancelled();
           try {
             await part.rename(target.path);
-            if (cancel?.isCancelled ?? false) return const DownloadCancelled();
-            onVerifying?.call();
-            if (await hasher(target) == sha256) return DownloadDone(target, step == _Step.cached ? null : url);
-            await target.delete();
+            final outcome = await verify(target, step == _Step.cached ? null : url);
+            if (outcome != null) return outcome;
           } on FileSystemException {
             return const DownloadFailed(DownloadFailure.storage);
           }
-          failure = DownloadFailure.checksum;
           // A complete .part did not use this source. A resumed file may
           // have a stale prefix, so give that source a bounded fresh attempt.
           if (step == _Step.cached || (step == _Step.resumed && ++attempt <= retriesPerUrl)) continue;
+          failure = DownloadFailure.checksum;
           break;
         }
         if (step == _Step.rejected) {
@@ -200,6 +203,7 @@ class ApkDownloader {
     // Built in the full download's `.part`: a build cut short leaves the start
     // of the APK, which that download resumes (and still checks).
     final part = File('${target.path}.part');
+    DownloadOutcome outcome;
     try {
       await applyDeltaPatch(
         base: base,
@@ -210,13 +214,15 @@ class ApkDownloader {
         targetSize: expectedSize,
       );
       await part.rename(target.path);
-      return DownloadDone(target, got.from);
+      outcome = DownloadDone(target, got.from);
     } on Object {
       // Another base, a broken patch, or no room to build it.
-      return const DownloadFailed(DownloadFailure.checksum);
+      outcome = const DownloadFailed(DownloadFailure.checksum);
     } finally {
       await _deleteQuietly(got.file);
     }
+    // A cancelled patch must not mark the APK ready or trigger a full download.
+    return (cancel?.isCancelled ?? false) ? const DownloadCancelled() : outcome;
   }
 
   Future<_Step> _fetch(
