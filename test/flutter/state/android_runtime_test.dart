@@ -132,6 +132,8 @@ void main() {
     expect(action.host, HostRef.local);
     expect(action.decision, ApprovalDecision.reject);
     expect(NotifyAction.fromMap({...raw, 'requestToken': 42}), isNull);
+    expect(NotifyAction.fromMap({...raw, 'requestToken': null}), isNull);
+    expect(NotifyAction.fromMap({...raw, 'actionId': null}), isNull);
     expect(NotifyAction.fromMap({...raw, 'actionId': 'unknown'}), isNull);
     expect(NotifyAction.fromMap({...raw, 'eventId': ''}), isNull);
     expect(NotifyAction.fromMap({...raw, 'decision': 'other'}), isNull);

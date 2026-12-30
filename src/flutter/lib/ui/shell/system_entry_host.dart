@@ -73,13 +73,8 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
     if (mounted) await _compose(request);
   }
 
-  /// Bytes the draft this arrival lands in already holds; share loading checks
-  /// the message's whole budget before buffering anything.
-  int get _heldDraftBytes {
-    final key = ref.read(currentSessionProvider) ?? 'new';
-    final draft = ref.read(draftStoreProvider).drafts[key];
-    return totalAttachmentBytes(draft?.attachments ?? const []);
-  }
+  // ChatScreen always switches to the new-chat draft before merging a share.
+  int get _heldDraftBytes => totalAttachmentBytes(ref.read(draftStoreProvider).drafts['new']?.attachments ?? const []);
 
   Future<void> _onEntry(LauncherEntry entry) async {
     final generation = ++_entryGeneration;

@@ -673,6 +673,7 @@ class _WebViewPageState extends State<WebViewPage> {
     final controller = _controller = WebViewController();
     _webView = WebViewWidget(key: ObjectKey(controller), controller: controller);
     _loading = true;
+    _bridgeReady = false;
     _progress = 0;
     _error = null;
     _appliedInsets = null;
@@ -694,6 +695,7 @@ class _WebViewPageState extends State<WebViewPage> {
               _files.invalidate();
               _set(() {
                 _loading = true;
+                _bridgeReady = false;
                 _error = null;
               });
             },
@@ -809,19 +811,27 @@ class _WebViewPageState extends State<WebViewPage> {
   Future<void> _injectOpenBridge() async {
     if (_error != null) return;
     final link = widget.link;
+    final controller = _controller;
+    final load = ++_bridgeLoad;
+    bool current() =>
+        mounted &&
+        !_gone &&
+        !_loading &&
+        _error == null &&
+        controller == _controller &&
+        load == _bridgeLoad &&
+        !(link?._retired ?? false);
     try {
       final bridge = await _openBridge();
-      if (!mounted || (link?._retired ?? false)) return;
-      await _controller.runJavaScript(bridge);
-      if (_pendingScripts.isNotEmpty) {
-        final scripts = [..._pendingScripts];
-        _pendingScripts.clear();
-        for (final script in scripts) {
-          // A host switch can retire even a batch already copied out above.
-          if (!mounted || (link?._retired ?? false)) return;
-          await _controller.runJavaScript(script);
-        }
+      if (!current()) return;
+      await controller.runJavaScript(bridge);
+      // A timeout or host switch must still be able to remove any script
+      // waiting behind a slow platform call.
+      while (current() && _pendingScripts.isNotEmpty) {
+        await controller.runJavaScript(_pendingScripts.removeAt(0));
       }
+      if (!current()) return;
+      _bridgeReady = true;
       final target = widget.openTarget;
       if (_targetSent || target == null || target.isHome) return;
       _targetSent = true;
@@ -880,9 +890,11 @@ class _WebViewPageState extends State<WebViewPage> {
 
   /// [DshWebLink] calls made before the page (and its bridge) loaded.
   final _pendingScripts = <String>[];
+  int _bridgeLoad = 0;
+  bool _bridgeReady = false;
 
   Future<void> _run(String script) async {
-    if (_loading || _error != null || _gone) {
+    if (!_bridgeReady || _loading || _error != null || _gone) {
       _pendingScripts.add(script);
       return;
     }
@@ -1512,7 +1524,8 @@ class DshWebLink {
     };
     final script = 'window.__dshAppCompose && window.__dshAppCompose(${jsonEncode(draft)});';
     try {
-      await _send(script);
+      // The timeout includes dispatch to a stalled WebView.
+      unawaited(_send(script));
       return await done.future.timeout(timeout, onTimeout: () => const WebComposeResult());
     } finally {
       _composeReplies.remove(requestId);

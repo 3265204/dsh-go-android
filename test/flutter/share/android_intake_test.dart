@@ -2,13 +2,25 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dsh_app/l10n/l10n.dart';
+import 'package:dsh_app/links/launcher_entries.dart';
 import 'package:dsh_app/links/share_intake.dart';
+import 'package:dsh_app/state/chat/attachments.dart';
 import 'package:dsh_app/state/chat/compose_inbox.dart';
+import 'package:dsh_app/state/chat/draft_store.dart';
+import 'package:dsh_app/state/session/sessions_state.dart';
+import 'package:dsh_app/ui/shell/system_entry_host.dart';
 import 'package:dsh_app/ui/web/web_file_chooser.dart';
 import 'package:dsh_app/ui/web/web_view_page.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
+
+class _FullAttachment extends Fake implements DraftAttachment {
+  @override
+  int get size => maxMessageBytes;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -35,6 +47,41 @@ void main() {
     expect(request.attachments.single.name, 'good.txt');
     expect(request.attachments.single.bytes, 'ok'.codeUnits);
     expect(request.problems, [appL10n.stateShareNamedFileTooLarge('skipped.txt'), appL10n.stateAttachmentTotalLimit]);
+    expect(slot.existsSync(), isFalse);
+  });
+
+  testWidgets('Android shares reserve space in the new-chat draft even with another chat selected', (tester) async {
+    final slot = Directory.systemTemp.createTempSync('share-draft-');
+    addTearDown(() {
+      if (slot.existsSync()) slot.deleteSync(recursive: true);
+    });
+    final file = File('${slot.path}/share.txt')..writeAsStringSync('ok');
+    final full = ChatDraft(attachments: [_FullAttachment()], updatedAt: DateTime(2026));
+    final scope = ProviderContainer.test(
+      overrides: [
+        recentShortcutsProvider.overrideWithValue(null),
+        currentSessionProvider.overrideWithBuild((ref, _) => 'other'),
+        draftStoreProvider.overrideWithBuild((ref, _) => DraftState(loaded: true, drafts: {'new': full})),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: scope,
+        child: const MaterialApp(home: SystemEntryHost()),
+      ),
+    );
+    scope
+        .read(shareIntakeProvider)
+        .add(
+          IncomingShare(
+            files: [SharedFile(path: file.path, name: 'share.txt')],
+          ),
+        );
+    await tester.pump();
+    final requests = scope.read(composeInboxProvider);
+    expect(requests, hasLength(1));
+    expect(requests.single.problems, [appL10n.stateAttachmentTotalLimit]);
+    expect(requests.single.attachments, isEmpty);
     expect(slot.existsSync(), isFalse);
   });
 

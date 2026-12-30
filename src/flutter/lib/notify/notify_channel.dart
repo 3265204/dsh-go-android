@@ -164,7 +164,7 @@ class NotifyAction {
     if (decision == null) return null;
     // Android sends only the fields above. Never downgrade a scoped or
     // incomplete action to an approval identified solely by event id.
-    if (raw['actionId'] != null || raw['requestToken'] != null) return null;
+    if (raw.containsKey('actionId') || raw.containsKey('requestToken')) return null;
     return NotifyAction(host: HostRef.decode(host), group: group, key: key, eventId: eventId, decision: decision);
   }
 
