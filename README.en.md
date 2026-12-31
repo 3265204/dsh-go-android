@@ -1,6 +1,6 @@
 # DSH Go Android
 
-[简体中文](README.md) · [Download APK](https://github.com/DSH-Android-Community/dsh-go-android/releases/latest) · [Developer guides (Chinese)](docs/README.md) · [Contribute](CONTRIBUTING.en.md)
+[简体中文](README.md) · [Download APK](https://github.com/DSH-Android-Community/dsh-android/releases/latest) · [Developer guides (Chinese)](docs/README.md) · [Contribute](CONTRIBUTING.en.md)
 
 An unofficial Android client for [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness). Manage chats and workspaces, switch models, use DSH plugins, or grant the assistant permission to interact with other apps.
 
@@ -10,7 +10,7 @@ An in-place upgrade keeps chats, skills, settings and workspace files. After che
 
 ## Install and use
 
-1. On the [releases page](https://github.com/DSH-Android-Community/dsh-go-android/releases), look for an APK that matches your device, usually `arm64` on phones. Android 8.0 (API 26) or later is required. Not every release includes every architecture.
+1. On the [releases page](https://github.com/DSH-Android-Community/dsh-android/releases), look for an APK that matches your device, usually `arm64` on phones. Android 8.0 (API 26) or later is required. Not every release includes every architecture.
 2. Follow the first-run setup to initialize the engine and [configure a model provider](src/flutter/assets/skills/dsh-go-guide/en-02-models.md). See [phone control and permissions](src/flutter/assets/skills/dsh-go-guide/en-04-phone-control.md) if you want to use other apps.
 3. Install updates over the existing app. If Android reports a signature conflict, check the source and signer before uninstalling or clearing data. See [troubleshooting](src/flutter/assets/skills/dsh-go-guide/en-11-faq.md).
 

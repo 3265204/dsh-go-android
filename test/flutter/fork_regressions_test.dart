@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('standard release checks target only the Android fork', () {
-    const repo = 'DSH-Android-Community/dsh-go-android';
+    const repo = 'DSH-Android-Community/dsh-android';
     expect(updateRepo, repo);
     final endpoints = defaultUpdateSources().metadataEndpoints();
     expect(endpoints.map((e) => e.url.toString()), [
@@ -15,6 +15,19 @@ void main() {
       'https://api.github.com/repos/$repo/releases/latest',
     ]);
     expect(endpoints.every((e) => e.headers.isEmpty), isTrue);
+    expect(githubReleasesPage.toString(), 'https://github.com/$repo/releases/latest');
+  });
+
+  test('the configured mirror recognizes canonical release assets and cached pre-rename links', () {
+    const name = 'dsh-go-android-1.1.0-arm64.apk';
+    final mirror = UpdateMirror.selfHosted('https://updates.example.org');
+    Uri asset(String repo) => Uri.parse('https://github.com/$repo/releases/download/v1.1.0/$name');
+    final expected = Uri.parse('https://updates.example.org/download/1.1.0/$name');
+    expect(mirror.rewrite(asset('DSH-Android-Community/dsh-android')), expected);
+    expect(mirror.rewrite(asset('DSH-Android-Community/dsh-go-android')), expected);
+    expect(mirror.rewrite(asset('other/dsh-android')), isNull);
+    expect(mirror.rewrite(asset('DSH-Android-Community/other')), isNull);
+    expect(mirror.rewrite(githubLatestAsset(name)), isNull);
   });
 
   test('update proxies are opt-in for both metadata and downloads', () {
