@@ -114,8 +114,15 @@ class NativeBundleTest(unittest.TestCase):
             self.assertTrue(any((wasm / "lib").glob("*.wasm")))
             dsh = Path(tmp) / "opt/dsh"
             scope = dsh / "node_modules/@deepseek-ai"
+            shipped = json.loads((scope / "dsh/package.json").read_text())["dependencies"]
+            self.assertIn("@deepseek-ai/dsh-experimental-plugin-market-bundle", shipped)
+            self.assertNotIn("@deepseek-ai/dsh-experimental-voice-input-bundle", shipped)
+            for package in shipped:
+                if package.startswith("@deepseek-ai/"):
+                    self.assertTrue((dsh / "node_modules" / package / "package.json").is_file(), package)
             for name in ("dsh-web-frontend/dist/index.html", "dsh-client-ui-session/lib/client.js",
-                         "dsh-client-ui-settings/lib/client.js"):
+                         "dsh-client-ui-settings/lib/client.js", "dsh-experimental-plugin-market-bundle/cordis.patch.yml",
+                         "dsh-plugin-market/lib/index.js", "dsh-client-ui-plugin-market/lib/client.js"):
                 with self.subTest(asset=name):
                     self.assertGreater((scope / name).stat().st_size, 0)
             engine = scope / "libreoffice-kit-wasm"

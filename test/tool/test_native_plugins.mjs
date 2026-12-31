@@ -36,6 +36,22 @@ export async function verifyPlugins(context) {
   const name = 'dsh-test-android-bundle'
   const { file } = await packageFile(context, name, '1.0.0')
   const rpc = await start({ dshHome })
+  const initial = await rpc('pluginManager/listBundles')
+  assert.deepEqual(initial.filter(b => b.official && b.error).map(b => b.name), [])
+  const market = initial.find(b => b.name === '@deepseek-ai/dsh-experimental-plugin-market-bundle')
+  assert.equal(market.optional, true)
+  assert.equal(market.enabled, false)
+  for (const enabled of [true, false]) {
+    const change = await rpc('pluginManager/setBundleEnabled', { name: market.name, enabled })
+    assert.equal(change.application, 'applied')
+    assert.equal((await rpc('pluginManager/listBundles')).find(b => b.name === market.name).enabled, enabled)
+    if (enabled) {
+      const rows = await rpc('pluginManager/listPlugins')
+      for (const moduleName of ['@deepseek-ai/dsh-plugin-market', '@deepseek-ai/dsh-client-ui-plugin-market']) {
+        assert.equal(rows.find(row => row.moduleName === moduleName)?.fiberPhase, 'active', moduleName)
+      }
+    }
+  }
   const installed = await rpc('pluginManager/installBundle', { spec: file })
   assert.equal(installed.application, 'applied')
   assert.equal(installed.packageResult.exitCode, 0)
