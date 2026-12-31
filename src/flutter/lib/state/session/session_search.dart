@@ -675,7 +675,7 @@ bool _isLowSurrogate(int unit) => unit >= 0xDC00 && unit <= 0xDFFF;
 
 typedef FallbackContentSearch = Future<({List<ContentHit> items, bool hasMore})?> Function(String query);
 
-/// `session/search` on a [DshClient], backed by the lightweight user-message
+/// Host search on a [DshClient], backed by the lightweight user-message
 /// and turn-outline search when the Host's SQLite index is off (`openAt: never`)
 /// or when FTS5 `unicode61` misses a CJK substring.
 class HostContentSearch implements SessionContentSearch {
@@ -688,9 +688,10 @@ class HostContentSearch implements SessionContentSearch {
   static final _unsupported = Expando<bool>('sessionContentSearchUnsupported');
   static final _rpcUnsupported = Expando<bool>('sessionSearchRpcUnsupported');
 
+  bool get _canSearch => client.supportsEndpoint('session/search') || client.supportsEndpoint('session/searchStream');
+
   @override
-  bool get knownUnsupported =>
-      _unsupported[client] ?? (!client.supportsEndpoint('session/search') && fallbackSearch == null);
+  bool get knownUnsupported => _unsupported[client] ?? (!_canSearch && fallbackSearch == null);
 
   @override
   void markUnsupported() => _unsupported[client] = true;
@@ -699,7 +700,7 @@ class HostContentSearch implements SessionContentSearch {
   Future<({List<ContentHit> items, bool hasMore})> search(String query) => _search(query);
 
   Future<_ContentPage> _search(String query, {bool Function(_ContentPage)? acceptHostPage}) async {
-    final rpcDisabled = _rpcUnsupported[client] == true || !client.supportsEndpoint('session/search');
+    final rpcDisabled = _rpcUnsupported[client] == true || !_canSearch;
     if (!rpcDisabled) {
       final _ContentPage page;
       try {
