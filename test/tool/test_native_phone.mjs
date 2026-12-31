@@ -1,5 +1,6 @@
 // Drive the packaged scheduler and MCP client with a fake stdio peer. No device actions.
 import assert from 'node:assert/strict'
+import { readdirSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -7,7 +8,9 @@ import { setImmediate as tick } from 'node:timers/promises'
 
 const scope = resolve(process.argv[2], 'opt/dsh/node_modules/@deepseek-ai')
 const url = path => pathToFileURL(resolve(scope, path)).href
-const tools = url('dsh-tools/lib/shared-DQyaYz78.js')
+const shared = readdirSync(resolve(scope, 'dsh-tools/lib')).filter(name => /^shared-[\w-]+\.js$/.test(name))
+assert.equal(shared.length, 1)
+const tools = url('dsh-tools/lib/' + shared[0])
 const mcp = url('dsh-mcp-client/lib/index.js')
 const exportsForTest = new Map([[tools, 'executeToolBatch'], [mcp, 'syncTools']])
 const hooks = registerHooks({

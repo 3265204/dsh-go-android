@@ -235,8 +235,8 @@ class _Fixture {
 void main() {
   test('automatic memory requires the installed bundle patch and normal mode', () {
     final fields = {
-      'bundledVersion': 'native-0.3.0-rc.4-123456789abcdef0',
-      'installedVersion': 'native-0.3.0-rc.4-123456789abcdef0',
+      'bundledVersion': 'native-0.4.0-rc.2-123456789abcdef0',
+      'installedVersion': 'native-0.4.0-rc.2-123456789abcdef0',
       'bundledPromptMemory': true,
     };
     expect(RuntimeStatus.fromMap(fields).supportsPromptMemory, isTrue);

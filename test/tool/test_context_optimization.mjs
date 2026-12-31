@@ -4,7 +4,7 @@ import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 
 const prefix = process.argv[2] ?? process.env.DSH_ENGINE_PREFIX;
-assert.ok(prefix, 'Set DSH_ENGINE_PREFIX to a patched DSH 0.3.0-rc.4 npm prefix');
+assert.ok(prefix, 'Set DSH_ENGINE_PREFIX to a patched DSH 0.4.0-rc.2 npm prefix');
 const modulePath = resolve(prefix, 'node_modules/@deepseek-ai/dsh-compaction-basic/lib/index.js');
 const { BasicCompactionEngine } = await import(pathToFileURL(modulePath).href);
 const enableKey = 'DSH_GO_CONTEXT_OPTIMIZATION';
@@ -14,19 +14,19 @@ const route = { provider: 'fake', model: 'large' };
 
 function fixture({ enable = '1', safe = false, config = {}, window = 1_000_000, maxTokens = 32_000, finish = 'stop' } = {}) {
     const header = { config: { ...route, maxTokens } };
-    const message = (role, text) => ({ role, content: [{ type: 'text', text }] });
+    const message = (role, text) => ({ role, source: { kind: role }, content: [{ type: 'text', text }] });
     const user = message('user', 'Older facts');
     const assistant = { role: 'assistant', content: [{ type: 'tool-call', id: 'call' }] };
-    const tool = message('tool', 'Tool result');
+    const tool = { ...message('tool', 'Tool result'), callId: 'call' };
     const recent = message('user', 'Recent request');
     const system = message('system', 'Protected instructions');
     const rows = [
         { type: 'system/message', data: { message: system }, price: 1000 },
         { type: 'turn/start', data: { turn: 1 } },
-        { type: 'user/message', data: { message: user }, price: 550_000 },
+        { type: 'user/message', data: { message: user, source: { kind: 'user' } }, price: 550_000 },
         { type: 'assistant/message', data: { message: assistant }, price: 30_000 },
         { type: 'tool/result', data: { message: tool }, price: 50_000 },
-        { type: 'user/message', data: { message: recent }, price: 125_000 },
+        { type: 'user/message', data: { message: recent, source: { kind: 'user' } }, price: 125_000 },
     ].map((event, seq) => ({ seq, ...event }));
     const surface = { nodes: [0, 2, 3, 4, 5], replaceGeneration: 0 };
     const session = {
@@ -58,7 +58,8 @@ function fixture({ enable = '1', safe = false, config = {}, window = 1_000_000, 
         tokenMeter: {
             measure() {
                 const nodes = surface.nodes.map(seq => ({ seq, tokens: rows[seq].price, heuristicTokens: rows[seq].price }));
-                return { nodes, totalTokens: nodes.reduce((total, node) => total + node.tokens, 0) };
+                const surfaceTokens = nodes.reduce((total, node) => total + node.tokens, 0);
+                return { nodes, surfaceTokens, totalTokens: surfaceTokens };
             },
             estimateMessage: () => 300,
         },
@@ -78,7 +79,7 @@ function fixture({ enable = '1', safe = false, config = {}, window = 1_000_000, 
         set(enableKey, enable);
         set(safeKey, safe ? '1' : undefined);
         const engine = new BasicCompactionEngine(ctx, BasicCompactionEngine.Config(config));
-        return { rows, requests, surface, run: () => engine.compactIfNeeded({ session }, 'pressure', signal) };
+        return { rows, requests, surface, run: () => engine.compactIfNeeded({ session, model: { current: () => route } }, 'pressure', signal) };
     } finally {
         set(enableKey, original[0]);
         set(safeKey, original[1]);
@@ -110,7 +111,8 @@ test('off, unknown, and rescue launches keep upstream pressure', async () => {
 test('explicit global and exact model policies win, including inherited summary caps', async () => {
     for (const config of [
         { retainRatio: 0.2 },
-        { modelPolicies: [{ ...route, compactionRetries: 2 }] },
+        { summaryToolResultLimits: { thresholdChars: 3000 } },
+        { modelPolicies: [{ ...route, maxPressureFailures: 2 }] },
     ]) {
         const { run, requests } = fixture({ config });
         assert.equal(await run(), null);
@@ -122,7 +124,7 @@ test('explicit global and exact model policies win, including inherited summary 
 });
 
 test('small context capacity keeps native validation and cannot corrupt history', async () => {
-    const { run, requests, surface } = fixture({ window: 64_000, maxTokens: 4096 });
+    const { run, requests, surface } = fixture({ window: 32_000, maxTokens: 4096 });
     await assert.rejects(run, /leaving no pressure budget/);
     assert.equal(requests.length, 0);
     assert.deepEqual(surface.nodes, [0, 2, 3, 4, 5]);

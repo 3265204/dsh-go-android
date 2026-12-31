@@ -510,7 +510,7 @@ PY_APK
 
 原生版使用 [unicode-segmenter 0.17.3](https://www.npmjs.com/package/unicode-segmenter/v/0.17.3) 为模型标签和终端文本划分字素簇。Copyright (c) 2024 Hyeseong Kim，MIT 许可，原文保留在 `deps.tgz` 内的 `node_modules/unicode-segmenter/LICENSE`。
 
-DeepSeek Harness 主包（`@deepseek-ai/dsh`，0.3.0-rc.4）按 MIT 许可分发。实际补丁见 APK 中 `assets/runtime/manifest.json` 的 `dshPatches`。
+DeepSeek Harness 主包（`@deepseek-ai/dsh`，0.4.0-rc.2）按 MIT 许可分发。实际补丁见 APK 中 `assets/runtime/manifest.json` 的 `dshPatches`。
 
 ### npm 传递依赖与发行核验
 
@@ -518,16 +518,16 @@ DSH 及其依赖由 [npm 锁文件](runtime/native/package-lock.json)固定。�
 
 | 组件 | 固定版本 | 许可声明与随包条款 | 发行边界 |
 |---|---|---|---|
-| DeepSeek Harness 功能包（`@deepseek-ai/dsh-*`，包括对话导入、设备管理、SessionData、SQLite 存储及工具 registry） | 0.3.0-rc.4 | MIT | 保留各包 LICENSE。原生系统包单列 |
+| DeepSeek Harness 功能包（`@deepseek-ai/dsh-*`，包括对话导入、设备管理、SessionData、SQLite 存储及工具 registry） | 0.4.0-rc.2 | MIT | 保留各包 LICENSE。原生系统包单列 |
 | `@deepseek-ai/node-addon-system` | 0.1.2 | 包声明 BSD-3-Clause，入口包另附 DeepSeek MIT 通知 | 保留入口包通知。文件锁和排他发布由本项目的 Android 原生库提供。 |
-| `@earendil-works/pi-ai` | 1.10.0 | MIT | 版权所有 © 2026 Earendil Inc.；来源为[上游 v1.10.0 许可](https://github.com/earendil-works/pi/blob/v1.10.0/LICENSE)，版权行与 MIT 全文见下文 |
+| `@earendil-works/pi-ai` | 1.12.0 | MIT | 版权所有 © 2026 Earendil Inc.；来源为[上游 v1.12.0 许可](https://github.com/earendil-works/pi/blob/v1.12.0/LICENSE)，版权行与 MIT 全文见下文 |
 | `@modelcontextprotocol/core`、`@modelcontextprotocol/client`、`@modelcontextprotocol/server` | 2.2.0 | 包声明 MIT；实际 LICENSE 同时包含 Apache-2.0 与 MIT 文本 | 保留完整迁移说明与许可全文，按各贡献适用的条款分发，见下文 |
 | `@isaacs/fs-minipass` | 4.0.1 | ISC | 保留 Isaac Z. Schlueter and Contributors 的版权与 ISC 许可 |
 | `chownr` | 3.0.0 | BlueOak-1.0.0 | 保留完整 LICENSE.md，包括其中对各源码组件许可的说明 |
 | `minipass` | 7.1.3 | BlueOak-1.0.0 | 保留 LICENSE.md 或[Blue Oak 1.0.0 许可链接](https://blueoakcouncil.org/license/1.0.0) |
 | `tar` | 7.5.24 | BlueOak-1.0.0 | 保留 LICENSE.md 或上述许可链接 |
 | `yallist` | 5.0.0 | BlueOak-1.0.0 | 保留完整 LICENSE.md，包括其中对各源码组件许可的说明 |
-| `lru-cache` | 11.6.0 | BlueOak-1.0.0 | 保留 LICENSE.md 或上述许可链接 |
+| `lru-cache` | 11.5.3 | BlueOak-1.0.0 | 保留 LICENSE.md 或上述许可链接 |
 | `smol-toml` | 1.9.1 | BSD-3-Clause | 保留 Squirrel Chat et al. 的版权与 BSD 三条款 |
 | `fuzzysort` | 4.0.2 | MIT | 保留包内版权与许可 |
 | `minizlib` | 3.1.0 | MIT | 保留 Isaac Z. Schlueter and Contributors 及 Node.js contributors 的版权与许可 |

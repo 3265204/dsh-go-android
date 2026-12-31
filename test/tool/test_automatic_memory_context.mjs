@@ -6,11 +6,11 @@ import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 
 const prefix = process.argv[2] ?? process.env.DSH_ENGINE_PREFIX;
-assert.ok(prefix, 'Set DSH_ENGINE_PREFIX to the patched DSH 0.3.0-rc.4 npm prefix');
+assert.ok(prefix, 'Set DSH_ENGINE_PREFIX to the patched DSH 0.4.0-rc.2 npm prefix');
 const engine = (name, file = 'index.js') =>
     pathToFileURL(realpathSync(resolve(prefix, 'node_modules/@deepseek-ai', 'dsh-' + name, 'lib', file))).href;
 
-// Expose RC4 internals in this test process, without changing the installed runtime.
+// Expose engine internals in this test process, without changing the installed runtime.
 const extra = new Map([
     [engine('agent-loop'), 'ReactLoopAgent'],
     [engine('session-title'), 'collectSessionTitleMessages'],
@@ -58,6 +58,7 @@ function fixture(t, { baseURL, selected = route, owner = true, origin, pending =
     };
     const agent = Object.create(ReactLoopAgent.prototype);
     const ctx = {
+        effect(setup) { t.after(setup()); },
         invocation: { peer: { principal: { kind: owner ? 'owner' : 'guest' }, signal: peer.signal } },
         agents: {
             get: () => agent, currentInitiator: () => agent,
@@ -102,7 +103,7 @@ function fixture(t, { baseURL, selected = route, owner = true, origin, pending =
         dispatch: {
             emit(name, data) { if (name === 'agent/error') errors.push(data.error); },
             waterfall(name, data, next) {
-                if (name === 'agent/request-error' && retry && calls.length === 1) return { kind: 'retry' };
+                if (name === 'agent/request-finish' && data.reason.kind === 'error' && retry && calls.length === 1) return { kind: 'retry' };
                 return next();
             },
             async serial() {},

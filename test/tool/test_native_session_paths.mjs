@@ -11,7 +11,7 @@ const modulePath = name => pathToFileURL(join(root, 'opt/dsh/node_modules/@deeps
 const { Context } = await import(modulePath('cordis'))
 const { JsonlSessionPersistence } = await import(modulePath('dsh-session-persistence-jsonl'))
 const { sessionFormatCatalog } = await import(modulePath('dsh-session-format-catalog'))
-const { workspaceRecord } = await import(modulePath('dsh-workspace'))
+const { workspaceDomainSpec: { tables } } = await import(modulePath('dsh-workspace'))
 const temp = await mkdtemp(join(root, 'session-fixture-'))
 try {
   const id = 'legacy-session'
@@ -46,11 +46,16 @@ try {
     [native, native], ['/sdcard/Download', '/sdcard/Download'], ['/rooted', '/rooted'],
     ['/root/../data', '/root/../data'],
   ]) {
-    const parsed = workspaceRecord.parse({
+    const parsed = tables.workspaces.valueSchema.parse({
       path, title: cwd, sessionIds: [id], createdAt: '2026-01-01', updatedAt: '2026-01-01',
     })
     assert.equal(parsed.path, expected)
     assert.equal(parsed.title, cwd)
+    const environment = tables.environments.valueSchema.parse({
+      resources: [{ kind: 'dir', path }, { kind: 'dir', path: '/root/second' }],
+      createdAt: parsed.createdAt, updatedAt: parsed.updatedAt,
+    })
+    assert.deepEqual(environment.resources.map(r => r.path), [expected, join(root, 'root/second')])
   }
   // The real file-locking addon lives in the APK. Exercise it on the device.
   if (process.platform === 'android') {
