@@ -1,3 +1,8 @@
+# Android has no desktop Documents lookup. DSH appends its own first-use
+# subdirectory under the private workspace prepared by NativeLayers.
+- id: workspace-controller
+  config:
+    documentsDirectory: !!js process.env.HOME + '/workspace'
 # The rescue profile must stay usable even when local tools are damaged.
 - id: office-kit
   disabled: !!js process.env.DSH_APP_SAFE_MODE === '1' || process.env.DSH_GO_OFFICE !== '1'

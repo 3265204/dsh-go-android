@@ -285,6 +285,7 @@ async function verifyLegacyChat(sessionId, title) {
   await mkdir(dir, { recursive: true })
   await writeFile(log, oldBytes)
   const rpc = await start({ dshHome })
+  assert.equal(await rpc('workspace/initializeDefault'), undefined)
   const [row] = (await rpc('session/list', { _request: {} })).items
   assert.equal(row.sessionId, sessionId)
   assert.equal(row.blank, false)
@@ -369,6 +370,23 @@ async function verifyShellApproval(rpc) {
   }
 }
 
+// DSH Web asks for the default before any session exists. Embedded and
+// expanded views may make the same request during their first load.
+async function verifyDefaultWorkspace(rpc) {
+  const initialize = () => rpc('workspace/initializeDefault')
+  const [{ workspace }, second] = await Promise.all([initialize(), initialize()])
+  assert.ok(workspace.workspaceId)
+  assert.equal(second.workspace.workspaceId, workspace.workspaceId)
+  assert.equal(workspace.path, join(cwd, 'deepseek-harness', 'default-workspace'))
+  assert.deepEqual(workspace.sessionIds, [])
+  const file = join(workspace.path, 'keep.txt')
+  await writeFile(file, 'preserve')
+  assert.equal((await rpc('workspace/delete', { request: { workspaceId: workspace.workspaceId } })).deleted, true)
+  assert.equal(await initialize(), undefined)
+  assert.equal(await readFile(file, 'utf8'), 'preserve')
+  console.log('Default Web workspace, concurrent first use and explicit removal passed')
+}
+
 async function verify() {
   await mkdir(cwd, { recursive: true })
   await mkdir(join(home, '.dsh'), { recursive: true })
@@ -376,6 +394,7 @@ async function verify() {
   model.listen(0, loopback)
   await once(model, 'listening')
   const rpc = await start()
+  await verifyDefaultWorkspace(rpc)
   assert.ok((await rpc('settings/describe')).namespaces)
   assert.ok((await rpc('models/catalog')).groups)
   assert.ok((await rpc('llm/listProviders')).length > 0)
