@@ -68,6 +68,8 @@ def verify_apk(path, abi):
                 size = 0
                 kit = "node_modules/@deepseek-ai/libreoffice-kit"
                 required = set()
+                if layer == "deps":
+                    required.add("node_modules/@dsh-go/tools/phone-bridge.mjs")
                 if layer == "dsh" and meta.get("officeKit"):
                     required.update(kit + "/" + part for part in ("lib/index.js", "lib/cli.js", "lib/worker.js", "LICENSE"))
                     required.update(kit + "-wasm/" + part for part in (
@@ -84,7 +86,7 @@ def verify_apk(path, abi):
                     if entry.size:
                         required.discard(entry.name)
                     size += entry.size
-                require(not required, f"Missing Office assets: {sorted(required)}")
+                require(not required, f"Missing {layer} assets: {sorted(required)}")
             require(size == meta["uncompressedBytes"], f"Wrong layer size: {name}")
         return manifest["runtimeVersion"]
 

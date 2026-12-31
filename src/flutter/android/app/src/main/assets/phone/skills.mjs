@@ -1,13 +1,13 @@
 // App-owned integration over the installed runtime's public skill and request hooks.
 // Credentials and task transcripts stay in the engine. Native receives only read witnesses.
 import { constants as bufferLimits } from 'node:buffer';
-import { spawn } from 'node:child_process';
+import { connectPhone } from '@dsh-go/tools/phone-bridge.mjs';
 import { realpathSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 
 export const name = 'dsh-go-phone-skills';
 export const inject = ['skills', 'systemPrompt', 'tools', 'llm', 'agents'];
@@ -19,16 +19,14 @@ const MAX_RESPONSE = 32 * 1024;
 const RELEASE_GRACE_MS = 3000;
 
 const skillsRoot = join(process.env.DSH_HOME ?? join(homedir(), '.dsh'), 'skills');
-const relay = fileURLToPath(new URL('./relay.cjs', import.meta.url));
-const bridgeConfig = fileURLToPath(new URL('../../../var/lib/dsh-app/phone/bridge.json', import.meta.url));
 
-// Reuse the launch's authenticated relay. A failed request is never replayed; a later
+// Reuse the launch's authenticated socket. A failed request is never replayed; a later
 // independent operation may connect using a newly published endpoint in bridge.json.
 export function nativeBridge() {
   let peer, serial = 0, disposed = false;
   function connect() {
-    const child = spawn(process.execPath, [relay, bridgeConfig], { stdio: ['pipe', 'pipe', 'inherit'] });
-    const connection = { child, pending: new Map(), buffer: '', closed: false };
+    const controller = new AbortController();
+    const connection = { pending: new Map(), buffer: '', closed: false };
     peer = connection;
     connection.fail = () => {
       if (connection.closed) return;
@@ -37,13 +35,17 @@ export function nativeBridge() {
       for (const request of connection.pending.values()) request.reject(new Error('PHONE_SKILLS_UNAVAILABLE'));
       connection.pending.clear();
       connection.buffer = '';
-      child.kill();
+      controller.abort();
+      connection.socket?.destroy();
     };
-    child.on('error', connection.fail);
-    // close, not exit: a reply written just before exiting is still read from stdout first.
-    child.on('close', connection.fail);
-    child.stdin.on('error', connection.fail);
-    child.stdout.setEncoding('utf8').on('data', data => {
+    connection.ready = connectPhone(controller.signal).then(socket => {
+      if (connection.closed) { socket.destroy(); return; }
+      connection.socket = socket;
+      socket.on('error', connection.fail);
+      socket.once('close', connection.fail);
+      socket.setEncoding('utf8').on('data', receive);
+    }).catch(connection.fail);
+    function receive(data) {
       if (connection.closed) return;
       let start = 0;
       while (start < data.length) {
@@ -87,7 +89,7 @@ export function nativeBridge() {
         if (response.error) request.reject(new Error('PHONE_SKILLS_REFUSED'));
         else request.resolve(response.result);
       }
-    });
+    }
     return connection;
   }
   return {
@@ -97,8 +99,11 @@ export function nativeBridge() {
       return new Promise((resolve, reject) => {
         const catalog = params.op === 'catalog' ? { parts: [], units: 0 } : undefined;
         connection.pending.set(id, { resolve, reject, catalog });
-        connection.child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id,
-          method: 'dsh-go/phone-skills', params: catalog ? { ...params, catalogParts: 1 } : params }) + '\n');
+        connection.ready.then(() => {
+          if (connection.closed) return;
+          connection.socket.write(JSON.stringify({ jsonrpc: '2.0', id,
+            method: 'dsh-go/phone-skills', params: catalog ? { ...params, catalogParts: 1 } : params }) + '\n');
+        }).catch(connection.fail);
       });
     },
     close() { disposed = true; peer?.fail(); },

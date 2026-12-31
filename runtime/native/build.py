@@ -202,7 +202,8 @@ def layer_files(directory, dsh, *, overrides=False):
 def install_tools(root, data):
     dest = root / "node_modules/@dsh-go/tools"
     shutil.copytree(data, dest)
-    shutil.copyfile(HERE / "tools.mjs", dest / "tools.mjs")
+    for name in ("tools.mjs", "phone-bridge.mjs"):
+        shutil.copyfile(HERE / name, dest / name)
     pip, = (dest / "python/lib/python3.14/ensurepip/_bundled").glob("pip-*.whl")
     (dest / "python.json").write_text(json.dumps({
         "extensions": SPEC["pythonExtensions"], "pip": pip.relative_to(dest).as_posix(),
@@ -230,7 +231,7 @@ def layer(kind, modules, assets, overlay, tools=None, *, office=True):
     if dsh and not office:
         digest.update(b"without-office")
     if not dsh and tools:
-        inputs += [HERE / "tools.mjs", tools.parent / "files.json"]
+        inputs += [HERE / "tools.mjs", HERE / "phone-bridge.mjs", tools.parent / "files.json"]
         digest.update(tools.parent.name.encode())
     for path in inputs:
         digest.update(sha(path).encode())
