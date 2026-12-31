@@ -1,7 +1,7 @@
 // Host-only. The runtime test extracts the release layers into a fresh directory.
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { cp, mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { registerHooks } from 'node:module'
 import { createServer } from 'node:net'
 import { dirname, join, resolve } from 'node:path'
@@ -28,9 +28,6 @@ hooks.deregister()
 await mkdir(dirname(bridge), { recursive: true })
 // Never overwrite an existing endpoint, even if run outside the test harness.
 await writeFile(bridge, 'not JSON', { flag: 'wx' })
-await mkdir(moduleDir, { recursive: true })
-await cp(new URL('../../src/flutter/android/app/src/main/assets/phone/skills.mjs', import.meta.url),
-  join(moduleDir, 'skills.mjs'))
 const { nativeBridge } = await import(pathToFileURL(join(moduleDir, 'skills.mjs')))
 const { StdioClientTransport } = await import(pathToFileURL(join(root, 'opt/node_modules/@modelcontextprotocol/client/dist/stdio.mjs')))
 

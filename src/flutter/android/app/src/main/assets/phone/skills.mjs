@@ -120,18 +120,34 @@ function userHint(messages) {
   return user ? plainText(user).toLowerCase() : '';
 }
 
-let wordSegmenter;
+// Android's bundled Node can crash inside Intl.Segmenter.segment(). For this
+// local relevance hint, use Unicode words and adjacent characters in unspaced
+// Chinese and Japanese text. Keep pairs within a run and never split a surrogate.
+function skillKeywords(hint) {
+  const tokens = new Set();
+  const parts = hint.split(/([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]+)/u);
+  for (const [index, part] of parts.entries()) {
+    if (index % 2 === 0) {
+      for (const word of part.matchAll(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]+/gu)) tokens.add(word[0]);
+    } else {
+      let previous;
+      for (const character of part) {
+        if (previous) tokens.add(previous + character);
+        previous = character;
+      }
+    }
+  }
+  return tokens;
+}
 
 export function selectSkills(skills, hint) {
   const available = skills.filter(skill => skill.state !== 'suspended');
   if (available.length < 2) return available;
-  const tokens = new Set();
-  wordSegmenter ??= new Intl.Segmenter(undefined, { granularity: 'word' });
-  for (const { segment, isWordLike } of wordSegmenter.segment(hint)) {
-    if (isWordLike && segment.length > 1) tokens.add(segment);
-  }
+  hint = hint.normalize();
+  const tokens = skillKeywords(hint);
   const score = skill => {
-    const words = (skill.name + ' ' + skill.display + ' ' + skill.description + ' ' + skill.whenToUse).toLowerCase();
+    const words = (skill.name + ' ' + skill.display + ' ' + skill.description + ' ' + skill.whenToUse)
+      .toLowerCase().normalize();
     let points = 0;
     for (const app of skill.apps) if (hint.includes(app.toLowerCase())) points += 20;
     for (const word of tokens) if (words.includes(word)) points += 2;
