@@ -10,7 +10,7 @@ import '../web/web_target.dart';
 /// Opens the installed bundle in DSH Web, using the standard package identity.
 /// A label is only a fallback for older DSH pages without package markers.
 DshWebTarget pluginHomepageTarget(PluginBundle bundle) =>
-    DshWebTarget(pluginItem: [bundle.name, ...?bundle.meta?.title?.all]);
+    DshWebTarget(pluginPackage: bundle.name, pluginItem: [bundle.name, ...?bundle.meta?.title?.all]);
 
 class PluginHomepageButton extends ConsumerWidget {
   const PluginHomepageButton({super.key, required this.bundle});

@@ -47,6 +47,8 @@
   var CARD_MARKS = ['data-plugin-package', 'data-plugin-item'];
   // A card's way into its page ("查看 …").
   var CARD_OPEN = 'button[aria-label^="查看 "], button[aria-label^="View "]';
+  // 0.4's workspace rows have an exact title, followed by separate controls.
+  var ROW_OPEN = ':scope > button:first-child[aria-label]';
   // The crumb back at the top of a page inside the Plugins panel (a
   // plugin's, one of its parts', the experimental list).
   var PLUGINS_CRUMB = '[data-plugin-panel] button[class*="_crumb"]';
@@ -290,7 +292,7 @@
     return byName(root, 'button', names);
   }
 
-  async function openPluginItem(r, labels) {
+  async function openPluginItem(r, labels, pkg) {
     if (!(await openPanel(r, 'plugins'))) return false;
     var main = function () { return document.querySelector('[data-slot="main"]'); };
     var names = [];
@@ -310,7 +312,7 @@
         if (Date.now() - pressedAt > 600 && press(r, installedTab)) pressedAt = Date.now();
         return null;
       }
-      var cards = root.querySelector(CARD_OPEN);
+      var cards = root.querySelector(CARD_OPEN) || root.querySelector('[data-plugin-package] > button[aria-label]');
       if (cards) return cards;
       if (backs < 3 && Date.now() - pressedAt > 600) {
         // The panel also remembers another plugin's tab: 已安装 holds the cards.
@@ -326,6 +328,15 @@
       return null;
     }, 6000, r);
     if (!rendered) return false;
+    if (pkg) {
+      var rows = main().querySelectorAll('[data-plugin-package]');
+      if (rows.length) {
+        var own = Array.prototype.filter.call(rows, function (row) {
+          return row.getAttribute('data-plugin-package') === pkg;
+        });
+        return own.length === 1 && press(r, own[0].querySelector(ROW_OPEN) || own[0].querySelector(CARD_OPEN));
+      }
+    }
     var card = pluginCard(main(), labels, names);
     // Experimental bundles past the first few sit behind the group's "更多".
     if (!card && press(r, byName(main(), 'button', LABELS.more))) {
@@ -518,9 +529,23 @@
   }
 
   async function run(r, target) {
-    if (!(await waitFor(sidebar, 15000, r))) return finish(r, false, 'boot');
+    var plugin = !target.session && (target.pluginPackage || target.panel === 'plugins');
+    if (!(await waitFor(function () {
+      return (plugin && window.__dshAndroidPlugins) || sidebar();
+    }, 15000, r))) return finish(r, false, 'boot');
+    if (!live(r)) return false;
     r.booted = true;
+    if (window.DshAppOpen) window.DshAppOpen.postMessage('booted');
     r.until = Date.now() + STEPS_MS;
+    if (plugin) {
+      var manager = await waitFor(function () { return window.__dshAndroidPlugins; }, 1200, r);
+      if (manager) {
+        var opened = await waitFor(function () {
+          return live(r) && manager.open({name: target.pluginPackage, tab: target.pluginsTab});
+        }, 4000, r);
+        return finish(r, !!opened, target.pluginsTab ? 'pluginsTab' : 'pluginItem');
+      }
+    }
     if (target.session) {
       if (storedSession() !== target.session) return finish(r, false, 'session');
       // Selected but not on screen (a global panel is): boot shows it.
@@ -551,7 +576,7 @@
       ok = await openSettings(r, target.settings, target.settingsLabels, target.settingsPackage);
     } else if (target.pluginItem && target.pluginItem.length) {
       step = 'pluginItem';
-      ok = labels.length > 0 && (await openPluginItem(r, labels));
+      ok = labels.length > 0 && (await openPluginItem(r, labels, target.pluginPackage));
     } else if (target.rightbar) {
       step = 'rightbar';
       ok = await openRightbar(r, target.rightbar);

@@ -125,6 +125,10 @@ class NativeBundleTest(unittest.TestCase):
                          "dsh-plugin-market/lib/index.js", "dsh-client-ui-plugin-market/lib/client.js"):
                 with self.subTest(asset=name):
                     self.assertGreater((scope / name).stat().st_size, 0)
+            manager = scope / "dsh-client-ui-plugin-manager/lib/client.js"
+            self.assertIn("window.__dshAndroidPlugins", manager.read_text())
+            subprocess.run(["node", "--check", manager], check=True)
+            subprocess.run(["node", "--test", Path(__file__).with_name("test_native_plugin_web.mjs")], check=True)
             engine = scope / "libreoffice-kit-wasm"
             office = json.loads(assets.read_text())["layers"]["dsh"].get("officeKit", False)
             self.assertEqual(engine.is_dir(), office)

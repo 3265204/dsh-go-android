@@ -66,6 +66,14 @@ python3 runtime/native/build.py arm64-v8a --offline --overlay /path/to/overrides
 - 官方可选插件按 Android 实际打包内容列出。「自定义插件索引」默认关闭，需要时在插件页启用，再到 DSH 的「发现」添加可信索引。APK 不预设第三方目录。
 - 启动时用私有目录的真实路径加载认证、隐私、搜索和手机控制配置。安全模式跳过手机控制和用户插件。手机工具的 Android sh 有单独的系统授权和用户开关。
 
+## 带网页的插件
+
+从仓库根目录运行 `npm pack ./test/tool/fixtures/web-plugin --ignore-scripts`，将生成的 `dsh-android-web-example-1.1.0.tgz` 传到手机。进入「插件 → 添加插件」导入本地包，核对名称与版本后安装。打开示例插件、组件和 Counter 标签页，分别点击计数按钮验证交互。关闭或卸载示例后，重新加载的客户端不应再列出 Counter。
+
+[示例包](../../test/tool/fixtures/web-plugin/) 用 `dsh.bundle.patch` 声明 Android 组件，通过 `dsh.client` 和 `./client` 导出网页入口。客户端从 DSH 的模块加载器取得 React，向 `plugins.bundle.config` 注册包名，向 `plugins.row.config` 注册 `包名#组件编号`，向 `plugins.tab` 注册独立标签页。三个入口按需提供。图标由包内的 `icon` 路径指定。
+
+Android 适配器使用当前 DSH 插件管理器的注册信息和渲染器。升级 DSH 后要检查构建补丁是否仍匹配，再验证导航、标签页切换和组件启停。插件自带的页面运行在本机 DSH 中，外部网址不能作为嵌入入口。请只安装可信的包。
+
 ## ARM64 设备测试
 
 在隔离测试包 `dsh.go.android.test` 完成一次普通启动后，运行 `bash test/tool/run_native_device.sh -s <设备序列号>`。可用环境变量 `ADB` 指定 adb 路径。脚本校验安装 ABI 并使用 APK 自带的 ARM64 Node，测试模型列表、旧会话读写、WebSocket 订阅与重连、取消和分支、文件和图片上传、内置网页、插件启停、安装、自定义仓库更新、卸载和失败回滚、终端输入和调整大小、命令审批、Git 和 Python、Office 文档预览与损坏文件、工作区创建和重名、文件保留、会话置顶、搜索、归档、重启、损坏的工作区索引、手机桥握手、自动记忆和上下文压缩。对话使用临时目录和回环地址上的模拟模型，不需要真实账号或密钥。要覆盖安全模式，先在测试包中进入一次安全模式，再切回正常模式。脚本会在临时目录里加载生成的救援配置。如果测试包还未生成这份配置，脚本会明确报告跳过。
