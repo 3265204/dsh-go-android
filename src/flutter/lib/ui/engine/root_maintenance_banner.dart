@@ -57,7 +57,7 @@ class _RootMaintenanceBannerState extends ConsumerState<RootMaintenanceBanner> {
       child: Semantics(
         container: true,
         liveRegion: true,
-        label: '${l10n.fileSharingBannerTitle}。${l10n.fileSharingBannerBody}',
+        label: l10n.engineBannerSemantics(l10n.fileSharingBannerTitle, l10n.fileSharingBannerBody),
         child: Material(
           key: const ValueKey('root-maintenance-banner'),
           color: background,
