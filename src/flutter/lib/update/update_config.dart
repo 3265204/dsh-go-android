@@ -9,7 +9,7 @@ library;
 /// DSH_BETA_CHANNEL_ORIGIN and DSH_BETA_CHANNEL_TOKEN.
 
 /// GitHub repository the releases live in.
-const updateRepo = 'DSH-Android-Community/dsh-go-android';
+const updateRepo = 'DSH-Android-Community/dsh-android';
 
 /// `releases/latest` of the REST API: tag, notes, assets with sizes and
 /// SHA-256 digests. Unauthenticated: 60 requests per hour per IP.
@@ -108,7 +108,8 @@ class UpdateMirror {
       final tagged =
           segments.length == 6 &&
           segments[0] == repo[0] &&
-          segments[1] == repo[1] &&
+          // A cached release can still contain the pre-rename asset URL.
+          (segments[1] == repo[1] || segments[1] == 'dsh-go-android') &&
           segments[2] == 'releases' &&
           segments[3] == 'download' &&
           segments[4].startsWith('v') &&

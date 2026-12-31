@@ -1,6 +1,6 @@
 # DSH Go Android
 
-[English](README.en.md) · [下载安装包](https://github.com/DSH-Android-Community/dsh-go-android/releases/latest) · [开发文档](docs/README.md) · [参与贡献](CONTRIBUTING.md)
+[English](README.en.md) · [下载安装包](https://github.com/DSH-Android-Community/dsh-android/releases/latest) · [开发文档](docs/README.md) · [参与贡献](CONTRIBUTING.md)
 
 这是 [DeepSeek Harness（DSH）](https://github.com/deepseek-ai/deepseek-harness) 的非官方 Android 客户端。你可以在手机上管理对话和工作区、切换模型、使用 DSH 插件，也可以按需授权 AI 操作手机。
 
@@ -10,7 +10,7 @@
 
 ## 安装与使用
 
-1. 在 [Releases](https://github.com/DSH-Android-Community/dsh-go-android/releases) 选择与设备匹配的 APK。最低系统版本为 Android 8.0（API 26），大多数手机选 `arm64`。只下载发布页实际提供的架构。
+1. 在 [Releases](https://github.com/DSH-Android-Community/dsh-android/releases) 选择与设备匹配的 APK。最低系统版本为 Android 8.0（API 26），大多数手机选 `arm64`。只下载发布页实际提供的架构。
 2. 首次打开时按引导初始化引擎，配置[模型与渠道](src/flutter/assets/skills/dsh-go-guide/zh-02-models.md)。需要跨应用操作时，再查看[手机操控与权限](src/flutter/assets/skills/dsh-go-guide/zh-04-phone-control.md)。
 3. 升级时直接覆盖安装。若系统提示签名冲突，先核对来源和签名，不要卸载清数据。其他问题见[常见问题](src/flutter/assets/skills/dsh-go-guide/zh-11-faq.md)。
 

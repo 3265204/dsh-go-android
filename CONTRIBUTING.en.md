@@ -2,11 +2,11 @@
 
 [简体中文](CONTRIBUTING.md) · [Setup and checks](docs/development.md) · [Architecture](docs/architecture.md)
 
-We welcome fixes, features, translations, tests and documentation. Small changes can go straight to a pull request. For protocol changes, permissions, data migrations or large refactors, consider discussing the use case and approach in [Issues](https://github.com/DSH-Android-Community/dsh-go-android/issues) first. [Report security issues privately](SECURITY.en.md).
+We welcome fixes, features, translations, tests and documentation. Small changes can go straight to a pull request. For protocol changes, permissions, data migrations or large refactors, consider discussing the use case and approach in [Issues](https://github.com/DSH-Android-Community/dsh-android/issues) first. [Report security issues privately](SECURITY.en.md).
 
 ## From a branch to a pull request
 
-1. Create a topic branch from this repository’s current `main`. If you do not have write access, fork the repository first. Target `DSH-Android-Community/dsh-go-android:main`, not the original upstream project.
+1. Create a topic branch from this repository’s current `main`. If you do not have write access, fork the repository first. Target `DSH-Android-Community/dsh-android:main`, not the original upstream project.
 2. Keep each PR focused on one problem. For fixes, try to add a regression test that fails before the change and passes afterward. Leave unrelated formatting, renames and dependency updates out.
 3. Run the relevant checks below. Stage only the intended paths, inspect `git status --short` and `git diff --cached`, and keep keys, SDK settings, runtime archives, build caches and real user data out of the diff.
 4. Use an English type and a Chinese summary for commit titles: `type: 中文摘要`, for example `fix: 修复横屏下弹窗按钮被键盘遮挡的问题`. Push your topic branch to your remote, then open a PR on GitHub. Use a draft for work still under discussion.
