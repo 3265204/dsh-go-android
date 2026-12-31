@@ -51,7 +51,7 @@ make test
 
 ## 构建 APK
 
-[Android 原生 Node 运行时](../runtime/native/README.md)使用 [DSH 0.4.0-rc.2](../runtime/engine.json) 和 [nodejs-mobile 24.24.0-0](../runtime/native/engine.json)。在 Linux x86_64 构建机安装 Python 3.11 及以上、Git、curl、Node.js 24、npm 和 Android NDK。以下命令生成 ARM64 运行时，并构建与正式版并存的调试包。
+[Android 原生 Node 运行时](../runtime/native/README.md)使用 [DSH 0.4.0-rc.2](../runtime/engine.json) 和 [nodejs-mobile 24.24.0-0](../runtime/native/engine.json)。在 Linux x86_64 构建机安装 Python 3.11 及以上、Git、curl、Node.js 24、npm、GNU Make、GCC、patch 和 Android NDK。以下命令生成 ARM64 运行时，并构建与正式版并存的调试包。
 
 ```sh
 export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"

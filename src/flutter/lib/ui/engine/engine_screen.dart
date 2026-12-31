@@ -196,7 +196,7 @@ class EngineScreen extends ConsumerWidget {
                   mono: true,
                 ),
                 InfoRow(label: l10n.phoneEngineArchitecture, value: status.abi ?? '—', mono: true),
-                ...engineCapabilityRows(l10n, localNodeCapabilities),
+                ...engineCapabilityRows(l10n, status.inSafeMode ? safeNodeCapabilities : localNodeCapabilities),
               ],
             ),
             SettingsSection(

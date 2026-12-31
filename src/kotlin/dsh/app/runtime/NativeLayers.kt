@@ -28,8 +28,11 @@ internal class NativeLayers(private val base: File) {
     }
 
     private fun valid(dir: File, archive: RuntimeArchive) =
-        if (archive.asset == "deps.tgz") File(dir, "node-addon-require-builtin/lib/index.js").isFile
-        else File(dir, NativeLaunch.ENTRY).isFile && File(dir, "android.patch.yml").isFile
+        if (archive.asset == "deps.tgz") {
+            File(dir, "node-addon-require-builtin/lib/index.js").isFile &&
+                File(dir, NativeLaunch.TOOLS.removePrefix("opt/node_modules/")).isFile &&
+                File(dir, "@dsh-go/tools/python.json").isFile
+        } else File(dir, NativeLaunch.ENTRY).isFile && File(dir, "android.patch.yml").isFile
 
     fun requireStaged(archive: RuntimeArchive) {
         check(valid(directory(archive, installed = false), archive)) { "incomplete native JS layer" }

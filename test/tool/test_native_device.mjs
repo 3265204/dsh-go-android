@@ -24,6 +24,7 @@ const home = join(tmp, 'root')
 const cwd = join(home, 'workspace')
 const settings = join(tmp, 'test.patch.yml')
 const loopback = '127.0.0.1'
+let nextTool
 let prompts = 0
 let blocked = false
 let disconnected = false
@@ -58,6 +59,21 @@ const model = createServer(async (req, res) => {
     return res.end(JSON.stringify({ ...message, stop_reason: 'end_turn', content: [{ type: 'text', text }] }))
   }
   res.writeHead(200, { 'content-type': 'text/event-stream' })
+  if (nextTool && JSON.stringify(body.messages).includes(nextTool.marker)) {
+    assert.ok(body.tools.some(tool => tool.name === 'bash'))
+    const input = { command: nextTool.command, description: 'Write a number in the temporary workspace',
+      sandbox_permissions: 'danger-full-access', justification: 'Run the isolated Android Python fixture' }
+    nextTool = null
+    for (const item of [
+      { type: 'message_start', message },
+      { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'toolu_' + randomUUID(), name: 'bash', input: {} } },
+      { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: JSON.stringify(input) } },
+      { type: 'content_block_stop', index: 0 },
+      { type: 'message_delta', delta: { stop_reason: 'tool_use', stop_sequence: null }, usage: { output_tokens: 32 } },
+      { type: 'message_stop' },
+    ]) res.write('event: ' + item.type + '\ndata: ' + JSON.stringify(item) + '\n\n')
+    return res.end()
+  }
   for (const item of [
     { type: 'message_start', message },
     { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
@@ -162,7 +178,8 @@ async function start({ recovery = false, safe = false, dshHome = join(home, '.ds
     ? ['--profile', 'dsh-app-safe', '--from-default-profile', 'web', '--patch', safeOverlay]
     : ['web', '--patch', join(overlay, 'auth/auth.patch.yml'), '--patch', join(overlay, 'search.patch.yml')]
   const args = [
-    '--expose-internals', join(engine, 'node_modules/@deepseek-ai/dsh/lib/bin.js'), ...profile,
+    '--expose-internals', ...safe ? [] : ['--import', join(root, 'opt/node_modules/@dsh-go/tools/tools.mjs')],
+    join(engine, 'node_modules/@deepseek-ai/dsh/lib/bin.js'), ...profile,
     '--patch', settings, '--patch', join(engine, 'android.patch.yml'), '--patch', join(overlay, 'privacy.patch.yml'),
     '--host', loopback, '--port', String(port), '--no-open',
   ]
@@ -218,6 +235,7 @@ async function start({ recovery = false, safe = false, dshHome = join(home, '.ds
     assert.equal(body.rpcId, rpcId)
     return body.result.value
   }
+  rpc.mux = () => connectMux(url, cookie)
   rpc.search = args => search(url, cookie, args)
   rpc.follow = sessionId => follow(url, cookie, sessionId)
   rpc.upload = async (query, bytes) => {
@@ -278,6 +296,69 @@ async function verifyLegacyChat(sessionId, title) {
   console.log('Populated legacy conversation, title, search and append at original path passed')
 }
 
+async function verifyTerminal(rpc, sessionId) {
+  assert.deepEqual(await rpc('terminal/list', { sessionId }), [])
+  const shells = await rpc('terminal/shells', { agentId: sessionId })
+  assert.ok(shells[0].path.endsWith('/bash'))
+  const tty = { id: randomUUID(), rows: 23, cols: 82 }
+  const created = await rpc('terminal/create', { agentId: sessionId, request: tty })
+  assert.equal(created.id, tty.id)
+  const mux = await rpc.mux()
+  try {
+    const streamId = mux.open('terminal/attach', { agentId: sessionId, id: tty.id })
+    await eventually(() => mux.received(streamId, 'snapshot'), 'terminal snapshot missing')
+    const send = value => mux.socket.send(JSON.stringify({ type: 'item', streamId, value }))
+    send({ type: 'resize', sequence: 1, rows: 30, cols: 99 })
+    send({ type: 'write', sequence: 2, data: 'stty size; id -u; git --version; python3 -c "print(67*83)"\r' })
+    const output = () => mux.frames.filter(f => f.streamId === streamId && f.value?.type === 'output')
+      .map(f => f.value.data).join('').replaceAll('\r', '')
+    await eventually(() => output().includes('5561\n'), 'terminal command failed')
+    assert.ok(output().includes('30 99\n'))
+    assert.ok(output().includes('\n' + process.getuid() + '\n'))
+    assert.ok(output().includes('git version '))
+  } finally {
+    mux.socket.terminate()
+    await rpc('terminal/close', { agentId: sessionId, id: tty.id })
+  }
+  await assert.rejects(rpc('terminal/create', { agentId: sessionId, request: tty }), /unavailable/)
+  console.log('Terminal resize, UID, Git and Python, close and closed ID rejection passed')
+}
+
+async function verifyShellApproval(rpc) {
+  const { sessionId } = await rpc('session/create', { request: { cwd, agentPreset: 'standard' } })
+  const mux = await rpc.mux()
+  try {
+    const clientId = mux.frames.find(f => f.value?.type === 'ready').value.clientId
+    const file = join(cwd, 'shell-result.txt')
+    for (const decision of ['rejected', 'allowed-once']) {
+      const command = 'python3 -c "print(67*83)" > shell-result.txt'
+      const marker = 'commandfixture-' + randomUUID()
+      nextTool = { command, marker }
+      const begin = mux.frames.length
+      await rpc('session/prompt', { request: { sessionId, requestId: randomUUID(), mode: 'queue',
+        content: [{ type: 'text', text: marker }] } })
+      const find = () => mux.frames.slice(begin).find(f => f.value?.event === 'approval/request')?.value
+      await eventually(find, 'no Bash approval request')
+      const event = find()
+      assert.equal(event.agentId, sessionId)
+      assert.equal(event.request.toolName, 'bash')
+      assert.ok(event.request.callId)
+      assert.match(event.request.reason, /Run the isolated Android Python fixture/)
+      assert.ok(!existsSync(file))
+      await rpc('$events/result', { clientId, eventId: event.eventId, outcome: { kind: 'result', value: decision } })
+      await eventually(async () => {
+        const rows = (await rpc('session/list', { _request: {} })).items
+        return rows.find(row => row.sessionId === sessionId)?.running === false
+      }, 'approved turn did not end')
+      if (decision === 'rejected') assert.ok(!existsSync(file))
+      else assert.equal(await readFile(file, 'utf8'), '5561\n')
+    }
+    console.log('Model Bash call waited for a decision, rejection kept files unchanged, one-shot execution passed')
+  } finally {
+    mux.socket.terminate()
+  }
+}
+
 async function verify() {
   await mkdir(cwd, { recursive: true })
   await mkdir(join(home, '.dsh'), { recursive: true })
@@ -334,7 +415,7 @@ async function verify() {
   assert.deepEqual(await rpc('schedule/catalog'), [])
   assert.deepEqual((await rpc('schedule/list', { request: { sessionId } })).items, [])
   await assert.rejects(rpc('job/kill', { request: { sessionId, jobId: 'absent' } }), /job\/not-found/)
-  await assert.rejects(rpc('terminal/list', { request: { sessionId } }), /HTTP 404/)
+  await verifyTerminal(rpc, sessionId)
   const createDirectory = { path: cwd, name: '第二工作区' }
   const path = await rpc('directoryPicker/createDirectory', createDirectory)
   assert.equal(path, join(cwd, createDirectory.name))
@@ -470,6 +551,8 @@ async function verify() {
   })
   assert.ok(JSON.stringify(branchPage.records).includes('arm64fixture after cancel'))
   console.log('WebSocket snapshot, live reply, reconnect, mid-stream cancel, resume and fork passed')
+  link.terminate()
+  await verifyShellApproval(resumed)
   await stop()
   const storage = join(home, '.dsh/storages')
   const original = join(storage, 'workspace.json')
@@ -498,6 +581,7 @@ async function verify() {
   const emergency = await rescue('session/create', { request: { cwd } })
   assert.equal(emergency.agentPreset, 'ptc')
   assert.ok((await rescue('models/catalog')).groups)
+  await assert.rejects(rescue('terminal/list', { sessionId: emergency.sessionId }), /HTTP 404/)
   await assert.rejects(rescue('pluginManager/listPlugins'), /HTTP 404/)
   await assert.rejects(rescue('appAuth/list'), /HTTP 404/)
   console.log('Safe profile, isolated history, preset and disabled integrations passed')

@@ -1,12 +1,12 @@
-# This engine has no Linux shell, PTY, Office installation or pnpm.
+# The rescue profile must stay usable even when local tools are damaged.
 - id: office-kit
   disabled: true
 - id: skill-office
   disabled: true
 - id: terminal-controller
-  disabled: true
+  disabled: !!js process.env.DSH_APP_SAFE_MODE === '1'
 - id: ui-sidebar-terminal
-  disabled: true
+  disabled: !!js process.env.DSH_APP_SAFE_MODE === '1'
 - id: ui-sidebar-documentpreview
   disabled: true
 - id: preset-minimal

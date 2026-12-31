@@ -1,26 +1,42 @@
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../runtime/runtime_state.dart';
 import './connection_state.dart';
 
-/// These capabilities come from the packaged Android runtime and its overlay.
-/// Android shell access via the separate phone tool is not a DSH terminal.
-const localNodeCapabilities = RuntimeCapabilities(
+/// Safe mode starts without local command or package management tools.
+final localSafeModeProvider = Provider<bool>(
+  (ref) => ref.watch(localRuntimeProvider.select((s) => s.status.inSafeMode)),
+);
+
+const safeNodeCapabilities = RuntimeCapabilities(
   platform: 'android',
   shell: RuntimeShellCapabilities(kind: RuntimeShellKind.none, pty: RuntimeSupport.unsupported),
-  plugins: RuntimePluginCapabilities(bundled: RuntimeSupport.supported, marketInstall: RuntimeSupport.unsupported),
+  plugins: RuntimePluginCapabilities(bundled: RuntimeSupport.unsupported, marketInstall: RuntimeSupport.unsupported),
   python: RuntimeSupport.unsupported,
 );
 
-/// Do not offer a terminal while connected to the on-device engine.
-final showTerminalProvider = Provider.autoDispose<bool>(
-  (ref) => ref.watch(activeConnectionProvider.select((c) => c.value?.isLocal == false)),
+const localNodeCapabilities = RuntimeCapabilities(
+  platform: 'android',
+  shell: RuntimeShellCapabilities(kind: RuntimeShellKind.system, pty: RuntimeSupport.supported),
+  plugins: RuntimePluginCapabilities(bundled: RuntimeSupport.supported, marketInstall: RuntimeSupport.unsupported),
+  python: RuntimeSupport.supported,
+  nodeScripts: RuntimeNodeScripts.process,
+  processSpawn: RuntimeSupport.supported,
 );
+
+/// Keep the remote Host's own transport restrictions.
+final showTerminalProvider = Provider.autoDispose<bool>((ref) {
+  final local = ref.watch(activeConnectionProvider.select((c) => c.value?.isLocal));
+  return local != null && (!local || !ref.watch(localSafeModeProvider));
+});
 
 /// Read again whenever the connection changes. Null when there's no answer.
 final runtimeCapabilitiesProvider = FutureProvider.autoDispose<RuntimeCapabilities?>((ref) async {
   final connection = ref.watch(activeConnectionProvider).value;
-  if (connection?.isLocal == true) return localNodeCapabilities;
+  if (connection?.isLocal == true) {
+    return ref.watch(localSafeModeProvider) ? safeNodeCapabilities : localNodeCapabilities;
+  }
   final client = connection?.client;
   if (client == null || !client.canReadRuntimeCapabilities) return null;
   try {

@@ -4,7 +4,7 @@ Android 只打包原生 Node.js 引擎。正式应用 ID 为 `dsh.go.android`，
 
 ## 首次构建
 
-在 Linux x86_64 上按[开发环境](../../docs/development.md)准备 Flutter、Android SDK 和 JDK。另需 Python 3.11 以上、Git、curl、Node.js 24、npm 和 Android NDK。以下命令在仓库根目录执行，示例使用 NDK r28c。
+在 Linux x86_64 上按[开发环境](../../docs/development.md)准备 Flutter、Android SDK 和 JDK。另需 Python 3.11 以上、Git、curl、Node.js 24、npm、GNU Make、GCC、patch 和 Android NDK。以下命令在仓库根目录执行，示例使用 NDK r28c。
 
 ```sh
 export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
@@ -23,6 +23,14 @@ python3 test/tool/verify_native_apk.py src/flutter/build/app/outputs/apk/arm64/d
 ```
 
 x64 目标使用 `x86_64`、`:app:verifyX64DebugRuntime`、`:app:assembleX64Debug` 和 `android-x64`，检查 APK 时加 `--abi x86_64`。需要验证正式包身份时，去掉测试包环境变量，使用相应的 Profile 构建任务。
+
+## 本机命令行
+
+[构建脚本](android_tools.py)按 [SHA-256 清单](tools.lock.json)下载 GNU Bash 5.3 和 20 个修订、Git 2.98.0、curl 8.24.0 和 CPython 3.14.11 的 Android 发行包。NDK 交叉编译 Bash、Git、HTTP 助手、Python 启动器和 node-pty。首次构建后可以用 `--offline` 重用本地缓存。
+
+- 可执行程序和 Python 扩展由 APK 在 `nativeLibraryDir` 安装。标准库和许可在 `deps.tgz`。正常启动会更新私有命令别名、扩展链接和 Node 信任的 CA 证书。安全模式跳过工具初始化。
+- 在会话终端中运行 `bash`、`git`、`python3`、`pip` 或 `node`。Git 支持本地仓库与 HTTP(S)，没有内置 SSH 客户端。pip 默认放入用户目录，优先使用纯 Python 包，依赖桌面二进制扩展的包需要 Android 版本。
+- 终端使用普通应用 UID，Android Shell 工具另行授权。模型发起的 Bash 调用保留 DSH 权限检查。系统不提供桌面沙箱时，越出当前策略的命令需要明确批准。
 
 ## 只改 DSH 代码
 
@@ -44,9 +52,9 @@ python3 runtime/native/build.py arm64-v8a --offline --overlay /path/to/overrides
 
 - `DshService` 从 Android 原生库目录直接启动 Node 子进程。Flutter 仍通过回环地址访问 DSH 的本地接口。原生文件辅助库提供文件锁和同一文件系统内的排他发布。
 - `deps.tgz` 存放第三方依赖，`dsh.tgz` 存放 DSH 包和补丁。`rootfs` 是兼容旧数据的私有目录名。首次升级会保留主目录和救援对话，旧文件链接转为可读文件，其他系统文件隔离存放。确认升级正常后，在「设置 → 本机引擎」中单独清理旧系统备份。
-- 本机提供聊天、会话持久化、文件、搜索、工作区恢复、跨会话记忆、内置网页和插件启停。交互式终端、Bash、Git、Python、Office、pnpm 和桌面操控未随包提供。需要 pnpm 的插件安装、更新和卸载在修改用户配置前返回不可用。
+- 本机提供聊天、会话持久化、文件、搜索、工作区恢复、跨会话记忆、内置网页和插件启停。本机支持 Bash 终端、Git 和 Python。Office、pnpm 和桌面操控未随包提供。需要 pnpm 的插件安装、更新和卸载在修改用户配置前返回不可用。
 - 启动时用私有目录的真实路径加载认证、隐私、搜索和手机控制配置。安全模式跳过手机控制和用户插件。手机工具的 Android sh 有单独的系统授权和用户开关。
 
 ## ARM64 设备测试
 
-在隔离测试包 `dsh.go.android.test` 完成一次普通启动后，运行 `bash test/tool/run_native_device.sh -s <设备序列号>`。可用环境变量 `ADB` 指定 adb 路径。脚本校验安装 ABI 并使用 APK 自带的 ARM64 Node，测试模型列表、旧会话读写、WebSocket 订阅与重连、取消和分支、文件和图片上传、内置网页、插件开关和安装限制、工作区创建和重名、文件保留、会话置顶、搜索、归档、重启、损坏的工作区索引、手机桥握手、自动记忆和上下文压缩。对话使用临时目录和回环地址上的模拟模型，不需要真实账号或密钥。要覆盖安全模式，先在测试包中进入一次安全模式，再切回正常模式。脚本会在临时目录里加载生成的救援配置。如果测试包还未生成这份配置，脚本会明确报告跳过。
+在隔离测试包 `dsh.go.android.test` 完成一次普通启动后，运行 `bash test/tool/run_native_device.sh -s <设备序列号>`。可用环境变量 `ADB` 指定 adb 路径。脚本校验安装 ABI 并使用 APK 自带的 ARM64 Node，测试模型列表、旧会话读写、WebSocket 订阅与重连、取消和分支、文件和图片上传、内置网页、插件开关和安装限制、终端输入和调整大小、命令审批、Git 和 Python、工作区创建和重名、文件保留、会话置顶、搜索、归档、重启、损坏的工作区索引、手机桥握手、自动记忆和上下文压缩。对话使用临时目录和回环地址上的模拟模型，不需要真实账号或密钥。要覆盖安全模式，先在测试包中进入一次安全模式，再切回正常模式。脚本会在临时目录里加载生成的救援配置。如果测试包还未生成这份配置，脚本会明确报告跳过。

@@ -189,25 +189,33 @@ void main() {
     expect(targets.singleWhere((t) => t.isLocal).canInstall, isFalse);
   });
 
-  test('the local Android engine offers bundled plugins without a package manager or terminal', () async {
+  test('the local Android engine offers a PTY, Python and bundled plugins', () async {
     final client = DshClient(DshConnection(Uri.parse('http://127.0.0.1:9102')));
     addTearDown(client.close);
     final local = HostConnection(client: client, isLocal: true);
-    final c = ProviderContainer.test(
+    ProviderContainer scope(bool safe) => ProviderContainer.test(
       overrides: [
-        localSafeModeProvider.overrideWithValue(false),
+        localSafeModeProvider.overrideWithValue(safe),
         readListLiveConnectionProvider.overrideWithValue(local),
         activeConnectionProvider.overrideWithValue(AsyncData(local)),
         localConnectionProvider.overrideWithBuild((ref, _) => local),
       ],
     );
+    final c = scope(false);
     final caps = await c.read(runtimeCapabilitiesProvider.future);
     expect(caps?.plugins.bundled, RuntimeSupport.supported);
-    expect(caps?.shell.pty, RuntimeSupport.unsupported);
+    expect(caps?.shell.pty, RuntimeSupport.supported);
+    expect(caps?.shell.kind, RuntimeShellKind.system);
+    expect(caps?.python, RuntimeSupport.supported);
+    expect(caps?.nodeScripts, RuntimeNodeScripts.process);
     expect(c.read(pluginHostProvider)?.canInstall, isFalse);
     expect(c.read(importTargetsProvider).single.canInstall, isFalse);
-    expect(c.read(showTerminalProvider), isFalse);
-    expect(c.read(terminalBackendProvider('chat'))?.supported, isFalse);
+    expect(c.read(showTerminalProvider), isTrue);
+    expect(c.read(terminalBackendProvider('chat'))?.supported, isTrue);
+    final rescue = scope(true);
+    expect((await rescue.read(runtimeCapabilitiesProvider.future))?.shell.pty, RuntimeSupport.unsupported);
+    expect(rescue.read(showTerminalProvider), isFalse);
+    expect(rescue.read(terminalBackendProvider('chat'))?.supported, isFalse);
     const error = DshRemoteException('plugin-manager/install-unavailable', 'not packaged');
     expect(describePluginError(error).kind, PluginFailureKind.unsupported);
   });

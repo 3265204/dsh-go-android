@@ -27,7 +27,7 @@ If a host restarted while chats were running, an **After the restart** banner ap
 
 ## Updates and data from previous versions
 
-DSH runs in a native Android Node.js process. Routine updates replace changed engine components and keep workspaces, chats, settings and skills. For interactive terminals, Git, Python or other command-line tools, use a remote host with those tools available.
+DSH runs in a native Android Node.js process. Routine updates replace changed engine components and keep workspaces, chats, settings and skills. The on-device terminal includes Bash, Git, Node.js and Python 3. Other commands depend on the device.
 
 The first upgrade keeps your home and Safe mode data, converts old linked files and parks the previous system directories in a backup. Tools installed in those directories no longer run. If the upgrade stops, check free space and retry. Leave recovery directories intact.
 

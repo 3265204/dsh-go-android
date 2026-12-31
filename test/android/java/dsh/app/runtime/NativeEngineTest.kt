@@ -74,12 +74,28 @@ class NativeEngineTest {
         writeText(text)
     }
 
+    private fun File.stageDependencies() {
+        write("node_modules/node-addon-require-builtin/lib/index.js")
+        write(NativeLaunch.TOOLS.removePrefix("opt/"))
+        write("node_modules/@dsh-go/tools/python.json")
+    }
+
+    @Test fun incompleteToolsCannotReplaceWorkingDependencies() {
+        val base = tmp.newFolder()
+        val layers = NativeLayers(base)
+        val deps = RuntimeManifest.fromJson(manifest()).archives.first()
+        val ready = base.write("rootfs.version", "previous")
+        layers.staging(deps).write("node_modules/node-addon-require-builtin/lib/index.js")
+        assertThrows(IllegalStateException::class.java) { layers.activate(listOf(deps), "next", {}, {}) {} }
+        assertEquals("previous", ready.readText())
+    }
+
     @Test fun changingDshDoesNotTouchDependenciesOrHomeAndRetriesAfterInterruption() {
         val base = tmp.newFolder()
         val layers = NativeLayers(base)
         val original = RuntimeManifest.fromJson(manifest())
         val deps = original.archives.first()
-        layers.staging(deps).write("node_modules/node-addon-require-builtin/lib/index.js")
+        layers.staging(deps).stageDependencies()
         fun stage(archive: RuntimeArchive) {
             layers.staging(archive).write(NativeLaunch.ENTRY, archive.sha256)
             layers.staging(archive).write("android.patch.yml")
@@ -113,7 +129,7 @@ class NativeEngineTest {
         val layers = NativeLayers(base)
         val image = RuntimeManifest.fromJson(manifest())
         fun stage() {
-            layers.staging(image.archives.first()).write("node_modules/node-addon-require-builtin/lib/index.js")
+            layers.staging(image.archives.first()).stageDependencies()
             layers.staging(image.archives.last()).apply {
                 write(NativeLaunch.ENTRY)
                 write("android.patch.yml")
@@ -206,12 +222,14 @@ class NativeEngineTest {
         assertEquals(base.resolve("root/workspace"), normal.directory())
         assertEquals(base.resolve("root/.dsh").path, normal.environment()["DSH_HOME"])
         assertTrue(normal.command().contains(base.path + PhoneGuest.PATCH))
+        assertEquals(base.resolve(NativeLaunch.TOOLS).toURI().toASCIIString(), normal.command()[3])
         assertEquals(listOf("--host", "127.0.0.1", "--port", "9876", "--no-open"), normal.command().takeLast(5))
         val safe = plan(true)
         assertEquals(base.path + SafeMode.HOME, safe.environment()["DSH_HOME"])
         assertFalse(safe.command().contains(base.path + PhoneGuest.PATCH))
         assertFalse(safe.command().contains(base.path + AppAuthGuest.PATCH))
         assertTrue(safe.command().contains(base.path + SafeMode.OVERLAY))
+        assertFalse(safe.command().contains("--import"))
         for (p in listOf(normal, safe)) {
             assertEquals(base.path + RuntimePrivacyGuest.PATCH, p.command().dropLast(5).last())
             assertEquals(base.canonicalPath, p.environment()["DSH_GO_RUNTIME_ROOT"])

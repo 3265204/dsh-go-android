@@ -37,7 +37,7 @@ flowchart LR
 - [构建脚本](../runtime/native/README.md)从锁定的 npm 依赖构建 `deps.tgz` 和 `dsh.tgz`。`RuntimeInstaller` 按 schema 3 清单校验差异层，再在暂存目录解压并检查文件。`NativeLayers` 在激活成功后写版本标记。只更新 DSH 时复用依赖层。
 - 数据目录沿用 `files/runtime/rootfs`，使原有文档 ID 继续有效。`opt/node_modules` 放依赖，`opt/dsh` 放 DSH，`root/.dsh` 保存会话、配置和技能，`root/workspace` 是默认工作区。[LocalPaths](../src/flutter/lib/runtime/local_paths.dart)从 Android 私有目录推导实际路径。旧会话里的 `/root` 在读取时转换，磁盘上的原始头保持不变。访问手机共享目录还要检查本机连接、用户开关和 Android 权限。
 - [旧版迁移](../src/kotlin/dsh/app/runtime/LegacyRuntimeMigration.kt)把旧文件链接转换为 Android 能读取的文件，保留用户主目录和救援数据。其他旧系统文件移至 `files/runtime/previous-system`，不会被启动。中断后可重试，确认数据无误后可从本机引擎页单独删除备份。
-- 本机提供聊天、文件、内置网页与插件管理。需要交互式终端、Python、Office 或市场包管理器时，连接具备相应能力的远程主机。手机工具的 Android sh 由用户单独授权。
+- 本机提供聊天、文件、内置网页和插件管理。Flutter 终端通过 DSH 的双向通道驱动 node-pty，启动 APK 中的 Bash。Git、Python 和终端都继承应用 UID。手机工具的 Android sh 由用户单独授权。
 
 ## RuntimeStatus
 

@@ -1,2 +1,3 @@
 # Nested patches are applied to upstream sources byte for byte; never convert their line endings.
 runtime/patches/**/*.diff -text whitespace=-space-before-tab
+runtime/native/*.diff -text whitespace=-space-before-tab

@@ -96,11 +96,11 @@ object GuestSetup {
             val cwd = File(rootfs, "root/workspace").absolutePath
             val environment = if (english) {
                 "$AGENTS_MARKER -->\nDSH runs directly on Android. Use file tools in `$cwd`. " +
-                    "Bash, Python, Git and Office are unavailable. {STORAGE_LINE}\n"
+                    "Use Bash, Git and Python 3 locally. Request approval before running outside the workspace. {STORAGE_LINE}\n"
             } else {
                 // l10n:keep agent prompt
                 "$AGENTS_MARKER -->\nDSH 在 Android 上直接运行。请使用文件工具访问 `$cwd`。" +
-                    "当前环境未提供 Bash、Python、Git 和 Office。{STORAGE_LINE}\n"
+                    "本机提供 Bash、Git 和 Python 3。在工作区外运行命令前先请求授权。{STORAGE_LINE}\n"
             }
             val text = environment.replace(
                 "{STORAGE_LINE}",
