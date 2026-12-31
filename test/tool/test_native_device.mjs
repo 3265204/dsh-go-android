@@ -225,15 +225,24 @@ async function start({ recovery = false, safe = false, registry, dshHome = join(
   assert.ok((await page.text()).includes('__DSH_BOOT__'), 'browser module table absent')
   const rpc = async (method, args = {}) => {
     const rpcId = randomUUID()
+    const office = method === 'officeKit/render'
     const res = await fetch(url + '/api/' + method, {
       method: 'POST', headers: { cookie, 'content-type': 'application/json' },
       body: JSON.stringify({ type: 'client-request', method, rpcId, payload: { args } }),
-      signal: AbortSignal.timeout(method.startsWith('pluginManager/') ? 120000 : 20000),
+      signal: AbortSignal.timeout(office ? 150000 : method.startsWith('pluginManager/') ? 120000 : 20000),
     })
     if (res.status !== 200) throw Error(method + ' HTTP ' + res.status)
-    const body = await res.json()
+    const form = office && res.headers.get('content-type')?.includes('multipart/form-data') ? await res.formData() : null
+    const body = form ? JSON.parse(form.get('metadata')) : await res.json()
     if (!body.result?.ok) throw Error(method + ' ' + body.result?.error?.code)
     assert.equal(body.rpcId, rpcId)
+    if (form) {
+      assert.equal(body.attachments.length, 1)
+      const { path, codec, part } = body.attachments[0]
+      assert.deepEqual(path, ['data'])
+      assert.equal(codec, 'bytes')
+      body.result.value.data = Buffer.from(await form.get(part).arrayBuffer())
+    }
     return body.result.value
   }
   rpc.mux = () => connectMux(url, cookie)
@@ -403,7 +412,8 @@ async function verify() {
   assert.ok(binary.file.attachmentId)
   assert.deepEqual(binary.file, inline.file)
   await assert.rejects(rpc.upload({ sessionId: 'absent', name }, bytes), /session\/not-found/)
-  assert.ok(Array.isArray((await rpc('skills/list', { request: { sessionId } })).skills))
+  const { verifyOffice } = await import('./test_native_office.mjs')
+  await verifyOffice({ rpc, sessionId, root, cwd })
   await assert.rejects(rpc('skills/list', { request: { sessionId: 'missing' } }), /session\/not-found/)
   assert.deepEqual(await rpc('schedule/catalog'), [])
   assert.deepEqual((await rpc('schedule/list', { request: { sessionId } })).items, [])
@@ -579,6 +589,9 @@ async function verify() {
   await assert.rejects(rescue('terminal/list', { sessionId: emergency.sessionId }), /HTTP 404/)
   await assert.rejects(rescue('pluginManager/listPlugins'), /HTTP 404/)
   await assert.rejects(rescue('pluginManager/installBundle', { spec: './missing.tgz' }), /HTTP 404/)
+  await assert.rejects(rescue('officeKit/render', {
+    workspaceFileScopeId: emergency.sessionId, path: join(cwd, '中文 预览.docx'), priority: 'foreground',
+  }), /HTTP 404/)
   await assert.rejects(rescue('appAuth/list'), /HTTP 404/)
   console.log('Safe profile, isolated history, preset and disabled integrations passed')
 }

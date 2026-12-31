@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../l10n/l10n.dart';
+import '../../runtime/runtime_state.dart';
 import './artifacts.dart';
 import '../engine/connection_state.dart';
 import './image_snapshots.dart';
@@ -65,6 +66,7 @@ class ArtifactFiles {
   ArtifactFiles({
     required this.connection,
     required this.channel,
+    this.officeEnabled = true,
     Future<void> Function(ShareParams params)? share,
     Future<Directory> Function()? cacheRoot,
     ImageSnapshots? snapshots,
@@ -74,6 +76,7 @@ class ArtifactFiles {
 
   final HostConnection? connection;
   final FilesChannel channel;
+  final bool officeEnabled;
   final ImageSnapshots snapshots;
   final Future<void> Function(ShareParams params) _share;
   final Future<Directory> Function() _cacheRoot;
@@ -108,7 +111,7 @@ class ArtifactFiles {
   }
 
   /// Whether the Host can turn Office files into PDFs for a preview.
-  bool get canConvertOffice => connection?.client.canRenderOfficePdf ?? false;
+  bool get canConvertOffice => officeEnabled && (connection?.client.canRenderOfficePdf ?? false);
 
   /// A PDF of an Office file, converted by the Host (as the official Web
   /// client previews them) and kept in the cache until the file changes.
@@ -424,13 +427,16 @@ String _fnv(String text) {
 /// Host names are editable; only the selected transport and stable id own history.
 String imageSnapshotHost(HostConnection connection) => '${connection.kind.name}:${connection.hostId ?? ''}';
 
-final artifactFilesProvider = Provider<ArtifactFiles>(
-  (ref) => ArtifactFiles(
-    connection: ref.watch(activeConnectionProvider).value,
+final artifactFilesProvider = Provider<ArtifactFiles>((ref) {
+  final connection = ref.watch(activeConnectionProvider).value;
+  return ArtifactFiles(
+    connection: connection,
     channel: ref.watch(filesChannelProvider),
     snapshots: ref.watch(imageSnapshotsProvider),
-  ),
-);
+    officeEnabled:
+        connection?.isLocal != true || ref.watch(localRuntimeProvider.select((s) => s.status.supportsOfficeKit)),
+  );
+});
 
 /// Chat thumbnails share the same immutable file as the turn's inline image.
 final turnArtifactThumbnailProvider = FutureProvider.autoDispose.family<ImageProvider?, (String, String, int)>((

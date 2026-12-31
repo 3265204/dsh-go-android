@@ -192,6 +192,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             "installedVersion" to runCatching { installer.installedVersion() }.getOrNull(),
             "dshVersion" to runCatching { manifest.dshVersion }.getOrNull(),
             "nodeVersion" to runCatching { manifest.nodeVersion }.getOrNull(),
+            "bundledOfficeKit" to runCatching { manifest.archives.any { it.officeKit } }.getOrDefault(false),
             "bundledPromptMemory" to runCatching { manifest.hasPromptMemory }.getOrDefault(false),
             "hasLegacyBackup" to runCatching { installer.legacy.hasBackup() }.getOrDefault(false),
             "phase" to phase.wire,

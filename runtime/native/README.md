@@ -32,6 +32,15 @@ x64 目标使用 `x86_64`、`:app:verifyX64DebugRuntime`、`:app:assembleX64Debu
 - 在会话终端中运行 `bash`、`git`、`python3`、`pip`、`node` 或 `pnpm`。Git 支持本地仓库与 HTTP(S)，没有内置 SSH 客户端。pip 默认放入用户目录，优先使用纯 Python 包，依赖桌面二进制扩展的包需要 Android 版本。
 - 终端使用普通应用 UID，Android Shell 工具另行授权。模型发起的 Bash 调用保留 DSH 权限检查。系统不提供桌面沙箱时，越出当前策略的命令需要明确批准。
 
+## Office 预览和转换
+
+默认将 [LibreOffice Kit](https://github.com/deepseek-ai/dsh-libreoffice-kit) 的 JS 适配层和官方 WASM 引擎放进 `dsh.tgz`。本机 DSH 的 Office 技能、工作区预览和终端共用这份引擎。手机无需安装 Office 套件，文档在设备本地转换。
+
+- 普通启动加载 Office 技能，使用 `/system/fonts`。服务端同时转换一份文档，单次超时 120 秒。未安装原始字体时，字形和换行可能不同。
+- `dsoffice capabilities --json` 显示当前引擎支持的格式。可运行 `dsoffice convert --input demo.docx --output demo.pdf`、`dsoffice render --input slides.pptx --output-dir images --pages 1` 或 `dsoffice recalculate --input sheet.xlsx --output recalculated.xlsx`。重算请用新的输出文件。
+- 需要小体积 APK 时，在构建运行时的命令加上 `--without-office`。ARM64 测试构建可减少约 46 MiB 压缩资源。此选项不改变 npm 锁文件和首次下载的依赖。安全模式及轻量版不启用本地 Office 转换，Flutter 自带的表格和 PDF 阅读功能仍然可用。
+- 文档转换和预览不需要 Python。编写 Office 脚本要额外准备相应的库和 Android 兼容依赖。
+
 ## 只改 DSH 代码
 
 首次构建会校验并缓存 [nodejs-mobile 24.24.0-0](https://github.com/digidem/nodejs-mobile/releases/tag/v24.24.0-0)，用锁文件执行一次 `npm ci`。保持 `runtime/.cache/native/` 内的依赖只读。在单独的目录里按 npm 的相对路径放入编译后的文件，例如 `@deepseek-ai/dsh-agent/lib/index.js`，将其上级目录传给 `--overlay`。
@@ -52,10 +61,10 @@ python3 runtime/native/build.py arm64-v8a --offline --overlay /path/to/overrides
 
 - `DshService` 从 Android 原生库目录直接启动 Node 子进程。Flutter 仍通过回环地址访问 DSH 的本地接口。原生文件辅助库提供文件锁和同一文件系统内的排他发布。
 - `deps.tgz` 存放第三方依赖，`dsh.tgz` 存放 DSH 包和补丁。`rootfs` 是兼容旧数据的私有目录名。首次升级会保留主目录和救援对话，旧文件链接转为可读文件，其他系统文件隔离存放。确认升级正常后，在「设置 → 本机引擎」中单独清理旧系统备份。
-- 本机提供聊天、会话持久化、文件、搜索、工作区恢复、跨会话记忆、内置网页和插件启停。本机支持 Bash 终端、Git 和 Python。Office 和桌面操控未随包提供。
+- 本机提供聊天、会话持久化、文件、搜索、工作区恢复、跨会话记忆、内置网页和插件启停。本机支持 Bash 终端、Git 和 Python。完整版提供 Office 文档预览、转换和表格重算。桌面操控未随包提供。
 - 插件市场、分享导入和本机 DSH 共用插件管理器与锁定的 pnpm 11。使用复制模式，保留版本检查、发布等待时间和构建脚本审批。对显式指定的仓库，按配置目录记录包的来源，以便重启后仍能更新或卸载。含用户名、密码、查询串或片段的地址不写入来源文件。卸载或更新提示重启时，请重启本机引擎。后端插件与 DSH 使用同一应用身份，只安装可信来源。依赖桌面原生模块、系统包或其他操作系统的插件需要适配 Android。
 - 启动时用私有目录的真实路径加载认证、隐私、搜索和手机控制配置。安全模式跳过手机控制和用户插件。手机工具的 Android sh 有单独的系统授权和用户开关。
 
 ## ARM64 设备测试
 
-在隔离测试包 `dsh.go.android.test` 完成一次普通启动后，运行 `bash test/tool/run_native_device.sh -s <设备序列号>`。可用环境变量 `ADB` 指定 adb 路径。脚本校验安装 ABI 并使用 APK 自带的 ARM64 Node，测试模型列表、旧会话读写、WebSocket 订阅与重连、取消和分支、文件和图片上传、内置网页、插件启停、安装、自定义仓库更新、卸载和失败回滚、终端输入和调整大小、命令审批、Git 和 Python、工作区创建和重名、文件保留、会话置顶、搜索、归档、重启、损坏的工作区索引、手机桥握手、自动记忆和上下文压缩。对话使用临时目录和回环地址上的模拟模型，不需要真实账号或密钥。要覆盖安全模式，先在测试包中进入一次安全模式，再切回正常模式。脚本会在临时目录里加载生成的救援配置。如果测试包还未生成这份配置，脚本会明确报告跳过。
+在隔离测试包 `dsh.go.android.test` 完成一次普通启动后，运行 `bash test/tool/run_native_device.sh -s <设备序列号>`。可用环境变量 `ADB` 指定 adb 路径。脚本校验安装 ABI 并使用 APK 自带的 ARM64 Node，测试模型列表、旧会话读写、WebSocket 订阅与重连、取消和分支、文件和图片上传、内置网页、插件启停、安装、自定义仓库更新、卸载和失败回滚、终端输入和调整大小、命令审批、Git 和 Python、Office 文档预览与损坏文件、工作区创建和重名、文件保留、会话置顶、搜索、归档、重启、损坏的工作区索引、手机桥握手、自动记忆和上下文压缩。对话使用临时目录和回环地址上的模拟模型，不需要真实账号或密钥。要覆盖安全模式，先在测试包中进入一次安全模式，再切回正常模式。脚本会在临时目录里加载生成的救援配置。如果测试包还未生成这份配置，脚本会明确报告跳过。

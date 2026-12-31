@@ -1,6 +1,6 @@
 // Android can relocate the native library directory on every update. Refresh
 // aliases before starting DSH and keep them outside the two installed layers.
-import { constants, accessSync, lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSync, renameSync,
+import { constants, accessSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync,
   symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { rootCertificates } from 'node:tls'
@@ -61,6 +61,20 @@ for (const name of ['pip', 'pip3']) {
 link(join(import.meta.dirname, '../../pnpm/bin/pnpm.mjs'), join(commands, 'pnpm.mjs'))
 publish(join(bin, 'pnpm'), '#!/system/bin/sh\nexec "${0%/*}/../commands/node" ' +
   '"${0%/*}/../commands/pnpm.mjs" --config.package-import-method=copy "$@"\n', 0o700)
+// The full and lightweight builds can replace each other on the same device.
+const office = join(import.meta.dirname, '../../../dsh/node_modules/@deepseek-ai/libreoffice-kit/lib/cli.js')
+const officeCommand = join(bin, 'dsoffice')
+const officeEntry = join(commands, 'office.js')
+if (existsSync(office)) {
+  link(office, officeEntry)
+  publish(officeCommand, '#!/system/bin/sh\nexport XDG_DATA_DIRS=/system\n' +
+    'exec "${0%/*}/../commands/node" "${0%/*}/../commands/office.js" "$@"\n', 0o700)
+  process.env.DSH_GO_OFFICE = '1'
+} else {
+  rmSync(officeCommand, { force: true })
+  rmSync(officeEntry, { force: true })
+  delete process.env.DSH_GO_OFFICE
+}
 const certificates = join(base, 'ca.pem')
 publish(certificates, rootCertificates.join('\n') + '\n', 0o600)
 Object.assign(process.env, {
