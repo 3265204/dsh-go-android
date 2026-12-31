@@ -2,11 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'agents_api.dart';
-import '../core/carrier.dart';
-import '../runtime/client_inventory_api.dart';
+import '../core/host_protocol.dart';
 import '../core/models.dart';
 import '../core/mux.dart';
-import '../plugins/plugins_api.dart' show compareSemver;
 import 'session_api.dart';
 
 final _releaseChecks = Expando<_ActivationGeneration>('activationRelease');
@@ -91,25 +89,8 @@ extension SessionActivationApi on DshClient {
 
   Future<bool> _readActivationRelease(MuxGeneration generation) async {
     try {
-      final String? version;
-      final transport = carrier;
-      if (transport is DshHttpCarrier) {
-        // Own HTTP client with a deadline across connect, headers and body;
-        // getBounded closes its socket on expiry, not just a Future wrapper.
-        final response = await transport.connection.getBounded(
-          '/',
-          maxBytes: 4 * 1024 * 1024,
-          autoUncompress: true,
-          timeout: const Duration(seconds: 1),
-        );
-        version = response.statusCode == 200 ? parseWebBootGraph(response.text)?.release?.version : null;
-      } else {
-        version = transport.hostVersion;
-      }
-      return identical(mux.generation, generation) &&
-          mux.state == DshConnectionState.connected &&
-          version != null &&
-          compareSemver(version, '0.2.2-alpha.2') >= 0;
+      final supported = await hostAtLeast('0.2.2-alpha.2');
+      return supported && identical(mux.generation, generation) && mux.state == DshConnectionState.connected;
     } on Object {
       // Negative and unknown results are cached only for this generation.
       return false;
