@@ -66,7 +66,7 @@ async function stop() {
   }
 }
 
-async function start() {
+async function start({ recovery = false } = {}) {
   const socket = createSocket().listen(0, loopback)
   await once(socket, 'listening')
   const port = socket.address().port
@@ -83,6 +83,7 @@ async function start() {
   const env = {
     ANDROID_ROOT: '/system', ANDROID_DATA: '/data', PATH: '/system/bin', HOME: home, TMPDIR: tmp,
     DSH_HOME: join(home, '.dsh'), DSH_GO_RUNTIME_ROOT: tmp,
+    DSH_APP_WORKSPACE_RECOVERY: recovery ? '1' : '0',
     DEEPSEEK_API_KEY: 'fixture-only', DEEPSEEK_BASE_URL: base,
   }
   child = spawn(process.execPath, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -186,6 +187,23 @@ async function verify() {
   assert.equal(rows[0].projections.values.title, title)
   assert.ok((await resumed('session/search', lookup)).items.some(row => row.sessionId === sessionId))
   console.log('ARM64 chat, files, search, archive and restart passed')
+  await stop()
+  const storage = join(home, '.dsh/storages')
+  const original = join(storage, 'workspace.json')
+  const alternate = join(storage, 'dsh_go_workspace_recovery.json')
+  const normal = await readFile(original)
+  const damaged = Buffer.from('interrupted write')
+  await writeFile(original, damaged)
+  const recovery = await start({ recovery: true })
+  const recovered = (await recovery('session/list', { _request: {} })).items
+  assert.ok(recovered.some(row => row.sessionId === sessionId))
+  assert.equal(JSON.parse(await readFile(alternate, 'utf8')).unit.name, 'dsh_go_workspace_recovery')
+  assert.deepEqual(await readFile(original), damaged)
+  await stop()
+  await writeFile(original, normal)
+  const restored = await start()
+  assert.ok((await restored('session/list', { _request: {} })).items.some(row => row.sessionId === sessionId))
+  console.log('Workspace recovery and return to the main index passed')
 }
 
 try {
