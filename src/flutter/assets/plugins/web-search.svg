@@ -1,0 +1,11 @@
+<!-- Adapted from @deepseek-ai/dsh-client-ui-primitives, Copyright (c) 2026 DeepSeek, MIT (see LICENSE). -->
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M26.5362 26.9865L22.3813 22.8317" stroke="#658EFF" stroke-width="3" />
+  <circle cx="15.77" cy="16.22" r="6.2" stroke="url(#ring)" stroke-width="4" />
+  <defs>
+    <linearGradient id="ring" x1="9" y1="10" x2="21" y2="23" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#41E1AC" />
+      <stop offset="1" stop-color="#658EFF" />
+    </linearGradient>
+  </defs>
+</svg>
