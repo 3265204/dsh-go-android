@@ -19,7 +19,7 @@ abstract final class AppInfo {
 
   /// The app's name as the phone shows it: launcher, Recents, notifications, system
   /// settings, the licence page. Matches `android:label` in AndroidManifest.xml.
-  static const name = 'DSH Go';
+  static const name = 'DSH for Android';
 
   /// The in-app wordmark: the drawer's lockup, the welcome page and the brand mark's
   /// spoken label.
@@ -29,7 +29,7 @@ abstract final class AppInfo {
   /// Shown on the About and licence pages.
   static String get disclaimer => appL10n.stateAppDisclaimer;
 
-  /// The line under the brand mark (welcome page, 关于 dsh-go).
+  /// The line under the brand mark (welcome page, 关于 DSH for Android).
   static String get slogan => appL10n.appSlogan;
 
   /// Download channel for this Android fork.

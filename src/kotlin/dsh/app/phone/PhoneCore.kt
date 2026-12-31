@@ -2159,7 +2159,7 @@ class PhoneCore(
             else -> {
                 env.notifyFix("a11y")
                 // l10n:keep agent tool result
-                "无障碍服务未开启，无法读取屏幕。请用户在 DSH Go 的「设置 → 系统权限 → 无障碍服务」中查看开启步骤。仍可调用 apps / open / intent / notify / clipboard / calendar_list。"
+                "无障碍服务未开启，无法读取屏幕。请用户在 DSH for Android 的「设置 → 系统权限 → 无障碍服务」中查看开启步骤。仍可调用 apps / open / intent / notify / clipboard / calendar_list。"
             }
         }
     }

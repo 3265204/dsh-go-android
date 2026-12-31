@@ -1,6 +1,6 @@
 # 项目架构
 
-DSH Go 只构建 Android 客户端。Flutter 负责页面与状态，Kotlin 负责 Android 系统交互和本机引擎生命周期，纯 Dart 的 `dsh_client` 负责 DSH 协议。Android 原生 Node.js 子进程在回环地址提供本机接口，模型请求按配置发给所选服务。
+DSH for Android 是 Android 客户端。Flutter 负责页面与状态，Kotlin 负责 Android 系统交互和本机引擎生命周期，纯 Dart 的 `dsh_client` 负责 DSH 协议。Android 原生 Node.js 子进程在回环地址提供本机接口，模型请求按配置发给所选服务。
 
 ```mermaid
 flowchart LR

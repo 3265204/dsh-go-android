@@ -9,6 +9,7 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 
 import '../../state/account/update_state.dart';
+import '../../update/checker.dart' show CheckFailure;
 import '../../update/release.dart' show releaseNotesFor;
 import '../../update/privileged_installer.dart';
 import '../../update/update_config.dart';
@@ -46,9 +47,27 @@ Future<void> checkForUpdates(BuildContext context, WidgetRef ref) async {
     case UpdateCheckPhase.upToDate:
       messenger?.showBriefNotice(context.l10n.updateUpToDate);
     case UpdateCheckPhase.unavailable:
-      messenger?.showSnackBar(SnackBar(content: Text(context.l10n.updateCheckUnavailable)));
+      final sources = ref.read(updateSourcesProvider);
+      final noStableRelease =
+          ref.read(appUpdateProvider).checkFailure == CheckFailure.noRelease && sources.useGithubApi;
+      final l10n = context.l10n;
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(noStableRelease ? l10n.updateNoStableRelease : l10n.updateCheckUnavailable),
+          action: noStableRelease
+              ? SnackBarAction(label: l10n.updateOpenReleasePage, onPressed: () => _openPage(context, null))
+              : null,
+        ),
+      );
     case UpdateCheckPhase.idle || UpdateCheckPhase.checking:
   }
+}
+
+Future<void> _openPage(BuildContext context, Uri? page) async {
+  final messenger = context.mounted ? ScaffoldMessenger.maybeOf(context) : null;
+  final uri = page ?? githubReleasesPage;
+  final ok = await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
+  if (!ok) messenger?.showSnackBar(SnackBar(content: Text(appL10n.updateBrowserOpenFailed(uri.host, uri.path))));
 }
 
 /// "180.1 MB".
@@ -139,7 +158,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
   static const _buttonSize = Size.fromHeight(48);
 
   /// 「导出安装包」: says what signing by hand costs, then copies the verified
-  /// download into `Download/DSH-Go` and shows where it landed.
+  /// download into `Download/DSH-Android` and shows where it landed.
   Future<void> _exportApk() async {
     final l10n = appL10n;
     final save = await showAppDialog<bool>(
@@ -162,18 +181,11 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
         content: Text(
           where == null
               ? l10n.updateExportApkFailed
-              // `Download/DSH-Go/x.apk`, named as the rest of the app names it.
+              // `Download/DSH-Android/x.apk`, named as the rest of the app names it.
               : l10n.updateExportApkDone(where.replaceFirst(RegExp(r'^Download/'), '')),
         ),
       ),
     );
-  }
-
-  Future<void> _openPage(BuildContext context, Uri? page) async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    final uri = page ?? githubReleasesPage;
-    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
-    if (!ok) messenger?.showSnackBar(SnackBar(content: Text(appL10n.updateBrowserOpenFailed(uri.host, uri.path))));
   }
 
   @override

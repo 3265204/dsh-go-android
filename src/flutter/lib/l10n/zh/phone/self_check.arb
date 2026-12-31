@@ -10,7 +10,7 @@
   "phoneSelfCheckRefresh": "刷新状态",
   "phoneSelfCheckSave": "保存脱敏报告",
   "phoneSelfCheckSaving": "保存中…",
-  "phoneSelfCheckSaved": "报告已存入 下载/DSH-Go",
+  "phoneSelfCheckSaved": "报告已存入 下载/DSH-Android",
   "phoneSelfCheckSaveFailed": "没有保存报告，请检查存储空间或文件权限后再试。",
   "phoneSelfCheckReportHint": "点击保存才会生成报告。报告不含截图、识别文字、日志、账号或运行标识。",
   "phoneSelfCheckRunState": "{state, select, idle{尚未开始} running{部分自检进行中} cleaning{正在清理（取消不撤销已派发输入）} done{检查结束，结果见「技术详情」} cancelled{已取消，已观察到的操作记录保留} other{状态不可用}}",

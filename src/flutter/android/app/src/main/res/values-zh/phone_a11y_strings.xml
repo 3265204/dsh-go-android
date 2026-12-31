@@ -16,7 +16,7 @@
     <string name="overlay_hold_hint">长按暂停键或悬浮球 1 秒即可停止任务。</string>
     <string name="overlay_thought">DSH 的思路</string>
     <string name="overlay_stop_description">停止 DSH 的操作</string>
-    <string name="overlay_back_description">返回 DSH Go</string>
+    <string name="overlay_back_description">返回 DSH for Android</string>
     <string name="overlay_stop_row">停止</string>
     <string name="overlay_step">第 %1$d 步</string>
     <string name="overlay_dsh_working">DSH 正在操作</string>
@@ -33,7 +33,7 @@
     <string name="overlay_unlocks_review">查看</string>
     <string name="overlay_unlock_system">系统设置</string>
     <string name="overlay_unlock_secrets">密码和验证码</string>
-    <string name="overlay_unlock_own_app">DSH Go 应用</string>
+    <string name="overlay_unlock_own_app">DSH for Android 应用</string>
     <string name="overlay_list_separator">、</string>
     <string name="overlay_preview_waiting">正在等待后台屏画面…</string>
     <string name="overlay_preview_protected">当前画面受保护，预览已隐藏。</string>

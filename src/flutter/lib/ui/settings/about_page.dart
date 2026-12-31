@@ -10,7 +10,7 @@ import '../theme/theme.dart';
 import '../update/update_tiles.dart';
 import './settings_widgets.dart';
 
-// About DSH Go: app information, updates, licenses and the unofficial-app disclaimer.
+// About DSH for Android: app information, updates, licenses and the unofficial-app disclaimer.
 
 /// The installed version as the app shows it: `0.9.6 (10271234)`.
 String installedVersionLabel(WidgetRef ref) {

@@ -1,11 +1,11 @@
 ---
-# dsh-go:managed — the dsh-go app keeps this skill up to date; delete this line to keep your own edits.
+# dsh-go:managed — DSH for Android keeps this skill up to date; delete this line to keep your own edits.
 name: dsh-go-support
-description: 用用户主动提供的 DSH Go 日志 ZIP 排查问题并起草反馈。检查生成时间、版本以及证据限制，不主动采集或外发。Diagnose DSH Go problems from a log ZIP the person supplies.
-whenToUse: The person reports a problem with DSH Go (lag, heat, battery, connection, crash, update, plugin, phone control) or asks to file an issue. Not for changing the app's UI (dsh-go-ui) or writing a plugin (dsh-go-plugin).
+description: 用用户主动提供的 DSH for Android 日志 ZIP 排查问题并起草反馈。检查生成时间、版本以及证据限制，不主动采集或外发。Diagnose DSH for Android problems from a log ZIP the person supplies.
+whenToUse: The person reports a problem with DSH for Android (lag, heat, battery, connection, crash, update, plugin, phone control) or asks to file an issue. Not for changing the app's UI (dsh-go-ui) or writing a plugin (dsh-go-plugin).
 ---
 
-# dsh-go 排障与反馈
+# DSH for Android 排障与反馈
 
 有证据才下结论。若用户没有提供报告，请按缺少的信息一次说明，不要自动读取旧报告、重跑工具或要求开启权限。
 
@@ -55,7 +55,7 @@ whenToUse: The person reports a problem with DSH Go (lag, heat, battery, connect
 
 ### 更新装不上
 - 先在 **设置 → 通用 → 检查更新** 查看当前版本提供的安装选项。也可以导出已下载的安装包，按 Android 的系统提示安装。
-- 系统安装确认页不出现 / 被当作取消：国产 ROM（HyperOS、ColorOS 等）常见；让用户从 GitHub Release 手动下载 `dsh-go-<版本>-arm64.apk` 安装，或在系统设置里允许本应用安装未知来源。
+- 系统安装确认页不出现 / 被当作取消：国产 ROM（HyperOS、ColorOS 等）常见；让用户从 GitHub Release 手动下载 `dsh-android-<版本>-arm64.apk` 安装，或在系统设置里允许本应用安装未知来源。
 - 安装包解析失败：多半是下载不完整，重新下载并对照 `SHA256SUMS`。
 
 ### 引擎被系统杀掉后自动重启 / 上一轮中断

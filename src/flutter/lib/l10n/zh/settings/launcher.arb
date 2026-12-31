@@ -41,7 +41,7 @@
   "iconShortcutNote": "创建快捷方式不会更换原应用图标。部分桌面会在快捷方式上显示角标。",
   "iconShortcutAdded": "已添加到桌面",
   "iconShortcutConfirm": "请在弹窗中确认添加",
-  "iconShortcutNoDialog": "如果没有弹窗，请在系统设置中允许 DSH Go 创建桌面快捷方式。",
+  "iconShortcutNoDialog": "如果没有弹窗，请在系统设置中允许 DSH for Android 创建桌面快捷方式。",
   "iconShortcutSettings": "去设置",
   "iconShortcutUnsupported": "当前桌面不支持添加快捷方式",
   "iconShortcutFailed": "添加失败，请稍后重试",

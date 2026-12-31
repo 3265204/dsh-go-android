@@ -51,7 +51,7 @@
   "pluginsShareDamaged": "这个分享码不完整或已损坏",
   "pluginsShareFileReadFailed": "无法读取这个文件，请重试。",
   "pluginsShareOpenFailed": "无法打开这个分享码",
-  "pluginsPluginShareTitle": "DSH Go 插件",
+  "pluginsPluginShareTitle": "DSH 插件",
   "pluginsShareSheetOpenFailed": "无法打开分享",
   "pluginsSavePermissionDenied": "没有存储权限，没能保存",
   "pluginsSaveAsFile": "存为文件",

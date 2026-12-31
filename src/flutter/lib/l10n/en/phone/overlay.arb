@@ -1,7 +1,7 @@
 {
   "phoneListSeparator": ", ",
   "phonePluginQuoteSeparator": "”, “",
-  "phoneReturnAfterDone": "Back to DSH Go when done",
+  "phoneReturnAfterDone": "Back to DSH when done",
   "phoneReturnAfterDoneHint": "Closes the bar, opens the chat",
   "phoneFloatingBar": "Floating bar",
   "phoneIdleOpacity": "Idle opacity",

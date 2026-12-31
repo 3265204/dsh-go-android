@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 原生界面文字（通知、悬浮窗、前台服务、Toast），经 i18n/AppStrings.kt 跟随 App 语言。 -->
 <resources>
-    <string name="self_update_confirm_title">安装 DSH Go 更新？</string>
+    <string name="self_update_confirm_title">安装 DSH for Android 更新？</string>
     <string name="self_update_confirm">安装方式：%1$s（UID %2$d）\n版本：%3$s（%4$d）\nSHA-256：%5$s\n\n本次授权仅限上方已校验的安装包。安装时应用会关闭，当前任务可能中断，应用数据会保留。系统仍会检查签名和安全策略，检查未通过时将拒绝安装。</string>
     <string name="self_update_allow_once">安装本次更新</string>
     <string name="self_update_wait_title">清除安装等待记录？</string>
@@ -11,9 +11,9 @@
     <!-- background -->
     <string name="background_shizuku_missing">未检测到 Shizuku 或 Sui，请确认所选服务已启动。</string>
     <string name="background_sui_stopped">Sui 暂不可用，请检查模块是否已启用。</string>
-    <string name="background_sui_permission">Sui 尚未授权 DSH Go。</string>
+    <string name="background_sui_permission">Sui 尚未授权 DSH for Android。</string>
     <string name="background_shizuku_stopped">Shizuku 未运行，请先启动服务。</string>
-    <string name="background_shizuku_permission">请在 Shizuku 的「应用管理」中允许 DSH Go。</string>
+    <string name="background_shizuku_permission">请在 Shizuku 的「应用管理」中允许 DSH for Android。</string>
     <string name="background_adb_not_paired">请先完成无线调试配对。</string>
     <string name="background_adb_disconnected">无线调试已断开，请确认已开启「无线调试」后重新连接。</string>
     <string name="background_adb_invalid_port">端口号应在 1 到 65535 之间。</string>
@@ -28,7 +28,7 @@
     <string name="notify_allow_once">允许一次</string>
     <string name="notify_group_chats">对话</string>
     <string name="notify_channel_done">对话进度</string>
-    <string name="notify_channel_done_description">DSH Go 在后台时，回复完成、出错或停止都会通知你。</string>
+    <string name="notify_channel_done_description">DSH for Android 在后台时，回复完成、出错或停止都会通知你。</string>
     <string name="notify_channel_attention">待确认事项</string>
     <string name="notify_channel_attention_description">AI 需要你确认操作或回答问题时通知你。</string>
     <string name="notify_action_failed">处理失败，请打开对话查看。</string>
@@ -107,8 +107,8 @@
     <string name="pairing_port_missing">未找到配对端口。请打开「使用配对码配对设备」，并保持该窗口开启。</string>
     <string name="pairing_failed">配对失败，请获取新的配对码后重试。</string>
     <string name="pairing_error">配对失败：%1$s</string>
-    <string name="pairing_complete">配对成功。请返回 DSH Go，点「连接」。</string>
-    <string name="pairing_result_failure">%1$s\n请返回 DSH Go，点「开始配对」重试，或选「手动填写」。</string>
+    <string name="pairing_complete">配对成功。请返回 DSH for Android，点「连接」。</string>
+    <string name="pairing_result_failure">%1$s\n请返回 DSH for Android，点「开始配对」重试，或选「手动填写」。</string>
     <!-- phone -->
     <string name="phone_running">DSH 正在操作手机</string>
     <string name="phone_a11y_connecting">正在连接无障碍服务，请稍后重试。若仍未连接，请在系统无障碍设置中关闭再开启「DSH 手机操控」。</string>
@@ -222,7 +222,7 @@
     <string name="service_preparing">正在准备运行环境</string>
     <string name="install_alert_channel">运行环境</string>
     <string name="install_ready_title">运行环境已就绪</string>
-    <string name="install_ready_text">点按返回 DSH Go 继续</string>
+    <string name="install_ready_text">点按返回 DSH for Android 继续</string>
     <string name="install_failed_title">运行环境安装未完成</string>
     <string name="install_failed_text">点按查看详情</string>
     <string name="service_channel">本机引擎</string>
@@ -235,7 +235,7 @@
     <string name="service_title">本机引擎</string>
     <string name="service_stop_phone">停止手机操控</string>
     <string name="service_stop">停止引擎</string>
-    <string name="service_package_checksum_failed">运行环境安装包校验失败（SHA-256 不匹配），请重新安装 DSH Go。</string>
+    <string name="service_package_checksum_failed">运行环境安装包校验失败（SHA-256 不匹配），请重新安装 DSH for Android。</string>
     <string name="service_storage_insufficient">存储空间不足。需要约 %1$s MB，当前可用 %2$s MB。请清理空间后重试。</string>
     <!-- share -->
     <string name="share_file">文件</string>
@@ -259,10 +259,10 @@
     <string name="background_root_disconnected">root 连接已断开，请重新选择 root。</string>
     <string name="background_root_grant_failed">无法获得自动恢复无障碍服务所需的权限，请检查 root 授权后重试。</string>
     <string name="background_root_failed">root 服务启动失败，请检查 root 管理器和授权状态。</string>
-    <string name="background_sui_not_provider">当前服务并非由 Sui 提供，请检查 Sui 后重启 DSH Go。</string>
+    <string name="background_sui_not_provider">当前服务并非由 Sui 提供，请检查 Sui 后重启 DSH for Android。</string>
     <string name="background_selection_cancelled">已取消选择连接方式</string>
     <string name="background_keep_phone_disabled">请先开启手机操控，再设置保持连接。</string>
-    <string name="background_keep_save_failed">未能保存保持连接的设置，请在重启 DSH Go 前核对。</string>
+    <string name="background_keep_save_failed">未能保存保持连接的设置，请在重启 DSH for Android 前核对。</string>
     <string name="background_viewport_invalid">无法识别后台屏尺寸，请重新选择。</string>
     <string name="background_viewport_save_failed">无法保存后台屏尺寸，请重试。</string>
 </resources>

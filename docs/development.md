@@ -73,7 +73,7 @@ Gradle 从 `runtime/out-native/<abi>/` 读取 `assets/runtime/{manifest.json,dep
 ## 发布前检查
 
 1. **签名**：Debug 使用调试签名。Release 在 `src/flutter/android/key.properties` 配置 `storeFile`、`storePassword`、`keyAlias`、`keyPassword`，密钥库路径为绝对路径或相对于 `src/flutter/android/app/`。`(cd src/flutter/android && ./gradlew :app:verifyReleaseSigning)` 仅预检配置，签名仍需构建工具验证。不要提交密钥与密码。
-2. **版本**：版本名来自 `pubspec.yaml` 或 `--build-name`，发布时用递增的 `--build-number`。发布标签、APK 版本和更新清单一致，文件名按[更新器规则](../src/flutter/lib/update/release.dart)命名，例如 `dsh-go-android-1.0.1-arm64.apk`。源码提交不会更新已发布的 APK。
+2. **版本**：版本名来自 `pubspec.yaml` 或 `--build-name`，发布时用递增的 `--build-number`。发布标签、APK 版本和更新清单一致，文件名按[更新器规则](../src/flutter/lib/update/release.dart)命名，例如 `dsh-android-1.1.2-arm64.apk`。源码提交不会更新已发布的 APK。
 3. **安装与升级**：分别测首次启动和覆盖安装。在旧版先选择 Frost 图标并保留桌面入口，再用相同 `applicationId` 和签名、较高版本号的 APK 覆盖安装。确认原入口仍能打开应用、会话仍在。保留 [Manifest](../src/flutter/android/app/src/main/AndroidManifest.xml) 里的 `LauncherFrost` 等别名，换图标资源不等于可以改组件名。
 4. **功能回归**：修改插件或更新逻辑时，分别确认[插件页](../src/flutter/lib/ui/plugins/plugins_screen.dart)打开 DSH Discover、已安装插件能进入主页，以及标准版[更新源](../src/flutter/lib/update/update_config.dart)指向本仓库 Releases。记录设备系统、ABI 和未验证项。
 

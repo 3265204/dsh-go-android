@@ -6,7 +6,7 @@
   "phoneDiagnosticsShare": "分享日志 ZIP",
   "phoneDiagnosticsShareHint": "请先检查，再选择分享位置",
   "phoneDiagnosticsSave": "保存日志 ZIP",
-  "phoneDiagnosticsSaveHint": "仅在本机存进 下载/DSH-Go",
+  "phoneDiagnosticsSaveHint": "仅在本机存进 下载/DSH-Android",
   "phoneDiagnosticsNote": "按模型、手机连接、引擎和应用分类记录。仅在本机打包，不含对话正文或密钥。分享前请先检查。",
   "phoneDiagnosticsExport": "导出日志（ZIP）",
   "phoneLogEmpty": "还没有日志",
@@ -50,7 +50,7 @@
   "pluginsDiagnosticsDescription": "反馈问题时附上，不含 Key 和令牌",
   "pluginsAddress": "地址",
   "pluginsExport": "导出",
-  "stateDiagnosticsSubject": "DSH Go 诊断包",
+  "stateDiagnosticsSubject": "DSH for Android 诊断包",
   "stateStoragePermission": "没有存储权限，存不进「下载」",
   "stateDiagnosticsStorageFull": "存储空间不足，无法生成日志 ZIP。请腾出空间后重试。",
   "stateDiagnosticsExportFailed": "无法导出日志 ZIP，请重试。",
@@ -62,7 +62,7 @@
       }
     }
   },
-  "diagnosticIndexTitle": "DSH Go 诊断摘要",
+  "diagnosticIndexTitle": "DSH for Android 诊断摘要",
   "diagnosticIndexModels": "模型请求与重试",
   "diagnosticIndexPhone": "手机授权与连接",
   "diagnosticIndexRuntime": "引擎状态、启停与异常退出",

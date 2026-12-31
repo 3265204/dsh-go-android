@@ -8,7 +8,7 @@
   "riskAllowForChatAction": "本对话都允许",
   "askAiTooltip": "问 AI",
   "askAiHelpTitle": "使用帮助",
-  "askAiAboutApp": "关于 DSH Go：{question}",
+  "askAiAboutApp": "关于 DSH：{question}",
   "@askAiAboutApp": {
     "placeholders": {
       "question": {
@@ -16,7 +16,7 @@
       }
     }
   },
-  "askAiWithGuide": "关于 DSH Go：{question}\n请根据附件中的使用说明回答。",
+  "askAiWithGuide": "关于 DSH：{question}\n请根据附件中的使用说明回答。",
   "@askAiWithGuide": {
     "placeholders": {
       "question": {
@@ -24,8 +24,8 @@
       }
     }
   },
-  "askAiNoGuide": "当前主机没有 DSH Go 使用说明，AI 的回答可能不准确。",
-  "askAiQuestionOverview": "DSH Go 能做什么？我该从哪里开始？",
+  "askAiNoGuide": "当前主机没有 DSH 使用说明，AI 的回答可能不准确。",
+  "askAiQuestionOverview": "DSH 能做什么？我该从哪里开始？",
   "askAiQuestionPhoneControl": "AI 如何操作我的手机？有哪些风险？",
   "askAiQuestionAppRules": "如何管理应用黑名单？允许操作银行和支付应用有哪些风险？",
   "askAiQuestionFullAccess": "开启「完全权限」后，AI 能做什么？有哪些风险？",

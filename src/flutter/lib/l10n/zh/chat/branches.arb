@@ -45,7 +45,7 @@
       }
     }
   },
-  "viewContinueHeader": "> 分享的 DSH Go 对话，{value}\n",
+  "viewContinueHeader": "> 分享的 DSH 对话，{value}\n",
   "@viewContinueHeader": {
     "placeholders": {
       "value": {

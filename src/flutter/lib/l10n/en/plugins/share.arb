@@ -16,7 +16,7 @@
   "pluginsShareDamaged": "This share code is incomplete or damaged",
   "pluginsShareFileReadFailed": "Couldn’t read this file",
   "pluginsShareOpenFailed": "Couldn’t open this share code",
-  "pluginsPluginShareTitle": "DSH Go plugin",
+  "pluginsPluginShareTitle": "DSH plugin",
   "pluginsShareSheetOpenFailed": "Couldn’t open sharing",
   "pluginsSavePermissionDenied": "Couldn’t save without storage permission",
   "pluginsSaveAsFile": "Save as file",

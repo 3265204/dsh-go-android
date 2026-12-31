@@ -1,6 +1,6 @@
 {
   "pluginsNotifications": "通知",
-  "pluginsNotificationSettingsFailed": "打不开系统设置，请前往「设置 › 应用 › DSH Go › 通知」开启",
+  "pluginsNotificationSettingsFailed": "打不开系统设置，请前往「设置 › 应用 › DSH for Android › 通知」开启",
   "pluginsSystemNotificationsOff": "系统通知已关闭",
   "pluginsBackgroundNoAlerts": "后台运行时收不到任何提醒",
   "pluginsApprovalNotificationsOff": "「等你确认」通知已关闭",

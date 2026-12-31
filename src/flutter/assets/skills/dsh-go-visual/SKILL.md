@@ -1,7 +1,7 @@
 ---
-# dsh-go:managed — the dsh-go app keeps this skill up to date; delete this line to keep your own edits.
+# dsh-go:managed — DSH for Android keeps this skill up to date; delete this line to keep your own edits.
 name: dsh-go-visual
-description: dsh-go 手机 App「可视化回复」的完整手册：什么时候画卡片、问题该配哪种图表、每个组件的字段和上限（静态卡、v2 交互卡、公式与输入、表单和题目、函数图 plot、计时器 / 倒计时 / 清单、全部图表种类），审美、流式写法、校验过的示例，以及 dsh-app 单文件 HTML 小应用的沙箱规则。只在全局指令里有「可视化回复（dsh-ui）」一节时使用；要写交互卡、题目或表单、plot、计时器或清单、bar/hbar/line/area/donut 以外的图表，或 dsh-app 小应用之前先加载它。The full manual for dsh-go visual replies (dsh-ui cards and dsh-app mini apps); only while the global instructions include the visual replies section.
+description: DSH for Android「可视化回复」的完整手册：什么时候画卡片、问题该配哪种图表、每个组件的字段和上限（静态卡、v2 交互卡、公式与输入、表单和题目、函数图 plot、计时器 / 倒计时 / 清单、全部图表种类），审美、流式写法、校验过的示例，以及 dsh-app 单文件 HTML 小应用的沙箱规则。只在全局指令里有「可视化回复（dsh-ui）」一节时使用；要写交互卡、题目或表单、plot、计时器或清单、bar/hbar/line/area/donut 以外的图表，或 dsh-app 小应用之前先加载它。The full manual for DSH for Android visual replies (dsh-ui cards and dsh-app mini apps); only while the global instructions include the visual replies section.
 whenToUse: The global instructions include the 「可视化回复（dsh-ui）」 / "Visual replies (dsh-ui)" section (the app's visual replies setting is on), and you are about to write a live card, a quiz or form, a plot, a timer / countdown / checklist, a chart other than bar/hbar/line/area/donut, or a dsh-app mini app. Without that section, do not load it and do not write dsh-ui or dsh-app at all.
 ---
 

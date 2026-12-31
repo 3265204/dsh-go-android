@@ -1,6 +1,6 @@
 {
   "pluginsNotifications": "Notifications",
-  "pluginsNotificationSettingsFailed": "Couldn’t open system settings. Enable notifications in Settings › Apps › DSH Go › Notifications.",
+  "pluginsNotificationSettingsFailed": "Couldn’t open system settings. Enable notifications in Settings › Apps › DSH for Android › Notifications.",
   "pluginsSystemNotificationsOff": "System notifications are off",
   "pluginsBackgroundNoAlerts": "No alerts while in the background",
   "pluginsApprovalNotificationsOff": "“Needs approval” notifications are off",

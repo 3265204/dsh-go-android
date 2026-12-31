@@ -23,7 +23,7 @@ class _LocalFileSaver extends FilesChannel {
   Future<String> saveToDownloads(String hostPath, {required String name, required String mime}) async {
     expect(mime, 'application/zip');
     await File(hostPath).copy(target!.path);
-    return 'Download/DSH-Go/$name';
+    return 'Download/DSH-Android/$name';
   }
 }
 
@@ -101,7 +101,7 @@ void main() {
     );
 
     final destination = await exporter.saveToDownloads(onStep: steps.add);
-    expect(destination, 'Download/DSH-Go/dsh-go-diagnostics-20261216-010203.zip');
+    expect(destination, 'Download/DSH-Android/dsh-android-diagnostics-20261216-010203.zip');
     expect(steps, [DiagnosticsStep.collecting, DiagnosticsStep.packing, DiagnosticsStep.saving]);
     final zip = ZipDecoder().decodeBytes(await files.target!.readAsBytes(), verify: true);
     final content = {for (final file in zip.files) if (file.isFile) file.name: utf8.decode(file.content)};

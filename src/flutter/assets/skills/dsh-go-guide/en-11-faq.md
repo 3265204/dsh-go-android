@@ -68,7 +68,7 @@ Check that the plugin is enabled, restart the local engine if prompted, and chec
 <!-- nav: commonSettings,hubPrivacy -->
 [Open Privacy and sharing](dshgo://open/privacy)
 
-This build does not collect or report DSH Go usage statistics or plugin install counts. The bundled engine no longer attaches incremental session logs to DeepSeek model requests. Messages you send to a model and content you choose to share still go to the service you select. Third-party plugins and SDKs follow their own data practices.
+This build does not collect or report DSH usage statistics or plugin install counts. The bundled engine no longer attaches incremental session logs to DeepSeek model requests. Messages you send to a model and content you choose to share still go to the service you select. Third-party plugins and SDKs follow their own data practices.
 
 ## Local text recognition and Google ML Kit
 
@@ -81,4 +81,4 @@ This build does not collect or report DSH Go usage statistics or plugin install 
 
 ## The guide doesn't match what I see
 
-This [guide](../README.md) covers the Android fork. Check your version under [About DSH Go](dshgo://open/about). If navigation differs, follow your installed app.
+This [guide](../README.md) covers the Android fork. Check your version under [About DSH for Android](dshgo://open/about). If navigation differs, follow your installed app.

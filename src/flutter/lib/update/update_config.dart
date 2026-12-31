@@ -15,8 +15,8 @@ const updateRepo = 'DSH-Android-Community/dsh-android';
 /// SHA-256 digests. Unauthenticated: 60 requests per hour per IP.
 final githubLatestApi = Uri.parse('https://api.github.com/repos/$updateRepo/releases/latest');
 
-/// The latest release's page, for "open in browser".
-final githubReleasesPage = Uri.parse('https://github.com/$updateRepo/releases/latest');
+/// The release list stays available even when only previews are published.
+final githubReleasesPage = Uri.parse('https://github.com/$updateRepo/releases');
 
 /// A file attached to the latest release. github.com redirects to the asset
 /// CDN; not rate limited like the API and reachable through download mirrors.

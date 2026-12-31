@@ -23,7 +23,7 @@
     <string name="phone_prompt_continue">继续</string>
     <string name="phone_prompt_remaining">剩余 %1$d 秒，超时不执行。</string>
     <string name="phone_prompt_result_channel">手机操控结果</string>
-    <string name="phone_prompt_result_title">DSH Go：任务已完成</string>
+    <string name="phone_prompt_result_title">DSH for Android：任务已完成</string>
     <string name="phone_prompt_result_text">查看结果</string>
     <string name="phone_skill_draft_title">DSH 已生成技能草稿：%1$s</string>
     <string name="phone_skill_draft_open">点按打开对话，查看技能草稿。</string>

@@ -27,7 +27,7 @@
   "pluginsInstallFailed": "Installation failed",
   "pluginsAfterRestart": "Takes effect after restart",
   "pluginsPhoneSkillNotCarried": "Files imported. Phone skills don’t carry over; this phone has to learn it again",
-  "pluginsProfileTitle": "DSH Go settings",
+  "pluginsProfileTitle": "DSH settings",
   "pluginsGistTokenInvalid": "GitHub token is invalid or lacks Gist permission",
   "pluginsGistCreateHttpFailed": "Couldn’t create Gist (HTTP {status})",
   "pluginsGistCreateFailed": "Couldn’t create Gist",

@@ -1,4 +1,4 @@
-# DSH Go Flutter 应用
+# DSH for Android 的 Flutter 应用
 
 本目录包含 Flutter 界面、Android 工程胶水和随包资源。Kotlin 原生源码位于同级的 `src/kotlin/`，通过 `src/flutter/android/app/build.gradle.kts` 的 `sourceSets` 接入。
 

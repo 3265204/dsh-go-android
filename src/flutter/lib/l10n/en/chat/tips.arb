@@ -43,7 +43,7 @@
   "viewTipImageZoom": "In the image viewer, double-tap or pinch to zoom; long-press to save",
   "viewTipQueuedRecall": "A queued message can be pulled back into the composer to edit",
   "viewTipKeyboard": "With a keyboard: Ctrl+Enter sends, Esc twice stops",
-  "viewTipShareIn": "Share text or images from another app to DSH Go to start a chat",
+  "viewTipShareIn": "Share text or images from another app to DSH to start a chat",
   "viewTipShareSelect": "When sharing a chat, long-press and slide to pick several messages at once",
   "viewTipChartDrag": "Drag across a chart in a reply to read each point",
   "viewTipCopyPath": "Long-press a file in a changes card to copy its path",

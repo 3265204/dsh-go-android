@@ -1,4 +1,4 @@
-# DSH Go 使用说明 / User guide
+# DSH for Android 使用说明 / User guide
 
 > Android 分支 / Android fork
 

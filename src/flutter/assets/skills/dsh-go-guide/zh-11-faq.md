@@ -68,7 +68,7 @@
 <!-- nav: commonSettings,hubPrivacy -->
 [打开隐私与分享](dshgo://open/privacy)
 
-本版不会收集或上报 DSH Go 使用统计及插件安装计数；内置引擎不再把增量会话日志附到 DeepSeek 模型请求里。你正常发给模型的消息，以及主动分享的内容，仍会发送给你选择的服务。第三方插件和 SDK 有各自的数据处理方式。
+本版不会收集或上报 DSH 使用统计及插件安装计数；内置引擎不再把增量会话日志附到 DeepSeek 模型请求里。你正常发给模型的消息，以及主动分享的内容，仍会发送给你选择的服务。第三方插件和 SDK 有各自的数据处理方式。
 
 ## 本机文字识别与 Google ML Kit
 
@@ -81,4 +81,4 @@
 
 ## 手册里的入口和屏幕上不一样
 
-这份[说明](../README.md)针对 Android 分支。先在[关于 DSH Go](dshgo://open/about)核对版本，同一功能的入口可能随版本变化，以当前 App 为准。
+这份[说明](../README.md)针对 Android 分支。先在[关于 DSH for Android](dshgo://open/about)核对版本，同一功能的入口可能随版本变化，以当前 App 为准。

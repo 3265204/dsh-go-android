@@ -65,7 +65,7 @@
   "pluginsInstallFailed": "安装失败",
   "pluginsAfterRestart": "重启后生效",
   "pluginsPhoneSkillNotCarried": "已导入文件；手机技能不会随分享生效，要在这台手机上重新学",
-  "pluginsProfileTitle": "DSH Go 配置",
+  "pluginsProfileTitle": "DSH 配置",
   "pluginsGistTokenInvalid": "GitHub 令牌无效，或未授予 Gist 权限。",
   "pluginsGistCreateHttpFailed": "无法创建 Gist（HTTP {status}）",
   "@pluginsGistCreateHttpFailed": {

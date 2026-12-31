@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../state/account/app_info.dart' show AppInfo;
 import 'agpl3_license.dart';
 
 /// Register third-party notices from the Android package at startup.
@@ -15,7 +16,7 @@ void registerThirdPartyLicenses() {
 
 /// The app's own licence travels with the APK as well as in the repository LICENSE.
 const _appLicense = <LicenseEntry>[
-  LicenseEntryWithLineBreaks(<String>['DSH Go'], agpl3LicenseText),
+  LicenseEntryWithLineBreaks(<String>[AppInfo.name], agpl3LicenseText),
 ];
 
 /// Code copied or adapted into the source.
@@ -1370,7 +1371,7 @@ Local recognition is enabled by default. While off, recognition requests do not
 trigger SDK loading or initialization. Turning it off prevents new recognition,
 but does not uninstall
 the SDK or promise to clear or stop sending previously accumulated SDK statistics.
-The dsh-go anonymous usage statistics switch does not control this SDK.
+App usage settings do not control this SDK.
 The Apache 2.0 license for documentation sample code is not the license for
 this SDK binary. This notice does not replace Google's SDK terms.
 ''';

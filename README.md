@@ -1,6 +1,6 @@
-# DSH Go Android
+# DSH for Android
 
-[English](README.en.md) · [下载安装包](https://github.com/DSH-Android-Community/dsh-android/releases/latest) · [开发文档](docs/README.md) · [参与贡献](CONTRIBUTING.md)
+[English](README.en.md) · [下载安装包](https://github.com/DSH-Android-Community/dsh-android/releases) · [开发文档](docs/README.md) · [参与贡献](CONTRIBUTING.md)
 
 这是 [DeepSeek Harness（DSH）](https://github.com/deepseek-ai/deepseek-harness) 的非官方 Android 客户端。你可以在手机上管理对话和工作区、切换模型、使用 DSH 插件，也可以按需授权 AI 操作手机。
 
@@ -31,4 +31,4 @@ make test
 
 本仓库自 2026 年 12 月起在 [ccch1mneyyy/dsh-Go](https://github.com/ccch1mneyyy/dsh-Go) 基础上精简并重构，仅维护 Android 版本。原项目版权归原作者及贡献者所有。
 
-主体代码按 [AGPL-3.0](LICENSE) 发布。第三方组件遵循[各自许可](THIRD_PARTY_NOTICES.md)。DSH Go Android 名称和品牌图形不在 AGPL 授权范围内，发布修改版请使用自己的名称和[素材](ASSETS.md)。
+主体代码按 [AGPL-3.0](LICENSE) 发布。第三方组件遵循[各自许可](THIRD_PARTY_NOTICES.md)。上游 DSH Go 的名称和品牌图形不在 AGPL 授权范围内，发布修改版请使用自己的名称和[素材](ASSETS.md)。

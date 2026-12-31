@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import '../l10n/l10n.dart';
+import '../state/account/app_info.dart' show AppInfo;
 import '../state/chat/attachments.dart' show inlineImageType;
 
 // 「保存到相册」: pictures from a conversation into the
@@ -21,15 +22,15 @@ class MediaChannel {
   final MethodChannel channel;
 
   /// Saves [bytes] (PNG, JPEG, GIF or WebP, of type [mime]) into the
-  /// gallery's DSH Go album as [name]; returns where it landed
-  /// (`Pictures/DSH Go/chart.png`).
+  /// gallery's DSH for Android album as [name]; returns where it landed
+  /// (`Pictures/DSH for Android/chart.png`).
   Future<String> saveImage(Uint8List bytes, {required String name, required String mime}) async =>
       await channel.invokeMethod<String>('saveImage', {'bytes': bytes, 'name': name, 'mime': mime}) ??
-      'Pictures/DSH Go/$name';
+      'Pictures/${AppInfo.name}/$name';
 
   /// Streams an already materialized local video into the gallery.
   Future<String> saveVideoFile(String path, {required String name}) async =>
-      await channel.invokeMethod<String>('saveVideoFile', {'path': path, 'name': name}) ?? 'Movies/DSH Go/$name';
+      await channel.invokeMethod<String>('saveVideoFile', {'path': path, 'name': name}) ?? 'Movies/${AppInfo.name}/$name';
 
   /// The app's page in system settings (storage was refused for good).
   Future<bool> openSettings() async => await channel.invokeMethod<bool>('openSettings') ?? false;

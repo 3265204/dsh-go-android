@@ -1,3 +1,4 @@
+import '../state/account/app_info.dart' show AppInfo;
 import '../update/update_config.dart' show githubReleasesPage;
 import './replay_viewer.dart';
 
@@ -19,7 +20,7 @@ String conversationHtml(String fileText, {required String title}) {
   return replayViewerPage.replaceAllMapped(
     RegExp('__DSHGO_(TITLE|DATA|RELEASES)__'),
     (match) => switch (match[1]) {
-      'TITLE' => '${_escape(title)}，DSH Go',
+      'TITLE' => '${_escape(title)}，${AppInfo.name}',
       'RELEASES' => _escape(githubReleasesPage.toString()),
       _ => data,
     },

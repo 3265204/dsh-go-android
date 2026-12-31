@@ -4,7 +4,7 @@
   "selfUpdateShizuku": "Shizuku",
   "selfUpdateAdb": "本机 ADB",
   "selfUpdateSecurityNote": "所有方式都要通过签名和系统安全检查。不使用 root，失败后也不会自动切换方式。",
-  "selfUpdateNativeConfirm": "只安装校验通过的 DSH Go 更新。授权后仍需在系统弹窗里确认安装，不用打开手机操控。",
+  "selfUpdateNativeConfirm": "只安装校验通过的 DSH for Android 更新。授权后仍需在系统弹窗里确认安装，不用打开手机操控。",
   "selfUpdateAuthorize": "授权 Shizuku 安装更新",
   "selfUpdateRefresh": "重新检查连接",
   "selfUpdateShizukuStatus": "Shizuku：{status}",

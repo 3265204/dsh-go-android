@@ -46,6 +46,13 @@ internal object LauncherIcons {
         return desired.takeUnless { it == mainState }
     }
 
+    /** Request a fresh label and icon after an upgrade, even for fixed colours. */
+    fun upgradeRefresh(mainState: Int): Int? = when (mainState) {
+        STATE_DEFAULT -> STATE_ENABLED
+        STATE_ENABLED -> STATE_DEFAULT
+        else -> null
+    }
+
     private const val PKG = "dsh.app"
 
     class Alias(val variant: String, val className: String, val enabledByManifest: Boolean) {

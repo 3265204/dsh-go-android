@@ -1,5 +1,6 @@
 package dsh.app.runtime
 
+import dsh.app.files.FilesPlugin
 import dsh.app.phone.PhoneGuest
 import java.io.File
 import java.nio.file.Files
@@ -185,6 +186,7 @@ class NativeEngineTest {
     @Test fun nativeInstructionsOnlyDescribeAvailableStoragePaths() {
         val root = tmp.newFolder()
         val agents = root.resolve("root/.dsh/AGENTS.md")
+        assertEquals(listOf("DSH-Android", "DSH-Go", "DSH"), FilesPlugin.OUTPUT_FOLDERS)
         for (locale in listOf("zh-CN", "en")) {
             fun instructions(enabled: Boolean): String {
                 GuestSetup.writeAgentsMd(root, enabled, nativeLocale = locale)
@@ -192,9 +194,10 @@ class NativeEngineTest {
             }
             val granted = instructions(true)
             assertTrue(granted.contains(root.resolve("root/workspace").absolutePath))
-            assertTrue(granted.contains("/sdcard/Download/DSH-Go/"))
+            assertTrue(granted.contains("/sdcard/Download/${FilesPlugin.OUTPUT_FOLDERS.first()}/"))
+            assertFalse(granted.contains("/sdcard/Download/DSH-Go/"))
             assertFalse(granted.contains("/root/手机存储"))
-            assertFalse(instructions(false).contains("/sdcard/Download/DSH-Go/"))
+            assertFalse(instructions(false).contains("/sdcard/Download/DSH-Android/"))
         }
     }
 

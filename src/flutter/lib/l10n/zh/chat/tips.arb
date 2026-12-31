@@ -50,7 +50,7 @@
   "viewTipImageZoom": "看图时双击放大、双指缩放，长按可以保存",
   "viewTipQueuedRecall": "排队中的消息可以撤回到输入框再改",
   "viewTipKeyboard": "接了键盘：Ctrl+Enter 发送，连按两次 Esc 停止",
-  "viewTipShareIn": "从别的 App 分享文字或图片给 DSH Go，直接开新对话",
+  "viewTipShareIn": "从别的 App 分享文字或图片给 DSH，直接开新对话",
   "viewTipShareSelect": "分享对话时长按再滑动，可以一次选中多条消息",
   "viewTipChartDrag": "回复里的图表可以左右拖动，看每个点的数值",
   "viewTipCopyPath": "改动卡里长按某个文件，可以复制它的路径",

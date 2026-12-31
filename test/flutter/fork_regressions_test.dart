@@ -15,7 +15,7 @@ void main() {
       'https://api.github.com/repos/$repo/releases/latest',
     ]);
     expect(endpoints.every((e) => e.headers.isEmpty), isTrue);
-    expect(githubReleasesPage.toString(), 'https://github.com/$repo/releases/latest');
+    expect(githubReleasesPage.toString(), 'https://github.com/$repo/releases');
   });
 
   test('the configured mirror recognizes canonical release assets and cached pre-rename links', () {

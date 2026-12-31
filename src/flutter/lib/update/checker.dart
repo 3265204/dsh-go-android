@@ -148,6 +148,10 @@ class UpdateChecker {
     }
     try {
       final json = jsonDecode(body);
+      // A preview can have a regular version tag. GitHub's flag is authoritative.
+      if (endpoint.kind == EndpointKind.githubApi && json is Map && json['prerelease'] == true) {
+        return CheckFailure.noRelease;
+      }
       return switch (endpoint.kind) {
         EndpointKind.githubApi => parseGithubRelease(json),
         EndpointKind.manifest => parseUpdateManifest(json, base: endpoint.url),

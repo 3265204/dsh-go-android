@@ -60,7 +60,7 @@
     }
   },
   "phoneSkillsLearn": "从做过的事里学",
-  "phoneSkillsLearnHint": "手机任务完成后，DSH Go 可以整理成技能草稿，只有你确认保存后才会使用。",
+  "phoneSkillsLearnHint": "手机任务完成后，DSH 可以整理成技能草稿，只有你确认保存后才会使用。",
   "phoneSkillsLearnOffHint": "关闭后不再创建新草稿，已保存的技能仍可使用。",
   "phoneSkillsTabMine": "我的技能",
   "phoneSkillsTabDrafts": "待确认 {count}",

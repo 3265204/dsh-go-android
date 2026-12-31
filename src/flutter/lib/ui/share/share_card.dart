@@ -16,7 +16,7 @@ import './share_gallery.dart';
 
 // The share card (晒成果) — a fixed-width poster of a reply, a stretch of a
 // conversation or a file, in the app's own type and the person's
-// accent colour, with the dsh-go lockup.
+// accent colour, with the DSH lockup.
 
 /// The card's look. Every template draws the same content.
 enum ShareTemplate {
@@ -829,7 +829,7 @@ class _File extends StatelessWidget {
   }
 }
 
-/// The brand line: the 「DSH Go」 lockup with one short line under its word,
+/// The brand line: the 「DSH for Android」 lockup with one short line under its word,
 class _Footer extends StatelessWidget {
   const _Footer({required this.template});
 

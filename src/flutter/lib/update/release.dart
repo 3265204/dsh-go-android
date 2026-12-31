@@ -22,11 +22,11 @@ enum ApkFlavor {
   };
 }
 
-/// File name of the APK for [version] and [flavor]: `dsh-go-android-1.2.0-arm64.apk`.
+/// File name of the APK for [version] and [flavor]: `dsh-android-1.2.0-arm64.apk`.
 /// No build number: GitHub rewrites `+` in asset names.
-String apkAssetName(AppVersion version, ApkFlavor flavor) => 'dsh-go-android-${version.name}-${flavor.name}.apk';
+String apkAssetName(AppVersion version, ApkFlavor flavor) => 'dsh-android-${version.name}-${flavor.name}.apk';
 
-final _apkAssetPattern = RegExp(r'^dsh-go-(?:android-)?(.+)-(arm64|x64)\.apk$');
+final _apkAssetPattern = RegExp(r'^dsh-(?:android|go-android|go)-(.+)-(arm64|x64)\.apk$');
 
 /// What a manifest may name a file: it becomes a path in the download
 /// directory, so nothing that climbs out of it.
@@ -210,8 +210,10 @@ ReleaseInfo parseGithubRelease(Object? json) {
     final match = _apkAssetPattern.firstMatch(name);
     final flavor = ApkFlavor.fromName(match?.group(2));
     if (flavor == null || AppVersion.tryParse(match?.group(1))?.name != version.name) continue;
-    // Prefer the fork's APK when a release also has a legacy-named asset.
-    if (apks[flavor]?.name == apkAssetName(version, flavor)) continue;
+    // Prefer the current name, then the previous Android name, regardless of asset order.
+    final existing = apks[flavor]?.name;
+    if (existing == apkAssetName(version, flavor)) continue;
+    if (existing != null && existing.startsWith('dsh-go-android-') && name.startsWith('dsh-go-')) continue;
     apks[flavor] = ReleaseAsset(
       name: name,
       url: url,

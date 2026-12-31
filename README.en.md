@@ -1,6 +1,6 @@
-# DSH Go Android
+# DSH for Android
 
-[简体中文](README.md) · [Download APK](https://github.com/DSH-Android-Community/dsh-android/releases/latest) · [Developer guides (Chinese)](docs/README.md) · [Contribute](CONTRIBUTING.en.md)
+[简体中文](README.md) · [Download APK](https://github.com/DSH-Android-Community/dsh-android/releases) · [Developer guides (Chinese)](docs/README.md) · [Contribute](CONTRIBUTING.en.md)
 
 An unofficial Android client for [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness). Manage chats and workspaces, switch models, use DSH plugins, or grant the assistant permission to interact with other apps.
 
@@ -31,4 +31,4 @@ After cloning or running `flutter clean`, use `make setup-flutter` to generate l
 
 This Android-only fork has simplified and restructured [ccch1mneyyy/dsh-Go](https://github.com/ccch1mneyyy/dsh-Go) since December 2026. The original author and contributors retain their copyrights.
 
-The main code is licensed under [AGPL-3.0](LICENSE). [Third-party licenses](THIRD_PARTY_NOTICES.md) apply separately. The DSH Go name and brand artwork are outside the AGPL grant. Use your own name and [artwork](ASSETS.md) when distributing a modified version.
+The main code is licensed under [AGPL-3.0](LICENSE). [Third-party licenses](THIRD_PARTY_NOTICES.md) apply separately. The upstream DSH Go name and brand artwork are outside the AGPL grant. Use your own name and [artwork](ASSETS.md) when distributing a modified version.

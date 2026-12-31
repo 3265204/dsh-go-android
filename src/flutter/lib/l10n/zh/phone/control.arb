@@ -4,7 +4,7 @@
   "phoneDisableFailed": "手机操控没有关闭，请稍后再试。",
   "phoneEnabled": "已开启",
   "phoneDisabled": "已关闭",
-  "phoneOpenAppInfoFailed": "打不开应用信息，请到「设置 → 应用」里找到 DSH Go",
+  "phoneOpenAppInfoFailed": "打不开应用信息，请到「设置 → 应用」里找到 DSH for Android",
   "phoneStopFailed": "没能在这里停止任务，请用屏幕上的控制条或通知里的「停止」。",
   "phoneControlTitle": "手机操控",
   "phoneControlSubtitle": "让 AI 看屏幕、点按钮和输入文字；你可以随时暂停或停止。",

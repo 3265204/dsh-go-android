@@ -37,7 +37,7 @@
   "phoneActionResultContinued": "You tapped “Continue”—this only records your confirmation, not completion in another app.",
   "phoneActionResultNotRun": "Nothing ran.",
   "phoneActionResultNotified": "The notification was sent. Whether you saw it isn't known.",
-  "phoneActionResultOffScreen": "DSH Go wasn't on screen. Nothing ran.",
+  "phoneActionResultOffScreen": "DSH wasn't on screen. Nothing ran.",
   "phoneActionResultOpened": "Page opened; couldn’t verify whether the action was completed there.",
   "phoneActionResultReminder": "Handed to system reminders—the system will trigger it without starting the engine.",
   "phoneActionResultStopped": "Stopped.",

@@ -89,6 +89,7 @@
         <activity-alias
             android:name=".LauncherMist"
             android:targetActivity=".MainActivity"
+            android:label="${launcherLabel}"
             android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
@@ -102,6 +103,7 @@
         <activity-alias
             android:name=".LauncherMistAlt"
             android:targetActivity=".MainActivity"
+            android:label="${launcherLabel}"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
@@ -115,6 +117,7 @@
         <activity-alias
             android:name=".LauncherNight"
             android:targetActivity=".MainActivity"
+            android:label="${launcherLabel}"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_night"
@@ -128,6 +131,7 @@
         <activity-alias
             android:name=".LauncherFrost"
             android:targetActivity=".MainActivity"
+            android:label="${launcherLabel}"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_frost"
@@ -141,6 +145,7 @@
         <activity-alias
             android:name=".LauncherInk"
             android:targetActivity=".MainActivity"
+            android:label="${launcherLabel}"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_ink"
@@ -290,8 +295,12 @@
 
         <receiver android:name=".notify.NotifyActionReceiver" android:exported="false" />
         <receiver android:name=".notify.TimerAlarm$Receiver" android:exported="false" />
-        <!-- Native and Flutter processes keep their SQLite access isolated. -->
-                                <receiver android:name=".phone.a11y.A11yKeeper$Receiver" android:exported="false">
+        <receiver android:name=".icons.LauncherUpgradeReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <receiver android:name=".phone.a11y.A11yKeeper$Receiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
