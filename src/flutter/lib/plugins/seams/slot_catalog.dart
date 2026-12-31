@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 /// DSH release the table was extracted from.
-const slotCatalogRelease = '0.3.0-rc.4';
+const slotCatalogRelease = '0.4.0-rc.2';
 
 /// How many occupants a slot holds (`slots.zh.md`, Cardinality).
 enum SlotKind { single, list, keyed, chain, hoc }
@@ -236,6 +236,7 @@ SeatPolicy seatPolicyOf(String key) => slotInfo(key)?.policy ?? SeatPolicy.other
 
 /// Owners removed upstream remain usable when an older host reports them.
 const Map<String, SlotInfo> _legacySlotCatalog = {
+  'connectors.actions': SlotInfo('connectors.actions', SlotKind.list, SlotScope.root),
   'settings.plugins.tab': SlotInfo(
     'settings.plugins.tab',
     SlotKind.list,
@@ -252,7 +253,6 @@ const Map<String, SlotInfo> slotCatalog = {
     SlotScope.root,
     replacesShippedUi: true,
   ),
-  'connectors.actions': SlotInfo('connectors.actions', SlotKind.list, SlotScope.root),
   'connectors.custom': SlotInfo('connectors.custom', SlotKind.single, SlotScope.root, replacesShippedUi: true),
   'contextMenu.content': SlotInfo('contextMenu.content', SlotKind.keyed, SlotScope.root, replacesShippedUi: true),
   'contextMenu.icon': SlotInfo('contextMenu.icon', SlotKind.keyed, SlotScope.root, replacesShippedUi: true),
@@ -372,6 +372,12 @@ const Map<String, SlotInfo> slotCatalog = {
   ),
   'conversation.hero.brand.mark': SlotInfo('conversation.hero.brand.mark', SlotKind.single, SlotScope.root),
   'conversation.hero.frame': SlotInfo('conversation.hero.frame', SlotKind.hoc, SlotScope.root, wrapsOwnerContent: true),
+  'conversation.hero.headline': SlotInfo(
+    'conversation.hero.headline',
+    SlotKind.hoc,
+    SlotScope.root,
+    wrapsOwnerContent: true,
+  ),
   'conversation.hero.options': SlotInfo('conversation.hero.options', SlotKind.list, SlotScope.session),
   'conversation.hero.workspace': SlotInfo(
     'conversation.hero.workspace',
@@ -387,6 +393,7 @@ const Map<String, SlotInfo> slotCatalog = {
     replacesShippedUi: true,
     policy: SeatPolicy.never,
   ),
+  'conversation.hero.workspace.mark': SlotInfo('conversation.hero.workspace.mark', SlotKind.list, SlotScope.session),
   'conversation.input.activity': SlotInfo(
     'conversation.input.activity',
     SlotKind.single,
@@ -433,6 +440,12 @@ const Map<String, SlotInfo> slotCatalog = {
     SlotScope.session,
     replacesShippedUi: true,
   ),
+  'conversation.input.model.teamIcon': SlotInfo(
+    'conversation.input.model.teamIcon',
+    SlotKind.single,
+    SlotScope.session,
+    replacesShippedUi: true,
+  ),
   'conversation.input.overlay': SlotInfo(
     'conversation.input.overlay',
     SlotKind.list,
@@ -454,6 +467,7 @@ const Map<String, SlotInfo> slotCatalog = {
     replacesShippedUi: true,
     policy: SeatPolicy.never,
   ),
+  'conversation.input.reference.icon': SlotInfo('conversation.input.reference.icon', SlotKind.keyed, SlotScope.session),
   'conversation.input.right': SlotInfo(
     'conversation.input.right',
     SlotKind.list,
@@ -603,6 +617,7 @@ const Map<String, SlotInfo> slotCatalog = {
     replacesShippedUi: true,
     policy: SeatPolicy.p0BundleConfig,
   ),
+  'plugins.bundle.settings': SlotInfo('plugins.bundle.settings', SlotKind.list, SlotScope.root),
   'plugins.detail.actions': SlotInfo('plugins.detail.actions', SlotKind.list, SlotScope.root),
   'plugins.detail.badge': SlotInfo('plugins.detail.badge', SlotKind.list, SlotScope.root),
   'plugins.detail.section': SlotInfo(
@@ -618,6 +633,7 @@ const Map<String, SlotInfo> slotCatalog = {
     SlotScope.root,
     replacesShippedUi: true,
   ),
+  'plugins.item.preview': SlotInfo('plugins.item.preview', SlotKind.keyed, SlotScope.root, replacesShippedUi: true),
   'plugins.row.config': SlotInfo(
     'plugins.row.config',
     SlotKind.keyed,
@@ -625,6 +641,7 @@ const Map<String, SlotInfo> slotCatalog = {
     replacesShippedUi: true,
     policy: SeatPolicy.p0RowConfig,
   ),
+  'plugins.section.detail': SlotInfo('plugins.section.detail', SlotKind.keyed, SlotScope.root),
   'plugins.tab': SlotInfo('plugins.tab', SlotKind.list, SlotScope.root),
   'rightbar': SlotInfo('rightbar', SlotKind.single, SlotScope.root, replacesShippedUi: true, policy: SeatPolicy.never),
   'rightbar.session': SlotInfo(
@@ -797,6 +814,11 @@ const Map<String, SlotInfo> slotCatalog = {
     SlotKind.keyed,
     SlotScope.session,
   ),
+  'sidebar.right.tab.document.office.pdf.action': SlotInfo(
+    'sidebar.right.tab.document.office.pdf.action',
+    SlotKind.keyed,
+    SlotScope.session,
+  ),
   'sidebar.right.tab.document.office.spreadsheet': SlotInfo(
     'sidebar.right.tab.document.office.spreadsheet',
     SlotKind.keyed,
@@ -845,6 +867,7 @@ const Map<String, SlotInfo> slotCatalog = {
     replacesShippedUi: true,
     policy: SeatPolicy.never,
   ),
+  'sidebar.workspaces.header.action': SlotInfo('sidebar.workspaces.header.action', SlotKind.list, SlotScope.root),
   'sidebar.workspaces.session.menu.item': SlotInfo(
     'sidebar.workspaces.session.menu.item',
     SlotKind.list,
@@ -876,6 +899,12 @@ const Map<String, SlotInfo> slotCatalog = {
     policy: SeatPolicy.message,
   ),
   'tool.view.cordis': SlotInfo('tool.view.cordis', SlotKind.keyed, SlotScope.session, policy: SeatPolicy.p0Page),
+  'workspace.dialogs.directoryFlow': SlotInfo(
+    'workspace.dialogs.directoryFlow',
+    SlotKind.single,
+    SlotScope.root,
+    replacesShippedUi: true,
+  ),
   'workspace.picker.directoryFlow': SlotInfo(
     'workspace.picker.directoryFlow',
     SlotKind.single,

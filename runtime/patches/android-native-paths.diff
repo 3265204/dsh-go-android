@@ -99,9 +99,16 @@
 +import { localDirectory } from "../../android-native-paths.mjs";
  import { randomUUID } from "node:crypto";
  import { brandString } from "@deepseek-ai/dsh-brand";
-@@ -214,5 +215,5 @@
+@@ -470,5 +471,5 @@
+ const environmentResource = z$1.object({
+ 	kind: z$1.literal("dir"),
+-	path: z$1.string()
++	path: z$1.string().transform(localDirectory)
+ });
+ /**
+@@ -501,5 +502,5 @@
  */
- const workspaceRecord = z$1.object({
+ const directoryWorkspaceRecord = z$1.object({
 -	path: z$1.string(),
 +	path: z$1.string().transform(localDirectory),
  	title: z$1.string(),

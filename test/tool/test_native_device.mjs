@@ -79,25 +79,53 @@ async function eventually(test, message) {
 }
 
 // Match the Dart client's ready handshake and live subscription on the same socket.
-async function follow(url, cookie, sessionId) {
+async function connectMux(url, cookie) {
   const { WebSocket } = await import(join(root, 'opt/node_modules/ws/wrapper.mjs'))
-  link = new WebSocket(url.replace('http:', 'ws:') + '/api/remote.mux', { headers: { cookie, Origin: url } })
+  const socket = new WebSocket(url.replace('http:', 'ws:') + '/api/remote.mux', { headers: { cookie, Origin: url } })
   const frames = []
   let failed
-  link.on('message', data => frames.push(JSON.parse(data.toString())))
-  link.on('error', error => { failed = error })
-  await once(link, 'open', { signal: AbortSignal.timeout(10000) })
+  socket.on('message', data => frames.push(JSON.parse(data.toString())))
+  socket.on('error', error => { failed = error })
   const open = (endpoint, args) => {
     const streamId = randomUUID()
-    link.send(JSON.stringify({ type: 'open', streamId, endpoint, payload: { args } }))
+    socket.send(JSON.stringify({ type: 'open', streamId, endpoint, payload: { args } }))
     return streamId
   }
   function received(id, type) {
     if (failed) throw failed
     return frames.some(f => f.type === 'item' && f.streamId === id && f.value?.type === type)
   }
-  const events = open('$events', {})
-  await eventually(() => received(events, 'ready'), 'WebSocket did not become ready')
+  try {
+    await once(socket, 'open', { signal: AbortSignal.timeout(10000) })
+    const events = open('$events', {})
+    await eventually(() => received(events, 'ready'), 'WebSocket did not become ready')
+    return { socket, open, received, frames }
+  } catch (error) {
+    socket.terminate()
+    throw error
+  }
+}
+
+async function search(url, cookie, { request }) {
+  const { socket, open, received, frames } = await connectMux(url, cookie)
+  try {
+    const id = open('session/searchStream', { request: { archived: 'include', ...request } })
+    await eventually(() => {
+      const error = frames.find(f => f.streamId === id && f.type === 'error')
+      if (error) throw Error('session/searchStream ' + error.error?.code)
+      return received(id, 'done')
+    }, 'search did not finish')
+    const replies = frames.filter(f => f.streamId === id && f.type === 'item').map(f => f.value)
+    assert.equal(replies.at(-1).available, true)
+    return { items: replies.flatMap(f => f.items ?? []), complete: replies.at(-1).complete }
+  } finally {
+    socket.terminate()
+  }
+}
+
+async function follow(url, cookie, sessionId) {
+  const { socket, open, received, frames } = await connectMux(url, cookie)
+  link = socket
   const stream = open('session/follow', { request: { address: { kind: 'session', sessionId }, assistantStream: true } })
   await eventually(() => received(stream, 'snapshot'), 'session snapshot not received')
   return {
@@ -190,6 +218,7 @@ async function start({ recovery = false, safe = false, dshHome = join(home, '.ds
     assert.equal(body.rpcId, rpcId)
     return body.result.value
   }
+  rpc.search = args => search(url, cookie, args)
   rpc.follow = sessionId => follow(url, cookie, sessionId)
   rpc.upload = async (query, bytes) => {
     const res = await fetch(url + '/api/session/uploadFileBinary?' + new URLSearchParams(query), {
@@ -234,12 +263,12 @@ async function verifyLegacyChat(sessionId, title) {
   assert.equal(row.cwd, cwd)
   const projections = await rpc('session/projections', { request: { sessionId } })
   assert.equal(projections.values.title, title)
-  const page = await rpc('session/page', {
+  const page = await rpc('session/events', {
     request: { address: { kind: 'session', sessionId }, throughSeq: projections.asOfSeq },
   })
   assert.ok(JSON.stringify(page.records).includes('ondevicefixture'))
-  const hits = await rpc('session/search', { request: { query: 'ondevicefixture' } })
-  assert.ok(hits.items.some(item => item.sessionId === sessionId))
+  await eventually(async () => (await rpc.search({ request: { query: 'ondevicefixture' } }))
+    .items.some(item => item.sessionId === sessionId), 'legacy search did not converge')
   assert.deepEqual(await readFile(log), oldBytes)
   await rpc('session/rename', { request: { sessionId, title: '迁移后' } })
   await stop()
@@ -338,13 +367,22 @@ async function verify() {
   assert.equal(image.height, 1)
   assert.equal(image.name, pixel.name)
   await assert.rejects(rpc.upload({ sessionId, ...pixel }, Buffer.from('broken')), /session\/attachment-invalid/)
-  const file = { workspaceFileScopeId: sessionId, path: '中文 space.txt', range: { offset: 1, limit: 20 } }
+  const context = (await rpc('session/projections', { request: { sessionId } })).values
+  assert.equal(context.workingDirectory, cwd)
+  assert.equal(context.workingDirectoryHost, null)
+  const scope = { workspaceFileScopeId: sessionId }
+  const fixtureName = '中文 space.txt'
+  const file = { ...scope, location: { path: join(cwd, fixtureName) } }
+  const range = { offset: 1, limit: 20 }
   assert.equal((await rpc('directoryPicker/list', { path: cwd })).path, cwd)
-  const listing = await rpc('workspaceFiles/list', { workspaceFileScopeId: sessionId, path: '.' })
-  assert.ok(listing.entries.some(e => e.name === file.path))
-  assert.ok(JSON.stringify(await rpc('workspaceFiles/read', file)).includes('native file canary'))
-  await assert.rejects(rpc('workspaceFiles/read', { ...file, path: 'missing.txt' }), /not-found/)
-  await assert.rejects(rpc('session/search', { request: { query: '' } }), /bad-request/)
+  await assert.rejects(rpc('workspaceFiles/list', { ...scope, path: '.' }), /gateway\/arguments-invalid/)
+  const listing = await rpc('workspaceFiles/list', { ...scope, location: { path: cwd } })
+  assert.ok(listing.entries.some(e => e.name === fixtureName))
+  assert.equal((await rpc('workspaceFiles/stat', file)).absolutePath, file.location.path)
+  assert.ok(JSON.stringify(await rpc('workspaceFiles/read', { ...file, range })).includes('native file canary'))
+  await assert.rejects(rpc('workspaceFiles/read', { ...scope, range, location: { path: join(cwd, 'missing.txt') } }), /not-found/)
+  console.log('Session-bound workspace, file listing, metadata and UTF-8 preview passed')
+  await assert.rejects(rpc.search({ request: { query: '' } }), /bad-request/)
   const request = { sessionId, requestId: randomUUID(), mode: 'queue', content: [{ type: 'text', text: 'arm64fixture' }] }
   await assert.rejects(rpc('session/prompt', {
     request: { ...request, requestId: randomUUID(), content: [{ type: 'text', text: '   ' }] },
@@ -357,7 +395,7 @@ async function verify() {
   })
   await rpc('session/prompt', { request: { ...request, crossChatMemoryV1 } })
   const lookup = { request: { query: 'ondevicefixture' } }
-  await eventually(async () => (await rpc('session/search', lookup)).items.some(row => row.sessionId === sessionId),
+  await eventually(async () => (await rpc.search(lookup)).items.some(row => row.sessionId === sessionId),
     'loopback model reply not indexed')
   assert.ok(prompts > 0)
   await eventually(stream.streamed, 'WebSocket reply missing')
@@ -386,7 +424,7 @@ async function verify() {
   assert.equal(rows.length, 1)
   assert.equal(rows[0].sessionId, sessionId)
   assert.equal(rows[0].cwd, cwd)
-  const history = await resumed('session/page', {
+  const history = await resumed('session/events', {
     request: { address: { kind: 'session', sessionId }, throughSeq: rows[0].projections.asOfSeq },
   })
   assert.ok(JSON.stringify(history.records).includes(name))
@@ -398,9 +436,13 @@ async function verify() {
   console.log('Image admission, malformed data rejection and normalized bytes after restart passed')
   console.log('Binary and inline uploads, duplicate content, one-use receipts and durable file reference passed')
   assert.equal(rows[0].projections.values.title, title)
-  assert.ok((await resumed('session/search', lookup)).items.some(row => row.sessionId === sessionId))
+  assert.ok((await resumed.search(lookup)).items.some(row => row.sessionId === sessionId))
   assert.equal(leaked, false)
-  assert.deepEqual((await resumed('session/search', { request: { query: memoryCanary } })).items, [])
+  await eventually(async () => {
+    const result = await resumed.search({ request: { query: memoryCanary } })
+    assert.deepEqual(result.items, [])
+    return result.complete
+  }, 'memory exclusion search did not converge')
   console.log('ARM64 chat, files, search, transient memory exclusion, archive and restart passed')
   const reconnected = await resumed.follow(sessionId)
   assert.ok(reconnected.has('ondevicefixture'))
@@ -423,7 +465,7 @@ async function verify() {
   const branch = (await resumed('session/fork', session)).sessionId
   assert.ok(branch && branch !== sessionId)
   const branchInfo = await resumed('session/projections', { request: { sessionId: branch } })
-  const branchPage = await resumed('session/page', {
+  const branchPage = await resumed('session/events', {
     request: { address: { kind: 'session', sessionId: branch }, throughSeq: branchInfo.asOfSeq },
   })
   assert.ok(JSON.stringify(branchPage.records).includes('arm64fixture after cancel'))
