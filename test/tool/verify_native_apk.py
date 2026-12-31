@@ -52,6 +52,8 @@ def verify_apk(path, abi):
                         int.from_bytes(header[18:20], "little") == MACHINES[abi], f"Wrong ELF: {name}")
         for lib, meta in manifest["jniLibs"].items():
             verify_entry(apk, f"lib/{abi}/{lib}", meta)
+        pty = apk.read(f"lib/{abi}/libdshpty.so")
+        require(b"/node_modules/node-pty/src/unix/pty.cc" not in pty, "Terminal contains a host build path")
         for layer, meta in manifest["layers"].items():
             require(meta["asset"] == f"{layer}.tgz", f"Wrong layer asset: {layer}")
             name = PREFIX + meta["asset"]
