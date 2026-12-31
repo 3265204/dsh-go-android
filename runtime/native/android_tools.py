@@ -163,8 +163,11 @@ def build_pty(abi, output, modules, offline):
                 if name.startswith("include/node/"):
                     z.extract(name, work)
         addon = work / "libdshpty.so"
+        # node-pty embeds __FILE__ in its diagnostics. Keep the build machine's
+        # directory out of both the APK and the runtime version digest.
         subprocess.run([tools / f"{TARGETS[abi]}26-clang++", "-Os", "-std=c++20", "-shared", "-fPIC",
                         "-DNAPI_VERSION=9", "-DNODE_GYP_MODULE_NAME=pty", "-Iinclude/node",
+                        f"-ffile-prefix-map={modules}=node_modules", f"-ffile-prefix-map={work}=.",
                         f"-I{modules}/node-addon-api", "-Wl,-rpath,$ORIGIN", "-Wl,-z,max-page-size=16384",
                         "-Wl,--no-undefined", source_file, f"-L{output}", "-lnode", "-o", addon], cwd=work, check=True)
         subprocess.run([tools / "llvm-strip", "--strip-unneeded", addon], check=True)
