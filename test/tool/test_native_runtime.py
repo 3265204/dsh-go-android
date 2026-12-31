@@ -76,17 +76,21 @@ class NativeRuntimeTest(unittest.TestCase):
 
 
 class NativeBundleTest(unittest.TestCase):
-    def test_model_badges_from_packaged_layers(self):
+    def test_packaged_dsh_layers(self):
         root = NATIVE.parent / "out-native"
-        assets = next(root.glob("*/assets/runtime/manifest.json"), None)
+        assets = root / "arm64-v8a/assets/runtime/manifest.json"
+        if not assets.is_file():
+            assets = next(root.glob("*/assets/runtime/manifest.json"), None)
         if not assets:
-            self.skipTest("Build a native runtime to test the packaged model parser")
+            self.skipTest("Build a native runtime to test the shipped DSH modules")
         with tempfile.TemporaryDirectory() as tmp:
             for name, dest in (("deps", "opt"), ("dsh", "opt/dsh")):
                 with tarfile.open(assets.parent / f"{name}.tgz") as archive:
                     archive.extractall(Path(tmp) / dest, filter="data")
-            script = Path(__file__).with_name("test_native_model_listing.mjs")
-            subprocess.run(["node", "--expose-internals", script, tmp], check=True)
+            for name in ("test_native_model_listing.mjs", "test_native_session_paths.mjs"):
+                with self.subTest(script=name):
+                    script = Path(__file__).with_name(name)
+                    subprocess.run(["node", "--expose-internals", script, tmp], check=True)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,121 @@
+--- /dev/null
++++ b/node_modules/@deepseek-ai/android-native-paths.mjs
+@@ -0,0 +1,13 @@
++// Map only the old app home. Shared storage and native absolute paths already
++// name their real locations. Never rewrite messages, arbitrary strings or log IDs.
++const root = process.env.DSH_GO_RUNTIME_ROOT;
++export function localDirectory(path) {
++	if (!root || !path || !(path === "/root" || path.startsWith("/root/"))) return path;
++	if (path.split("/").includes("..")) return path;
++	return root + path;
++}
++
++export function localHeader(header) {
++	const cwd = localDirectory(header.cwd);
++	return cwd === header.cwd ? header : { ...header, cwd };
++}
+--- a/node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/index.js
++++ b/node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/index.js
+@@ -1,2 +1,3 @@
++import { localHeader } from "../../android-native-paths.mjs";
+ import z from "@deepseek-ai/schemastery";
+ import { SessionFormatUnsupportedMigrationError, createSessionFormatCatalogWithChildren, historicalSessionFormatCatalog, sessionFormatCatalog } from "@deepseek-ai/dsh-session-format-catalog";
+@@ -48,5 +49,7 @@
+ 		this.storage = storage;
+ 		this.id = id;
+-		this.header = header;
++		// The backend validates and appends with the original project key.
++		this.storageHeader = header;
++		this.header = localHeader(header);
+ 		this.access = access;
+ 		this.state = state;
+@@ -141,5 +144,5 @@
+ 			if (this.state.materialized) return;
+ 			await this.ensureLease();
+-			await this.storage.persistHeader(this.header, this.state.inheritedEventCount);
++			await this.storage.persistHeader(this.storageHeader, this.state.inheritedEventCount);
+ 			this.state.materialized = true;
+ 		});
+@@ -234,12 +237,12 @@
+ 		assertContiguous(this.id, batch, this.state.cursor);
+ 		if (this.state.tornTruncateTo !== void 0) {
+-			await this.storage.truncateTornTail(this.header, this.state.tornTruncateTo);
++			await this.storage.truncateTornTail(this.storageHeader, this.state.tornTruncateTo);
+ 			this.state.tornTruncateTo = void 0;
+ 		}
+ 		if (this.state.recoveredTail !== void 0) {
+-			if (this.state.recoveredTail.length > 0) await this.storage.persistBatch(this.header, this.state.recoveredTail, this.state.materialized, this.state.inheritedEventCount);
++			if (this.state.recoveredTail.length > 0) await this.storage.persistBatch(this.storageHeader, this.state.recoveredTail, this.state.materialized, this.state.inheritedEventCount);
+ 			this.state.recoveredTail = void 0;
+ 		}
+-		await this.storage.persistBatch(this.header, batch, this.state.materialized, this.state.inheritedEventCount);
++		await this.storage.persistBatch(this.storageHeader, batch, this.state.materialized, this.state.inheritedEventCount);
+ 		this.state.materialized = true;
+ 		this.state.cursor += batch.length;
+@@ -255,5 +258,5 @@
+ 	*/
+ 	async ensureLease() {
+-		this.lease ??= await this.storage.acquireWriteLease(this.header);
++		this.lease ??= await this.storage.acquireWriteLease(this.storageHeader);
+ 	}
+ 	/** Serialize one operation onto the chain without the closed-handle refusal (drain-from-close). */
+@@ -2525,5 +2528,5 @@
+ 		const stored = await this.requireStoredLog(id, signal);
+ 		const snapshot = {
+-			header: stored.meta,
++			header: localHeader(stored.meta),
+ 			inheritedEventCount: stored.inheritedEventCount,
+ 			events: stored.events
+@@ -2682,5 +2685,5 @@
+ 		const pending = this.tracker.pendingOf(id);
+ 		if (pending !== void 0) return {
+-			header: pending.header,
++			header: localHeader(pending.header),
+ 			revision: pending.revision
+ 		};
+@@ -2694,4 +2697,5 @@
+ 			return {
+ 				...metadata,
++				header: localHeader(metadata.header),
+ 				revision: selected.sourceVersion < SESSION_FORMAT_VERSION ? brandString(`${fileRevision(identity)}:${await this.historicalCorpusRevision(options?.signal)}`) : fileRevision(identity),
+ 				sizeBytes: Number(identity.size),
+@@ -2724,5 +2728,5 @@
+ 			listed.add(artifact.header.id);
+ 			snapshots.push({
+-				header: { ...artifact.header },
++				header: localHeader({ ...artifact.header }),
+ 				formatStatus: artifact.formatStatus,
+ 				revision: artifact.sourceVersion < SESSION_FORMAT_VERSION ? brandString(`${fileRevision(identity)}:${corpusRevision}`) : fileRevision(identity),
+@@ -2735,5 +2739,5 @@
+ 		}
+ 		for (const [id, entry] of pending) if (!listed.has(id)) snapshots.push({
+-			header: entry.header,
++			header: localHeader(entry.header),
+ 			revision: entry.revision
+ 		});
+--- a/node_modules/@deepseek-ai/dsh-workspace/lib/index.js
++++ b/node_modules/@deepseek-ai/dsh-workspace/lib/index.js
+@@ -1,2 +1,3 @@
++import { localDirectory } from "../../android-native-paths.mjs";
+ import { randomUUID } from "node:crypto";
+ import { brandString } from "@deepseek-ai/dsh-brand";
+@@ -214,5 +215,5 @@
+ */
+ const workspaceRecord = z$1.object({
+-	path: z$1.string(),
++	path: z$1.string().transform(localDirectory),
+ 	title: z$1.string(),
+ 	sessionIds: z$1.array(sessionId),
+--- a/node_modules/@deepseek-ai/dsh-working-directory/lib/index.js
++++ b/node_modules/@deepseek-ai/dsh-working-directory/lib/index.js
+@@ -1,2 +1,3 @@
++import { localDirectory } from "../../android-native-paths.mjs";
+ import { isAbsolute } from "node:path";
+ import { Service } from "@deepseek-ai/cordis";
+@@ -59,5 +60,5 @@
+ 			stateSchema: directorySchema,
+ 			init: (header) => header.cwd ?? null,
+-			apply: (state, event) => event.type === "workspace-root/change" ? event.data.cwd : state,
++			apply: (state, event) => event.type === "workspace-root/change" ? localDirectory(event.data.cwd) : state,
+ 			wire: {
+ 				viewSchema: directorySchema,

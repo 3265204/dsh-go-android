@@ -2,5 +2,5 @@
   "nodeVersion": "24.24.0",
   "mobileRevision": "0",
   "archiveSha256": "8d563b4b51c3308a5ae97553294c890725b0bd71d7a2d24a2ba77d74115dbbc7",
-  "requiredPatches": ["android-no-desktop-cua.diff", "android-context-optimization.diff"]
+  "requiredPatches": ["android-no-desktop-cua.diff", "android-context-optimization.diff", "android-native-paths.diff"]
 }
