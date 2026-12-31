@@ -4,7 +4,7 @@ publish_to: 'none'
 
 # Keep +1 as a placeholder; supply the release build number at build time.
 # Flutter and Android both use this version name unless --build-name is supplied.
-version: 1.0.0+1
+version: 1.1.0+1
 
 environment:
   sdk: ^3.13.4
@@ -94,8 +94,6 @@ flutter:
     - assets/web/
     # DSH plugin artwork, adapted from dsh-client-ui-primitives (MIT).
     - assets/plugins/
-    # Chat activity indicator (lib/ui/chat/widgets/whale_tail.dart).
-    - assets/whale/
     # Engine-side subscription sign-in, copied by runtime/AppAuthGuest.kt.
     - assets/engine/auth/
     - assets/engine/auth/siwc/

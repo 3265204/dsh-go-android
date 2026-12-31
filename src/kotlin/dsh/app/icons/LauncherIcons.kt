@@ -13,7 +13,7 @@ package dsh.app.icons
  *   and switching off one of those means DEFAULT, never DISABLED.
  * - [ORIGINAL] (enabled in the manifest: fresh installs need an entry) can only be switched off
  *   with DISABLED. That waits while its task is visible or has another app on top ([Plan.deferred]);
- *   going Home settles it immediately. It happens once: going back to 雾蓝 later uses its twin,
+ *   going Home settles it immediately. Returning to automatic colours later uses its twin,
  *   [MIST_ALT]. No activity is recreated to switch an icon.
  *
  * New entry first, old ones after, so the app never has none.
@@ -44,7 +44,7 @@ internal object LauncherIcons {
     /** The entry every install starts with. */
     val ORIGINAL = Alias(MIST, "$PKG.LauncherMist", enabledByManifest = true)
 
-    /** 雾蓝 again, once [ORIGINAL] has been switched off. */
+    /** Automatic colours once [ORIGINAL] has been switched off. */
     val MIST_ALT = Alias(MIST, "$PKG.LauncherMistAlt", enabledByManifest = false)
 
     val aliases = listOf(
@@ -83,7 +83,7 @@ internal object LauncherIcons {
         return plan(target, stateOf, originalInUse)
     }
 
-    /** The alias that shows [variant]: [ORIGINAL] for 雾蓝 while it is still on, else its own. */
+    /** Automatic colours use [ORIGINAL] while enabled. Other choices have dedicated aliases. */
     fun aliasFor(variant: String, stateOf: (String) -> Int): Alias =
         if (variant == MIST && isOn(ORIGINAL, stateOf(ORIGINAL.className))) ORIGINAL
         else aliases.first { it.variant == variant && it !== ORIGINAL }

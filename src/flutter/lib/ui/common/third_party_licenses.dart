@@ -48,24 +48,10 @@ const _inTheApk = <LicenseEntry>[
 
 /// Icons and data.
 const _iconsAndData = <LicenseEntry>[
-  LicenseEntryWithLineBreaks(<String>['Anywhere Labs dsh-desktop'], _dshDesktopIconMit),
   LicenseEntryWithLineBreaks(<String>['Phosphor Icons'], _phosphorMit),
   LicenseEntryWithLineBreaks(<String>['Material Icons'], _materialIconsNotice + _apache2),
   LicenseEntryWithLineBreaks(<String>['discourse-emojis'], _discourseEmojisMit),
 ];
-
-/// dsh-desktop: the app icon and in-app brand mark are redrawn from whale-cobalt.svg.
-const _dshDesktopIconMit = '''
-dsh-desktop
-https://github.com/anywhere-labs/dsh-desktop
-Copyright (c) 2026 Anywhere Labs
-
-Portions of the app icon and brand mark are redrawn from whale-cobalt.svg
-and modified for this app.
-
-MIT License
-
-$_mitTerms''';
 
 /// The MIT terms; each MIT entry puts its own copyright line above them.
 const _mitTerms = '''

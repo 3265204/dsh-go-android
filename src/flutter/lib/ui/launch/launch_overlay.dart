@@ -213,6 +213,10 @@ class _LaunchOverlayState extends State<LaunchOverlay> with TickerProviderStateM
       case LaunchPhase.playing:
         if (_c.showsCustom) {
           _startCustom();
+        } else if (_reduced && _play.isAnimating) {
+          _hush();
+          _play.value = 1;
+          _c.motionDone();
         } else if (!_reduced && !_play.isAnimating && _play.value == 0) {
           unawaited(_play.forward().then((_) => _c.motionDone()));
           // Felt and heard once at the start of the launch motion (whale_motion.dart): a layer remounted
@@ -285,9 +289,9 @@ class _LaunchOverlayState extends State<LaunchOverlay> with TickerProviderStateM
     final leaving = _c.phase == LaunchPhase.leaving;
     final cover = _c.phase == LaunchPhase.cover;
     final custom = _c.custom;
-    // The default motion, once the system has handed over. Before it, with 减少动画, or
-    // under the user's own picture: the system's icon, still.
-    final whale = !cover && !_c.showsCustom && !reduced;
+    // With reduced motion, keep the system icon or the final vector frame
+    // if the platform could not supply a snapshot.
+    final whale = !cover && !_c.showsCustom && (!reduced || snapshot.icon == null);
     final scene = whale
         ? (_whale ??= WhaleScene(
             dark: snapshot.dark,
@@ -322,7 +326,11 @@ class _LaunchOverlayState extends State<LaunchOverlay> with TickerProviderStateM
                         RepaintBoundary(
                           child: CustomPaint(
                             key: LaunchOverlay.whaleKey,
-                            painter: WhalePainter(scene: scene, cover: square, progress: _play),
+                            painter: WhalePainter(
+                              scene: scene,
+                              cover: square,
+                              progress: reduced ? const AlwaysStoppedAnimation(1) : _play,
+                            ),
                           ),
                         )
                       else

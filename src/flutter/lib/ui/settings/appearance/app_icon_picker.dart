@@ -8,6 +8,7 @@ import '../../../l10n/l10n.dart';
 import '../../../state/settings/app_icon_state.dart';
 import '../../common/pressable.dart';
 import '../../shell/brand_glyph.g.dart';
+import '../../shell/whale_art.dart';
 import '../../theme/theme.dart';
 import '../../common/brief_notice.dart';
 
@@ -175,20 +176,19 @@ class _RingPainter extends CustomPainter {
   bool shouldRepaint(_RingPainter old) => old.color != color || old.icon != icon || old.mask != mask;
 }
 
-/// How each launcher icon is drawn: the flat tonal background
-/// (`res/drawable/ic_launcher[_<name>]_background.xml`) and its two-tone mark.
+/// The flat background and stroke of the corresponding Android adaptive icon.
 class AppIconArt {
-  const AppIconArt._(this.background, this.mark, this.accent);
+  const AppIconArt._(this.background, this.mark);
 
   final Color background;
   final Color mark;
-  final Color accent;
 
-  static AppIconArt of(AppIcon icon) => switch (icon) {
-    AppIcon.mist => const AppIconArt._(Color(0xFFFFFFFF), Color(0xFF4D6BFE), Color(0xFF4D6BFE)),
-    AppIcon.night => const AppIconArt._(Color(0xFF284777), Color(0xFFD6E3FF), Color(0xFFDDBCE0)),
-    AppIcon.frost => const AppIconArt._(Color(0xFFF9F9FF), Color(0xFF415F91), Color(0xFF705574)),
-    AppIcon.ink => const AppIconArt._(Color(0xFF1A1B20), Color(0xFFD6E3FF), Color(0xFFDDBCE0)),
+  static AppIconArt of(AppIcon icon, {required Brightness systemBrightness}) => switch (icon) {
+    AppIcon.mist when systemBrightness == Brightness.dark => const AppIconArt._(BrandGlyph.darkTile, BrandGlyph.dark),
+    AppIcon.mist => const AppIconArt._(BrandGlyph.lightTile, BrandGlyph.light),
+    AppIcon.night => const AppIconArt._(Color(0xFF284777), BrandGlyph.dark),
+    AppIcon.frost => const AppIconArt._(Color(0xFFF9F9FF), Color(0xFF415F91)),
+    AppIcon.ink => const AppIconArt._(BrandGlyph.darkTile, BrandGlyph.dark),
   };
 }
 
@@ -205,41 +205,36 @@ class AppIconPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: Size.square(size),
-    painter: _IconPainter(icon, mask, Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08)),
+    painter: _IconPainter(
+      AppIconArt.of(icon, systemBrightness: MediaQuery.platformBrightnessOf(context)),
+      mask,
+      Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+    ),
   );
 }
 
 class _IconPainter extends CustomPainter {
-  const _IconPainter(this.icon, this.mask, this.edge);
+  const _IconPainter(this.art, this.mask, this.edge);
 
-  final AppIcon icon;
+  final AppIconArt art;
   final List<double>? mask;
   final Color edge;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final art = AppIconArt.of(icon);
     final clip = launcherMaskPath(mask, size.width);
     canvas
       ..save()
       ..clipPath(clip)
-      ..save()
-      // The visible 72 of the 108 grid, as on the launcher.
-      ..scale(size.width / 72)
-      ..translate(-18, -18)
-      ..drawRect(const Rect.fromLTWH(0, 0, 108, 108), Paint()..color = art.background)
-      ..drawPath(
-        BrandGlyph.body,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = BrandGlyph.strokeWidth
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round
-          ..color = art.mark,
-      )
-      ..drawPath(BrandGlyph.bubble, Paint()..color = art.accent);
+      ..drawRect(Offset.zero & size, Paint()..color = art.background);
+    const WhaleArt().paint(
+      canvas,
+      art.mark,
+      center: size.center(Offset.zero),
+      tile: true,
+      scale: size.width * BrandGlyph.launcherScale / BrandGlyph.tileSide,
+    );
     canvas
-      ..restore()
       // Half of it falls outside the clip: a 1 px line just inside the edge.
       ..drawPath(
         clip,
@@ -252,7 +247,7 @@ class _IconPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_IconPainter old) => old.icon != icon || old.mask != mask || old.edge != edge;
+  bool shouldRepaint(_IconPainter old) => old.art != art || old.mask != mask || old.edge != edge;
 }
 
 /// The launcher's icon shape at [side] × [side]: [mask] (a closed outline in

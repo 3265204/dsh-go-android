@@ -18,7 +18,7 @@ Map<UiHideItem, String> get _hideNames => {
   UiHideItem.tokenCount: appL10n.shellHideTokenCount,
   UiHideItem.reasoningDetails: appL10n.shellHideReasoning,
   UiHideItem.activityStrip: appL10n.shellHideActivityStrip,
-  UiHideItem.whaleTail: appL10n.shellHideWhaleTail,
+  UiHideItem.whaleTail: appL10n.shellHideWhaleIndicator,
   UiHideItem.todoPill: appL10n.shellHideTodoPill,
   UiHideItem.goalBar: appL10n.shellHideGoalBar,
   UiHideItem.pluginCapsule: appL10n.plugslotsChatEntry,

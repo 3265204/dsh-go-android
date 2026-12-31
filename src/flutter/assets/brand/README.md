@@ -1,5 +1,14 @@
-# Brand sources
+# Design A
 
-The mark is the redrawn single-stroke whale-tail line from anywhere-labs/dsh-desktop (`dsh-desktop-next/build/app-icon.icon/Assets/whale-cobalt.svg`, MIT, Copyright (c) 2026 Anywhere Labs), fitted to the 66dp safe zone of the 108-unit launcher grid. No separate accent point is used. See `THIRD_PARTY_NOTICES.md` at the repository root.
+![Mist](tile.svg) ![Ink](tile-dark.svg)
 
-Run `tool/make_brand_mark.py` after editing the SVG masters to regenerate `lib/ui/shell/brand_glyph.g.dart`.
+Edit [glyph-mono.svg](glyph-mono.svg) on its 108-unit grid. Keep the element IDs and explicit absolute path commands. The belly, flukes and back meet at the two tail tips. The sprout, two droplets and eye move independently.
+
+Run the generator from the repository root after editing the master. The second command verifies the generated files without writing them.
+
+```sh
+python3 src/flutter/tool/make_brand_mark.py
+python3 src/flutter/tool/make_brand_mark.py --check
+```
+
+GitHub uses the white tile. The default Android icon uses the white tile in light mode and the ink tile in night mode. The explicit colour choices stay fixed. Android adaptive icons and their Flutter previews scale the artwork to 70% and place its optical centre (53.50, 51.20) at (54, 54). All strokes fit inside the 66-unit safe circle. The 24dp notification icon uses its own transparent viewport. Flutter draws the same curves directly for the splash, new chat and activity indicator.

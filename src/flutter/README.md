@@ -9,7 +9,7 @@
 | 用途 | 目录 | 处理方式 |
 | --- | --- | --- |
 | 应用源码 | `src/flutter/lib/`、`src/flutter/android/`、`src/kotlin/`、`src/packages/dsh_client/` | 保留。Android 工程和 Kotlin 源码通过 Gradle 关联，不能只复制 Flutter 目录。|
-| 随包资源 | `src/flutter/assets/`、`src/flutter/shaders/` | 保留。`whale/` 是对话活动指示器，`islands/` 用于插件页面。|
+| 随包资源 | `src/flutter/assets/`、`src/flutter/shaders/` | 保留。`brand/` 存放鲸鱼图标母版，`islands/` 用于插件页面。|
 | 本机引擎 | `runtime/native/`、`runtime/out-native/` | [构建脚本](../../runtime/native/README.md)生成目标 ABI 的 Node 库、JS 层和清单。Flutter 清理后可复用。 |
 | 开发维护 | `src/flutter/tool/`、`test/flutter/`、`.agents/skills/` | 分别用于本地化生成、Flutter 回归测试和开发辅助，不是运行时缓存。|
 | Android 测试 | `test/android/java/` | Gradle 将该目录注册为 JVM 测试源码。|
