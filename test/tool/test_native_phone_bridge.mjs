@@ -1,9 +1,7 @@
 // Read the real Android bridge's capabilities. Deliberately never invoke a phone tool.
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
-import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
 
 async function test() {
@@ -25,26 +23,32 @@ async function test() {
   } finally {
     await rm(home, { recursive: true })
   }
-  const child = spawn(process.execPath, [relay, bridge], { stdio: ['pipe', 'pipe', 'inherit'] })
-  const timer = setTimeout(() => child.kill(), 10000)
+  const { phoneTransport } = await import(pathToFileURL(join(root, 'opt/node_modules/@dsh-go/tools/phone-bridge.mjs')))
+  const transport = phoneTransport({
+    transport: 'stdio', serverName: 'phone', dshGoPhoneCaller: true, command: process.execPath, args: [relay, bridge],
+  })
+  const responses = new Map()
+  const done = Promise.withResolvers()
+  transport.onmessage = row => {
+    if (row.id) responses.set(row.id, row.result)
+    if (responses.size === 3) done.resolve()
+  }
+  transport.onclose = done.resolve
+  const timer = setTimeout(done.resolve, 10000)
   try {
-    const lines = createInterface({ input: child.stdout })
-    const responses = new Map()
+    await transport.start()
     for (const [id, method] of [[1, 'initialize'], [2, 'ping'], [3, 'tools/list']]) {
-      child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params: {} }) + '\n')
+      await transport.send({ jsonrpc: '2.0', id, method, params: {} })
     }
-    for await (const line of lines) {
-      const row = JSON.parse(line)
-      if (row.id) responses.set(row.id, row.result)
-      if (responses.size === 3) break
-    }
+    await done.promise
+    assert.equal(responses.size, 3, 'incomplete Android phone bridge handshake')
     assert.equal(responses.get(1)?.capabilities?.experimental?.['dsh-go/phone-caller']?.runLifecycle, 1)
     assert.deepEqual(responses.get(2), {})
     assert.ok(Array.isArray(responses.get(3)?.tools))
-    console.log('PASS Android phone relay, native skill directory and read-only MCP handshake')
+    console.log('PASS Android phone socket, native skill directory and read-only MCP handshake')
   } finally {
     clearTimeout(timer)
-    child.kill()
+    await transport.close()
   }
 }
 await test().catch(error => { console.error(error.stack); process.exitCode = 1 })
