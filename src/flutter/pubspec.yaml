@@ -27,6 +27,9 @@ dependencies:
   webview_flutter: ^4.14.1
   webview_flutter_android: ^4.14.1
   gpt_markdown: ^1.4.0
+  # Render plugin metadata as static artwork, including DSH's SVG icons.
+  flutter_svg: ^2.3.2
+  xml: ^7.0.1
   # gpt_markdown's own maths engine, used directly for the formula fallback.
   val_latex_flutter: ^0.1.3
   re_highlight: ^0.0.3
@@ -89,6 +92,8 @@ flutter:
   assets:
     # Phone layout for the embedded DSH Web (see lib/ui/web/web_view_page.dart).
     - assets/web/
+    # DSH plugin artwork, adapted from dsh-client-ui-primitives (MIT).
+    - assets/plugins/
     # Chat activity indicator (lib/ui/chat/widgets/whale_tail.dart).
     - assets/whale/
     # Engine-side subscription sign-in, copied by runtime/AppAuthGuest.kt.
