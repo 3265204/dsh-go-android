@@ -796,7 +796,8 @@ class _WebViewPageState extends State<WebViewPage> {
   static Future<String> _openBridge() =>
       _source('open', () => rootBundle.loadString('assets/web/dsh_web_open.js', cache: false));
 
-  /// Whether [WebViewPage.openTarget] was handed to the page already.
+  /// The local sign-in handoff can finish a document before DSH itself
+  /// loads. Only the client that actually booted can consume this target.
   bool _targetSent = false;
 
   /// Whether DSH Web's own sidebar drawer is up (the seat marker steps aside
@@ -834,8 +835,7 @@ class _WebViewPageState extends State<WebViewPage> {
       _bridgeReady = true;
       final target = widget.openTarget;
       if (_targetSent || target == null || target.isHome) return;
-      _targetSent = true;
-      await _controller.runJavaScript(target.openScript);
+      await controller.runJavaScript(target.initialOpenScript);
     } catch (_) {
       // Error page without a DOM: the next load injects again.
     }
@@ -904,6 +904,10 @@ class _WebViewPageState extends State<WebViewPage> {
   }
 
   void _onOpened(JavaScriptMessage message) {
+    if (message.message == 'booted') {
+      _targetSent = true;
+      return;
+    }
     final problem = DshWebOpenResult.parse(message.message)?.problem;
     if (problem == null || !mounted) return;
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(problem)));

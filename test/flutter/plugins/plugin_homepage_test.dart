@@ -16,6 +16,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('a new document can retry an open without replacing a session hop', () {
+    final target = pluginHomepageTarget(const PluginBundle(name: '@sample/weather'));
+    final copy = target.inSession('session').withPluginNames(const []);
+    expect(copy.pluginPackage, '@sample/weather');
+    expect(copy.toJson()['session'], 'session');
+    expect(copy.initialOpenScript, startsWith('if (!window.__dshAppOpening)'));
+    expect(copy.initialOpenScript, contains(copy.openScript));
+    expect(copy.openScript, isNot(contains('!window.__dshAppOpening')));
+  });
+
   test('the production plugin policy never mounts a Go bridge or islands', () async {
     final container = ProviderContainer(
       overrides: [
@@ -56,6 +66,7 @@ void main() {
     );
     await tester.tap(find.text(appL10n.pluginsOpenHomepage));
     expect(targets.single.toJson(), {
+      'pluginPackage': '@sample/weather',
       'pluginItem': ['@sample/weather', 'Weather'],
     });
   });

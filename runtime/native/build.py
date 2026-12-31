@@ -68,6 +68,10 @@ def android_modules(root):
     }
     launcher.write_text(json.dumps(package, ensure_ascii=False, indent=2) + "\n")
     patch_graphemes(scope)
+    # Use the manager's registered package names, tabs and React slot renderer.
+    page = (HERE / "plugin_page.js").read_text()
+    replace_once(scope / "dsh-client-ui-plugin-manager/lib/client.js", "},PluginManagerPage);",
+                 "},(" + page + ")(ctx,instance,configLedger,tabLedgerSource(ctx),react,PluginManagerPage));")
     # Android packages native code in nativeLibraryDir. Never search for a Linux addon.
     replace_once(scope / "node-addon-system/lib/flock.js", "    const { platform, arch } = process;",
                  """    if (process.platform === 'android') {
@@ -218,7 +222,7 @@ def layer(kind, modules, assets, overlay, tools=None, *, office=True):
     dsh = kind == "dsh"
     inputs = [Path(__file__)]
     if dsh:
-        inputs += [HERE / "android.patch.yml", HERE / "publish.mjs",
+        inputs += [HERE / "android.patch.yml", HERE / "publish.mjs", HERE / "plugin_page.js",
                    *(RUNTIME / "patches" / p for p in SPEC["requiredPatches"])]
     # npm_tree publishes an immutable directory keyed by both npm inputs. A JS
     # edit should never walk every file in the third-party dependency tree.

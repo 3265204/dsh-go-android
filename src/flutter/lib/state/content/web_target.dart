@@ -21,6 +21,7 @@ class DshWebTarget {
     this.settingsPackage,
     this.settingsLabels = const [],
     this.pluginItem = const [],
+    this.pluginPackage,
     this.pluginsTab,
     this.rightbar,
     this.sidebar = false,
@@ -47,6 +48,9 @@ class DshWebTarget {
   /// built-in config page ("Agent 循环") or an experimental bundle ("思考过程翻译"),
   /// and a bundle's package name (the page marks its card with it).
   final List<String> pluginItem;
+
+  /// Exact bundle name for the local DSH client's plugin navigation service.
+  final String? pluginPackage;
 
   /// A tab of the Plugins page another plugin adds (`plugins.tab` id, e.g.
   /// `connectors`); goes with [panel] plugins.
@@ -77,6 +81,7 @@ class DshWebTarget {
       settings == null &&
       settingsSection == null &&
       _pluginLabels.isEmpty &&
+      pluginPackage == null &&
       rightbar == null &&
       !sidebar &&
       !newSession;
@@ -89,6 +94,7 @@ class DshWebTarget {
     'settingsPackage': ?settingsPackage,
     if (settingsSection != null && _labelsOf(settingsLabels).isNotEmpty) 'settingsLabels': _labelsOf(settingsLabels),
     if (_pluginLabels case final labels when labels.isNotEmpty) 'pluginItem': labels,
+    'pluginPackage': ?pluginPackage,
     'pluginsTab': ?pluginsTab,
     'rightbar': ?rightbar?.key,
     if (sidebar) 'sidebar': true,
@@ -100,6 +106,10 @@ class DshWebTarget {
     final target = toJson();
     return 'window.__dshAppOpen && window.__dshAppOpen(${jsonEncode(target)});';
   }
+
+  /// Do not interrupt a pending session hop or duplicate a second finish
+  /// notification for the same document while waiting for the boot signal.
+  String get initialOpenScript => 'if (!window.__dshAppOpening) { $openScript }';
 
   /// A copy aimed at [sessionId] (keeps the destination).
   DshWebTarget inSession(String? sessionId) => _copy(sessionId: sessionId, pluginItem: pluginItem);
@@ -130,6 +140,7 @@ class DshWebTarget {
     settingsPackage: settingsPackage,
     settingsLabels: settingsLabels,
     pluginItem: pluginItem,
+    pluginPackage: pluginPackage,
     pluginsTab: pluginsTab,
     rightbar: rightbar,
     sidebar: sidebar,
