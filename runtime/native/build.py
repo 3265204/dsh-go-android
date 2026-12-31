@@ -101,24 +101,15 @@ def android_modules(root):
                  'if (platform === "linux" || platform === "android") return new LinuxProcessInspector(arch, internals);')
     replace_once(scope / "dsh-terminal-bash/lib/index.js", 'const DEFAULT_BASH_SHELL = "/bin/bash";',
                  'const DEFAULT_BASH_SHELL = process.env.SHELL ?? "bash";')
-    # Keep the inventory and enable/disable APIs. Mutations that need pnpm must fail
-    # before editing a profile, including when requested from the bundled browser UI.
-    manager = scope / "dsh-plugin-manager/lib/index.js"
-    for method in ("installBundle(spec, options)", "updateBundle(name, version, options)", "removeBundle(name)"):
-        entry = method + " {"
-        replace_once(manager, entry, entry + """
-            if (process.platform === "android") throw new RemoteError(
-                "plugin-manager/install-unavailable",
-                "This Android runtime supports enabling and disabling bundled plugins only.",
-                { reason: "ANDROID_PLUGIN_INSTALL_UNAVAILABLE" });""")
     for preset in ("standard", "cordis", "ptc"):
         path = scope / f"dsh-web-app/presets/{preset}.patch.yml"
         replace_once(path, "name: '@deepseek-ai/dsh-tool-bash'\n            disabled: !!js process.platform === 'win32'",
                      "name: '@deepseek-ai/dsh-tool-bash'\n            disabled: !!js process.env.DSH_APP_SAFE_MODE === '1'")
         for tool in ("plugin-manager", "plugin-market") if preset == "cordis" else ("plugin-manager",):
             name = f"name: '@deepseek-ai/dsh-{tool}/tools'"
-            condition = "!!js \"!ctx.get('profileContext')\""
-            replace_once(path, name + "\n            disabled: " + condition, name + "\n            disabled: true")
+            gate = name + "\n            disabled: !!js "
+            replace_once(path, gate + "\"!ctx.get('profileContext')\"",
+                         gate + "\"process.env.DSH_APP_SAFE_MODE === '1' || !ctx.get('profileContext')\"")
     shutil.copyfile(HERE / "android.patch.yml", root / "android.patch.yml")
 
 

@@ -37,6 +37,7 @@ try {
     'assert subprocess.check_output(["bash", "-c", "printf ok"]) == b"ok"',
     'assert pathlib.Path(sys.argv[1]).read_text(encoding="utf-8") == "甲乙\\n"',
   ].join('\n'), filename])
+  assert.match(run('pnpm', ['--version']), /^11\./)
   assert.match(run('pip3', ['--version']), /^pip \d+/)
   run('python', ['-c', 'raise ValueError("bad input")'], 1)
   assert.equal(run('python', ['-c', 'print(6 * 7)']), '42\n')

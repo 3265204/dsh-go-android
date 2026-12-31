@@ -31,7 +31,7 @@ internal class NativeLayers(private val base: File) {
         if (archive.asset == "deps.tgz") {
             File(dir, "node-addon-require-builtin/lib/index.js").isFile &&
                 File(dir, NativeLaunch.TOOLS.removePrefix("opt/node_modules/")).isFile &&
-                File(dir, "@dsh-go/tools/python.json").isFile
+                File(dir, "@dsh-go/tools/python.json").isFile && File(dir, "pnpm/bin/pnpm.mjs").isFile
         } else File(dir, NativeLaunch.ENTRY).isFile && File(dir, "android.patch.yml").isFile
 
     fun requireStaged(archive: RuntimeArchive) {

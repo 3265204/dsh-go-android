@@ -163,7 +163,7 @@ void main() {
     expect(shown, 1);
   });
 
-  test('neither a refusing remote nor the native package can install market plugins', () async {
+  test('a remote that refuses market packages does not affect the local installer', () async {
     final remoteClient = DshClient(DshConnection(Uri.parse('http://127.0.0.1:9101')));
     final localClient = DshClient(DshConnection(Uri.parse('http://127.0.0.1:9102')));
     addTearDown(remoteClient.close);
@@ -186,10 +186,10 @@ void main() {
     expect(c.read(pluginHostProvider)?.canInstall, isFalse);
     final targets = c.read(importTargetsProvider);
     expect(targets.singleWhere((t) => !t.isLocal).canInstall, isFalse);
-    expect(targets.singleWhere((t) => t.isLocal).canInstall, isFalse);
+    expect(targets.singleWhere((t) => t.isLocal).canInstall, isTrue);
   });
 
-  test('the local Android engine offers a PTY, Python and bundled plugins', () async {
+  test('the local Android engine offers a PTY, Python and package installation outside rescue mode', () async {
     final client = DshClient(DshConnection(Uri.parse('http://127.0.0.1:9102')));
     addTearDown(client.close);
     final local = HostConnection(client: client, isLocal: true);
@@ -208,12 +208,14 @@ void main() {
     expect(caps?.shell.kind, RuntimeShellKind.system);
     expect(caps?.python, RuntimeSupport.supported);
     expect(caps?.nodeScripts, RuntimeNodeScripts.process);
-    expect(c.read(pluginHostProvider)?.canInstall, isFalse);
-    expect(c.read(importTargetsProvider).single.canInstall, isFalse);
+    expect(c.read(pluginHostProvider)?.canInstall, isTrue);
+    expect(c.read(importTargetsProvider).single.canInstall, isTrue);
     expect(c.read(showTerminalProvider), isTrue);
     expect(c.read(terminalBackendProvider('chat'))?.supported, isTrue);
     final rescue = scope(true);
     expect((await rescue.read(runtimeCapabilitiesProvider.future))?.shell.pty, RuntimeSupport.unsupported);
+    expect(rescue.read(pluginHostProvider)?.canInstall, isFalse);
+    expect(rescue.read(importTargetsProvider).single.canInstall, isFalse);
     expect(rescue.read(showTerminalProvider), isFalse);
     expect(rescue.read(terminalBackendProvider('chat'))?.supported, isFalse);
     const error = DshRemoteException('plugin-manager/install-unavailable', 'not packaged');
@@ -229,7 +231,7 @@ void main() {
     final local = HostConnection(client: localClient, isLocal: true);
     final c = ProviderContainer.test(
       overrides: [
-        localSafeModeProvider.overrideWithValue(false),
+        localSafeModeProvider.overrideWithValue(true),
         readListLiveConnectionProvider.overrideWithValue(remote),
         activeConnectionProvider.overrideWithValue(AsyncData(remote)),
         localConnectionProvider.overrideWithBuild((ref, _) => local),

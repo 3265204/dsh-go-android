@@ -43,7 +43,7 @@ final pluginHostProvider = Provider<PluginHost?>((ref) {
   final connection = ref.watch(readListLiveConnectionProvider);
   if (connection == null) return null;
   final safeMode = connection.isLocal && ref.watch(localSafeModeProvider);
-  final installRefused = connection.isLocal || ref.watch(marketInstallRefusedProvider);
+  final installRefused = !connection.isLocal && ref.watch(marketInstallRefusedProvider);
   return PluginHost.of(connection, safeMode: safeMode, installRefused: installRefused);
 });
 

@@ -51,8 +51,7 @@ final importTargetsProvider = Provider.autoDispose<List<ImportTarget>>((ref) {
   return [
     if (active != null && !active.isLocal)
       ImportTarget(active, isActive: true, installRefused: ref.watch(marketInstallRefusedProvider)),
-    if (local != null)
-      ImportTarget(local, isActive: active?.isLocal ?? false, safeMode: safeMode, installRefused: true),
+    if (local != null) ImportTarget(local, isActive: active?.isLocal ?? false, safeMode: safeMode),
   ];
 });
 
