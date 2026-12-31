@@ -84,8 +84,8 @@
              recent conversations are moved over by shortcuts/ShortcutsPlugin.rebind).
              LauncherMist is every install's entry; the others start disabled, and switching one
              off puts it back to that default rather than disabling it, which would close a task
-             opened through it. LauncherMistAlt is 雾蓝 again once LauncherMist has been switched
-             off. Keep names: a launcher's home-screen icon points at one of them. -->
+             opened through it. LauncherMistAlt restores the automatic colour after LauncherMist
+             has been switched off. Keep these names for existing home-screen shortcuts. -->
         <activity-alias
             android:name=".LauncherMist"
             android:targetActivity=".MainActivity"

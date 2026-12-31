@@ -3,7 +3,7 @@
   "shellHideTokenCount": "Token count",
   "shellHideReasoning": "Thinking",
   "shellHideActivityStrip": "Activity strip",
-  "shellHideWhaleTail": "Whale animation",
+  "shellHideWhaleIndicator": "Whale animation",
   "shellHideTodoPill": "To-do bar",
   "shellHideGoalBar": "Goal bar",
   "shellSeatNative": "Native",

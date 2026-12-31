@@ -35,6 +35,12 @@ def verify_apk(path, abi):
     with ZipFile(path) as apk:
         entries = [it.filename for it in apk.infolist() if not it.is_dir()]
         require(len(entries) == len(set(entries)), "Duplicate APK entry")
+        require(not any(name.startswith("assets/flutter_assets/assets/whale/") for name in entries),
+                "Retired whale animation in Flutter assets")
+        resources = apk.read("resources.arsc")
+        for encoding in ("utf-8", "utf-16-le"):
+            require("brand_whale_tail_path".encode(encoding) not in resources,
+                    "Retired launcher path in Android resources")
         runtime = {name.removeprefix(PREFIX) for name in entries if name.startswith(PREFIX)}
         require(runtime == {"manifest.json", "deps.tgz", "dsh.tgz"}, f"Unexpected runtime: {runtime}")
         manifest = json.loads(apk.read(PREFIX + "manifest.json"))
