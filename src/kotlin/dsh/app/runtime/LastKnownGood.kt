@@ -92,8 +92,8 @@ object LastKnownGood {
         return parse(JSONObject(pkg.readText()), dir, rootfs)
     }
 
-    // Capture happens before a PRoot start materializes tawc names. Resolve only for reads;
-    // locks, replacements and deletions still belong to the original profile name.
+    // Older profiles can still contain legacy file aliases. Resolve only for reads.
+    // Locks, replacements and deletions still belong to the original profile name.
     private fun profileSource(rootfs: File, name: String): File? =
         File(webDir(rootfs), name).takeIf { it.isFile }
             ?: dsh.app.files.GuestFiles.resolve(rootfs, "/root/.dsh/profiles/web/$name", PhoneStorage.GUEST_PATH)

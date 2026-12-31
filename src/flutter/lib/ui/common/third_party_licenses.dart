@@ -38,15 +38,12 @@ const _inTheApk = <LicenseEntry>[
   LicenseEntryWithLineBreaks(<String>['spake2-android'], '$_spake2Notice$_lgpl3\n$_gpl3'),
   LicenseEntryWithLineBreaks(<String>['Conscrypt'], '$_conscryptNotice\n$_apache2'),
   LicenseEntryWithLineBreaks(<String>['Bouncy Castle'], _bouncyCastle),
-  LicenseEntryWithLineBreaks(<String>['XZ for Java'], _xzForJava0bsd),
   LicenseEntryWithLineBreaks(<String>['AndroidX WebKit'], _androidxWebkitNotice + _apache2),
   LicenseEntryWithLineBreaks(<String>['AndroidX Media3'], _androidxMedia3Notice + _apache2),
   LicenseEntryWithLineBreaks(<String>['ONNX Runtime'], _onnxRuntimeMit),
   // Speech models bundled as assets (app/android/app/src/main/assets/speech).
   LicenseEntryWithLineBreaks(<String>['Silero VAD'], _sileroMit),
   LicenseEntryWithLineBreaks(<String>['smart-turn'], _smartTurnBsd2),
-  // Native launcher built from source (runtime/tawcroot/build.py).
-  LicenseEntryWithLineBreaks(<String>['tawcroot (tawc)'], _tawcMit),
 ];
 
 /// Icons and data.
@@ -92,7 +89,7 @@ SOFTWARE.
 ''';
 const _nodeMit =
     '''
-Node.js 24.22.3 (Android Linux) / 24.24.0 (Android nodejs-mobile)
+Node.js 24.24.0 (Android nodejs-mobile 24.24.0-0)
 Copyright Node.js contributors. All rights reserved.
 
 $_mitTerms
@@ -214,14 +211,6 @@ Copyright (c) 2026 Jakub Antalik
 $_mitTerms''';
 
 /// Shizuku-API (`dev.rikka.shizuku:api`, `provider`).
-/// tawc's tawcroot launcher (libtawcroot.so), commit a49a4075; everything outside tawc's deps/ is MIT.
-const _tawcMit = '''
-MIT License
-
-Copyright (c) 2026 Sophie Winter
-
-$_mitTerms''';
-
 const _shizukuMit = '''
 MIT License
 
@@ -350,23 +339,6 @@ PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS 
 LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
-''';
-
-/// XZ for Java (`org.tukaani:xz`).
-const _xzForJava0bsd = '''
-Copyright (C) The XZ for Java authors and contributors
-
-Permission to use, copy, modify, and/or distribute this
-software for any purpose with or without fee is hereby granted.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL
-WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED
-WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL
-THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR
-CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
-LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
-NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
-CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ''';
 
 const _apache2 = '''

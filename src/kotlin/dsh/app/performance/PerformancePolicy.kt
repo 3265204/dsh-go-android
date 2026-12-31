@@ -4,7 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.os.PowerManager
 
-/** Launch-side adapter shared by the activity shortcut and every engine launch mode. */
+/** Launch-side adapter shared by the activity shortcut and the Node process. */
 object PerformancePolicy {
     private const val PREFS = "FlutterSharedPreferences"
     private const val MODE = "flutter.performance.mode"
@@ -17,12 +17,12 @@ object PerformancePolicy {
         return PerformanceRules.autoStart(profile.tier, prefs.getString(MODE, null), null, hot(context))
     }
 
-    /** Mutates only the two budget entries; manifest flags and explicit launch values remain intact. */
-    fun applyEngineEnvironment(context: Context, env: MutableMap<String, String>, argv: List<String>, launchEnv: Map<String, String>) {
+    /** Mutates only the two budget entries; explicit launch values remain intact. */
+    fun applyEngineEnvironment(context: Context, env: MutableMap<String, String>) {
         val p = DevicePerformance.read(context)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val light = PerformanceRules.lightweight(p.tier, prefs.getString(MODE, null), hot(context))
-        env.putAll(PerformanceRules.engineEnvironment(p, light, env, PerformanceRules.manifestEnvironment(argv, launchEnv)))
+        PerformanceRules.applyEngineEnvironment(p, light, env)
     }
 
     private fun hot(context: Context): Boolean = ThermalRuntime.lightweight ?: if (Build.VERSION.SDK_INT < 29) false else runCatching {

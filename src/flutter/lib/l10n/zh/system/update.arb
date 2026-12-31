@@ -31,7 +31,7 @@
   "updateInstallUnconfirmed": "尚未确认安装结果",
   "updateInstallUnconfirmedMessage": "安装包已保留。请先查看系统提示，确认没有在安装，再决定是否重试。",
   "updateSignatureMismatch": "签名不一致，不能直接覆盖",
-  "updateSignatureMismatchMessage": "新旧安装包的签名不同，无法覆盖。优先找与当前版本签名相同的安装包。\n\n如果确实要卸载重装，请先备份；卸载会清空本机对话、Linux 环境和设置。",
+  "updateSignatureMismatchMessage": "新旧安装包的签名不同，无法覆盖。优先找与当前版本签名相同的安装包。\n\n如果确实要卸载重装，请先备份。卸载会清空本机对话、工作区和设置。",
   "updateWrongPackage": "不是 DSH 的安装包",
   "updateWrongPackageMessage": "下载的文件不是 DSH Go 安装包，已删除。请到发布页核对后重试。",
   "updateDowngradeBlocked": "不能降级安装",

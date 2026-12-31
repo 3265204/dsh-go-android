@@ -27,7 +27,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Phone control `intent kind=alarm/timer` (normal permission; some clock apps require it). -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
-    <!-- Optional "访问手机文件" mode: shared storage is bind-mounted at /sdcard in the Linux env. -->
+    <!-- Optional "访问手机文件" mode: Android checks shared-storage access for the app UID. -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission
@@ -45,7 +45,7 @@
          nothing here reads it. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" tools:node="remove" />
 
-    <!-- The rootfs contains plaintext credentials; exclude it from Android backup.
+    <!-- The engine profile can contain credentials; exclude it from Android backup.
          TODO(targetSdk >= 31): also configure dataExtractionRules. -->
     <application
         android:allowBackup="false"

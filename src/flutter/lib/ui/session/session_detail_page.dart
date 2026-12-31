@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../../state/engine/runtime_capabilities_state.dart';
 import '../../state/core/adaptive_layout_state.dart';
 import '../../state/plugins/agents_state.dart';
 import '../../state/account/app_notes.dart';
@@ -293,7 +294,8 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
             ),
             const SizedBox(width: 8),
             // Mirrors the back button: the title stays centred.
-            DshIconButton(icon: AppIcons.terminal, tooltip: context.l10n.hubTerminal, onPressed: _openTerminal),
+            if (ref.watch(showTerminalProvider))
+              DshIconButton(icon: AppIcons.terminal, tooltip: context.l10n.hubTerminal, onPressed: _openTerminal),
           ],
         ),
       ),
@@ -324,7 +326,8 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
               ),
             ),
             const SizedBox(width: 8),
-            DshIconButton(icon: AppIcons.terminal, tooltip: context.l10n.hubTerminal, onPressed: _openTerminal),
+            if (ref.watch(showTerminalProvider))
+              DshIconButton(icon: AppIcons.terminal, tooltip: context.l10n.hubTerminal, onPressed: _openTerminal),
             const SizedBox(width: 8),
             const DetailPanelCollapseKey(),
           ],
@@ -498,7 +501,10 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
         final drag = DetailSheetScope.maybeOf(context)?.dragArea;
         final titleBar = SheetTitleBar(
           l10n.hubSessionDetails,
-          actions: [SheetIconButton(icon: AppIcons.terminal, tooltip: l10n.hubTerminal, onPressed: _openTerminal)],
+          actions: [
+            if (ref.watch(showTerminalProvider))
+              SheetIconButton(icon: AppIcons.terminal, tooltip: l10n.hubTerminal, onPressed: _openTerminal),
+          ],
         );
         return Column(
           children: [

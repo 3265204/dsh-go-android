@@ -3,6 +3,7 @@ import 'package:dsh_app/notify/timer_alarms.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/core/onboarding_state.dart';
+import 'package:dsh_app/state/content/terminal_state.dart';
 import 'package:dsh_app/share_code/share_code_state.dart';
 import 'package:dsh_app/state/engine/connection_state.dart';
 import 'package:dsh_app/state/engine/engine_control.dart';
@@ -162,7 +163,7 @@ void main() {
     expect(shown, 1);
   });
 
-  test('a remote engine declining market installs does not disable local imports', () async {
+  test('neither a refusing remote nor the native package can install market plugins', () async {
     final remoteClient = DshClient(DshConnection(Uri.parse('http://127.0.0.1:9101')));
     final localClient = DshClient(DshConnection(Uri.parse('http://127.0.0.1:9102')));
     addTearDown(remoteClient.close);
@@ -185,7 +186,58 @@ void main() {
     expect(c.read(pluginHostProvider)?.canInstall, isFalse);
     final targets = c.read(importTargetsProvider);
     expect(targets.singleWhere((t) => !t.isLocal).canInstall, isFalse);
-    expect(targets.singleWhere((t) => t.isLocal).canInstall, isTrue);
+    expect(targets.singleWhere((t) => t.isLocal).canInstall, isFalse);
+  });
+
+  test('the local Android engine offers bundled plugins without a package manager or terminal', () async {
+    final client = DshClient(DshConnection(Uri.parse('http://127.0.0.1:9102')));
+    addTearDown(client.close);
+    final local = HostConnection(client: client, isLocal: true);
+    final c = ProviderContainer.test(
+      overrides: [
+        localSafeModeProvider.overrideWithValue(false),
+        readListLiveConnectionProvider.overrideWithValue(local),
+        activeConnectionProvider.overrideWithValue(AsyncData(local)),
+        localConnectionProvider.overrideWithBuild((ref, _) => local),
+      ],
+    );
+    final caps = await c.read(runtimeCapabilitiesProvider.future);
+    expect(caps?.plugins.bundled, RuntimeSupport.supported);
+    expect(caps?.shell.pty, RuntimeSupport.unsupported);
+    expect(c.read(pluginHostProvider)?.canInstall, isFalse);
+    expect(c.read(importTargetsProvider).single.canInstall, isFalse);
+    expect(c.read(showTerminalProvider), isFalse);
+    expect(c.read(terminalBackendProvider('chat'))?.supported, isFalse);
+    const error = DshRemoteException('plugin-manager/install-unavailable', 'not packaged');
+    expect(describePluginError(error).kind, PluginFailureKind.unsupported);
+  });
+
+  test('a capable remote keeps its own terminal and market when local imports are disabled', () async {
+    final remoteClient = DshClient(DshConnection(Uri.parse('http://127.0.0.1:9101')));
+    final localClient = DshClient(DshConnection(Uri.parse('http://127.0.0.1:9102')));
+    addTearDown(remoteClient.close);
+    addTearDown(localClient.close);
+    final remote = HostConnection(client: remoteClient, isLocal: false, kind: HostKind.ssh);
+    final local = HostConnection(client: localClient, isLocal: true);
+    final c = ProviderContainer.test(
+      overrides: [
+        localSafeModeProvider.overrideWithValue(false),
+        readListLiveConnectionProvider.overrideWithValue(remote),
+        activeConnectionProvider.overrideWithValue(AsyncData(remote)),
+        localConnectionProvider.overrideWithBuild((ref, _) => local),
+        runtimeCapabilitiesProvider.overrideWith(
+          (ref) async =>
+              const RuntimeCapabilities(plugins: RuntimePluginCapabilities(marketInstall: RuntimeSupport.supported)),
+        ),
+      ],
+    );
+    await c.read(runtimeCapabilitiesProvider.future);
+    expect(c.read(pluginHostProvider)?.canInstall, isTrue);
+    final targets = c.read(importTargetsProvider);
+    expect(targets.singleWhere((t) => !t.isLocal).canInstall, isTrue);
+    expect(targets.singleWhere((t) => t.isLocal).canInstall, isFalse);
+    expect(c.read(showTerminalProvider), isTrue);
+    expect(c.read(terminalBackendProvider('chat'))?.supported, remoteClient.supportsTerminals);
   });
 
   test('saved Android keys and privacy choices survive loading settings', () async {

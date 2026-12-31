@@ -8,8 +8,6 @@ import java.nio.file.StandardCopyOption
 /** The model still receives its normal input, but not an additional session-log archive. */
 internal object RuntimePrivacyGuest {
     const val PATCH = "/opt/dsh-app/privacy.patch.yml"
-    private const val DSH = "/usr/local/bin/dsh "
-    private const val HOST = " --host "
     private const val POLICY = "- id: session-log-deepseek\n  config:\n    enabled: false\n"
 
     fun prepare(rootfs: File) {
@@ -27,14 +25,5 @@ internal object RuntimePrivacyGuest {
         } finally {
             Files.deleteIfExists(tmp)
         }
-    }
-
-    /** Apply after the profile's patches, on both normal and rescue launches. */
-    fun launchArg(arg: String): String? {
-        val command = arg.indexOf(DSH)
-        if (command < 0 || arg.indexOf(DSH, command + DSH.length) >= 0) return null
-        val at = arg.indexOf(HOST, command + DSH.length)
-        if (at < 0 || arg.indexOf(HOST, at + HOST.length) >= 0) return null
-        return arg.substring(0, at) + " --patch $PATCH" + arg.substring(at)
     }
 }

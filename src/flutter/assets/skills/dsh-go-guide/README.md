@@ -6,7 +6,7 @@
 
 - [对话](zh/01-chat.md)：新对话、模型、图片与文件、生成图视频、插话排队与时间线、划词引用与网页预览、右侧面板与 PR、来过的日子热力图、外接键盘
 - [模型与渠道](zh/02-models.md)：切换模型、思考深度、自定义渠道、模型设置、DeepSeek 账号与 API Key
-- [本机引擎](zh/03-engine-hosts.md)：首次使用、设置系统权限、启动、索引救援、Ubuntu 目录共享、重置与卸载
+- [本机引擎](zh/03-engine-hosts.md)：首次使用、设置系统权限、启动、索引救援、DSH 目录共享、重置与卸载
 - [手机操控](zh/04-phone-control.md)：开启、授权、悬浮条、确认与应用名单、暂停与停止、手机技能与后台模式
 - [网页模式](zh/05-web.md)：切换首页、网页里的 App 功能、手机布局
 - [分享与回放](zh/07-sharing.md)：一个面板分享链接、图片、文件或文字，回放与接着聊
@@ -25,7 +25,7 @@
 
 - [Chat](en/01-chat.md): new chats, models, images and files, image/video generation, steering/queueing and timeline, passage quotes and HTML preview, side panel and PRs, visit calendar and heatmap, hardware keyboard
 - [Models and providers](en/02-models.md): switching models, thinking effort, custom providers, model settings, DeepSeek account and API key
-- [Local engine](en/03-engine-hosts.md): first launch, permissions, startup, index recovery, Ubuntu directory sharing, reset and removal
+- [Local engine](en/03-engine-hosts.md): first launch, permissions, startup, index recovery, DSH file sharing, reset and removal
 - [Phone control](en/04-phone-control.md): setup, permissions, floating bar, confirmations, app rules, pause and stop, phone skills and background mode
 - [Web mode](en/05-web.md): changing the home screen, app features in Web, phone layout
 - [Sharing and replay](en/07-sharing.md): one panel for a link, an image, a file or text; replay and continue

@@ -40,7 +40,7 @@ class AppSettings {
   /// Off by default: there is no sandbox on Android, so each command escalation asks first.
   final bool autoApproveCommands;
 
-  /// Mount the phone's shared storage at /sdcard in the Linux environment.
+  /// Offer the shared Android storage path to the local engine when permission is granted.
   final bool phoneStorage;
 
   /// Fit the embedded DSH Web to a phone (`assets/web/`). Off shows the

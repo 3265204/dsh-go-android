@@ -15,7 +15,8 @@ class NativeEngineTest {
     private fun manifest(dsh: String = "b"): JSONObject {
         fun layer(name: String, digit: String) = JSONObject().put("asset", "$name.tgz")
             .put("sha256", digit.repeat(64)).put("bytes", 51).put("uncompressedBytes", 83)
-        return JSONObject().put("schema", 3).put("runtimeVersion", "native-$dsh").put("abi", "x86_64")
+        return JSONObject().put("schema", 3).put("runtimeVersion", "native-test-" + dsh.repeat(16)).put("abi", "arm64-v8a")
+            .put("dshVersion", "test").put("nodeVersion", "test")
             .put("layers", JSONObject().put("deps", layer("deps", "a")).put("dsh", layer("dsh", dsh)))
     }
 
@@ -33,11 +34,39 @@ class NativeEngineTest {
     @Test fun rejectsUnknownLayersAndGuestArguments() {
         val json = manifest()
         val native = RuntimeManifest.fromJson(json)
-        assertTrue(native.nativeEngine)
-        assertEquals(listOf("deps.tgz", "dsh.tgz"), native.archivesForInstall(true).map { it.asset })
+        assertEquals(listOf("deps.tgz", "dsh.tgz"), native.archives.map { it.asset })
         assertThrows(RuntimeUpgradeBlocked::class.java) { RuntimeManifest.fromJson(manifest().put("launch", JSONObject())) }
         json.getJSONObject("layers").getJSONObject("deps").put("asset", "../bad.tgz")
         assertThrows(RuntimeUpgradeBlocked::class.java) { RuntimeManifest.fromJson(json) }
+    }
+
+    @Test fun invalidMetadataCannotBeActivated() {
+        val bad = listOf(
+            manifest().put("abi", "armeabi-v7a"),
+            manifest().put("runtimeVersion", "previous"),
+            manifest().put("nodeVersion", ""),
+            manifest().put("directEngine", JSONObject()),
+            manifest().put("schema", 2),
+            manifest().apply { getJSONObject("layers").put("extra", JSONObject()) },
+        )
+        for (json in bad) assertThrows(RuntimeUpgradeBlocked::class.java) { RuntimeManifest.fromJson(json) }
+        for ((key, value) in listOf("bytes" to -1, "uncompressedBytes" to "1", "installBytes" to 1,
+                "installBytes" to Long.MAX_VALUE, "bytes" to 1.1, "sha256" to "0")) {
+            val json = manifest()
+            json.getJSONObject("layers").getJSONObject("dsh").put(key, value)
+            assertThrows(RuntimeUpgradeBlocked::class.java) { RuntimeManifest.fromJson(json) }
+        }
+    }
+
+    @Test fun incompleteLayerIsRejectedBeforeTakingThePreviousRuntimeOffline() {
+        val base = tmp.newFolder()
+        val layers = NativeLayers(base)
+        val archive = RuntimeManifest.fromJson(manifest()).archives.last()
+        val version = base.write("rootfs.version", "previous")
+        layers.staging(archive).write(NativeLaunch.ENTRY)
+        assertThrows(IllegalStateException::class.java) { layers.requireStaged(archive) }
+        assertEquals("previous", version.readText())
+        assertFalse(base.resolve("previous-system.pending").exists())
     }
 
     private fun File.write(relative: String, text: String = "test") = resolve(relative).apply {
@@ -52,7 +81,7 @@ class NativeEngineTest {
         val deps = original.archives.first()
         layers.staging(deps).write("node_modules/node-addon-require-builtin/lib/index.js")
         fun stage(archive: RuntimeArchive) {
-            layers.staging(archive).write(NativeLaunch.ENTRY, archive.sha256!!)
+            layers.staging(archive).write(NativeLaunch.ENTRY, archive.sha256)
             layers.staging(archive).write("android.patch.yml")
         }
         stage(original.archives.last())
@@ -107,8 +136,6 @@ class NativeEngineTest {
 
     @Test fun completingAnInterruptedInstallNeedsNoArchiveReserve() {
         assertEquals(0L, requiredRuntimeInstallSpace(emptyList()))
-        val legacy = RuntimeArchive("root.tar.gz", 42, null, -1)
-        assertEquals(690L * 1024 * 1024, requiredRuntimeInstallSpace(listOf(legacy)))
     }
 
     @Test fun spaceCheckUsesTheSelectedLayersOnDiskEstimate() {
@@ -124,7 +151,7 @@ class NativeEngineTest {
         val agents = root.resolve("root/.dsh/AGENTS.md")
         for (locale in listOf("zh-CN", "en")) {
             fun instructions(enabled: Boolean): String {
-                GuestSetup.writeAgentsMd(root, enabled, nativeEngine = true, nativeLocale = locale)
+                GuestSetup.writeAgentsMd(root, enabled, nativeLocale = locale)
                 return agents.readText()
             }
             val granted = instructions(true)
@@ -135,9 +162,17 @@ class NativeEngineTest {
         }
     }
 
+    @Test fun nativeLinkerFailureIsDistinctFromLowMemoryAndUnrelatedChildOutput() {
+        val diagnostic = """CANNOT LINK EXECUTABLE "/data/app/test/lib/arm64/libdshnode.so": missing library"""
+        fun classify(ready: Long?, tail: String) = CrashClassifier.classify(1, ready, 10, 1, listOf(tail), false)
+        assertEquals(FailureKind.LAUNCH_FAILED, classify(null, diagnostic).kind)
+        assertEquals(FailureKind.KILLED, classify(null, diagnostic.replace("libdshnode", "other")).kind)
+        assertEquals(FailureKind.KILLED, classify(5, diagnostic).kind)
+    }
+
     @Test fun nativeSegfaultDoesNotLookLikeAnExternalKill() {
-        fun failure(ready: Long?, code: Int = 139, native: Boolean = true) =
-            CrashClassifier.classify(code, ready, 250_000, 0, emptyList(), false, nativeEngine = native)
+        fun failure(ready: Long?, code: Int = 139) =
+            CrashClassifier.classify(code, ready, 250_000, 0, emptyList(), false)
         assertEquals(FailureKind.STARTUP_FAILED, failure(null).kind)
         val early = failure(249_000)
         assertEquals(FailureKind.CRASHED_EARLY, early.kind)
@@ -146,7 +181,6 @@ class NativeEngineTest {
         assertEquals(FailureKind.CRASHED_LATE, late.kind)
         assertNull(SafePolicy.autoRestartDelay(late.kind, 139, 249_999, emptyList(), 250_000))
         assertEquals(FailureKind.KILLED, failure(1, 137).kind)
-        assertEquals(FailureKind.KILLED, failure(1, native = false).kind)
     }
 
     @Test fun installationRefusesSymlinkParent() {

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dsh_app/runtime/local_paths.dart';
 import 'package:dsh_app/state/content/artifacts.dart';
 import 'package:dsh_app/state/engine/connection_state.dart';
@@ -5,7 +7,6 @@ import 'package:dsh_app/state/settings/settings_state.dart';
 import 'package:dsh_app/ui/workspace/directory_picker.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Files extends FilesChannel {
@@ -21,25 +22,16 @@ class _Files extends FilesChannel {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('the runtime channel selects native or guest paths on each load', () async {
-    const channel = MethodChannel('dsh/runtime');
-    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    addTearDown(() {
-      LocalPaths.debugRoot = null;
-      messenger.setMockMethodCallHandler(channel, null);
-    });
-    String? root = '/sandbox';
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      expect(call.method, 'guestRoot');
-      return root;
-    });
-    await LocalPaths.load();
-    expect(LocalPaths.workspace, '/sandbox/root/workspace');
-    expect(LocalPaths.noGuest, isTrue);
-    root = null;
-    await LocalPaths.load();
-    expect(LocalPaths.noGuest, isFalse);
-    expect(LocalPaths.workspace, '/root/workspace');
+  test('session paths use the app files directory for the current Android user', () async {
+    addTearDown(() => LocalPaths.debugRoot = null);
+    for (final files in ['/data/user/0/dsh.go.android/files', '/data/user/10/app.test/files']) {
+      await LocalPaths.load(supportDirectory: () async => Directory(files));
+      expect(LocalPaths.workspace, '$files/runtime/rootfs/root/workspace');
+    }
+    for (final invalid in ['/', 'relative']) {
+      await expectLater(LocalPaths.load(supportDirectory: () async => Directory(invalid)), throwsStateError);
+      expect(LocalPaths.workspace, '/data/user/10/app.test/files/runtime/rootfs/root/workspace');
+    }
   });
 
   test('the Android native directory picker offers the physical home and workspace', () {

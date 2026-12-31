@@ -25,13 +25,13 @@ If the runtime is not installed, go to [Local engine](dshgo://open/engine) and t
 
 If a host restarted while chats were running, an **After the restart** banner appears at the top once reconnected: tap **Resume all** or **Details** to pick which interrupted chats to continue (unselected ones are left stopped). Important DeepSeek account or host notices also appear in a notice card at the top of the shell.
 
-## Updates and installed tools
+## Updates and data from previous versions
 
-Normal engine updates replace only app-managed engine components without rebuilding your Linux system: apt tools (such as gh), default global npm packages, Python/pip packages, settings and workspaces stay. Bundled DSH, Node, pnpm and bridge directories are app-managed — do not install custom software there. After a major Node update, third-party native extensions may need rebuilding.
+DSH runs in a native Android Node.js process. Routine updates replace changed engine components and keep workspaces, chats, settings and skills. For interactive terminals, Git, Python or other command-line tools, use a remote host with those tools available.
 
-Upgrades verify architecture, Ubuntu version and Python before adopting an existing runtime. If compatibility cannot be confirmed, the manifest is invalid or leftover processes are running, the update stops and explains why without wiping the environment. Retry an interrupted upgrade instead of deleting recovery directories manually.
+The first upgrade keeps your home and Safe mode data, converts old linked files and parks the previous system directories in a backup. Tools installed in those directories no longer run. If the upgrade stops, check free space and retry. Leave recovery directories intact.
 
-Before a base-system change, take a full external backup while the engine is stopped (diagnostics bundles and exported chat logs are not environment backups). On a compatibility warning, keep the environment intact rather than resetting or uninstalling the app.
+After checking your chats, workspaces and skills, use **Remove previous runtime backup** under Settings › Local engine to reclaim space. This permanently deletes files you added to the old system directories. Diagnostic archives and chat logs cannot restore them.
 
 ## Workspace index recovery
 
@@ -40,21 +40,21 @@ Before a base-system change, take a full external backup while the engine is sto
 
 If the local workspace index becomes damaged, switch to an isolated recovery index to rescue chats: enabling it restarts the local engine and rebuilds the list from existing folders without deleting the original index, chats, plugins or credentials (old custom names, order and archive state are not carried over, and empty folders may not appear). Tap **Use the original index again** anytime to switch back.
 
-## Ubuntu directory sharing (Android)
+## DSH file sharing (Android)
 
 <!-- nav: commonSettings,hubSettingsEngine,fileSharingWorkspaceTitle -->
 `Settings › Local engine › Share workspace directory`
 
 <!-- nav: commonSettings,hubSettingsEngine,fileSharingRootMaintenanceTitle -->
-`Settings › Local engine › Ubuntu rootfs (maintenance mode)`
+`Settings › Local engine › DSH data directory (maintenance mode)`
 
 <!-- nav: commonSettings,hubSettingsEngine,fileSharingOpenFilesTitle -->
 `Settings › Local engine › Open in file manager`
 
 Shown on Android once the local runtime is unpacked. Exposes directories to external SAF file managers (such as MT Manager or Material Files); these folders do not appear over USB (MTP).
 
-- **Share workspace directory**: lets SAF file managers read and write `/root/workspace` concurrently while the engine runs; turning it off revokes external bookmarks immediately.
-- **Ubuntu rootfs (maintenance mode)**: high-risk repair switch. Stops and locks the engine so external file managers can repair system libraries or configs inside the full rootfs; turn it off when done to resume engine starts.
+- **Share workspace directory** lets a file manager with SAF support read and write your workspace while DSH is running. Turning it off revokes bookmark access.
+- **DSH data directory (maintenance mode)** stops the engine and blocks startup while sharing the full DSH data directory. This can expose private files. Enable it only for repairs and turn it off when done.
 - **Open in file manager**: launches the system file browser, or shows manual mount instructions on ROMs without a native entry.
 
 ## Reset the runtime

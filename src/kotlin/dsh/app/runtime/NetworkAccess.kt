@@ -4,7 +4,7 @@ package dsh.app.runtime
  * This app's own network access as the system reports it, turned into runtime log lines.
  *
  * Android cuts a uid off per firewall chain (Doze, App Standby, Data Saver, the Android 15+
- * background chain, vendor deny chains). The engine inside proot runs as this uid and only sees
+ * background chain, vendor deny chains). Node runs as this uid and only sees
  * failed requests and retries; the default network callback's blocked status says the system did
  * it. A running foreground service keeps the uid allowed on stock Android (process state FGS is
  * below TOP_SLEEPING, the background chain's threshold), so a block while DSH runs points at the

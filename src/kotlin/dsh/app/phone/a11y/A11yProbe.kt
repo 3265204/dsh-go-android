@@ -24,7 +24,7 @@ import java.util.concurrent.Executors
  * Debug builds only (FLAG_DEBUGGABLE): drives the MAIN driver and the overlay from
  * `adb shell am broadcast` so the service can be checked on an emulator without the
  * bridge. The broadcast must come from a holder of android.permission.DUMP (adb shell);
- * apps, including code in DSH's own Linux environment, can't send it. Results go to
+ * apps, including the app's own Node child, can't send it. Results go to
  * `files/a11y-probe/last.txt` (+ `last.jpg`), read with `run-as`.
  *
  *   am broadcast -a dsh.app.A11Y_PROBE --es cmd screen [--ez image true] [--ez detail true] --ei seq 1

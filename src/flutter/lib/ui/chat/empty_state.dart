@@ -137,7 +137,6 @@ class ChatEmptyState extends StatelessWidget {
     required this.onSuggestion,
     this.connecting = false,
     this.starting = false,
-    this.tidying = false,
     this.onReconnect,
     this.idle,
     this.now,
@@ -155,8 +154,6 @@ class ChatEmptyState extends StatelessWidget {
   /// The on-device engine is booting.
   final bool starting;
 
-  /// Booting includes the one-time tidy of plugin files (RuntimeStatus.tidyingFiles).
-  final bool tidying;
 
   /// The engine could not be reached: the one primary pill, 「重新连接」,
   /// where the workspace chip goes; the suggestions fold away.
@@ -241,7 +238,7 @@ class ChatEmptyState extends StatelessWidget {
         : idle != null
         ? idle.message
         : starting
-        ? (tidying ? l10n.phoneEngineTidyingFilesEllipsis : l10n.viewEmptyStarting)
+        ? l10n.viewEmptyStarting
         : connecting
         ? l10n.viewEmptyConnecting
         : l10n.viewEmptyDisconnected;

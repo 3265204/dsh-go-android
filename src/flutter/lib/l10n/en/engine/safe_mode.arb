@@ -59,5 +59,5 @@
   "stateSafeManualEntry": "I entered Safe mode manually",
   "stateSafeSuspectPlugins": "{what}, suspected plugins: {plugins}",
   "stateSafePreflightFailed": "{what}, startup checks failed: {checks}",
-  "stateSafeRepairPrompt": "My DSH has a problem in normal mode ({what}). Follow the Safe mode instructions to find the cause. Fix the web configuration using reversible changes, verify startup with dsh-app-plugins trial, then tell me what changed."
+  "stateSafeRepairPrompt": "Normal mode has a problem ({what}). Follow the safe mode instructions to find the cause. Start with a reversible fix and explain how to verify it in the app."
 }

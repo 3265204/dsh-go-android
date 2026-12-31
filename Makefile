@@ -24,7 +24,7 @@ test-android:
 	    [ ! -f src/flutter/build/l10n/package/pubspec.yaml ]; then \
 		$(MAKE) setup-flutter; \
 	fi
-	cd src/flutter/android && ./gradlew $(GRADLE_ARGS) :app:testX64DebugUnitTest
+	cd src/flutter/android && ./gradlew $(GRADLE_ARGS) -Ptarget-platform=android-arm64 :app:testArm64DebugUnitTest
 
 .PHONY: i18n i18n-prepare i18n-check
 

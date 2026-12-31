@@ -46,13 +46,15 @@ abstract class TerminalBackend {
 }
 
 class ClientTerminalBackend implements TerminalBackend {
-  ClientTerminalBackend(this.client, this.sessionId);
+  ClientTerminalBackend(this.client, this.sessionId, {required this.isLocal});
+
+  final bool isLocal;
 
   final DshClient client;
   final String sessionId;
 
   @override
-  bool get supported => client.supportsTerminals;
+  bool get supported => !isLocal && client.supportsTerminals;
 
   @override
   bool get offOnHost => client.terminalsOffOnHost;
@@ -89,8 +91,8 @@ class ClientTerminalBackend implements TerminalBackend {
 
 /// Null while there is no connection to the active host.
 final terminalBackendProvider = Provider.autoDispose.family<TerminalBackend?, String>((ref, sessionId) {
-  final client = ref.watch(activeConnectionProvider.select((c) => c.value?.client));
-  return client == null ? null : ClientTerminalBackend(client, sessionId);
+  final connection = ref.watch(activeConnectionProvider).value;
+  return connection == null ? null : ClientTerminalBackend(connection.client, sessionId, isLocal: connection.isLocal);
 });
 
 // ── State ────────────────────────────────────────────────────────────────────

@@ -4,7 +4,9 @@
 
 这是 [DeepSeek Harness（DSH）](https://github.com/deepseek-ai/deepseek-harness) 的非官方 Android 客户端。你可以在手机上管理对话和工作区、切换模型、使用 DSH 插件，也可以按需授权 AI 操作手机。
 
-**本机采用 DSH 架构，因此你可以自行接入 DSH 支持的服务端。** 使用云端模型时，请求会发送到你选择的服务。
+**本机由 Android 原生 Node.js 运行 DSH。** 应用在设备上管理对话和工作区，使用云端模型时，请求会发给你选择的服务。远程主机可提供额外工具。
+
+从旧版覆盖升级时，应用会保留原来的会话、技能、设置和工作区。确认数据正常后，可在「设置 → 本机引擎」清理旧系统备份。手动放在旧系统目录里的文件也会随备份删除。详见[本机引擎](src/flutter/assets/skills/dsh-go-guide/zh-03-engine-hosts.md)。
 
 ## 安装与使用
 
@@ -21,7 +23,7 @@ make analyze-flutter
 make test
 ```
 
-新克隆或执行 `flutter clean` 后，可单独运行 `make setup-flutter` 生成本地化并初始化 Flutter 依赖。只检查中英文资源时，安装 Python 3 和 Make 后运行 `make i18n-check` 即可。源码检查和单元测试不依赖 DSH 运行时；[构建 APK](docs/development.md#构建-apk) 还需单独提供对应架构的运行时。
+新克隆或执行 `flutter clean` 后，可单独运行 `make setup-flutter` 生成本地化并初始化 Flutter 依赖。只检查中英文资源时，安装 Python 3 和 Make 后运行 `make i18n-check` 即可。Flutter 和 JVM 单测可独立运行。[构建 APK](docs/development.md#构建-apk) 前先用 [原生运行时构建脚本](runtime/native/README.md) 生成目标架构的 Node 库和两层 JS 归档。
 
 [架构与源码入口](docs/architecture.md) · [本地化](docs/i18n.md) · [提交 PR](CONTRIBUTING.md) · [私密报告安全问题](SECURITY.md)
 

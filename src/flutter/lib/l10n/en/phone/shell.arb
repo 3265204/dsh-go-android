@@ -1,9 +1,9 @@
 {
   "androidShellTitle": "Android Shell",
   "androidShellEntryHint": "Separate system-command channel, off by default",
-  "androidShellSubtitle": "Run Android system commands on this phone via Shizuku or self-ADB (separate from Ubuntu bash).",
+  "androidShellSubtitle": "Run Android system commands on this phone via Shizuku or self-ADB.",
   "androidShellEnable": "Allow Android Shell",
-  "androidShellEnableHint": "Enable separately and connect Shizuku or self-ADB. Ubuntu commands are unaffected.",
+  "androidShellEnableHint": "Enable separately and connect Shizuku or self-ADB.",
   "androidShellConfirmationNote": "Full Access and a task upgrade skip prompts. Otherwise Shell commands require approval.",
   "androidShellMasterOff": "Turn on Phone control on the previous page first.",
   "androidShellRiskTitle": "Allow Android system commands?",

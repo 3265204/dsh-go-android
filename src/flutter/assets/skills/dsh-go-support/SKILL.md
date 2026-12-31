@@ -49,7 +49,7 @@ whenToUse: The person reports a problem with DSH Go (lag, heat, battery, connect
 
 ### 引擎起不来 / 进了安全模式
 - 诊断看 `环境` 的 phase、hasError、safeReason、strikes，以及 `内置运行时 / 已装` 是否一致。
-- 常见原因：运行时没装好、存储不足、插件把启动搞崩（安全模式就是为这个准备的）、direct 启动失败回退 proot。
+- 启动失败时先检查运行时是否安装完整、存储空间是否足够，并用安全模式排查插件问题。
 - 先让用户在 **设置 → 本机引擎** 页点**重试**或**以安全模式启动**，并看**日志**里的失败原因（只有运行时没装时才点**安装运行环境**；不要和「重置」混用——重置会删除对话、工作区、插件和设置，见 `docs/guide/zh/03-engine-hosts.md`）；插件问题引导到 **设置 → 插件** 停用最近装的。
 - 需要更多线索：请用户导出诊断包；其中仍只有有限日志，缺失不代表没有发生。
 
@@ -62,7 +62,7 @@ whenToUse: The person reports a problem with DSH Go (lag, heat, battery, connect
 - 引擎遇到符合重启条件的异常退出时会尝试恢复。「已重启」表示恢复过一次；是否再次退出，以运行时日志的时间为准。
 - 上一轮正在生成时进程被杀，回复可能停在半截；让用户重新发送或重试，不要据此判断模型或网络坏了。
 - 反复重启：导出诊断包，看压缩包的 `runtime/crash.json` 与 `runtime/status.json` 内的 phase/strikes；仍起不来按上一节「引擎起不来」处理。
-- 排查启动方式：实际执行方式见诊断 ZIP 的 `runtime/status.json`；启动选项在本机引擎页底部；tawcroot 是加速启动的方式，失败会回退，不要把它当成故障本身。
+- 在诊断 ZIP 的 `runtime/status.json` 核对版本、架构和启动状态。本机由 Android 原生 Node.js 执行。旧版升级中断后可重试，确认会话和文件正常后再清理旧系统备份。
 
 ### 插件不生效 / 设置页空白
 - 让用户确认插件是否装到了**当前主机**、当前 profile，插件市场里状态是否 enabled。
@@ -88,7 +88,7 @@ whenToUse: The person reports a problem with DSH Go (lag, heat, battery, connect
 ## 环境
 - App：<版本> (<构建号>)
 - 设备：<厂商 型号> · Android <版本> (SDK <n>)
-- 运行时：<内置版本> / <DSH 版本> / Node <版本>，启动方式 <proot|direct>
+- 运行时 <内置版本> / DSH <版本> / Node <版本>，Android 原生进程
 - 连接：<本机 | 远程 | 未连接>
 
 ## 现象

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
+import '../state/engine/runtime_capabilities_state.dart';
 import '../links/page_links.dart';
 import '../state/session/sessions_state.dart';
 import './features/all_features_page.dart' show dshWebOpenerProvider;
@@ -58,6 +59,10 @@ Future<void> openNativePage(BuildContext context, WidgetRef ref, String id, {Str
     return;
   }
   if (!context.mounted) return;
+  if (item.id == 'terminal' && !ref.read(showTerminalProvider)) {
+    _navigationToast(context, context.l10n.botsTerminalUnsupported);
+    return;
+  }
   if (item.needsSession && sessionId == null) {
     _navigationToast(context, context.l10n.plugslotsNeedsChat);
     return;

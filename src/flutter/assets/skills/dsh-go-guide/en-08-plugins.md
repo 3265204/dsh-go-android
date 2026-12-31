@@ -5,22 +5,9 @@ Plugins are standard DSH bundles that run on the current engine. Manage installe
 <!-- nav: commonSettings,hubPlugins -->
 `Settings › Plugins`  [Open](dshgo://open/plugins)
 
-- **Installed**: view, toggle, or uninstall packages. Open a plugin and choose **Open plugin home** to use or configure it in DSH Web.
-- **Plugin market**: opens DSH Web's **Discover** tab. If there is no Discover tab, enable **Custom plugin indexes** under Experimental plugins in DSH. DSH does not preconfigure an index. Add a trusted HTTPS source, then review and confirm the package to install.
-
-### Import from a local file (Android only)
-
-**Import from local file** appears at the top of the **Installed** tab when you’re connected to the local engine on Android and plugin installation is allowed.
-
-1. Tap the button and choose a `.tgz` file made with `npm pack`. The package’s `package.json` must declare `dsh.bundle`. ZIP files and folders aren’t supported. The limit is 32 MB compressed and 128 MB unpacked.
-2. Check the package name, version, and source. Tap **Install** only if you trust the package. The plugin code will run in the local engine on this phone. If a plugin with the same name is already installed, the import is rejected rather than overwriting it.
-
-## Turn on or off, settings, update and uninstall
-
-- **Toggle or uninstall** in the installed list or the bundle details. DSH's built-in components usually only support toggling.
-- **Use, configure, or update** a plugin from its home in DSH Web.
-- Third-party panels, composer capsules, and menu items are not loaded into the native interface. Existing packages and their data are not removed.
-- Plugins can't be installed or uninstalled in Safe mode.
+- **Installed** lists plugins on the connected engine. You can turn bundled plugins on or off locally. Select **Open plugin home** to use or configure them in DSH Web.
+- **Plugin market** opens Discover in DSH Web. The local engine ships without a package manager. Market installs, updates, removals and local package imports are unavailable. You can still import skill files.
+- A remote host may support installing and updating plugins. Check the source of a plugin and its index before installing. Safe mode disables installation and removal.
 
 ## Connectors & MCP
 

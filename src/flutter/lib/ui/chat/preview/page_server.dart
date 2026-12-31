@@ -14,7 +14,7 @@ import '../../../state/content/artifacts.dart';
 // Paths are the Host's own: http://127.0.0.1:port/<token>/home/me/site/a.css
 // is /home/me/site/a.css, read through the conversation's file service, which
 // keeps to what the conversation may read (the fetch the preview passes in
-// checks that on this phone's own Linux too). Any app on the phone can reach
+// checks that on Android too). Any app on the phone can reach
 // a loopback port, so every path starts with a per-page random token; nothing
 // else answers, and folders are never listed (a path ending in / is its
 // index.html). Lives only as long as the page.

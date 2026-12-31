@@ -105,8 +105,6 @@ class RuntimePlugin :
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "guestRoot" -> result.success(if (dsh.app.BuildConfig.NATIVE_ENGINE)
-                dsh.app.files.GuestFiles.rootfs(appContext).absolutePath else null)
             "getStatus" -> {
                 val ready = boundController?.takeIf { it.isInitialProbeReady }
                 if (ready != null) {
@@ -179,6 +177,9 @@ class RuntimePlugin :
             }
             "getLogs" -> result.success(ensureController().recentLogs(call.argument<Int>("lines") ?: 500))
             "getLogSnapshot" -> result.success(ensureController().logSnapshot((call.argument<Int>("lines") ?: 300).coerceIn(0, 2000)))
+            "discardLegacyBackup" -> ensureController().discardLegacyBackup { error ->
+                if (error == null) result.success(null) else result.error("cleanup_failed", error.message, null)
+            }
             "reset" -> ensureController().reset(ResetKeep.fromWire(call.argument<List<String>>("keep").orEmpty())) { error ->
                 if (error == null) result.success(null) else result.error(runtimeErrorCode(error, "reset_failed"), error.message, null)
             }
@@ -233,22 +234,6 @@ class RuntimePlugin :
                 if (scope != "workspace" && scope != "rootfs") {
                     result.error("saf_share_invalid", "unknown document scope", null)
                 } else result.success(SafDocumentsUi.open(appContext, activity?.activity, scope as String))
-            }
-            "setDirectEngine" -> {
-                try {
-                    ensureController().setDirectEngine(call.argument<Boolean>("enabled") == true)
-                    result.success(null)
-                } catch (error: IllegalStateException) {
-                    result.error("launch_method_unavailable", error.message, null)
-                }
-            }
-            "setTawcEngine" -> {
-                try {
-                    ensureController().setTawcEngine(call.argument<Boolean>("enabled") == true)
-                    result.success(null)
-                } catch (error: IllegalStateException) {
-                    result.error("launch_method_unavailable", error.message, null)
-                }
             }
             "failureLog" -> result.success(ensureController().failureLog())
             "batteryExempt" -> {

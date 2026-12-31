@@ -42,7 +42,7 @@ internal object NativeLaunch {
             put("TMPDIR", File(root, "tmp").absolutePath)
             put("DSH_GO_RUNTIME_ROOT", root.canonicalPath)
             put("DSH_HOME", File(home, ".dsh").absolutePath)
-            if (safe) SafeMode.GUEST_ENV.forEach { (key, value) ->
+            if (safe) SafeMode.ENV.forEach { (key, value) ->
                 put(key, if (value.startsWith("/")) path(value) else value)
             }
         }

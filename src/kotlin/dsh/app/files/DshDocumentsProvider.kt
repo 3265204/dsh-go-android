@@ -86,7 +86,7 @@ class DshDocumentsProvider : DocumentsProvider() {
         val cursor = MatrixCursor(projection ?: ROOT_COLUMNS)
         val label = app.applicationInfo.loadLabel(app.packageManager).toString()
         for (scope in documents.roots()) {
-            val title = "$label ${if (scope == SafScope.WORKSPACE) "Workspace" else "Ubuntu (maintenance)"}"
+            val title = "$label ${if (scope == SafScope.WORKSPACE) "Workspace" else "DSH data (maintenance)"}"
             cursor.addRow(cursor.columnNames.map { column ->
                 when (column) {
                     Root.COLUMN_ROOT_ID -> scope.id

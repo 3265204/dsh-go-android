@@ -37,7 +37,7 @@ abstract final class EngineControl {
   static Future<void> setWorkspaceShare(ProviderContainer container, {required bool enabled}) =>
       container.read(runtimeBridgeProvider).setWorkspaceShare(enabled);
 
-  /// Toggles Ubuntu rootfs maintenance mode.
+  /// Toggles runtime directory maintenance mode.
   /// Enabling first stops the engine cleanly and waits for exit; disabling can
   /// optionally request a fresh start right after the lock clears.
   static Future<void> setRootMaintenance(

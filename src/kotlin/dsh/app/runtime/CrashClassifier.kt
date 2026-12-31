@@ -6,7 +6,7 @@ package dsh.app.runtime
  * An unmarked exit (low-memory kill, battery saver, child-process limits) never does.
  */
 enum class FailureKind(val wire: String) {
-    /** PRoot, the shell/loader or direct preload could not start DSH before ready. */
+    /** Android could not start the native Node executable. */
     LAUNCH_FAILED("launchFailed"),
 
     /** Exited with a fatal marker before the runtime reported ready. */
@@ -47,12 +47,10 @@ data class RunFailure(
     val suspects: List<String>,
     /** Bundles enabled or upgraded since the last good run (filled in by the controller). */
     val recent: List<String> = emptyList(),
-    /** Guest path of DSH's startup diagnostics file, if it printed one. */
+    /** Path of DSH's startup diagnostics file, if it printed one. */
     val diagnostics: String?,
     /** Seconds between the ready transition and exit; null when ready was never reported. */
     val upSeconds: Long?,
-    /** The guest shell couldn't resolve its working directory or execute DSH under PRoot. */
-    val prootCompatibilityFailure: Boolean = false,
 ) {
     fun toMap(): Map<String, Any?> = mapOf(
         "kind" to kind.wire,
@@ -65,7 +63,6 @@ data class RunFailure(
         "recent" to recent,
         "diagnostics" to diagnostics,
         "upSeconds" to upSeconds,
-        "prootCompatibilityFailure" to prootCompatibilityFailure,
     )
 }
 
@@ -88,32 +85,8 @@ object CrashClassifier {
             "Allocation failed - JavaScript heap out of memory$",
     )
     private val NO_SPACE = Regex("ENOSPC|No space left on device")
-    // Fixed executable and shell prefix: a plugin's generic error is not launch evidence.
-    private val EXEC_FAILED = Regex(
-        "^(?:/bin/)?(?:sh|bash|dash): (?:[0-9]+: )?exec: /usr/local/bin/dsh: " +
-            "(?:Bad address|Exec format error|Permission denied|not found|Function not implemented|Operation not permitted)$",
-    )
-    // The first guest command failed before env or DSH could run; this is not an Android kill.
-    private val PROOT_EXEC_FAILED = Regex(
-        "^proot error: execve\\(\"/usr/bin/env\"\\): (?:Permission denied|Too many symbolic links encountered)$",
-    )
-    // The fixed guest env command could not execute its shell before DSH started.
-    private const val ENV_SHELL_EXEC_FAILED = "/usr/bin/env: '/bin/sh': No such file or directory"
-    // This exact early assertion comes from the pinned PRoot, not an Android kill.
-    private const val PROOT_ASSERT_FAILED =
-        "./tracee/event.c:704: int handle_tracee_event(Tracee *, int): assertion \"IS_IN_SYSENTER(tracee)\" failed"
-    private val DIRECT_FAILED = listOf(
-        Regex("^\\[dsh-app-direct] launch failed: .+"),
-        Regex("^/.*/opt/node/bin/node: (?:error while loading shared libraries: .+|.+: version [`'].+['`] not found.*)$"),
-        Regex("^/.*/ld-linux[^/: ]+\\.so(?:\\.[0-9]+)?: (?:cannot open shared object file|failed to map segment|invalid ELF header|ELF load command|cannot execute).*$"),
-        Regex("^Error \\[ERR_MODULE_NOT_FOUND]: Cannot find module ['\"].*/opt/dsh-go/direct/(?:preload|dns|paths|processes|modules)\\.mjs['\"].*$"),
-        Regex("^DshDirectModuleIdentityError: this file needs compatible launch; stop the engine and turn off Direct engine$"),
-    )
-    /**
-     * 128 + SIGSYS: Android's seccomp filter killed the direct loader or node for a
-     * syscall it forbids (glibc's `access` on x86_64). The kill prints nothing.
-     */
-    const val SIGSYS_EXIT = 128 + 31
+    private val LINKER_FAILURE = Regex("""^CANNOT LINK EXECUTABLE "[^"]*/libdshnode\.so": .+""")
+    private const val SIGSYS_EXIT = 128 + 31
     private const val SIGSEGV_EXIT = 128 + 11
     private const val SECCOMP_KILLED = "killed by the system's syscall filter (SIGSYS)"
     private val DIAGNOSTICS = Regex("^Full diagnostics: (\\S+)")
@@ -137,16 +110,6 @@ object CrashClassifier {
 
     fun isFatal(line: String): Boolean = FATAL.any { it.containsMatchIn(line) }
 
-    fun isNoSpaceError(error: Throwable): Boolean =
-        generateSequence(error) { it.cause }
-            .take(16)
-            .any { NO_SPACE.containsMatchIn(it.message.orEmpty()) }
-
-    fun isProotCompatibilityFailure(failure: RunFailure, tail: List<String>): Boolean =
-        failure.kind == FailureKind.LAUNCH_FAILED && failure.exitCode == 126 &&
-            "sh: 0: getcwd() failed: Function not implemented" in tail &&
-            "/bin/sh: 1: exec: /usr/local/bin/dsh: Bad address" in tail
-
     fun redact(line: String): String = TOKEN.replace(line) { "${it.groupValues[1]}=•••" }
 
     /**
@@ -160,8 +123,6 @@ object CrashClassifier {
         wallClock: Long,
         tail: List<String>,
         safeMode: Boolean,
-        directEngine: Boolean = false,
-        nativeEngine: Boolean = false,
     ): RunFailure {
         // V8 running out of heap while starting or just after counts like a DSH fatal (#75);
         // later it stays KILLED, which restarts. Neither names a culprit plugin.
@@ -169,12 +130,11 @@ object CrashClassifier {
         // Native Node is our immediate child. Its signal exits can leave stderr empty.
         val fatal = tail.firstOrNull(::isFatal)
             ?: tail.firstOrNull { HEAP_OOM.matches(it) }?.takeIf { early }
-            ?: if (nativeEngine && exitCode == SIGSEGV_EXIT) "Native Node exited with code 139 (SIGSEGV)" else null
-        val launch = if (readyAt == null && exitCode != 0) tail.firstOrNull {
-            EXEC_FAILED.matches(it) || (!directEngine && (PROOT_EXEC_FAILED.matches(it) || it == PROOT_ASSERT_FAILED ||
-                (exitCode == 127 && it == ENV_SHELL_EXEC_FAILED))) ||
-                (directEngine && DIRECT_FAILED.any { pattern -> pattern.matches(it) })
-        } ?: (if (directEngine && exitCode == SIGSYS_EXIT) SECCOMP_KILLED else null) else null
+            ?: if (exitCode == SIGSEGV_EXIT) "Native Node exited with code 139 (SIGSEGV)" else null
+        val launch = if (readyAt == null && exitCode != 0) {
+            tail.firstOrNull { LINKER_FAILURE.matches(it) }
+                ?: if (exitCode == SIGSYS_EXIT) SECCOMP_KILLED else null
+        } else null
         val kind = when {
             tail.any { NO_SPACE.containsMatchIn(it) } -> FailureKind.NO_SPACE
             fatal == null && launch != null -> FailureKind.LAUNCH_FAILED

@@ -1,334 +1,123 @@
 package dsh.app.runtime
 
-import android.system.Os
 import java.io.File
-import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
-import java.nio.ByteBuffer
-import java.nio.channels.FileChannel
 import java.util.zip.GZIPInputStream
-import org.tukaani.xz.XZInputStream
 
-/**
- * Streaming tar extractor for the rootfs bundle (.tar.gz / .tar.xz / .tar).
- *
- * Handles ustar, GNU long names ('L'/'K') and pax headers ('x'); restores modes and
- * symlinks; turns hardlinks into copies (no hardlinks across app storage needed).
- * Device nodes and FIFOs are skipped: proot binds the host /dev instead.
- */
-class TarExtractor(
+/** Reads the regular files and long PAX paths emitted by runtime/native/build.py into an empty stage. */
+internal class TarExtractor(
     private val root: File,
-    private val cleanTarget: Boolean = false,
-    private val onProgress: (compressedRead: Long) -> Unit,
+    private val onProgress: (Long) -> Unit,
 ) {
-    private class CountingStream(input: InputStream, private val onRead: (Long) -> Unit) : FilterInputStream(input) {
-        var count = 0L
-            private set
+    private val buffer = ByteArray(64 * 1024)
+    private val directories = HashSet<File>()
 
-        override fun read(): Int {
-            val b = super.read()
-            if (b >= 0) advance(1)
-            return b
+    fun extract(raw: InputStream, expectedBytes: Long) {
+        check(root.canonicalFile == root.absoluteFile && root.list()?.isEmpty() == true)
+        val counted = object : FilterInputStream(raw.buffered(buffer.size)) {
+            var count = 0L
+            override fun read(): Int = super.read().also { if (it >= 0) onProgress(++count) }
+            override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also {
+                if (it > 0) {
+                    count += it
+                    onProgress(count)
+                }
+            }
         }
-
-        override fun read(b: ByteArray, off: Int, len: Int): Int {
-            val n = super.read(b, off, len)
-            if (n > 0) advance(n.toLong())
-            return n
-        }
-
-        private fun advance(n: Long) {
-            count += n
-            onRead(count)
+        GZIPInputStream(counted, buffer.size).buffered(buffer.size).use { input ->
+            readArchive(input, expectedBytes)
+            // Reading through the trailer lets gzip verify its CRC.
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                require((0 until n).all { buffer[it] == 0.toByte() }) { "data after tar trailer" }
+            }
         }
     }
 
-    private val rootCanonical: String = root.canonicalPath
-    private val effectiveCleanTarget: Boolean = cleanTarget && (root.list()?.isEmpty() == true)
-    private val deferredDirModes = ArrayList<Pair<File, Int>>()
-    private val copyBuffer = ByteArray(1 shl 16)
-    // Maps parent path -> verified canonical parent path under rootCanonical; cleared on symlink creation.
-    private val verifiedDirs = HashMap<String, String>()
-    private val createdDirs = HashSet<String>()
-    // Canonical target keys already populated in an empty target; avoids ~30k ENOENT Os.lstat throws.
-    private val seenTargets = HashSet<String>()
-
-    private data class Resolved(val file: File, val canonicalKey: String)
-
-    fun extract(raw: InputStream, fileName: String) {
-        val counting = CountingStream(raw.buffered(1 shl 16), onProgress)
-        val decoded: InputStream = when {
-            fileName.endsWith(".gz") || fileName.endsWith(".tgz") -> GZIPInputStream(counting, 1 shl 16)
-            fileName.endsWith(".xz") -> XZInputStream(counting)
-            else -> counting
-        }
-        extractDecoded(decoded)
-    }
-
-    fun extractDecoded(decoded: InputStream) {
-        // ParallelXZInputStream already copies directly from its decoded block array; avoid double buffering.
-        val stream = if (decoded is ParallelXZInputStream) decoded else decoded.buffered(1 shl 16)
-        stream.use {
-            readArchive(it)
-            // Consume the tar's trailing padding so the whole compressed asset is read
-            // (callers may be hashing the raw stream).
-            while (it.read(copyBuffer) >= 0) {}
-        }
-        // Directory modes last, so read-only directories can still be populated.
-        for ((dir, mode) in deferredDirModes.asReversed()) chmod(dir, mode)
-    }
-
-    private fun readArchive(input: InputStream) {
-        val header = ByteArray(BLOCK)
-        var longName: String? = null
-        var longLink: String? = null
-        var paxPath: String? = null
-        var paxLink: String? = null
-        var paxSize: Long? = null
-        var zeroBlocks = 0
+    private fun readArchive(input: InputStream, expectedBytes: Long) {
+        val header = ByteArray(512)
+        var remaining = expectedBytes
+        var extendedPath: String? = null
         while (true) {
-            if (!readFully(input, header)) break
-            if (header.all { it.toInt() == 0 }) {
-                if (++zeroBlocks >= 2) break
-                continue
+            input.fill(header)
+            if (header.all { it == 0.toByte() }) {
+                check(extendedPath == null && remaining == 0L) { "incomplete JS layer" }
+                input.fill(header)
+                check(header.all { it == 0.toByte() }) { "invalid tar trailer" }
+                return
             }
-            zeroBlocks = 0
+            val checksum = header.field(148, 8).trim().toInt(8)
+            var actual = 0
+            for (i in header.indices) actual += if (i in 148..155) 32 else header[i].toInt() and 255
+            require(actual == checksum) { "invalid tar checksum" }
+            val size = header.field(124, 12).trim().toLong(8)
             val type = header[156].toInt().toChar()
-            var size = paxSize ?: parseNumber(header, 124, 12)
-            when (type) {
-                'L' -> { longName = readString(input, size); continue }
-                'K' -> { longLink = readString(input, size); continue }
-                'x' -> {
-                    val pax = parsePax(readString(input, size))
-                    paxPath = pax["path"]; paxLink = pax["linkpath"]; paxSize = pax["size"]?.toLongOrNull()
-                    continue
-                }
-                'g' -> { skip(input, padded(size)); continue }
-            }
-            val name = paxPath ?: longName ?: headerName(header)
-            val link = paxLink ?: longLink ?: cString(header, 157, 100)
-            longName = null; longLink = null; paxPath = null; paxLink = null; paxSize = null
-            val mode = parseNumber(header, 100, 8).toInt() and 0xFFF
-            val resolved = resolve(name)
-            if (resolved == null) {
-                skip(input, padded(size))
-                continue
-            }
-            val target = resolved.file
-            when (type) {
-                '5' -> {
-                    ensureDir(target)
-                    deferredDirModes += target to (if (mode == 0) 0x1ED else mode) // 0755
-                }
-                '2' -> {
-                    ensureDir(target.parentFile)
-                    deleteIfExists(resolved)
-                    // Any new symlink can redirect later lookups; force canonicalPath re-verification.
-                    verifiedDirs.clear()
-                    createdDirs.clear()
-                    Os.symlink(link, target.path)
-                }
-                '1' -> {
-                    val source = resolve(link)?.file
-                    ensureDir(target.parentFile)
-                    deleteIfExists(resolved)
-                    if (source != null && source.isFile) {
-                        FileInputStream(source).use { src -> FileOutputStream(target).use { src.copyTo(it, 1 shl 16) } }
-                        chmod(target, mode)
+            if (type == 'x') {
+                require(extendedPath == null && size in 1..65536)
+                val records = ByteArray(size.toInt())
+                input.fill(records)
+                extendedPath = paxPath(records)
+            } else {
+                require(type == '0' || type == '\u0000') { "unexpected JS layer entry" }
+                require(size in 0..remaining)
+                remaining -= size
+                val name = extendedPath ?: listOf(header.field(345, 155), header.field(0, 100))
+                    .filter { it.isNotEmpty() }.joinToString("/")
+                extendedPath = null
+                require(name.split('/').none { it.isEmpty() || it == "." || it == ".." }) { "invalid layer path" }
+                val file = File(root, name)
+                val parent = checkNotNull(file.parentFile)
+                if (directories.add(parent)) check(parent.isDirectory || parent.mkdirs())
+                check(file.createNewFile()) { "duplicate layer entry" }
+                FileOutputStream(file).use { out ->
+                    var left = size
+                    while (left > 0) {
+                        val length = minOf(left, buffer.size.toLong()).toInt()
+                        input.fill(buffer, length)
+                        out.write(buffer, 0, length)
+                        left -= length
                     }
                 }
-                '0', '\u0000', '7' -> {
-                    ensureDir(target.parentFile)
-                    deleteIfExists(resolved)
-                    FileOutputStream(target).use { out -> copyExactly(input, out, size) }
-                    skip(input, padded(size) - size)
-                    chmod(target, if (mode == 0) 0x1A4 else mode) // 0644
-                    size = 0
-                    continue
-                }
-                else -> Unit // '3' char dev, '4' block dev, '6' FIFO: skipped
             }
-            skip(input, padded(size))
+            input.fill(buffer, ((512 - size % 512) % 512).toInt())
         }
     }
 
-    /** Maps an archive path to a file under [root]; rejects paths escaping it. */
-    private fun resolve(name: String): Resolved? {
-        val clean = name.trimStart('/').removePrefix("./").trimEnd('/')
-        if (clean.isEmpty() || clean == ".") return null
-        val file = File(root, clean)
-        val leaf = file.name
-        if (leaf.isEmpty() || leaf == "." || leaf == "..") return null
-        val parent = file.parentFile ?: return null
-        val cacheable = !clean.contains("..") && !clean.contains("/./") && !clean.startsWith("./")
-        val rootPrefix = "$rootCanonical${File.separator}"
-        val parentCanonical = if (cacheable) {
-            verifiedDirs[parent.path] ?: run {
-                val resolved = parent.canonicalPath
-                if (resolved != rootCanonical && !resolved.startsWith(rootPrefix)) return null
-                verifiedDirs[parent.path] = resolved
-                resolved
+    private fun ByteArray.field(offset: Int, size: Int): String {
+        var end = offset
+        while (end < offset + size && this[end] != 0.toByte()) end++
+        return String(this, offset, end - offset, Charsets.UTF_8)
+    }
+
+    private fun paxPath(data: ByteArray): String {
+        var offset = 0
+        var path: String? = null
+        while (offset < data.size) {
+            var space = offset
+            while (space < data.size && data[space].toInt() != 32) space++
+            val length = String(data, offset, space - offset, Charsets.US_ASCII).toInt()
+            require(length in (space - offset + 3)..(data.size - offset))
+            val entry = String(data, space + 1, offset + length - space - 2, Charsets.UTF_8)
+            require(data[offset + length - 1] == 10.toByte()) { "invalid PAX record" }
+            if (entry.startsWith("path=")) {
+                require(path == null) { "duplicate PAX path" }
+                path = entry.removePrefix("path=")
             }
-        } else {
-            val resolved = parent.canonicalPath
-            if (resolved != rootCanonical && !resolved.startsWith(rootPrefix)) return null
-            resolved
+            offset += length
         }
-        return Resolved(file, "$parentCanonical${File.separator}$leaf")
+        return requireNotNull(path) { "missing extended path" }
     }
 
-    private fun ensureDir(dir: File?) {
-        if (dir == null) return
-        if (!createdDirs.add(dir.path)) return
-        dir.mkdirs()
-        if (effectiveCleanTarget) {
-            var cur: File? = File(dir.canonicalPath)
-            while (cur != null && cur.path != rootCanonical && seenTargets.add(cur.path)) {
-                cur = cur.parentFile
-            }
+    private fun InputStream.fill(bytes: ByteArray, length: Int = bytes.size) {
+        var offset = 0
+        while (offset < length) {
+            val n = read(bytes, offset, length - offset)
+            if (n <= 0) throw IOException("truncated JS layer")
+            offset += n
         }
-    }
-
-    private fun deleteIfExists(resolved: Resolved) {
-        if (effectiveCleanTarget && seenTargets.add(resolved.canonicalKey)) return
-        val file = resolved.file
-        try {
-            Os.lstat(file.path)
-            if (file.isDirectory && !isSymlink(file)) file.deleteRecursively() else file.delete()
-        } catch (_: Exception) {
-            // does not exist
-        }
-    }
-
-    private fun isSymlink(file: File): Boolean = try {
-        android.system.OsConstants.S_ISLNK(Os.lstat(file.path).st_mode)
-    } catch (_: Exception) {
-        false
-    }
-
-    private fun chmod(file: File, mode: Int) {
-        try {
-            Os.chmod(file.path, mode)
-        } catch (_: Exception) {
-        }
-    }
-
-    private fun headerName(h: ByteArray): String {
-        val name = cString(h, 0, 100)
-        val magic = String(h, 257, 5, Charsets.US_ASCII)
-        val prefix = if (magic == "ustar") cString(h, 345, 155) else ""
-        return if (prefix.isNotEmpty()) "$prefix/$name" else name
-    }
-
-    private fun cString(h: ByteArray, off: Int, len: Int): String {
-        var end = off
-        while (end < off + len && h[end].toInt() != 0) end++
-        return String(h, off, end - off, Charsets.UTF_8)
-    }
-
-    private fun parseNumber(h: ByteArray, off: Int, len: Int): Long {
-        if (h[off].toInt() and 0x80 != 0) { // GNU base-256
-            var v = (h[off].toLong() and 0x7F)
-            for (i in off + 1 until off + len) v = (v shl 8) or (h[i].toLong() and 0xFF)
-            return v
-        }
-        val s = cString(h, off, len).trim()
-        return if (s.isEmpty()) 0 else s.toLong(8)
-    }
-
-    private fun parsePax(text: String): Map<String, String> {
-        val out = HashMap<String, String>()
-        var i = 0
-        val bytes = text.toByteArray(Charsets.UTF_8)
-        while (i < bytes.size) {
-            var sp = i
-            while (sp < bytes.size && bytes[sp] != ' '.code.toByte()) sp++
-            val len = String(bytes, i, sp - i, Charsets.US_ASCII).toIntOrNull() ?: break
-            val record = String(bytes, sp + 1, len - (sp - i) - 2, Charsets.UTF_8) // minus trailing \n
-            val eq = record.indexOf('=')
-            if (eq > 0) out[record.substring(0, eq)] = record.substring(eq + 1)
-            i += len
-        }
-        return out
-    }
-
-    private fun readString(input: InputStream, size: Long): String {
-        val buf = ByteArray(size.toInt())
-        if (!readFully(input, buf)) throw IOException("truncated tar header data")
-        skip(input, padded(size) - size)
-        var end = buf.size
-        while (end > 0 && buf[end - 1].toInt() == 0) end--
-        return String(buf, 0, end, Charsets.UTF_8)
-    }
-
-    /** Writes [size] bytes; file-aligned 4 KiB runs of zeros (the blanked DWARF in node and ORT) become holes. */
-    private fun copyExactly(input: InputStream, out: FileOutputStream, size: Long) {
-        val buf = copyBuffer
-        var channel: FileChannel? = null
-        var left = size
-        var trailingHole = false
-        while (left > 0) {
-            val len = minOf(buf.size.toLong(), left).toInt()
-            if (!readFully(input, buf, len)) throw IOException("truncated tar entry")
-            var written = 0
-            var block = 0
-            while (block + PAGE <= len) {
-                if (zeros(buf, block)) {
-                    if (block > written) out.write(buf, written, block - written)
-                    val ch = channel ?: out.channel.also { channel = it }
-                    ch.position(ch.position() + PAGE)
-                    written = block + PAGE
-                    trailingHole = true
-                }
-                block += PAGE
-            }
-            if (len > written) {
-                out.write(buf, written, len - written)
-                trailingHole = false
-            }
-            left -= len
-        }
-        if (trailingHole) {
-            val ch = channel!!
-            if (ch.size() < size) ch.write(ByteBuffer.wrap(ByteArray(1)), size - 1) // trailing hole
-        }
-    }
-
-    private fun zeros(buf: ByteArray, from: Int): Boolean {
-        for (i in from until from + PAGE) if (buf[i].toInt() != 0) return false
-        return true
-    }
-
-    private fun readFully(input: InputStream, buf: ByteArray, len: Int = buf.size): Boolean {
-        var off = 0
-        while (off < len) {
-            val n = input.read(buf, off, len - off)
-            if (n < 0) {
-                if (off == 0) return false
-                throw IOException("truncated tar block")
-            }
-            off += n
-        }
-        return true
-    }
-
-    private fun skip(input: InputStream, n: Long) {
-        var left = n
-        val buf = copyBuffer
-        while (left > 0) {
-            val r = input.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
-            if (r < 0) throw IOException("truncated tar padding")
-            left -= r
-        }
-    }
-
-    private fun padded(size: Long): Long = (size + BLOCK - 1) / BLOCK * BLOCK
-
-    companion object {
-        private const val BLOCK = 512
-        private const val PAGE = 4096
     }
 }

@@ -46,7 +46,6 @@ class FailureCardModel {
     RuntimeFailure f, {
     required bool lkgUseful,
     bool hasThirdPartyPlugins = false,
-    bool tawcRecoveryAvailable = false,
     bool rootMaintenanceAvailable = false,
   }) {
     if (f.safeMode && f.kind.isFatal) {
@@ -66,11 +65,10 @@ class FailureCardModel {
       case FailureKind.launchFailed:
         return FailureCardModel(
           title: appL10n.phoneFailureLaunch,
-          body: tawcRecoveryAvailable ? appL10n.phoneFailureTawcHint : appL10n.phoneFailureLaunchHint,
+          body: appL10n.phoneFailureLaunchHint,
           detail: f.summary,
-          primary: tawcRecoveryAvailable ? FailureAction.retryWithTawcroot : FailureAction.retry,
+          primary: FailureAction.retry,
           secondary: [
-            if (tawcRecoveryAvailable) FailureAction.retry,
             if (rootMaintenanceAvailable) FailureAction.enterRootMaintenance,
             FailureAction.showLog,
           ],
@@ -135,7 +133,6 @@ enum FailureAction {
   enterSafe,
   enterRootMaintenance,
   retry,
-  retryWithTawcroot,
   startNormal,
   background,
   showLog;
@@ -146,7 +143,6 @@ enum FailureAction {
     FailureAction.enterSafe => appL10n.phoneFailureEnterSafe,
     FailureAction.enterRootMaintenance => appL10n.fileSharingFailureAction,
     FailureAction.retry => appL10n.commonRetry,
-    FailureAction.retryWithTawcroot => appL10n.phoneFailureRetryWithTawcroot,
     FailureAction.startNormal => appL10n.phoneFailureStartNormal,
     FailureAction.background => appL10n.phoneEngineKeepAlive,
     FailureAction.showLog => appL10n.commonViewLogs,
@@ -181,7 +177,6 @@ class EngineFailureCard extends ConsumerWidget {
       failure,
       lkgUseful: lkg?.useful ?? false,
       hasThirdPartyPlugins: thirdParty.isNotEmpty,
-      tawcRecoveryAvailable: status.tawcRecoveryAvailable,
       rootMaintenanceAvailable: rootMaintenanceAvailable,
     );
     final hazards = failure.safeMode && failure.kind.isFatal
@@ -202,8 +197,6 @@ class EngineFailureCard extends ConsumerWidget {
           unawaited(FileSharingActions.enableRootMaintenance(context));
         case FailureAction.retry:
           unawaited(SafeModeActions.retry(context));
-        case FailureAction.retryWithTawcroot:
-          unawaited(SafeModeActions.retryWithTawcroot(context));
         case FailureAction.startNormal:
           unawaited(SafeModeActions.startNormal(context));
         case FailureAction.showLog:

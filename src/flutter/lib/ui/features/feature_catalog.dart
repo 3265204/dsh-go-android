@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../state/engine/runtime_capabilities_state.dart';
 import '../../plugins/native/native_icons.dart';
 import '../../plugins/native/native_state.dart';
 import '../../plugins/seams/seams.dart';
@@ -136,6 +137,12 @@ class FeatureSection {
 
   /// [title] in [l10n]'s language.
   String titleIn(L10n l10n) => _localizedTitle?.call(l10n) ?? _title;
+  FeatureSection withoutTerminal() {
+    if (!items.any((item) => item.id == 'terminal')) return this;
+    final filtered = items.where((item) => item.id != 'terminal').toList();
+    return FeatureSection.localized(titleIn, filtered, note: note, id: id);
+  }
+
   final List<FeatureItem> items;
   final String? note;
 }
@@ -367,7 +374,10 @@ String get pluginFeatureSection => appL10n.catalogPlugins;
 final featureSectionsProvider = Provider.autoDispose<List<FeatureSection>>((ref) {
   final plan = ref.watch(seatPlanProvider(const SeatRequest(slot: Slots.main, placement: SeatPlacement.page)));
   final items = plan.visible;
-  if (items.isEmpty) return featureSections;
+  final sections = ref.watch(showTerminalProvider)
+      ? featureSections
+      : [for (final section in featureSections) section.withoutTerminal()];
+  if (items.isEmpty) return sections;
   final bundles = ref.watch(installedPluginsProvider.select((s) => s.value));
   final inventory = ref.watch(seatInventoryProvider);
   final panels = [
@@ -381,7 +391,7 @@ final featureSectionsProvider = Provider.autoDispose<List<FeatureSection>>((ref)
       ),
   ];
   return [
-    for (final section in featureSections)
+    for (final section in sections)
       section.items.any((item) => item.id == 'plugins')
           ? FeatureSection.localized(
               (l10n) => l10n.catalogPlugins,

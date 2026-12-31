@@ -1,36 +1,22 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 
-// Session directories and tool paths must use the engine's namespace.
-// A Linux guest sees /root. A native host provides the physical prefix.
-
+/// Node and Flutter use the same app-private directory. Keep its on-disk name
+/// stable across upgrades and resolve it for the current Android user.
 class LocalPaths {
   LocalPaths._();
 
   static String? _root;
-
-  /// Native engines use a physical root. A Linux guest uses its own namespace.
   static String? get root => _root;
-
-  /// Whether the engine sees real paths and has no guest around it.
-  static bool get noGuest => _root != null;
-
-  /// Home of the engine's user.
   static String get home => '${_root ?? ''}/root';
-
-  /// Default working directory for sessions created on the phone.
   static String get workspace => '$home/workspace';
 
-  /// Read the runtime path before creating a session. Android returns null for a Linux guest.
-  static Future<void> load({MethodChannel channel = const MethodChannel('dsh/runtime')}) async {
-    try {
-      final root = await channel.invokeMethod<String>('guestRoot');
-      _root = root != null && root.startsWith('/') ? root : null;
-    } on PlatformException {
-      // The native side couldn't say.
-    } on MissingPluginException {
-      // No native side.
-    }
+  static Future<void> load({Future<Directory> Function() supportDirectory = getApplicationSupportDirectory}) async {
+    final dir = await supportDirectory();
+    if (!dir.isAbsolute || dir.path == '/') throw StateError('Invalid Android files directory');
+    _root = '${dir.path}/runtime/rootfs';
   }
 
   @visibleForTesting

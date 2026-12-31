@@ -683,14 +683,6 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         }
     }
 
-    /** After the launch command was built: [mounted] false means this runtime's template had no `dsh web` to add the overlay to. */
-    fun launched(mounted: Boolean) {
-        if (mounted) return
-        retireSkills()
-        logger("[dsh-app] phone control: this runtime's launch command has no `dsh web` to add the phone overlay to; phone tools are off")
-        stopBridge()
-    }
-
     /**
      * DSH printed its login line, so every plugin (including the MCP client's first connection)
      * has loaded. No authenticated connection 5 s later means the guest couldn't reach the abstract socket:

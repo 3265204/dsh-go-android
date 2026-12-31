@@ -1,9 +1,9 @@
 {
   "androidShellTitle": "Android Shell",
   "androidShellEntryHint": "执行 Android 命令，默认关闭。确认方式跟随对话权限。",
-  "androidShellSubtitle": "经 Shizuku 或自连 ADB 执行本机 Android 系统命令（独立于 Ubuntu 里的 bash）。",
+  "androidShellSubtitle": "经 Shizuku 或自连 ADB 执行本机 Android 系统命令。",
   "androidShellEnable": "允许 Android Shell",
-  "androidShellEnableHint": "需要单独开启并连接 Shizuku 或自连 ADB，不影响 Ubuntu 命令。",
+  "androidShellEnableHint": "需要单独开启并连接 Shizuku 或自连 ADB。",
   "androidShellConfirmationNote": "完全权限或本轮无限制时无需确认。其余情况需单独授权命令。",
   "androidShellMasterOff": "先在上一页打开「手机操控」。",
   "androidShellRiskTitle": "允许执行 Android 系统命令？",

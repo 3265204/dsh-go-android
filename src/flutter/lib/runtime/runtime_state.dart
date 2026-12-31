@@ -147,6 +147,12 @@ class LocalRuntimeController extends Notifier<LocalRuntimeState> {
 
   Future<void> stop() => _bridge.stop();
 
+  Future<void> discardLegacyBackup() async {
+    final r = ref;
+    await _bridge.discardLegacyBackup();
+    if (r.mounted) await _refresh();
+  }
+
   Future<void> reset() => resetKeeping(const ResetKeep());
 
   /// Deletes without automatically reinstalling; [keep] returns on an explicit install.

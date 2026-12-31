@@ -5,23 +5,28 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { createServer as createSocket } from 'node:net'
 import { join, resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
+import { zstdCompressSync, zstdDecompressSync } from 'node:zlib'
 
 assert.equal(process.platform, 'android')
 assert.equal(process.arch, 'arm64')
 const root = resolve('files/runtime/rootfs')
 const engine = join(root, 'opt/dsh')
 const overlay = join(root, 'opt/dsh-app')
+const safeOverlay = join(root, 'var/lib/dsh-app/safe-mode/overlay.patch.yml')
 const tmp = await mkdtemp(resolve('cache/dsh-smoke-'))
 const home = join(tmp, 'root')
 const cwd = join(home, 'workspace')
 const settings = join(tmp, 'test.patch.yml')
 const loopback = '127.0.0.1'
 let prompts = 0
+let blocked = false
+let disconnected = false
 let leaked = false
 const memoryCanary = 'transientMemory' + randomUUID().replaceAll('-', '')
 
@@ -35,6 +40,14 @@ const model = createServer(async (req, res) => {
   const body = JSON.parse(Buffer.concat(chunks))
   if (JSON.stringify(body).includes(memoryCanary)) leaked = true
   if (JSON.stringify(body.messages).includes('arm64fixture')) prompts++
+  if (body.stream && !blocked && JSON.stringify(body.messages).includes('cancel-fixture')) {
+    blocked = true
+    const timeout = setTimeout(() => res.end(), 30000)
+    res.once('close', () => { clearTimeout(timeout); disconnected = true })
+    res.writeHead(200, { 'content-type': 'text/event-stream' })
+    res.write(': waiting\n\n')
+    return
+  }
   const text = 'ondevicefixture'
   const message = {
     id: 'msg_' + randomUUID(), type: 'message', role: 'assistant', content: [], model: body.model,
@@ -56,8 +69,48 @@ const model = createServer(async (req, res) => {
   res.end()
 })
 
+let link
+async function eventually(test, message) {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    if (await test()) return
+    await wait(400)
+  }
+  assert.fail(message)
+}
+
+// Match the Dart client's ready handshake and live subscription on the same socket.
+async function follow(url, cookie, sessionId) {
+  const { WebSocket } = await import(join(root, 'opt/node_modules/ws/wrapper.mjs'))
+  link = new WebSocket(url.replace('http:', 'ws:') + '/api/remote.mux', { headers: { cookie, Origin: url } })
+  const frames = []
+  let failed
+  link.on('message', data => frames.push(JSON.parse(data.toString())))
+  link.on('error', error => { failed = error })
+  await once(link, 'open', { signal: AbortSignal.timeout(10000) })
+  const open = (endpoint, args) => {
+    const streamId = randomUUID()
+    link.send(JSON.stringify({ type: 'open', streamId, endpoint, payload: { args } }))
+    return streamId
+  }
+  function received(id, type) {
+    if (failed) throw failed
+    return frames.some(f => f.type === 'item' && f.streamId === id && f.value?.type === type)
+  }
+  const events = open('$events', {})
+  await eventually(() => received(events, 'ready'), 'WebSocket did not become ready')
+  const stream = open('session/follow', { request: { address: { kind: 'session', sessionId }, assistantStream: true } })
+  await eventually(() => received(stream, 'snapshot'), 'session snapshot not received')
+  return {
+    streamed: () => received(stream, 'assistant-stream') &&
+      frames.some(f => f.streamId === stream && JSON.stringify(f.value).includes('ondevicefixture')),
+    has: text => frames.some(f => f.streamId === stream && JSON.stringify(f.value).includes(text)),
+  }
+}
+
 let child
 async function stop() {
+  link?.terminate()
+  link = null
   if (!child || child.exitCode !== null || child.signalCode !== null) return
   const done = once(child, 'exit')
   child.kill('SIGTERM')
@@ -69,7 +122,7 @@ async function stop() {
   }
 }
 
-async function start({ recovery = false } = {}) {
+async function start({ recovery = false, safe = false, dshHome = join(home, '.dsh') } = {}) {
   const socket = createSocket().listen(0, loopback)
   await once(socket, 'listening')
   const port = socket.address().port
@@ -77,17 +130,25 @@ async function start({ recovery = false } = {}) {
   const url = 'http://' + loopback + ':' + port
   const base = 'http://' + loopback + ':' + model.address().port
   await writeFile(settings, '- id: llm-deepseek\n  config:\n    baseURL: ' + base + '\n')
+  const profile = safe
+    ? ['--profile', 'dsh-app-safe', '--from-default-profile', 'web', '--patch', safeOverlay]
+    : ['web', '--patch', join(overlay, 'auth/auth.patch.yml'), '--patch', join(overlay, 'search.patch.yml')]
   const args = [
-    '--expose-internals', join(engine, 'node_modules/@deepseek-ai/dsh/lib/bin.js'), 'web',
-    '--patch', join(overlay, 'auth/auth.patch.yml'), '--patch', join(overlay, 'search.patch.yml'),
+    '--expose-internals', join(engine, 'node_modules/@deepseek-ai/dsh/lib/bin.js'), ...profile,
     '--patch', settings, '--patch', join(engine, 'android.patch.yml'), '--patch', join(overlay, 'privacy.patch.yml'),
     '--host', loopback, '--port', String(port), '--no-open',
   ]
   const env = {
     ANDROID_ROOT: '/system', ANDROID_DATA: '/data', PATH: '/system/bin', HOME: home, TMPDIR: tmp,
-    DSH_HOME: join(home, '.dsh'), DSH_GO_RUNTIME_ROOT: tmp,
+    DSH_HOME: dshHome, DSH_GO_RUNTIME_ROOT: tmp,
     DSH_APP_WORKSPACE_RECOVERY: recovery ? '1' : '0',
     DEEPSEEK_API_KEY: 'fixture-only', DEEPSEEK_BASE_URL: base,
+  }
+  if (safe) {
+    env.DSH_APP_ORIGINAL_HOME = env.DSH_HOME
+    env.DSH_HOME = join(tmp, 'safe/home')
+    env.DSH_AGENTS_HOME = join(tmp, 'safe/agents')
+    env.DSH_APP_SAFE_MODE = '1'
   }
   child = spawn(process.execPath, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] })
   const launchToken = await new Promise((accept, reject) => {
@@ -129,6 +190,7 @@ async function start({ recovery = false } = {}) {
     assert.equal(body.rpcId, rpcId)
     return body.result.value
   }
+  rpc.follow = sessionId => follow(url, cookie, sessionId)
   rpc.upload = async (query, bytes) => {
     const res = await fetch(url + '/api/session/uploadFileBinary?' + new URLSearchParams(query), {
       method: 'POST', headers: { cookie, 'content-type': 'application/octet-stream' },
@@ -142,6 +204,51 @@ async function start({ recovery = false } = {}) {
   return rpc
 }
 
+// Present a real conversation to a fresh profile using the pre-Node project key.
+// The header needs its own Zstandard frame. Do not rewrite message text or paths in it.
+async function verifyLegacyChat(sessionId, title) {
+  const sessions = join(home, '.dsh/sessions')
+  const match = (await readdir(sessions, { recursive: true })).filter(
+    p => p.endsWith('/' + sessionId + '/session.v4.jsonl.zstd'),
+  )
+  assert.equal(match.length, 1)
+  const raw = zstdDecompressSync(await readFile(join(sessions, match[0]))).toString('utf8')
+  const [first, ...events] = raw.trimEnd().split('\n')
+  const header = JSON.parse(first)
+  assert.equal(header.cwd, cwd)
+  assert.ok(events.length > 1)
+  header.cwd = '/root/workspace'
+  const oldBytes = Buffer.concat([
+    zstdCompressSync(JSON.stringify(header) + '\n'),
+    zstdCompressSync(events.join('\n') + '\n'),
+  ])
+  const dshHome = join(tmp, 'legacy')
+  const dir = join(dshHome, 'sessions/--root-workspace--', sessionId)
+  const log = join(dir, 'session.v4.jsonl.zstd')
+  await mkdir(dir, { recursive: true })
+  await writeFile(log, oldBytes)
+  const rpc = await start({ dshHome })
+  const [row] = (await rpc('session/list', { _request: {} })).items
+  assert.equal(row.sessionId, sessionId)
+  assert.equal(row.blank, false)
+  assert.equal(row.cwd, cwd)
+  const projections = await rpc('session/projections', { request: { sessionId } })
+  assert.equal(projections.values.title, title)
+  const page = await rpc('session/page', {
+    request: { address: { kind: 'session', sessionId }, throughSeq: projections.asOfSeq },
+  })
+  assert.ok(JSON.stringify(page.records).includes('ondevicefixture'))
+  const hits = await rpc('session/search', { request: { query: 'ondevicefixture' } })
+  assert.ok(hits.items.some(item => item.sessionId === sessionId))
+  assert.deepEqual(await readFile(log), oldBytes)
+  await rpc('session/rename', { request: { sessionId, title: '迁移后' } })
+  await stop()
+  const appended = await readFile(log)
+  assert.ok(appended.length > oldBytes.length)
+  assert.deepEqual(appended.subarray(0, oldBytes.length), oldBytes)
+  console.log('Populated legacy conversation, title, search and append at original path passed')
+}
+
 async function verify() {
   await mkdir(cwd, { recursive: true })
   await mkdir(join(home, '.dsh'), { recursive: true })
@@ -152,9 +259,24 @@ async function verify() {
   assert.ok((await rpc('settings/describe')).namespaces)
   assert.ok((await rpc('models/catalog')).groups)
   assert.ok((await rpc('llm/listProviders')).length > 0)
+  assert.ok((await rpc('appAuth/list')).providers.length > 0)
+  assert.equal((await rpc('appAuth/poll', { attemptId: 'never-started' })).phase, 'failed')
+  const presets = (await rpc('agentPresets/list')).presets.map(p => p.id)
+  assert.ok(presets.includes('standard') && presets.includes('ptc'))
+  assert.ok(!presets.includes('minimal'))
   const bundles = await rpc('pluginManager/listBundles')
   assert.ok(bundles.length > 0)
   assert.ok((await rpc('pluginInventory/list')).entries.length > 0)
+  const id = 'include:ui-settings-web-search'
+  const enabledState = async () => (await rpc('pluginManager/listPlugins')).find(p => p.entryId === id)?.enabled
+  assert.equal(await enabledState(), true)
+  for (const enabled of [false, true]) {
+    const result = await rpc('pluginManager/setPluginEnabled', { id, enabled })
+    assert.equal(result.application, 'applied')
+    assert.equal(await enabledState(), enabled)
+  }
+  const unknown = await rpc('pluginManager/setPluginEnabled', { id: 'missing', enabled: true })
+  assert.equal(unknown.error.code, 'unknown-plugin')
   const profile = join(home, '.dsh/profiles/web/package.json')
   const before = await readFile(profile, 'utf8')
   for (const [operation, args] of [
@@ -163,7 +285,7 @@ async function verify() {
     ['removeBundle', { name: 'not-installed' }],
   ]) await assert.rejects(rpc('pluginManager/' + operation, args), /plugin-manager\/install-unavailable/)
   assert.equal(await readFile(profile, 'utf8'), before)
-  console.log('Browser frontend, models, plugin inventory and package-manager refusal passed')
+  console.log('Browser, providers, presets, models, bundled plugin toggles and package-manager refusal passed')
 
   const { sessionId } = await rpc('session/create', { request: { cwd } })
   assert.ok(sessionId)
@@ -178,6 +300,34 @@ async function verify() {
   assert.ok(binary.file.attachmentId)
   assert.deepEqual(binary.file, inline.file)
   await assert.rejects(rpc.upload({ sessionId: 'absent', name }, bytes), /session\/not-found/)
+  assert.ok(Array.isArray((await rpc('skills/list', { request: { sessionId } })).skills))
+  await assert.rejects(rpc('skills/list', { request: { sessionId: 'missing' } }), /session\/not-found/)
+  assert.deepEqual(await rpc('schedule/catalog'), [])
+  assert.deepEqual((await rpc('schedule/list', { request: { sessionId } })).items, [])
+  await assert.rejects(rpc('job/kill', { request: { sessionId, jobId: 'absent' } }), /job\/not-found/)
+  await assert.rejects(rpc('terminal/list', { request: { sessionId } }), /HTTP 404/)
+  const createDirectory = { path: cwd, name: '第二工作区' }
+  const path = await rpc('directoryPicker/createDirectory', createDirectory)
+  assert.equal(path, join(cwd, createDirectory.name))
+  await assert.rejects(rpc('directoryPicker/createDirectory', createDirectory), /directory-picker\/exists/)
+  const create = { request: { path } }
+  const { workspaceId } = (await rpc('workspace/create', create)).workspace
+  assert.ok(workspaceId)
+  assert.equal((await rpc('workspace/create', create)).workspace.workspaceId, workspaceId)
+  const rename = title => rpc('workspace/rename', { request: { workspaceId, title } })
+  assert.equal((await rename('测试 2')).workspace.title, '测试 2')
+  await assert.rejects(rename(' '), /gateway\/bad-request/)
+  const kept = join(path, 'kept.txt')
+  await writeFile(kept, 'preserve')
+  assert.equal((await rpc('workspace/delete', { request: { workspaceId } })).deleted, true)
+  assert.equal(await readFile(kept, 'utf8'), 'preserve')
+  const session = { request: { sessionId } }
+  assert.ok((await rpc('workspace/pinSession', session)).pinnedSessionIds.includes(sessionId))
+  assert.ok(!(await rpc('workspace/unpinSession', session)).pinnedSessionIds.includes(sessionId))
+  await assert.rejects(rpc('session/rename', { request: { sessionId, title: '' } }), /session\/title-invalid/)
+  await assert.rejects(rpc('session/fork', { request: { sessionId: 'none' } }), /session\/not-found/)
+  await assert.rejects(rpc('session/fork', session), /session\/fork-unavailable/)
+  console.log('Workspaces, pinning, skills, jobs, schedules and invalid requests passed')
   // A 1x1 transparent-channel PNG. Admission decodes and may transcode it.
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
   const pixel = { name: '像素.png', mediaType: 'image/png' }
@@ -199,6 +349,7 @@ async function verify() {
   await assert.rejects(rpc('session/prompt', {
     request: { ...request, requestId: randomUUID(), content: [{ type: 'text', text: '   ' }] },
   }), /bad-request/)
+  const stream = await rpc.follow(sessionId)
   // This local model is a custom endpoint. Neither the model nor the stored
   // history may receive automatic memory even when a client offers it.
   const crossChatMemoryV1 = JSON.stringify({
@@ -206,13 +357,11 @@ async function verify() {
   })
   await rpc('session/prompt', { request: { ...request, crossChatMemoryV1 } })
   const lookup = { request: { query: 'ondevicefixture' } }
-  let found = false
-  for (let attempt = 0; attempt < 50; attempt++) {
-    await wait(400)
-    found = (await rpc('session/search', lookup)).items.some(row => row.sessionId === sessionId)
-    if (found) break
-  }
-  assert.ok(found && prompts > 0, 'loopback model reply not indexed')
+  await eventually(async () => (await rpc('session/search', lookup)).items.some(row => row.sessionId === sessionId),
+    'loopback model reply not indexed')
+  assert.ok(prompts > 0)
+  await eventually(stream.streamed, 'WebSocket reply missing')
+  assert.equal(stream.has(memoryCanary), false)
   const inlineImage = { type: 'image', ...pixel, data: png.toString('base64') }
   const broken = { ...inlineImage, data: Buffer.from('broken').toString('base64') }
   await assert.rejects(rpc('session/prompt', {
@@ -220,20 +369,17 @@ async function verify() {
   }), /session\/attachment-invalid/)
   request.content.push({ type: 'file', receiptId: binary.receiptId }, inlineImage)
   await rpc('session/prompt', { request: { ...request, requestId: randomUUID() } })
-  // Let the next turn claim the receipt before checking that it cannot be used twice.
-  for (let attempt = 0; attempt < 50; attempt++) {
+  await eventually(async () => {
     const row = (await rpc('session/list', { _request: {} })).items.find(r => r.sessionId === sessionId)
-    if (row && !row.running && prompts > 1) break
-    await wait(400)
-  }
+    return row && !row.running && prompts > 1
+  }, 'attachment turn did not complete')
   await assert.rejects(rpc('session/prompt', {
     request: { ...request, requestId: randomUUID() },
   }), /session\/attachment-invalid/)
   const title = 'Native ARM64'
   assert.equal((await rpc('session/rename', { request: { sessionId, title } })).title, title)
-  const archive = { request: { sessionId } }
-  assert.ok((await rpc('workspace/archiveSession', archive)).archivedSessionIds.includes(sessionId))
-  assert.ok(!(await rpc('workspace/unarchiveSession', archive)).archivedSessionIds.includes(sessionId))
+  assert.ok((await rpc('workspace/archiveSession', session)).archivedSessionIds.includes(sessionId))
+  assert.ok(!(await rpc('workspace/unarchiveSession', session)).archivedSessionIds.includes(sessionId))
   await stop()
   const resumed = await start()
   const rows = (await resumed('session/list', { _request: {} })).items
@@ -256,6 +402,32 @@ async function verify() {
   assert.equal(leaked, false)
   assert.deepEqual((await resumed('session/search', { request: { query: memoryCanary } })).items, [])
   console.log('ARM64 chat, files, search, transient memory exclusion, archive and restart passed')
+  const reconnected = await resumed.follow(sessionId)
+  assert.ok(reconnected.has('ondevicefixture'))
+  const send = text => resumed('session/prompt', {
+    request: { sessionId, requestId: randomUUID(), mode: 'queue', content: [{ type: 'text', text }] },
+  })
+  const running = async () => {
+    const rows = (await resumed('session/list', { _request: {} })).items
+    return rows.find(row => row.sessionId === sessionId)?.running
+  }
+  await send('cancel-fixture')
+  await eventually(() => blocked, 'slow response did not start')
+  assert.equal(await running(), true)
+  assert.ok((await resumed('session/cancel', session)).accepted)
+  await eventually(async () => disconnected && await running() === false, 'model request not canceled')
+  await assert.rejects(resumed('session/cancel', { request: { sessionId: 'missing' } }), /session\/not-found/)
+  const beforeResume = prompts
+  await send('arm64fixture after cancel')
+  await eventually(async () => prompts > beforeResume && await running() === false, 'failed to resume after cancel')
+  const branch = (await resumed('session/fork', session)).sessionId
+  assert.ok(branch && branch !== sessionId)
+  const branchInfo = await resumed('session/projections', { request: { sessionId: branch } })
+  const branchPage = await resumed('session/page', {
+    request: { address: { kind: 'session', sessionId: branch }, throughSeq: branchInfo.asOfSeq },
+  })
+  assert.ok(JSON.stringify(branchPage.records).includes('arm64fixture after cancel'))
+  console.log('WebSocket snapshot, live reply, reconnect, mid-stream cancel, resume and fork passed')
   await stop()
   const storage = join(home, '.dsh/storages')
   const original = join(storage, 'workspace.json')
@@ -273,6 +445,20 @@ async function verify() {
   const restored = await start()
   assert.ok((await restored('session/list', { _request: {} })).items.some(row => row.sessionId === sessionId))
   console.log('Workspace recovery and return to the main index passed')
+  await stop()
+  await verifyLegacyChat(sessionId, title)
+  if (!existsSync(safeOverlay)) {
+    console.log('Safe profile skipped. Start Safe mode and return to normal once to test its overlay.')
+    return
+  }
+  const rescue = await start({ safe: true })
+  assert.ok(!(await rescue('session/list', { _request: {} })).items.some(r => r.sessionId === sessionId))
+  const emergency = await rescue('session/create', { request: { cwd } })
+  assert.equal(emergency.agentPreset, 'ptc')
+  assert.ok((await rescue('models/catalog')).groups)
+  await assert.rejects(rescue('pluginManager/listPlugins'), /HTTP 404/)
+  await assert.rejects(rescue('appAuth/list'), /HTTP 404/)
+  console.log('Safe profile, isolated history, preset and disabled integrations passed')
 }
 
 try {
