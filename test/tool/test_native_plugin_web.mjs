@@ -7,7 +7,7 @@ const script = path => readFileSync(new URL('../../' + path, import.meta.url), '
 const adapter = script('runtime/native/plugin_page.js')
 const open = script('src/flutter/assets/web/dsh_web_open.js')
 
-function environment({ embedded = false } = {}) {
+function environment({ embedded = false, content = null } = {}) {
   const calls = []
   const events = {}
   const window = { DshAppOpen: { postMessage: value => calls.push(value) } }
@@ -33,7 +33,7 @@ function environment({ embedded = false } = {}) {
     openBundle: name => calls.push(name),
     openItem: id => calls.push('item:' + id),
   }
-  let dispose
+  let dispose, cleanup
   const register = vm.runInContext('(' + adapter + ')', context)
   const render = register({
     get: key => key === 'pluginNavigation' ? navigation : undefined,
@@ -48,13 +48,57 @@ function environment({ embedded = false } = {}) {
     getSnapshot: () => [{ id: 'counter', label: 'Counter' }],
   }, {
     useSyncExternalStore: (_, snapshot) => snapshot(),
-    useRef: current => ({ current }),
-    useLayoutEffect: fn => fn(),
+    useRef: current => ({ current: content ?? current }),
+    useLayoutEffect: fn => { cleanup?.(); cleanup = fn() },
     createElement: (type, props, body) => ({ type, props, body }),
   }, 'Manager')
   vm.runInContext(open, context)
   return { window, calls, render, dispose, events, context, subscriptions }
 }
+
+test('a body dialog can open and close without resizing a short embedded form', () => {
+  const content = {}
+  const { window, calls, render, context } = environment({ embedded: true, content })
+  const body = context.document.body = {}
+  let modal = true, resize, changed
+  context.document.querySelector = selector => {
+    assert.ok(selector.includes('[role="dialog"][aria-modal="true"]'))
+    return modal ? {} : null
+  }
+  context.ResizeObserver = class {
+    constructor(fn) { resize = height => fn([{ contentRect: { height } }]) }
+    observe(target) { assert.equal(target, content) }
+    disconnect() { resize = null }
+  }
+  context.MutationObserver = class {
+    constructor(fn) { changed = fn }
+    observe(target, options) { assert.equal(target, body); assert.equal(options.childList, true) }
+    disconnect() { changed = null }
+  }
+  const api = window.__dshAndroidPlugins
+  api.open({ name: '@example/box', inline: true })
+  render({ renderSlot: () => null })
+  calls.length = 0
+  changed()
+  resize(164.5)
+  changed()
+  modal = false
+  changed()
+  resize(165)
+  modal = true
+  changed()
+  resize(0)
+  assert.deepEqual(calls.map(message => JSON.parse(message)), [
+    { name: '@example/box', height: 165, modal: true },
+    { name: '@example/box', height: 165, modal: false },
+    { name: '@example/box', height: 165, modal: true },
+    { name: '@example/box', height: 1, modal: true },
+  ])
+  api.open({ tab: 'counter' })
+  render({})
+  assert.equal(resize, null)
+  assert.equal(changed, null)
+})
 
 test('late registration signals a new read only in the embedded directory', () => {
   const { subscriptions, calls, dispose } = environment({ embedded: true })

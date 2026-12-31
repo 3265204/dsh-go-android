@@ -118,7 +118,7 @@ class PluginWebSession {
   // Only the current owner may pause or replace the active page.
   Object? _owner;
   String? _inlineName;
-  final _size = ValueNotifier<({String name, double height})?>(null);
+  final _size = ValueNotifier<PluginPanelSize?>(null);
   final _index = ValueNotifier(const PluginWebIndex());
   PluginWebIndex get index => _index.value;
   Timer? _changed;
@@ -140,8 +140,8 @@ class PluginWebSession {
         if (message.message != 'changed') {
           final name = _inlineName;
           if (name == null || _owner == null) return;
-          final height = pluginPanelHeight(message.message, name);
-          if (height != null) _size.value = (name: name, height: height);
+          final size = pluginPanelSize(message.message, name);
+          if (size != null) _size.value = size;
           return;
         }
         // A single describe can make multiple slots available at once.
@@ -361,10 +361,10 @@ class _PluginWebPaneState extends State<PluginWebPane> {
     return ValueListenableBuilder(
       valueListenable: session._size,
       builder: (context, size, _) {
-        final height = size?.name == widget.name ? size!.height + 2 : null;
+        final layout = pluginPanelLayout(size, widget.name!, limit);
         return SizedBox(
-          height: (height ?? 184).clamp(96, limit),
-          child: contents(scrollable: height == null || height > limit),
+          height: layout.height,
+          child: contents(scrollable: layout.scrollable),
         );
       },
     );
