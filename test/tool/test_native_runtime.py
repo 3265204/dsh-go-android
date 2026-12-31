@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import shutil
 import sys
 import subprocess
 import tarfile
@@ -141,6 +142,11 @@ class NativeBundleTest(unittest.TestCase):
             policy = (dsh / "android.patch.yml").read_text()
             for row in ("modules", "plugin-manager"):
                 self.assertNotIn(f"- id: {row}\n  disabled: true", policy)
+            # PhoneGuest installs this Android asset next to the unpacked runtime.
+            phone = Path(tmp) / "opt/dsh-app/phone"
+            phone.mkdir(parents=True)
+            shutil.copyfile(NATIVE.parents[1] / "src/flutter/android/app/src/main/assets/phone/skills.mjs",
+                            phone / "skills.mjs")
             for name in ("test_native_model_listing.mjs", "test_native_session_paths.mjs",
                          "test_native_phone.mjs", "test_native_phone_transport.mjs"):
                 with self.subTest(script=name):

@@ -145,3 +145,33 @@ async function test() {
   console.log('PASS phone task identity, capability negotiation, cancellation and cleanup')
 }
 await test().catch(error => { console.error(error.stack); process.exitCode = 1 })
+
+// A desktop ICU implementation would hide the Android runtime crash.
+Intl.Segmenter.prototype.segment = () => assert.fail('Phone skills reached native Intl.Segmenter')
+const { selectSkills } = await import(pathToFileURL(resolve(process.argv[2], 'opt/dsh-app/phone/skills.mjs')))
+const skill = (name, display, extra = {}) => ({
+  name, display, description: '', whenToUse: '', apps: [], state: 'active', updatedAt: 1, ...extra,
+})
+const recent = skill('phone-files', 'Files', { updatedAt: 30 })
+const photos = skill('phone-album', '相册 Photos Café')
+const contacts = skill('phone-contacts', '通讯录', { apps: ['app.contacts'] })
+const disabled = skill('phone-hidden', '照片', { state: 'suspended', updatedAt: 100 })
+const catalog = [recent, photos, contacts, disabled]
+
+for (const hint of ['请把相册里的照片打开', '看photos里的图片', 'cafe\u0301', '📷相册️ 👩‍💻', 'photos photos']) {
+  assert.equal(selectSkills(catalog, hint)[0].name, photos.name, hint)
+}
+assert.equal(selectSkills(catalog, '相-册')[0].name, recent.name)
+assert.equal(selectSkills(catalog, '👨‍👨‍👦')[0].name, recent.name)
+assert.equal(selectSkills(catalog, '用app.contacts搜索相册')[0].name, contacts.name)
+assert.equal(selectSkills(catalog, '帮我看通讯录')[0].name, contacts.name)
+const plane = skill('phone-rare', '𠮷野')
+assert.equal(selectSkills([recent, plane], '搜𠮷野家')[0].name, plane.name)
+const many = [...Array.from({ length: 50 }, (_, index) => skill('item-' + index, '', { updatedAt: index + 2 })), photos]
+const chosen = selectSkills([...many, disabled], '相册 照片')
+assert.equal(chosen.length, 40)
+assert.equal(chosen[0].name, photos.name)
+assert.ok(!chosen.includes(disabled))
+assert.deepEqual(selectSkills([disabled], ''), [])
+assert.deepEqual(catalog, [recent, photos, contacts, disabled])
+console.log('PASS phone skill selection, mixed scripts, combining marks, disabled entries and top 40')

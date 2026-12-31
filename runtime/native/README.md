@@ -55,7 +55,7 @@ python3 runtime/native/build.py arm64-v8a --offline --overlay /path/to/overrides
 
 ## 模型列表回归
 
-当前 Android Node 的 `Intl.Segmenter` 在测试模拟器执行 `.segment()` 时触发 SIGSEGV。构建时为 DSH 的字素分割调用引入 `unicode-segmenter`，保留模型标签的长度和可见字符校验。升级 Node 或 DSH 时，应在设备上重测带中英文、组合字符和表情的模型列表。上述 Python 测试会从生成的两层归档加载实际解析器，并使误用原生分割的代码在桌面测试中也报错。
+当前 Android Node 的 `Intl.Segmenter` 在测试模拟器执行 `.segment()` 时触发 SIGSEGV。构建时为 DSH 的字素分割调用引入 `unicode-segmenter`，保留模型标签的长度和可见字符校验。手机技能排序使用 Unicode 单词和中日文相邻字符对，保留应用名加权和停用过滤。升级 Node 或 DSH 时，应在设备上重测带中英文、组合字符和表情的模型列表及多技能选择。上述 Python 测试会加载打包模块和手机技能资源，并使误用原生分割的代码在桌面测试中也报错。
 
 ## 运行边界
 
