@@ -4,19 +4,10 @@ import 'package:flutter/rendering.dart';
 import '../../state/account/app_info.dart';
 import '../theme/theme.dart';
 import './brand_glyph.g.dart';
+import './whale_art.dart';
 
-/// The dsh-go mark: an original single-stroke whale fin over an accent point,
-/// as flat Material You tones.
-///
-/// Vector paths generated from the brand masters in `assets/brand/`
-/// (`brand_glyph.g.dart`, by `tool/make_brand_mark.py`), in the launcher icon's
-/// 108 grid, so the mark and the themed launcher layer
-/// (`android/app/src/main/res/drawable/ic_launcher_monochrome.xml`) never drift
-/// apart.
-///
-/// - By default the mark follows the theme's primary and tertiary roles.
-/// - [color]: one flat tint (a quiet footer, white on the poster card).
-/// - [tile]: the launcher tile, the glyph on a primary-container rounded square.
+/// The whale follows the theme or [color] on its own, and uses the light
+/// or dark launcher colours on a [tile].
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 28, this.color, this.tile = false});
 
@@ -27,7 +18,7 @@ class BrandMark extends StatelessWidget {
   /// A flat tint instead of the colour glyph. Ignored on a tile.
   final Color? color;
 
-  /// Draw the launcher tile (splash, about, update).
+  /// Draw the rounded launcher tile (splash, about, update).
   final bool tile;
 
   /// Width / height of the glyph.
@@ -49,57 +40,47 @@ class BrandMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final body = tile ? _iconSeaBlue : color ?? scheme.primary;
-    final bubble = tile ? _iconSeaBlue : color ?? scheme.tertiary;
+    final dark = scheme.brightness == Brightness.dark;
     return Semantics(
       label: AppInfo.wordmark,
       image: true,
       child: CustomPaint(
         size: tile ? Size.square(size) : Size(size * aspect, size),
-        painter: _BrandPainter(body: body, bubble: bubble, tileColor: tile ? _iconWhite : null),
+        painter: _BrandPainter(
+          color: tile ? (dark ? BrandGlyph.dark : BrandGlyph.light) : color ?? scheme.primary,
+          tileColor: tile ? (dark ? BrandGlyph.darkTile : BrandGlyph.lightTile) : null,
+        ),
       ),
     );
   }
 }
 
-const _iconWhite = Color(0xFFFFFFFF);
-const _iconSeaBlue = Color(0xFF4D6BFE);
-
 class _BrandPainter extends CustomPainter {
-  const _BrandPainter({required this.body, required this.bubble, this.tileColor});
+  const _BrandPainter({required this.color, this.tileColor});
 
-  final Color body;
-  final Color bubble;
+  final Color color;
   final Color? tileColor;
 
   @override
   void paint(Canvas canvas, Size size) {
-    Paint stroke(Color color) => Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = BrandGlyph.strokeWidth
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..color = color;
-    canvas.save();
-    if (tileColor case final tileColor?) {
-      const box = BrandGlyph.tileBox;
-      canvas.scale(size.width / box.width, size.height / box.height);
-      canvas.translate(-box.left, -box.top);
-      canvas.drawPath(BrandGlyph.tile, Paint()..color = tileColor);
-      canvas.drawPath(BrandGlyph.body, stroke(body));
-      canvas.drawPath(BrandGlyph.bubble, Paint()..color = bubble);
-    } else {
-      const box = BrandGlyph.box;
-      canvas.scale(size.height / box.height);
-      canvas.translate(-box.left, -box.top);
-      canvas.drawPath(BrandGlyph.body, stroke(body));
-      canvas.drawPath(BrandGlyph.bubble, Paint()..color = bubble);
+    final side = size.shortestSide;
+    if (tileColor case final background?) {
+      final radius = Radius.circular(side * BrandGlyph.tileRadius / BrandGlyph.tileSide);
+      canvas.drawRSuperellipse(RSuperellipse.fromRectAndRadius(Offset.zero & size, radius), Paint()..color = background);
     }
-    canvas.restore();
+    const WhaleArt().paint(
+      canvas,
+      color,
+      center: size.center(Offset.zero),
+      tile: tileColor != null,
+      scale: tileColor == null
+          ? size.height / BrandGlyph.box.height
+          : side * BrandGlyph.launcherScale / BrandGlyph.tileSide,
+    );
   }
 
   @override
-  bool shouldRepaint(_BrandPainter old) => old.body != body || old.bubble != bubble || old.tileColor != tileColor;
+  bool shouldRepaint(_BrandPainter old) => old.color != color || old.tileColor != tileColor;
 }
 
 /// The glyph and a wordmark on one line.
@@ -108,7 +89,7 @@ class _BrandPainter extends CustomPainter {
 /// text scale):
 /// - the glyph is [glyphScale] × the word's size tall;
 /// - its visual centre ([BrandMark.visualCentre]) sits on the centre of the word's
-///   main band: the x-height for a lowercase word (「dsh-go」), the cap height for
+///   main band: the x-height for a lowercase word, the cap height for
 ///   capitals (「DSH」);
 /// - [gapScale] × the word's size separates the glyph's ink from the word.
 class BrandLockup extends StatelessWidget {

@@ -251,7 +251,7 @@ Libraries.dev metal-fx, translated to Flutter GLSL.
 
 ## 二、素材
 
-### dsh-desktop 应用图标（MIT，已重绘）
+### 旧版 dsh-desktop 应用图标（MIT）
 
 | 项 | 内容 |
 |---|---|
@@ -259,11 +259,9 @@ Libraries.dev metal-fx, translated to Flutter GLSL.
 | 版权人 | Copyright (c) 2026 Anywhere Labs |
 | 许可 | MIT，正文见文末 |
 | 上游文件 | `dsh-desktop-next/build/app-icon.icon/Assets/whale-cobalt.svg`（上游 `assets/app-icons.source.json` 将其记为来自 Whale App Icon Studies 的 02-Porcelain.icon） |
-| 用途 | 应用图标与应用内品牌鲸尾图形：将上游单笔画鲸尾路径重绘并适配到 108 单位图标网格，改用本项目配色，派生深色、浅色、单色和 Material You 启动图标 |
+| 用途 | 旧版应用图标与品牌鲸尾图形曾根据上游单笔画鲸尾重绘，现已替换为方案 A 的鲸鱼线稿。 |
 
-本仓库位置：`src/flutter/assets/brand/` 下的 `glyph-light.svg`、`glyph-dark.svg`、`glyph-mono.svg`、`tile.svg`；Android 资源 `src/flutter/android/app/src/main/res/` 下的启动图标与自适应图标图层；由 `src/flutter/tool/make_brand_mark.py` 从上述源文件生成的 `src/flutter/lib/ui/shell/brand_glyph.g.dart`。
-
-声明原文：
+旧版声明原文：
 
 ```text
 Portions of the app icon and brand mark are redrawn from dsh-desktop

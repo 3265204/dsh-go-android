@@ -1,15 +1,7 @@
 import 'package:flutter/animation.dart';
 
-// 默认启动画面（Material You / 极简）：系统启动图标收拢成圆角色块，色块中的鲸尾线从左到右
-// 一笔绘出，随后落下「DSH Go」字标。时间线一次完成，不因动画额外久等。
-//
-// 舞台是一部 390 × 844 的竖屏，系统启动图标 160 × 160 在正中 (195, 422)；整个舞台按系统
-// 图标大小等比缩放并以它为中心摆放。图形沿用桌面图标的 108 网格（BrandGlyph）。
-//
-//   0–650       系统启动图标淡出，圆角色块从 160 收拢到 112 并上移 20
-//   180–1880    鲸尾线沿路径从左到右连续绘制
-//   1500–1950   「DSH Go」逐字淡入并上移 6（每字错开 24ms）
-//   1880–2300   绘完后的静止停留，再交给界面
+// 启动图标收拢，沿腹部、尾鳍和背脊画出鲸鱼。眨眼和水珠接在收笔之后，
+// 与字标共用同一条时间线。舞台以系统图标为中心等比缩放。
 
 abstract final class WhaleMotion {
   static const total = Duration(milliseconds: 2300);
@@ -21,15 +13,9 @@ abstract final class WhaleMotion {
   /// The system's launch icon square on the stage.
   static const icon = 160.0;
 
-  /// The visible part of an Android adaptive icon, in the 108 grid.
-  static const iconGrid = 72.0;
-
   /// Resting tonal tile side and rise.
   static const restSide = 112.0;
   static const restRise = 20.0;
-
-  /// Tile corner radius as a fraction of the side (matches the rounded-square app icon).
-  static const restCorner = 56.0 / 256.0;
 
   /// Wordmark.
   static const wordmarkSize = 22.0;
@@ -41,11 +27,18 @@ abstract final class WhaleMotion {
   /// Timelines, ms.
   static const iconOut = (0.0, 180.0);
   static const morph = (0.0, 650.0);
-  static const draw = (180.0, 1880.0);
+  static const draw = (110.0, 1190.0);
+  static const eye = (810.0, 1010.0);
+  static const breath = (920.0, 1980.0);
+  static const tail = (1190.0, 1760.0);
+  static const sprout = (1060.0, 1510.0);
+  static const drop = (1280.0, 1790.0);
+  static const mist = (1450.0, 1990.0);
+  static const blink = (1560.0, 1730.0);
 
   /// Material 3 easing. The line starts immediately and lands softly.
   static const settleCurve = Cubic(0.05, 0.7, 0.1, 1);
-  static const drawCurve = Cubic(0.22, 0.61, 0.36, 1);
+  static const drawCurve = Cubic(0.34, 0.06, 0.4, 1);
   static const enterCurve = Cubic(0.05, 0.7, 0.1, 1);
 
   /// Where the mark comes to rest, in stage coordinates.

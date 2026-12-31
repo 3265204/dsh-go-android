@@ -1,75 +1,63 @@
 #!/usr/bin/env python3
-"""Generate the Flutter and Android brand paths from assets/brand/glyph-mono.svg.
-
-The single-stroke whale-tail is kept as cubic paths and sampled only for its
-measured ink box and centroid. The accent point is optional; the redesigned
-mark uses the line only.
-"""
+"""Generate the light/dark SVGs, Flutter geometry and Android vectors from the monochrome whale."""
 from __future__ import annotations
 
 import argparse
 import math
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
-from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parent.parent
 BRAND = ROOT / "assets" / "brand"
 OUT = ROOT / "lib" / "ui" / "shell" / "brand_glyph.g.dart"
 ANDROID_RES = ROOT / "android/app/src/main/res"
-ANDROID_OUT = ANDROID_RES / "values" / "brand_path.xml"
-BRAND_DRAWABLES = (
-    "ic_launcher_foreground.xml",
-    "ic_launcher_frost_foreground.xml",
-    "ic_launcher_ink_foreground.xml",
-    "ic_launcher_night_foreground.xml",
-    "ic_launcher_monochrome.xml",
-    "ic_stat_dsh.xml",
-)
-
-
-def attrs(tag: str) -> dict[str, str]:
-    return dict(re.findall(r'([\w-]+)="([^"]+)"', tag))
-
-
-def optional_element(svg: str, name: str, ident: str) -> dict[str, str] | None:
-    for tag in re.findall(rf"<{name}\b([^>]*)/>", svg):
-        item = attrs(tag)
-        if item.get("id") == ident:
-            return item
-    return None
-
-
-def element(svg: str, name: str, ident: str) -> dict[str, str]:
-    item = optional_element(svg, name, ident)
-    if item is None:
-        raise ValueError(f"missing {name}#{ident}")
-    return item
-
-
-def number(item: dict[str, str], key: str) -> float:
-    return float(item[key])
+MIST, MIST_TILE = "#4D6BFE", "#FFFFFF"
+INK, INK_TILE = "#D6E3FF", "#1A1B20"
+TILE_RADIUS = 16.58
+# Continuous corners for the web tile. Android supplies its own launcher mask.
+TILE_PATH = ("M54 18 C70.6 18 77.2 18 83.5 24.5 S90 37.4 90 54 S90 77.2 83.5 83.5 "
+             "S70.6 90 54 90 S30.8 90 24.5 83.5 S18 70.6 18 54 S18 30.8 24.5 24.5 S37.4 18 54 18Z")
+STROKES = {"dorsal": "spiral-dorsal", "ventral": "spiral-ventral", "fluke": "fluke-notch", "spout": "spout-spiral"}
+DOTS = {"drop": "droplet-1", "mist": "droplet-2", "eye": "whale-eye"}
 
 
 def parse_path(d: str) -> list[tuple[str, list[float]]]:
-    tokens = re.findall(r"[MCLZ]|-?\d+(?:\.\d+)?", d)
+    tokens = re.findall(r"-?(?:\d*\.)?\d+|[^\s,]", d)
     arity = {"M": 2, "L": 2, "C": 6, "Z": 0}
     out: list[tuple[str, list[float]]] = []
     i = 0
     while i < len(tokens):
         cmd = tokens[i]
-        assert cmd in arity, cmd
+        if cmd not in arity or i + arity[cmd] >= len(tokens):
+            raise ValueError(f"Expected an explicit absolute SVG command at {cmd!r}")
         i += 1
         n = arity[cmd]
         out.append((cmd, [float(v) for v in tokens[i : i + n]]))
         i += n
-    assert out and out[0][0] == "M"
+    if not out or out[0][0] != "M":
+        raise ValueError("Missing initial moveTo")
     return out
 
 
-def dart_path(commands: list[tuple[str, list[float]]]) -> list[str]:
+def dart_path(name: str, commands: list[tuple[str, list[float]]]) -> str:
     method = {"M": "moveTo", "L": "lineTo", "C": "cubicTo", "Z": "close"}
-    return [f"{method[cmd]}({', '.join(f'{x:g}' for x in values)})" for cmd, values in commands]
+    if name == "spout":
+        x, y = commands[0][1]
+        code = f"  static const spoutBase = Offset({x:g}, {y:g});\n  static final spout = Path()"
+    else:
+        code = (f"  static final {name} = {name}At(0);\n"
+                f"  static Path {name}At(double flick) => Path()")
+    for cmd, values in commands:
+        args = []
+        for x, y in zip(values[::2], values[1::2]):
+            # A shared displacement field keeps the three paths joined at both
+            # fin tips. Its influence falls off towards the head and the belly.
+            weight = min(1, max(0, (53 - x) / 18)) * min(1, max(0, (52 - y) / 17))
+            dy = f" + {weight:.3f} * flick" if weight and name != "spout" else ""
+            args.append(f"{x:g}, {y:g}{dy}")
+        code += f"\n    ..{method[cmd]}({', '.join(args)})"
+    return code + ";"
 
 
 def sample(commands: list[tuple[str, list[float]]], steps: int = 48) -> list[tuple[float, float]]:
@@ -92,11 +80,6 @@ def sample(commands: list[tuple[str, list[float]]], steps: int = 48) -> list[tup
     return points
 
 
-def rounded_rect_dart(item: dict[str, str]) -> str:
-    x, y, w, h, r = (number(item, k) for k in ("x", "y", "width", "height", "rx"))
-    return f"RRect.fromRectAndRadius(Rect.fromLTWH({x:g}, {y:g}, {w:g}, {h:g}), Radius.circular({r:g}))"
-
-
 def emit(path: Path, text: str, *, check: bool) -> None:
     if path.exists() and path.read_text() == text:
         return
@@ -106,17 +89,35 @@ def emit(path: Path, text: str, *, check: bool) -> None:
     print(f"wrote {path.relative_to(ROOT)}")
 
 
-def sync_fin(svg: str, fin: dict[str, str]) -> str:
-    def replace(match: re.Match[str]) -> str:
-        tag = match[0]
-        if attrs(tag).get("id") != "fin":
-            return tag
-        for key in ("d", "stroke-width"):
-            tag = re.sub(rf'\b{key}="[^"]+"', lambda _: f'{key}="{fin[key]}"', tag)
-        return tag
+def variant(mono: str, colour: str, background: str | None = None, transform: str = '') -> str:
+    svg = mono.replace("#000000", colour)
+    label = "Dark" if colour == INK else "Light"
+    if background:
+        label = ("Ink" if colour == INK else "Mist") + f" {label} Tile"
+        tile = f'<path id="tile" d="{TILE_PATH}" fill="{background}"/>'
+        svg = svg.replace('<g id="fractal-whale-a">', tile + f'\n  <g id="fractal-whale-a" transform="{transform}">')
+    return svg.replace("Monochrome Master", label)
 
-    element(svg, "path", "fin")  # Fail if the variant has no fin to synchronize.
-    return re.sub(r"<path\b[^>]*/>", replace, svg)
+
+def circle(x: float, y: float, radius: float) -> str:
+    arc = f"A{radius:g},{radius:g} 0 1,0"
+    return f"M{x - radius:g},{y:g} {arc} {x + radius:g},{y:g} {arc} {x - radius:g},{y:g} Z"
+
+
+def drawable(colour: str, paths: str, cx: float, cy: float, scale: float, *, status: bool) -> str:
+    size, viewport = (24, 80) if status else (108, 108)
+    return f'''<?xml version="1.0" encoding="utf-8"?>
+<!-- GENERATED by tool/make_brand_mark.py from assets/brand/glyph-mono.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="{size}dp" android:height="{size}dp"
+    android:viewportWidth="{viewport}" android:viewportHeight="{viewport}">
+    <group
+        android:scaleX="{scale:g}" android:scaleY="{scale:g}"
+        android:translateX="{viewport/2 - cx * scale:.4f}" android:translateY="{viewport/2 - cy * scale:.4f}">
+{paths.replace("COLOUR", colour)}
+    </group>
+</vector>
+'''
 
 
 def main() -> None:
@@ -124,108 +125,121 @@ def main() -> None:
     parser.add_argument("--check", action="store_true", help="fail if a brand derivative is stale")
     check = parser.parse_args().check
     mono = (BRAND / "glyph-mono.svg").read_text()
-    fin = element(mono, "path", "fin")
-    dot = optional_element(mono, "circle", "accent")
-    commands = parse_path(fin["d"])
-    stroke = number(fin, "stroke-width")
-    variants = {
-        name: sync_fin((BRAND / name).read_text(), fin)
-        for name in ("glyph-light.svg", "glyph-dark.svg", "tile.svg")
-    }
-    for name, svg in variants.items():
-        circle = optional_element(svg, "circle", "accent")
-        if dot is None:
-            assert circle is None, name
-        else:
-            assert circle is not None and all(circle[k] == dot[k] for k in ("cx", "cy", "r")), name
-    tile = element(variants["tile.svg"], "rect", "tile")
+    root = ET.fromstring(mono)
+    elements = {e.get("id"): e.attrib for e in root.iter() if e.get("id")}
+    if root.get("viewBox") != "0 0 108 108":
+        raise ValueError("The adaptive icon master needs a 108-unit grid")
 
-    points = sample(commands)
-    half = stroke / 2
-    left = min(p[0] for p in points) - half
-    right = max(p[0] for p in points) + half
-    top = min(p[1] for p in points) - half
-    bottom = max(p[1] for p in points) + half
+    # Include the round stroke caps and both droplets in the bounds. Weight
+    # the optical centre by ink area so the tiny spray doesn't lift the body.
+    ink = []
+    weights = []
+    dart = []
+    android = {}
+    layers = []
+    body_top = math.inf
+    for name, ident in STROKES.items():
+        item = elements[ident]
+        commands = parse_path(item["d"])
+        width = float(item["stroke-width"])
+        points = sample(commands)
+        ink.extend((x, y, width / 2) for x, y in points)
+        if name != "spout":
+            body_top = min(body_top, min(y for _, y in points) - width / 2)
+        for a, b in zip(points, points[1:]):
+            weights.append(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, math.dist(a, b) * width))
+        dart.append(f"  static const {name}Width = {width};\n" + dart_path(name, commands))
+        android[name] = item["d"]
+        layers.append(f'''        <path
+            android:pathData="@string/brand_whale_{name}"
+            android:strokeColor="COLOUR" android:strokeWidth="{width}"
+            android:strokeLineCap="round" android:strokeLineJoin="round" />''')
 
-    segments = list(zip(points, points[1:]))
-    length = sum(math.dist(a, b) for a, b in segments)
-    mid_x = sum((a[0] + b[0]) / 2 * math.dist(a, b) for a, b in segments) / length
-    mid_y = sum((a[1] + b[1]) / 2 * math.dist(a, b) for a, b in segments) / length
-    if dot is not None:
-        cx, cy, radius = (number(dot, k) for k in ("cx", "cy", "r"))
-        left = min(left, cx - radius)
-        right = max(right, cx + radius)
-        top = min(top, cy - radius)
-        bottom = max(bottom, cy + radius)
-        stroke_area = length * stroke
-        dot_area = math.pi * radius * radius
-        total = stroke_area + dot_area
-        centroid_x = (mid_x * stroke_area + cx * dot_area) / total
-        centroid_y = (mid_y * stroke_area + cy * dot_area) / total
-        bubble = f"Path()..addOval(Rect.fromCircle(center: Offset({cx:g}, {cy:g}), radius: {radius:g}))"
-    else:
-        centroid_x, centroid_y = mid_x, mid_y
-        bubble = "Path()"
+    for name, ident in DOTS.items():
+        item = elements[ident]
+        x, y, r = (float(item[k]) for k in ("cx", "cy", "r"))
+        opacity = float(item.get("opacity", "1"))
+        ink.append((x, y, r))
+        weights.append((x, y, math.pi * r * r * opacity))
+        dart.append(f"  static const {name} = (center: Offset({x:g}, {y:g}), radius: {r}, alpha: {opacity});")
+        android[name] = circle(x, y, r)
+        alpha = f' android:fillAlpha="{opacity}"' if opacity < 1 else ""
+        layers.append(f'        <path android:pathData="@string/brand_whale_{name}" android:fillColor="COLOUR"{alpha} />')
 
-    path_lines = "\n    ..".join(dart_path(commands))
-    dart = f'''import 'dart:ui' show Offset, Path, Radius, Rect, RRect;
-
-// GENERATED by tool/make_brand_mark.py from assets/brand/glyph-mono.svg and tile.svg.
-// Do not edit; change the master artwork and run the tool.
-//
-// Redrawn whale-tail line (anywhere-labs/dsh-desktop whale-cobalt.svg, MIT) in the launcher's 108 grid.
-// It has no separate accent point; [bubble] is kept as an empty path for old call sites.
-
+    left, right = min(x - r for x, y, r in ink), max(x + r for x, y, r in ink)
+    top, bottom = min(y - r for x, y, r in ink), max(y + r for x, y, r in ink)
+    area = sum(w for x, y, w in weights)
+    mx = sum(x * w for x, y, w in weights) / area
+    my = sum(y * w for x, y, w in weights) / area
+    cx, cy = (left + right) / 2, (top + bottom) / 2
+    # The spray is visually lighter than the body. Shift the optical centre
+    # 30% from the ink centroid towards the body, keeping the 108-grid master intact.
+    ax, ay = mx, 0.7 * my + 0.3 * (body_top + bottom) / 2
+    radius = max(math.hypot(x - ax, y - ay) + r for x, y, r in ink)
+    scale = min(0.70, math.floor(33 / radius * 1000) / 1000)
+    transform = f"translate(54 54) scale({scale:g}) translate({-ax:.4f} {-ay:.4f})"
+    shapes = "\n\n".join(dart)
+    emit(OUT, f'''// GENERATED by tool/make_brand_mark.py from assets/brand/glyph-mono.svg.
+// Do not edit. Change the master artwork and run the tool.
 // dart format off
 
-/// Paths and measurements of the brand mark (see `brand_mark.dart`).
+import 'dart:ui' show Color, Offset, Path, Rect;
+
+/// Design A on the 108-unit adaptive icon grid.
 abstract final class BrandGlyph {{
-  /// The mark's ink box (stroke caps included).
-  static const box = Rect.fromLTRB({left:.3f}, {top:.3f}, {right:.3f}, {bottom:.3f});
+  static const light = Color(0xFF{MIST[1:]});
+  static const dark = Color(0xFF{INK[1:]});
+  static const lightTile = Color(0xFF{MIST_TILE[1:]});
+  static const darkTile = Color(0xFF{INK_TILE[1:]});
+  static const tileSide = 72.0;
+  static const tileRadius = {TILE_RADIUS};
+  static const launcherScale = {scale};
+  static const launcherCenter = Offset({ax:.4f}, {ay:.4f});
 
-  /// Width / height of [box].
-  static const aspect = {(right - left) / (bottom - top):.6f};
+  static const box = Rect.fromLTRB({left:.4f}, {top:.4f}, {right:.4f}, {bottom:.4f});
+  static const aspect = {(right-left)/(bottom-top):.6f};
+  static const centroid = Offset({mx:.4f}, {my:.4f});
 
-  /// Visual centre: the ink-weighted centroid, in the grid.
-  static const centroid = Offset({centroid_x:.4f}, {centroid_y:.4f});
-
-  /// Stroke width of the whale tail, in grid units.
-  static const strokeWidth = {stroke:.3f};
-
-  /// The tile: the 72-unit visible square of the launcher icon.
-  static const tileBox = Rect.fromLTWH(18, 18, 72, 72);
-
-  /// The single-stroke whale tail (paint with [strokeWidth], round caps and joins).
-  static final Path body = Path()
-    ..{path_lines};
-
-  /// No separate accent point in the redesigned mark; kept empty for compatibility.
-  static final Path bubble = {bubble};
-
-  /// The tonal launcher tile.
-  static final Path tile = Path()..addRRect({rounded_rect_dart(tile)});
+{shapes}
 }}
-'''
-    android = f'''<?xml version="1.0" encoding="utf-8"?>
+''', check=check)
+
+    for name, colour, background in (("light", MIST, MIST_TILE), ("dark", INK, INK_TILE)):
+        emit(BRAND / f"glyph-{name}.svg", variant(mono, colour), check=check)
+        tile = "tile.svg" if name == "light" else "tile-dark.svg"
+        emit(BRAND / tile, variant(mono, colour, background, transform), check=check)
+
+    strings = "\n".join(
+        f'    <string name="brand_whale_{name}" translatable="false">{path}</string>'
+        for name, path in android.items()
+    )
+    emit(ANDROID_RES / "values/brand_path.xml", f'''<?xml version="1.0" encoding="utf-8"?>
 <!-- GENERATED by tool/make_brand_mark.py from assets/brand/glyph-mono.svg. -->
 <resources>
-    <string name="brand_whale_tail_path" translatable="false">{escape(fin["d"])}</string>
+{strings}
 </resources>
-'''
-    for name, svg in variants.items():
-        emit(BRAND / name, svg, check=check)
-    emit(OUT, dart, check=check)
-    emit(ANDROID_OUT, android, check=check)
-    for name in BRAND_DRAWABLES:
-        path = ANDROID_RES / "drawable" / name
-        text, count = re.subn(
-            r'android:strokeWidth="[^"]+"',
-            lambda _: f'android:strokeWidth="{fin["stroke-width"]}"',
-            path.read_text(),
-        )
-        if count != 1 or 'android:pathData="@string/brand_whale_tail_path"' not in text:
-            raise SystemExit(f"Unexpected brand drawable: {path.relative_to(ROOT)}")
-        emit(path, text, check=check)
+''', check=check)
+    # The default launcher follows Android's night mode without switching aliases.
+    for directory, mark, tile in (("values", MIST, MIST_TILE), ("values-night", INK, INK_TILE)):
+        emit(ANDROID_RES / directory / "brand_colors.xml", f'''<?xml version="1.0" encoding="utf-8"?>
+<!-- GENERATED by tool/make_brand_mark.py. -->
+<resources>
+    <color name="brand_launcher_mark">{mark}</color>
+    <color name="brand_launcher_tile">{tile}</color>
+</resources>
+''', check=check)
+    for name, colour in {
+        "ic_launcher_foreground": "@color/brand_launcher_mark",
+        "ic_launcher_ink_foreground": INK,
+        "ic_launcher_night_foreground": INK,
+        "ic_launcher_frost_foreground": "#415F91",
+        "ic_launcher_monochrome": "#FFFFFF",
+        "ic_stat_dsh": "#FFFFFF",
+    }.items():
+        status = name == "ic_stat_dsh"
+        x, y, factor = (cx, cy, 1) if status else (ax, ay, scale)
+        vector = drawable(colour, "\n".join(layers), x, y, factor, status=status)
+        emit(ANDROID_RES / f"drawable/{name}.xml", vector, check=check)
 
 
 if __name__ == "__main__":

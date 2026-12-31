@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
@@ -10,11 +9,13 @@ import '../../l10n/l10n.dart';
 import '../common/expand_reveal.dart';
 import '../common/fade_in.dart';
 import '../common/pressable.dart';
+import '../launch/launch_overlay.dart' show LaunchUnder;
+import '../shell/brand_mark.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import './empty_actions.dart';
 import './widgets/stream_row.dart' show StreamChevron;
-import './widgets/whale_tail.dart';
+import './widgets/whale_indicator.dart';
 
 /// 首页建议，点按即可发送完整问题。
 class ChatSuggestion {
@@ -81,7 +82,7 @@ const defaultSuggestions = <ChatSuggestion>[
   ChatSuggestion._default(AppIcons.tip, 3, SuggestionTint.blue),
 ];
 
-/// Tips about using DSH Go, one at a time under the suggestions. Each names
+/// Tips about using DSH, one at a time under the suggestions. Each names
 /// a gesture or entry the app really has (see the handlers it describes):
 /// none about what 精简模式 put away ([hidden]).
 List<String> defaultTips() => [
@@ -285,32 +286,21 @@ class ChatEmptyState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // The pet stands on the composer below: one mascot a screen,
-              // so the still whale tail fades while the pet is drawn. Its
-              // room stays, so nothing moves when the pet comes and goes.
               if (emptySpec.heroStyle != ThemeHeroStyle.hidden)
                 enter(
-                  Consumer(
-                    builder: (context, ref, child) => AnimatedOpacity(
-                      opacity: 1,
-                      duration: AppMotion.of(context, AppMotion.standard),
-                      curve: AppMotion.std,
-                      child: child,
+                  Padding(
+                    padding: EdgeInsets.only(
+                      bottom: compact
+                          ? 8
+                          : switch (emptySpec.heroStyle) {
+                              ThemeHeroStyle.badge || ThemeHeroStyle.seal => 18,
+                              _ => 12,
+                            },
                     ),
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        bottom: compact
-                            ? 8
-                            : switch (emptySpec.heroStyle) {
-                                ThemeHeroStyle.badge || ThemeHeroStyle.seal => 18,
-                                _ => 12,
-                              },
-                      ),
-                      child: onLine(
-                        Align(
-                          alignment: blockAlign,
-                          child: _buildHero(context, theme, themeStyle, emptySpec, compact: compact),
-                        ),
+                    child: onLine(
+                      Align(
+                        alignment: blockAlign,
+                        child: _buildHero(context, theme, themeStyle, emptySpec, compact: compact),
                       ),
                     ),
                   ),
@@ -404,7 +394,9 @@ class ChatEmptyState extends StatelessWidget {
       ),
       child: Padding(
         padding: EdgeInsets.all((compact ? 8 : 10) * scale),
-        child: WhaleTail(still: true, height: (compact ? 20 : 26) * scale, color: scheme.primary),
+        child: ExcludeSemantics(
+          child: BrandMark(size: (compact ? 20 : 26) * scale, color: scheme.primary),
+        ),
       ),
     );
     final glyph = emptySpec.heroGlyph;
@@ -412,13 +404,12 @@ class ChatEmptyState extends StatelessWidget {
     TextStyle glyphStyle(double size, Color color) =>
         theme.textTheme.displaySmall!.copyWith(fontSize: size * scale, height: 1.1, color: color);
     return switch (emptySpec.heroStyle) {
-      ThemeHeroStyle.whale => WhaleTail(
-        still: true,
-        height: (compact ? 30 : 40) * scale,
-        // Under a pack the tail takes the pack's colour; lifted on dark, where 0.4 sinks into the page.
-        color: themeStyle.pack == null
-            ? whaleColorFor(theme.brightness).withValues(alpha: 0.4)
-            : scheme.primary.withValues(alpha: theme.brightness == Brightness.dark ? 0.6 : 0.45),
+      ThemeHeroStyle.whale => TickerMode(
+        enabled: !LaunchUnder.covers(context),
+        child: WhaleIndicator(
+          height: (compact ? 36 : 48) * scale,
+          color: themeStyle.pack == null ? whaleColorFor(theme.brightness) : scheme.primary,
+        ),
       ),
       ThemeHeroStyle.glyph when glyph != null => Text(glyph, style: glyphStyle(compact ? 32 : 40, scheme.primary)),
       ThemeHeroStyle.seal when glyph != null => Transform.rotate(

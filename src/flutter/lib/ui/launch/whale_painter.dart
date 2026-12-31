@@ -7,14 +7,8 @@ import '../../launch/custom_launch.dart';
 import '../../launch/whale_motion.dart';
 import '../../state/account/app_info.dart';
 import '../shell/brand_glyph.g.dart';
+import '../shell/whale_art.dart';
 import '../theme/theme.dart';
-
-// The default launch screen, painted: the system icon contracts into a quiet Material You
-// rounded tile, the whale-tail line is drawn left-to-right from a single cubic path, then the
-// wordmark follows. Everything is drawn straight onto the canvas: no blur, no masks, no
-// retained layers. The tile uses white + DeepSeek brand blue; the wordmark follows the theme.
-//
-// The timeline lives in lib/launch/whale_motion.dart.
 
 typedef _W = WhaleMotion;
 
@@ -43,9 +37,6 @@ class WhaleScene {
   final WhaleColours colours;
   late final TextStyle _style;
   late final List<TextPainter> _letters;
-
-  /// The whale-tail is one open path; extracting its prefix gives the continuous draw-on.
-  late final ui.PathMetric _tail = BrandGlyph.body.computeMetrics().first;
 
   double get _spacing => _style.letterSpacing ?? 0;
 
@@ -77,7 +68,6 @@ class WhalePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final t = WhaleMotion.total.inMilliseconds * progress.value;
     final sc = math.min(cover.width / WhaleMotion.icon, size.height / 620);
-    final viewWidth = cover.width / sc;
     canvas
       ..save()
       ..translate(cover.center.dx, cover.center.dy)
@@ -87,12 +77,12 @@ class WhalePainter extends CustomPainter {
     final m = _W.settleCurve.transform(_span(t, _W.morph));
     final center = Offset.lerp(const Offset(_W.cx, _W.cy), _W.restCenter, m)!;
     final side = _lerp(_W.icon, _W.restSide, m);
-    final radius = _lerp(_W.icon * 0.22, _W.restSide * _W.restCorner, m);
+    final radius = side * BrandGlyph.tileRadius / BrandGlyph.tileSide;
     final rect = Rect.fromCenter(center: center, width: side, height: side);
 
     // The tonal tile: starts at the system icon's plate and settles onto the rounded square.
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, Radius.circular(math.min(radius, side / 2))),
+    canvas.drawRSuperellipse(
+      RSuperellipse.fromRectAndRadius(rect, Radius.circular(radius)),
       Paint()..color = scene.colours.container,
     );
 
@@ -112,30 +102,24 @@ class WhalePainter extends CustomPainter {
       }
     }
 
-    // One continuous stroke, left to right. The path is kept in the 108 grid so it stays
-    // identical to the launcher's monochrome vector layer.
-    final draw = _W.drawCurve.transform(_span(t, _W.draw));
-    if (draw > 0.0001) {
-      final tail = draw >= 0.999
-          ? BrandGlyph.body
-          : scene._tail.extractPath(0, scene._tail.length * draw, startWithMoveTo: true);
-      final unit = _lerp(viewWidth, _W.restSide, m) / _W.iconGrid;
-      canvas
-        ..save()
-        ..translate(center.dx, center.dy)
-        ..scale(unit)
-        ..translate(-54, -54)
-        ..drawPath(
-          tail,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = BrandGlyph.strokeWidth
-            ..strokeCap = StrokeCap.round
-            ..strokeJoin = StrokeJoin.round
-            ..color = scene.colours.mark,
-        )
-        ..restore();
-    }
+    final breath = _pulse(_span(t, _W.breath));
+    WhaleArt(
+      outline: _W.drawCurve.transform(_span(t, _W.draw)),
+      eye: _smooth(_span(t, _W.eye)),
+      lift: 3 * breath,
+      tilt: -0.05 * breath,
+      flick: 3.6 * _pulse(_span(t, _W.tail)),
+      sprout: _spring(_span(t, _W.sprout)),
+      drop: _spring(_span(t, _W.drop)),
+      mist: _spring(_span(t, _W.mist)),
+      blink: _pulse(_span(t, _W.blink)),
+    ).paint(
+      canvas,
+      scene.colours.mark,
+      center: center,
+      tile: true,
+      scale: side * BrandGlyph.launcherScale / BrandGlyph.tileSide,
+    );
 
     _wordmark(canvas, t);
     canvas.restore();
@@ -170,36 +154,29 @@ class WhalePainter extends CustomPainter {
 class WhaleColours {
   const WhaleColours({required this.container, required this.mark, required this.wordmark});
 
-  /// Tonal tile that carries the whale-tail draw-on.
   final Color container;
-
-  /// The whale-tail stroke.
   final Color mark;
-
-  /// The wordmark below the mark.
   final Color wordmark;
 
-  /// Build from the app's Material You scheme when one is available (wallpaper-derived in the
-  /// default appearance), otherwise use the matching light/dark fallback.
   factory WhaleColours.from(ColorScheme? scheme, {required bool dark}) {
+    // The system launch window may be dark while the app theme is light.
+    final brightness = dark ? Brightness.dark : Brightness.light;
+    final fallback = dark ? LaunchColors.paper : LaunchColors.ink;
     return WhaleColours(
-      container: iconWhite,
-      mark: deepSeekBlue,
-      wordmark: scheme?.onSurface ?? (dark ? LaunchColors.paper : LaunchColors.ink),
+      container: dark ? BrandGlyph.darkTile : BrandGlyph.lightTile,
+      mark: dark ? BrandGlyph.dark : BrandGlyph.light,
+      wordmark: scheme != null && scheme.brightness == brightness ? scheme.onSurface : fallback,
     );
   }
-
-  /// Launcher and splash brand colours: pure white plate + DeepSeek's #4D6BFE brand blue.
-  static const iconWhite = Color(0xFFFFFFFF);
-  static const deepSeekBlue = Color(0xFF4D6BFE);
-
-  static const light = WhaleColours(container: iconWhite, mark: deepSeekBlue, wordmark: LaunchColors.ink);
-
-  static const dark = WhaleColours(container: iconWhite, mark: deepSeekBlue, wordmark: LaunchColors.paper);
 }
 
 double _span(double t, (double, double) range) => ((t - range.$1) / (range.$2 - range.$1)).clamp(0.0, 1.0);
 
 double _smooth(double t) => t * t * (3 - 2 * t);
+
+double _pulse(double t) => (1 - math.cos(2 * math.pi * t)) / 2;
+
+// Briefly overshoot the final position of each drop, never its opacity.
+double _spring(double t) => 1 + (t - 1) * (t - 1) * (2.7 * t - 1);
 
 double _lerp(double a, double b, double t) => a + (b - a) * t;

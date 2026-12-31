@@ -15,7 +15,7 @@ import '../activity_copy.dart';
 import '../dock/dock_pill.dart';
 import '../run_info.dart';
 import './live_clock.dart';
-import './whale_tail.dart';
+import './whale_indicator.dart';
 
 /// 本轮活动摘要。只监听 [runActivityOf] 和 [RunPulse] 的变化，计时和文案轮换只更新局部文字。
 class ActivityStripSlot extends ConsumerStatefulWidget {
@@ -134,20 +134,20 @@ class ActivityStrip extends StatefulWidget {
 
   final RunActivity activity;
 
-  /// 鲸尾档位:0 等你,1–4 见 [SpeedGauge](见 [WhaleTail])。
+  /// 鲸鱼游动速度，0 表示等待确认，1–4 由 [SpeedGauge] 决定。
   final int speedLevel;
 
   /// 长按时读一次当前估算速度。
   final double Function()? tokensPerSecond;
   final VoidCallback? onTap;
 
-  /// 鲸尾颜色;缺省是 DeepSeek 蓝(深色模式提亮),等你时是警示色。
+  /// 鲸鱼颜色，等待确认时默认使用警示色。
   final Color? whaleColor;
 
   /// 右端的待办进度;聊天页上方有待办条时关掉,免得说两遍。
   final bool todoProgress;
 
-  /// 左端的鲸尾。宠物站在胶囊上时收起(位置一起收掉,左右内边距相等)。
+  /// 是否显示左端的鲸鱼，隐藏时一起收起留白。
   final bool whale;
 
   /// 长按后统计显示多久。
@@ -202,7 +202,7 @@ class _ActivityStripState extends State<ActivityStrip> {
             duration: AppMotion.of(context, AppMotion.standard),
             curve: AppMotion.std,
             builder: (context, t, _) => Padding(
-              // 9 + whale: the tail's own air makes up the difference; without
+              // 9 + whale: the whale's own padding makes up the difference; without
               // it both ends are 14.
               padding: EdgeInsets.fromLTRB(14 - 5 * t, 6, 14, 6),
               child: Row(
@@ -217,10 +217,7 @@ class _ActivityStripState extends State<ActivityStrip> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              // 自己一层:鲸尾每帧在动,不连累玻璃里的其余内容重绘。
-                              RepaintBoundary(
-                                child: WhaleTail(level: widget.speedLevel, color: whale, height: 20),
-                              ),
+                              WhaleIndicator(level: widget.speedLevel, color: whale, height: 20),
                               const SizedBox(width: 6),
                             ],
                           ),

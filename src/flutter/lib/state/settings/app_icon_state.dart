@@ -9,7 +9,7 @@ import '../../l10n/l10n.dart';
 // android/.../icons/ (LauncherIconPlugin, LauncherIcons; MethodChannel
 // `dsh/launcher_icon`), one <activity-alias> per icon.
 
-/// The launcher icons, in the picker's order. [mist] is every install's.
+/// The launcher icons, in the picker's order. [mist] follows Android system brightness by default.
 enum AppIcon {
   mist,
   night,

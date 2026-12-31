@@ -18,6 +18,7 @@ Future<void> showLaunchPreview(BuildContext context, {CustomLaunch? custom, Laun
   final fadeIn = AppMotion.of(context, AppMotion.quick);
   final size = MediaQuery.sizeOf(context);
   final dpr = MediaQuery.devicePixelRatioOf(context);
+  final dark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
   final snapshot =
       await LaunchSnapshot.fromMap(await (channel ?? const LaunchChannel()).snapshot()) ??
       // No native side: the page and the wordmark, no icon.
@@ -25,9 +26,9 @@ Future<void> showLaunchPreview(BuildContext context, {CustomLaunch? custom, Laun
         sdk: 35,
         systemSplash: false,
         iconPx: (160 * dpr).round(),
-        background: LaunchColors.mistTop,
-        backgroundBottom: LaunchColors.mistBottom,
-        dark: false,
+        background: dark ? LaunchColors.nightTop : LaunchColors.mistTop,
+        backgroundBottom: dark ? LaunchColors.nightBottom : LaunchColors.mistBottom,
+        dark: dark,
       );
   final controller = LaunchController(
     snapshot: LaunchSnapshot(

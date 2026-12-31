@@ -54,14 +54,14 @@ const _iconsAndData = <LicenseEntry>[
   LicenseEntryWithLineBreaks(<String>['discourse-emojis'], _discourseEmojisMit),
 ];
 
-/// dsh-desktop: the app icon and in-app brand mark are redrawn from whale-cobalt.svg.
+/// Attribution for the previous icon.
 const _dshDesktopIconMit = '''
 dsh-desktop
 https://github.com/anywhere-labs/dsh-desktop
 Copyright (c) 2026 Anywhere Labs
 
-Portions of the app icon and brand mark are redrawn from whale-cobalt.svg
-and modified for this app.
+The previous app icon and brand mark used a redrawn version of
+whale-cobalt.svg.
 
 MIT License
 
