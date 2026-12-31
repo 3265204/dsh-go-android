@@ -14,6 +14,7 @@ import 'session_activation.dart';
 import '../core/connection.dart';
 import '../core/endpoint_compat.dart';
 import '../core/errors.dart';
+import '../core/host_protocol.dart';
 import '../core/json.dart';
 import '../core/models.dart';
 import '../core/mux.dart';
@@ -63,7 +64,7 @@ class PromptImage {
   };
 }
 
-/// History window minima used by `session/follow` and `session/page`.
+/// History window minima used by `session/follow` and `session/events`.
 class TurnWindow {
   const TurnWindow(this.minMessages, this.minTurns);
   final int minMessages;
@@ -411,28 +412,56 @@ class DshClient {
   Future<List<({String sessionId, String snippet})>> searchSessions(String query) async =>
       (await searchSessionsPage(query)).items;
 
-  /// `session/search`: the Host's ranked search over current user and
-  /// assistant message text, one hit per session (best match first) with a
-  /// plain-text, whitespace-normalized snippet of at most 240 code points.
-  /// At most 20 hits; [hasMore] when the Host cut the list. Matching is FTS5
-  /// `unicode61` tokens/phrases, so a CJK query only hits a whole run between
-  /// punctuation. The index is opt-in on the Host: the stock `dsh web` profile
-  /// mounts it with `openAt: never` and the call fails with `gateway/internal`
-  /// ("session search is disabled ..."). An empty or >500-char query is
-  /// `gateway/bad-request`.
+  /// Ranked conversation hits, including archived sessions. New Hosts deliver
+  /// batches followed by a completion frame. Never treat a broken stream as a
+  /// complete search or replay an authorization failure on another endpoint.
   Future<({List<({String sessionId, String snippet})> items, bool hasMore})> searchSessionsPage(String query) async {
-    final value = asMapOrEmpty(
-      await rpc.call('session/search', {
-        'request': {'query': query},
-      }),
-    );
-    final items = asListOrEmpty(value['items'])
-        .map((i) {
-          final item = asMapOrEmpty(i);
-          return (sessionId: asString(item['sessionId']) ?? '', snippet: asString(item['snippet']) ?? '');
-        })
-        .toList(growable: false);
-    return (items: items, hasMore: value['hasMore'] == true);
+    const old = 'session/search';
+    const current = 'session/searchStream';
+    final streamAllowed = supportsEndpoint(current);
+    final useStream = streamAllowed && (!supportsEndpoint(old) || await hostAtLeast('0.4.0-alpha.2'));
+    final items = <({String sessionId, String snippet})>[];
+    void append(JsonMap batch) {
+      for (final row in asListOrEmpty(batch['items'])) {
+        final item = asMapOrEmpty(row);
+        items.add((sessionId: asString(item['sessionId']) ?? '', snippet: asString(item['snippet']) ?? ''));
+      }
+    }
+
+    if (!useStream) {
+      try {
+        final page = asMapOrEmpty(
+          await rpc.call(old, {
+            'request': {'query': query},
+          }),
+        );
+        append(page);
+        return (items: items, hasMore: page['hasMore'] == true);
+      } catch (error) {
+        if (!streamAllowed || !isOptionalEndpointAbsent(error, old)) rethrow;
+      }
+    }
+
+    final stream = mux.open(current, {
+      'request': {'query': query, 'archived': 'include'},
+    });
+    try {
+      await for (final value in stream.items.timeout(const Duration(seconds: 30))) {
+        final frame = asMapOrEmpty(value);
+        switch (frame['type']) {
+          case 'matches':
+            append(frame);
+          case 'done':
+            if (frame['available'] == false) {
+              throw const DshRemoteException('gateway/service-unavailable', 'Session search is disabled');
+            }
+            return (items: items, hasMore: frame['hasMore'] == true || frame['complete'] == false);
+        }
+      }
+      throw const DshProtocolException('Session search ended without a completion frame');
+    } finally {
+      await stream.cancel();
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -664,7 +693,7 @@ class DshClient {
   // ---------------------------------------------------------------------------
   // History and live events
 
-  /// `session/page`: events strictly before [beforeSeq] (when given), or the
+  /// `session/events` (formerly `session/page`): events strictly before [beforeSeq] (when given), or the
   /// tail page ending exactly at [throughSeq]. [throughSeq] is the newest seq
   /// you hold (the follow cursor); pass the oldest seq you hold as
   /// [beforeSeq] to load older history.
@@ -675,17 +704,27 @@ class DshClient {
     int? maxMessages,
     TurnWindow? turnWindow,
   }) async {
-    final value = asMapOrEmpty(
-      await rpc.call('session/page', {
-        'request': {
-          'address': sessionAddressOf(sessionId),
-          'throughSeq': throughSeq,
-          'beforeSeq': ?beforeSeq,
-          'maxMessages': ?maxMessages,
-          if (turnWindow != null) 'turnWindow': turnWindow.toJson(),
-        },
-      }),
-    );
+    const current = 'session/events';
+    const old = 'session/page';
+    final args = {
+      'request': {
+        'address': sessionAddressOf(sessionId),
+        'throughSeq': throughSeq,
+        'beforeSeq': ?beforeSeq,
+        'maxMessages': ?maxMessages,
+        if (turnWindow != null) 'turnWindow': turnWindow.toJson(),
+      },
+    };
+    final modern = supportsEndpoint(current) && (!supportsEndpoint(old) || await hostAtLeast('0.4.0-alpha.1'));
+    final endpoint = modern ? current : old;
+    final alternate = modern ? old : current;
+    JsonMap value;
+    try {
+      value = asMapOrEmpty(await rpc.call(endpoint, args));
+    } catch (error) {
+      if (!supportsEndpoint(alternate) || !isOptionalEndpointAbsent(error, endpoint)) rethrow;
+      value = asMapOrEmpty(await rpc.call(alternate, args));
+    }
     return HistoryPage(
       asListOrEmpty(
         value['records'],
@@ -1065,7 +1104,7 @@ class _Resync implements Exception {
 /// Guarantees:
 /// 1. Every follow generation starts with a [SessionSnapshotEvent]. On a
 ///    resync its `events` cover everything after the last durable event this
-///    stream delivered (gaps are filled from `session/page`), so merging by
+///    stream delivered (gaps are filled from `session/events`), so merging by
 ///    `seq` never leaves holes.
 /// 2. Durable [SessionLogEvent]s after a snapshot are strictly contiguous
 ///    (`seq == previous + 1`); duplicates are dropped, holes are repaired
