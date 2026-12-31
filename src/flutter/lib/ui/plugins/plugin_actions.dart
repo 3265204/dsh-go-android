@@ -428,13 +428,43 @@ Future<bool> removePluginBundle(BuildContext context, PluginBundle bundle, {Rout
 }
 
 /// Switches a bundle; reports failures and restart needs.
-Future<void> togglePluginBundle(BuildContext context, PluginBundle bundle, bool enabled) async {
+Future<void> togglePluginBundle(BuildContext context, PluginBundle bundle, bool enabled) => _togglePlugin(
+  context,
+  enabled,
+  (container) => container.read(installedPluginsProvider.notifier).setEnabled(bundle, enabled),
+);
+
+/// Sends one previously verified Loader entry to its original Host.
+Future<void> togglePluginEntry(BuildContext context, PluginHost owner, PluginEntry entry, bool enabled) =>
+    _togglePlugin(context, enabled, (container) {
+      if (!identical(owner, container.read(pluginHostProvider)) ||
+          container.read(pluginListViewProvider).readOnly ||
+          owner.safeMode ||
+          entry.readOnlyReason != null) {
+        throw const DshClosedException('not connected');
+      }
+      return owner.client.setPluginEnabled(entry.entryId, enabled);
+    });
+
+Future<void> _togglePlugin(
+  BuildContext context,
+  bool enabled,
+  Future<PluginOperationResult> Function(ProviderContainer) apply,
+) async {
   final l10n = context.l10n;
   final container = ProviderScope.containerOf(context, listen: false);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final host = container.read(pluginHostProvider);
+  // A refresh can temporarily unmount the switch while the request is in
+  // flight. Only deliver its result to the original host and messenger.
+  var changed = false;
+  final selection = container.listen(pluginHostProvider, (_, next) {
+    if (!identical(host, next)) changed = true;
+  });
+  bool canNotify() => !selection.closed && !changed && messenger?.mounted == true;
   try {
-    final result = await container.read(installedPluginsProvider.notifier).setEnabled(bundle, enabled);
+    final result = await apply(container);
+    if (!canNotify()) return;
     if (!result.succeeded) {
       final failure = describeOperationFailure(result, isLocal: host?.isLocal ?? true);
       messenger?.showSnackBar(
@@ -464,6 +494,7 @@ Future<void> togglePluginBundle(BuildContext context, PluginBundle bundle, bool 
         );
     }
   } on Object catch (error) {
+    if (!canNotify()) return;
     messenger?.showSnackBar(
       SnackBar(
         content: Text(
@@ -471,6 +502,8 @@ Future<void> togglePluginBundle(BuildContext context, PluginBundle bundle, bool 
         ),
       ),
     );
+  } finally {
+    selection.close();
   }
 }
 

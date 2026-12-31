@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:dsh_client/dsh_client.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,20 +9,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../share_code/guest_fs.dart';
+import '../../state/engine/engine_settings_state.dart' show pluginInventoryProvider;
 import '../../state/engine/hosts_state.dart';
 import '../../state/plugins/local_plugin_archive.dart';
 import '../../state/plugins/plugins_state.dart';
+import '../../state/session/read_list_cache.dart' show ReadListStatus;
 import '../common/app_dialog.dart';
 import '../common/ask_ai.dart';
 import '../common/brief_notice.dart';
-import '../common/segmented_pill.dart';
+import '../common/app_sheet.dart';
 import '../features/feature_kit.dart';
-import '../shell/page_frame.dart';
+import '../theme/theme.dart';
 import '../theme/app_icons.dart';
 import '../web/dsh_web_launcher.dart';
 import '../web/web_target.dart';
 import './installed_tab.dart';
 import './plugin_actions.dart';
+import './plugin_detail_sheet.dart';
+import './plugin_homepage.dart';
+import './plugin_web_pane.dart';
+import './plugin_widgets.dart' show PluginAvatar;
 
 enum PluginsTab { installed, market }
 
@@ -60,14 +67,16 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
     }
   }
 
-  void _selectTab(PluginsTab tab) => setState(() => _tab = tab);
-
   Future<void> _refresh() async {
     if (_refreshing) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     setState(() => _refreshing = true);
     try {
       await ref.read(installedPluginsProvider.notifier).refresh();
+      if (mounted) {
+        ref.invalidate(pluginInventoryProvider);
+        ref.invalidate(pluginWebProvider);
+      }
     } on Object catch (error) {
       final text = describePluginError(error).message;
       messenger?.showSnackBar(SnackBar(content: Text(appL10n.pluginsRefreshFailure(text))));
@@ -108,6 +117,17 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
       if (!mounted) return;
       if (!currentHost()) {
         messenger?.showBriefNotice(l10n.pluginsOperationHostChanged);
+        return;
+      }
+      final existing = ref.read(installedPluginsProvider).value;
+      if (ref.read(pluginListViewProvider).authoritative &&
+          existing != null &&
+          conflictsWithLocalInstall(existing, staged.name)) {
+        messenger?.showSnackBar(
+          SnackBar(
+            content: Text(l10n.pluginsActionFailure(l10n.statePluginAlreadyInstalled, l10n.statePluginUninstallFirst)),
+          ),
+        );
         return;
       }
       final confirmed = await showAppDialog<bool>(
@@ -157,84 +177,346 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
     }
   }
 
+  final _search = TextEditingController();
+  String? _selected;
+  String? _item;
+  String? _row;
+  String? _webTab;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _select(PluginBundle bundle) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _selected = bundle.name;
+      _row = null;
+      _item = null;
+      _tab = PluginsTab.installed;
+      _webTab = null;
+    });
+  }
+
+  void _selectItem(String id) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _selected = null;
+      _item = id;
+      _row = null;
+      _tab = PluginsTab.installed;
+      _webTab = null;
+    });
+  }
+
+  void _changeTab(PluginsTab tab, [String? id]) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _tab = tab;
+      _webTab = id;
+    });
+  }
+
+  Future<void> _add(PluginHost host) async {
+    final l10n = context.l10n;
+    final local = await showAppSheet<bool>(
+      context,
+      builder: (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SheetHeader(l10n.pluginsAddPlugin),
+          ListTile(
+            leading: const Icon(AppIcons.folderOpen),
+            title: Text(l10n.pluginsImportLocal),
+            subtitle: const Text('.tgz'),
+            onTap: () => Navigator.pop(sheet, true),
+          ),
+          ListTile(
+            leading: const Icon(AppIcons.webApp),
+            title: Text(l10n.pluginsMarketTitle),
+            onTap: () => Navigator.pop(sheet, false),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || local == null || !identical(host, ref.read(pluginHostProvider))) return;
+    if (local) {
+      await _importLocal(host);
+    } else {
+      _changeTab(PluginsTab.market);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final host = ref.watch(pluginHostProvider);
-    final scroll = ScrollConfiguration.of(context);
-    // Pull down to read again, however short the list.
-    return ScrollConfiguration(
-      behavior: scroll.copyWith(physics: AlwaysScrollableScrollPhysics(parent: scroll.getScrollPhysics(context))),
-      child: RefreshIndicator(
-        onRefresh: feelRefresh(_refresh),
-        edgeOffset: MediaQuery.paddingOf(context).top + 56,
-        child: _page(context, l10n, host),
+    final view = ref.watch(pluginListViewProvider);
+    final bundles = ref.watch(installedPluginsProvider).value ?? const <PluginBundle>[];
+    final webState = ref.watch(pluginWebProvider);
+    final ready = host != null && !host.safeMode && view.authoritative && !view.readOnly;
+    final web = ready && host.isLocal && !webState.isLoading ? webState.asData?.value : null;
+    final index = web == null ? null : ref.watch(pluginWebIndexProvider);
+    final tabs = index?.tabs ?? const <String, String>{};
+    final items = index?.items ?? const <String, String>{};
+    final item = items.containsKey(_item) ? _item : null;
+    final selected = view.authoritative && host != null && (!view.readOnly || view.status == ReadListStatus.updating)
+        ? bundles.where((b) => b.name == _selected && bundleGroup(b) != BundleGroup.hidden).firstOrNull
+        : null;
+    final webTab = tabs.containsKey(_webTab) ? _webTab : null;
+    final mine = _tab == PluginsTab.installed && webTab == null;
+    final row =
+        mine &&
+            selected != null &&
+            selected.enabled &&
+            _row != null &&
+            selected.rows.any((r) => r.rowId == _row) &&
+            (index?.hasRow(selected.name, _row!) ?? false)
+        ? _row
+        : null;
+    final pane = _tab == PluginsTab.market && tabs.containsKey('discover') ? 'discover' : webTab;
+    ref.listen(pluginHostProvider, (previous, next) {
+      if (identical(previous?.client, next?.client)) return;
+      _search.clear();
+      setState(() {
+        _selected = null;
+        _row = null;
+        _item = null;
+        _webTab = null;
+      });
+    });
+    ref.listen(installedPluginsProvider, (_, next) {
+      if (_selected != null && next.asData?.value?.any((b) => b.name == _selected) == false) {
+        setState(() {
+          _selected = null;
+          _row = null;
+        });
+      }
+    });
+
+    return Scaffold(
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final wide = bounds.maxWidth >= 700 && MediaQuery.textScalerOf(context).scale(14) <= 23;
+            final details = !wide && mine && (selected != null || item != null);
+            final nested = details || !mine || row != null;
+            void back() {
+              if (row != null) {
+                setState(() => _row = null);
+              } else if (details) {
+                setState(() {
+                  _selected = null;
+                  _row = null;
+                  _item = null;
+                });
+              } else if (!mine) {
+                _changeTab(PluginsTab.installed);
+              } else {
+                Navigator.maybePop(context);
+              }
+            }
+
+            final extras = tabs.entries.where((e) => e.key != 'discover').toList();
+            final active = _tab == PluginsTab.market
+                ? 1
+                : webTab == null
+                ? 0
+                : 2 + extras.indexWhere((e) => e.key == webTab);
+            final tabBar = DefaultTabController(
+              key: ValueKey((active, extras.map((e) => e.key).join('\n'))),
+              length: 2 + extras.length,
+              initialIndex: active,
+              child: TabBar(
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                dividerColor: Colors.transparent,
+                onTap: (i) =>
+                    _changeTab(i == 1 ? PluginsTab.market : PluginsTab.installed, i >= 2 ? extras[i - 2].key : null),
+                tabs: [
+                  Tab(text: l10n.pluginsMyPlugins),
+                  Tab(text: l10n.pluginsMarketTitle),
+                  for (final entry in extras) Tab(text: entry.value),
+                ],
+              ),
+            );
+            final canAdd = host != null && host.isLocal && host.canInstall;
+            final add = canAdd && !_importing ? () => unawaited(_add(host)) : null;
+            final toolbar = Row(
+              children: [
+                IconButton(icon: const Icon(AppIcons.back), tooltip: l10n.commonBack, onPressed: back),
+                Expanded(
+                  child: wide
+                      ? tabBar
+                      : Text(
+                          details ? l10n.hubPluginDetails : l10n.pluginsTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                ),
+                if (pane != null)
+                  IconButton(
+                    icon: const Icon(AppIcons.openExternal),
+                    tooltip: l10n.pluginsWebExpand,
+                    onPressed: () => openDshWeb(
+                      context,
+                      ref,
+                      target: DshWebTarget(panel: DshWebPanel.plugins, pluginsTab: pane),
+                    ),
+                  ),
+                const AskAiButton(AskAiTopic.plugins),
+                IconButton(
+                  icon: const Icon(AppIcons.refresh),
+                  tooltip: l10n.pluginsRefresh,
+                  onPressed: _refreshing ? null : () => unawaited(_refresh()),
+                ),
+                if (canAdd && wide)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: AppSpace.md),
+                    child: FilledButton.icon(
+                      icon: const Icon(AppIcons.add, size: 18),
+                      label: Text(_importing ? l10n.pluginsInstalling : l10n.pluginsAddPlugin),
+                      onPressed: add,
+                    ),
+                  )
+                else if (canAdd)
+                  IconButton(icon: const Icon(AppIcons.add), tooltip: l10n.pluginsAddPlugin, onPressed: add),
+              ],
+            );
+
+            final directory = RefreshIndicator(
+              onRefresh: feelRefresh(_refresh),
+              child: CustomScrollView(
+                key: const PageStorageKey('plugins-directory'),
+                primary: false,
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  const SliverToBoxAdapter(child: SizedBox(height: AppSpace.md)),
+                  if (host == null && view.value == null)
+                    const SliverToBoxAdapter(child: _NotConnected())
+                  else
+                    InstalledPluginsSliver(
+                      search: _search,
+                      compact: wide,
+                      selected: selected?.name,
+                      items: items,
+                      activeItem: item,
+                      onItem: _selectItem,
+                      onSelect: _select,
+                      onBrowse: () => _changeTab(PluginsTab.market),
+                    ),
+                  const SliverToBoxAdapter(child: SizedBox(height: AppSpace.xxl)),
+                ],
+              ),
+            );
+            Widget content() {
+              if (item != null && web != null) return PluginWebPane(session: web, item: item);
+              if (selected == null) {
+                return Center(
+                  child: SingleChildScrollView(
+                    child: EmptyView(
+                      art: const ExcludeSemantics(child: PluginAvatar(name: '', size: 72)),
+                      title: l10n.pluginsChooseTitle,
+                      message: l10n.pluginsChooseHint,
+                    ),
+                  ),
+                );
+              }
+              if (row != null && web != null) {
+                return PluginWebPane(session: web, name: selected.name, row: row);
+              }
+              return BundleSheet(
+                key: ValueKey(selected.name),
+                name: selected.name,
+                initial: selected,
+                ownerRoute: ModalRoute.of(context),
+                onSelectRow: (id) => setState(() => _row = id),
+              );
+            }
+
+            final body = switch (pane) {
+              final id? when web != null => PluginWebPane(session: web, tab: id),
+              _ when !mine => _market(host, bundles, view.readOnly, webState.isLoading),
+              _ when wide => Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(width: (bounds.maxWidth * .3).clamp(240.0, 350.0), child: directory),
+                  const VerticalDivider(width: 1),
+                  Expanded(child: content()),
+                ],
+              ),
+              _ => details ? content() : directory,
+            };
+
+            return PopScope(
+              canPop: !nested,
+              onPopInvokedWithResult: (didPop, _) {
+                if (!didPop && nested) back();
+              },
+              child: Column(
+                children: [
+                  toolbar,
+                  if (!wide && !details) tabBar,
+                  if (host != null && (!host.isLocal || !host.canInstall))
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.xs),
+                      child: Text(_subtitle(host), style: Theme.of(context).textTheme.bodySmall),
+                    ),
+                  if (_refreshing) const LinearProgressIndicator() else const Divider(height: 1),
+                  Expanded(child: body),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
 
-  Widget _page(BuildContext context, L10n l10n, PluginHost? host) {
-    final importHost = (_tab == PluginsTab.installed) && (host?.isLocal ?? false) && (host?.canInstall ?? false)
-        ? host
-        : null;
-    return AppPage(
-      title: l10n.pluginsTitle,
-      subtitle: Text(_subtitle(host)),
-      actions: [
-        const AskAiButton(AskAiTopic.plugins),
-        if (_tab == PluginsTab.installed)
-          DshIconButton(
-            icon: AppIcons.refresh,
-            tooltip: l10n.pluginsRefresh,
-            onPressed: _refreshing ? null : () => unawaited(_refresh()),
-          ),
-      ],
-      slivers: [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: SegmentedPill<PluginsTab>(
-              segments: [
-                PillSegment(PluginsTab.installed, l10n.commonInstalled),
-                PillSegment(PluginsTab.market, l10n.pluginsMarketTitle),
-              ],
-              selected: _tab,
-              onChanged: _selectTab,
-            ),
-          ),
-        ),
-        if (importHost != null)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: _importing ? null : () => unawaited(_importLocal(importHost)),
-                  icon: const Icon(AppIcons.folderOpen, size: 18),
-                  label: Text(_importing ? l10n.pluginsInstalling : l10n.pluginsImportLocal),
-                ),
+  Widget _market(PluginHost? host, List<PluginBundle> bundles, bool readOnly, bool loading) {
+    final l10n = context.l10n;
+    final indexes = pluginIndexesBundle(bundles);
+    final setup = !readOnly && host != null && !host.safeMode && indexes != null && !indexes.enabled;
+    void openWeb() => openDshWeb(
+      context,
+      ref,
+      target: indexes != null && !indexes.enabled ? pluginHomepageTarget(indexes) : dshDiscoverTarget,
+    );
+    return Center(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (loading) const LinearProgressIndicator(),
+            EmptyView(
+              art: ExcludeSemantics(
+                child: PluginAvatar(name: indexes?.name ?? '', icon: indexes?.meta?.icon, size: 64),
               ),
-            ),
-          ),
-        switch (_tab) {
-          PluginsTab.installed when host == null && ref.watch(pluginListViewProvider).value == null =>
-            const SliverToBoxAdapter(child: _NotConnected()),
-          PluginsTab.installed => InstalledPluginsSliver(onBrowse: () => _selectTab(PluginsTab.market)),
-          PluginsTab.market => SliverToBoxAdapter(
-            child: EmptyView(
-              icon: AppIcons.webApp,
               title: l10n.pluginsDshDiscover,
               message: [
                 l10n.pluginsDshDiscoverHint,
                 if (widget.discoverPackage case final name?) '${l10n.hubPluginPackageName}: $name',
               ].join('\n\n'),
-              actionLabel: l10n.commonOpenInWeb,
-              onAction: () => openDshWeb(context, ref, target: dshDiscoverTarget),
+              actionLabel: setup ? l10n.pluginsCustomIndexes : l10n.commonOpenInWeb,
+              onAction: setup
+                  ? () {
+                      _search.clear();
+                      _select(indexes);
+                    }
+                  : openWeb,
             ),
-          ),
-        },
-      ],
+            if (setup)
+              TextButton.icon(
+                icon: const Icon(AppIcons.openExternal),
+                label: Text(l10n.commonOpenInWeb),
+                onPressed: openWeb,
+              ),
+          ],
+        ),
+      ),
     );
   }
 

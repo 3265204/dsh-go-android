@@ -25,6 +25,7 @@ import './mcp/mcp_import_sheet.dart';
 import './mcp/mcp_probe.dart';
 import './mcp/mcp_server_form_page.dart';
 import './official_connectors.dart';
+import './plugin_avatar.dart';
 import './plugin_detail_sheet.dart';
 
 // 连接器与 MCP (DSH 0.3): the official connectors (installed, switched and
@@ -43,7 +44,9 @@ final mcpServersProvider = StreamProvider.autoDispose<List<McpManagedServer>?>((
 /// The plugins page's way in, on a link that carries either list. It opens
 /// no stream itself: the lists load when the page does.
 class ConnectorsEntry extends ConsumerWidget {
-  const ConnectorsEntry({super.key});
+  const ConnectorsEntry({super.key, this.compact = false});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -53,15 +56,37 @@ class ConnectorsEntry extends ConsumerWidget {
         !(client.supportsEndpoint('connectorAccounts/watch') || client.supportsEndpoint('mcpManager/watch'))) {
       return const SizedBox.shrink();
     }
+    const name = '@deepseek-ai/dsh-client-ui-connectors';
+    final icon = ref.watch(
+      installedPluginsProvider.select((state) => state.value?.where((b) => b.name == name).firstOrNull?.meta?.icon),
+    );
+    final leading = ExcludeSemantics(
+      child: icon == null
+          ? const Icon(AppIcons.link, size: 20)
+          : PluginAvatar(name: name, icon: icon, size: compact ? 24 : 40),
+    );
+    void open() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ConnectorsPage()));
+    if (compact) {
+      return ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.xl),
+        minLeadingWidth: 24,
+        horizontalTitleGap: AppSpace.sm,
+        minTileHeight: 48,
+        leading: leading,
+        title: Text(l10n.connectorsTitle, style: Theme.of(context).textTheme.bodyMedium),
+        onTap: open,
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: ListPageCard(
         children: [
           ListPageRow(
-            icon: AppIcons.plugin,
+            leading: leading,
+            leadingWidth: 40,
             title: l10n.connectorsTitle,
             subtitle: l10n.connectorsEntrySubtitle,
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ConnectorsPage())),
+            onTap: open,
           ),
         ],
       ),

@@ -105,6 +105,10 @@ class InstalledPluginsController extends AsyncNotifier<List<PluginBundle>?> {
   final _removals = <String, PendingPluginRemoval>{};
   static const removalUndoWindow = Duration(seconds: 4);
 
+  /// During the undo window, the visible list is ahead of the Host. Starting
+  /// a new Web login now can reconnect the client and cancel the removal.
+  bool get hasPendingRemovals => _removals.isNotEmpty;
+
   List<PluginBundle> _visible(List<PluginBundle> bundles) {
     final cache = ref.read(readListCacheProvider);
     return cache.derive([

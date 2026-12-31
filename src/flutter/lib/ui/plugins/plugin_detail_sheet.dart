@@ -22,6 +22,7 @@ import './plugin_load_status.dart';
 import './plugin_homepage.dart';
 import './plugin_widgets.dart';
 import './plugin_summary_widgets.dart';
+import './plugin_detail_pane.dart';
 
 /// Installed bundle detail: switch, components, problems, remove.
 Future<void> showBundleSheet(BuildContext context, PluginBundle bundle) {
@@ -45,7 +46,16 @@ class _ShareKey extends StatelessWidget {
 }
 
 class BundleSheet extends ConsumerWidget {
-  const BundleSheet({super.key, required this.name, required this.initial, this.title, this.ownerRoute});
+  const BundleSheet({
+    super.key,
+    required this.name,
+    required this.initial,
+    this.title,
+    this.ownerRoute,
+    this.onSelectRow,
+  });
+
+  final ValueChanged<String>? onSelectRow;
 
   final Route<dynamic>? ownerRoute;
 
@@ -67,6 +77,19 @@ class BundleSheet extends ConsumerWidget {
     final error = bundleErrorText(bundle);
     final canSwitch = bundle.readOnlyReason == null && (bundle.installed || bundle.optional) && !gone;
     final shareable = !gone && sharedPluginFromBundle(bundle) != null;
+    if (onSelectRow case final select?) {
+      if (gone || host == null || ref.watch(pluginListViewProvider).readOnly) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      return PluginDetailPane(
+        key: ValueKey(bundle.name),
+        bundle: bundle,
+        onSelectRow: select,
+        job: job,
+        action: _action(context, host, bundle, job, gone),
+        share: shareable ? _ShareKey(onPressed: () => unawaited(shareInstalledPlugin(context, bundle))) : null,
+      );
+    }
     final display = bundle.title(ref.watch(nativeLocaleProvider));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -134,7 +157,8 @@ class BundleSheet extends ConsumerWidget {
                 margin: EdgeInsets.zero,
                 children: [
                   if (bundle.version case final version?) ListPageRow(title: l10n.commonVersion, value: version),
-                  if (bundle.source case final source?) ListPageRow(title: l10n.hubPluginSource, value: source),
+                  if (bundle.source case final source?)
+                    ListPageRow(title: l10n.hubPluginSource, value: pluginSourceLabel(l10n, source)),
                   if (bundle.rows.isNotEmpty)
                     ListPageRow(
                       title: l10n.hubPluginComponents,

@@ -1,0 +1,32 @@
+/* Only loaded into the plugin directory's local WebView. Keep dialogs and
+   nested tab pages intact while Flutter provides the surrounding navigation. */
+[data-slot="root"] > [class*="_frame"] {
+  grid-template-columns: 0 minmax(0, 1fr) 0 !important;
+}
+[data-slot="root"] > [class*="_frame"] > :is([class*="_sidebarCol"], [class*="_rightbarCol"], [class*="_handle"]),
+[data-sidebar-opener],
+[data-plugin-body] > [data-plugin-bar] {
+  display: none !important;
+}
+[data-slot="root"] > [class*="_frame"] > [class*="_centerCol"] {
+  grid-column: 2 !important;
+}
+[data-global-panel]:has([data-android-plugin]) {
+  position: fixed !important;
+  inset: 0 !important;
+  padding: 0 !important;
+}
+/* For built-in settings and individual component forms, keep DSH's own
+   manager mounted so it owns validation, saving and pending drafts. */
+[data-plugin-body] [class*="_myWorkspace"] {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0 !important;
+}
+[data-plugin-body] [class*="_myWorkspace"] > [class*="_navigationShell"],
+[data-plugin-row-detail] [class*="_detailTop"] > button[class*="_crumb"],
+[data-plugin-body] [class*="_detailPane"] > [class*="_mobileBar"] {
+  display: none !important;
+}
+[data-plugin-body] [class*="_detailPane"] > [class*="_content"] {
+  padding-block-start: 14px !important;
+}

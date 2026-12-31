@@ -14,6 +14,17 @@ import '../common/fluid_bits.dart';
 
 export './plugin_avatar.dart';
 
+/// Show the origin without exposing the staging directory or URL credentials.
+String pluginSourceLabel(L10n l10n, String source) {
+  final value = source.trim();
+  if (value.startsWith('file:') || value.startsWith('link:') ||
+      value.startsWith('/') || value.startsWith('./') || value.startsWith('../') || value.startsWith('~/')) {
+    return l10n.pluginsLocalSource;
+  }
+  final uri = Uri.tryParse(value);
+  return uri != null && uri.host.isNotEmpty ? uri.host : value;
+}
+
 /// A plugin's name in a list row: semibold, like an app's name in a store.
 TextStyle? pluginRowTitle(BuildContext context) =>
     Theme.of(context).textTheme.titleSmall?.copyWith(fontSize: 15, height: 1.4);
