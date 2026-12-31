@@ -32,6 +32,8 @@ make test
 
 [Makefile](../Makefile) 的 `make test` 依次覆盖本地化、Flutter 和 Android JVM 测试，不包含静态分析、APK 打包或真机验证。 SDK 和依赖已缓存时，可加 `PUB_GET_ARGS="--offline --enforce-lockfile" GRADLE_ARGS=--offline`。
 
+[Android CI](../.github/workflows/ci.yml) 在发往 `main` 的 PR 和推送至 `main` 时执行。除上述测试外，还会构建原生 ARM64 运行时、执行归档内模块测试、生成并检查隔离测试 APK。手动运行可下载 APK 与 SHA256SUMS，保留 5 天。工作流只需读取代码，不使用发布签名或手机凭据。设备交互另按[运行时说明](../runtime/native/README.md)在 ARM64 设备上验证。
+
 | 改动 | 快速验证 |
 | --- | --- |
 | Flutter 设置页 | 完成初始化后运行 `(cd src/flutter && flutter test --no-pub ../../test/flutter/settings)`；全量用 `make test-flutter`。测试位于工程外，不能省略路径。 |
