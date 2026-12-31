@@ -24,6 +24,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.FutureTask
 import dsh.app.phone.PhoneTasks
+import rikka.sui.Sui
 
 /**
  * The 不打扰模式 surface the core's `PhonePlugin` calls into: the `background` block of `status`,
@@ -189,13 +190,14 @@ class BackgroundControl private constructor(context: Context) {
             exact.driver.seal() // Fence input and preview before the transport can move anything.
             exact
         }
+        // Even a refused or unconfirmed move leaves the driver sealed. Retire cached pixels first.
+        if (withdrawPreviewTarget(record.driver)) onPreviewChanged()
         val receipt = record.driver.handoffToMain(allowed)
         if (receipt.state != HandoffMoveState.MOVED || receipt.packageName == null) return receipt
         // A moved app is not a released display. Keep a failed slot sealed for exact-owner cleanup.
         if (!taskResource.releaseSealed(listOf(record)) { it.release() }) {
             return BackgroundTaskHandoff(HandoffMoveState.UNCONFIRMED, reason = "releaseUnconfirmed")
         }
-        if (withdrawPreviewTarget(record.driver)) onPreviewChanged()
         notifyChanged()
         return receipt
     }
@@ -406,7 +408,7 @@ class BackgroundControl private constructor(context: Context) {
     fun setBackgroundMode(newMode: String, mayStart: () -> Boolean = { true }): Map<String, Any?> {
         if (!beginTransportUse()) return transportBusy()
         try {
-            val provider = shizuku.status().provider
+            val provider = sharedProvider(newMode)
             val selected = PrivilegedPathPolicy.canonicalMode(newMode, provider)
                 ?: return mapOf("ok" to false, "reason" to AppStrings.get(app, R.string.background_unknown_mode))
             if (selected == "sui" && provider != ShizukuStatus.SUI) {
@@ -666,12 +668,18 @@ class BackgroundControl private constructor(context: Context) {
             ?.let { AppStrings.get(app, setupFailureResource(it)) }
         ?: AppStrings.get(app, R.string.background_not_ready)
 
-    private fun readiness(): String? {
-        val channelReason = when (mode) {
+    /** Routing allows lazy reconnect of the shared API. No unrelated providers are probed. */
+    internal fun readyForRouting(): Boolean {
+        val selected = mode
+        return selected != "off" && readiness(selected) == null
+    }
+
+    private fun readiness(selected: String = mode): String? {
+        val channelReason = when (selected) {
             "shizuku", "sui" -> {
                 val status = shizuku.status()
                 shizuku.reason(status) ?: when (status.provider) {
-                    mode -> connectionReason()
+                    selected -> connectionReason()
                     ShizukuStatus.SUI -> AppStrings.get(app, R.string.background_provider_mismatch, "Shizuku", "Sui")
                     ShizukuStatus.SHIZUKU -> AppStrings.get(app, R.string.background_provider_mismatch, "Sui", "Shizuku")
                     else -> AppStrings.get(app, R.string.background_not_ready)
@@ -681,7 +689,7 @@ class BackgroundControl private constructor(context: Context) {
             "adb" -> adb.reason() ?: connectionReason()
             else -> null
         }
-        return when (val unready = BackgroundPolicy.unready(mode, androidOk(), selectingResource, channelReason)) {
+        return when (val unready = BackgroundPolicy.unready(selected, androidOk(), selectingResource, channelReason)) {
             null -> null
             BackgroundPolicy.Unready.OFF -> AppStrings.get(app, R.string.background_off)
             BackgroundPolicy.Unready.ANDROID -> AppStrings.get(app, R.string.background_requires_android)
@@ -1032,9 +1040,14 @@ class BackgroundControl private constructor(context: Context) {
     /** A previously disabled phone must not revive an old persisted keep on the next process start. */
     internal fun preparePhoneEnable(): Boolean = PhoneControl.switchedOn(app) || saveKeep(clearKeep())["ok"] == true
 
+    // Sui.init() already ran at startup. Revoking keep on the UI thread needs only that fact,
+    // never a Binder ping, permission check or PackageManager lookup.
+    private fun sharedProvider(requested: String): String? =
+        if ((requested == "shizuku" || requested == "sui") && Sui.isSui()) ShizukuStatus.SUI else null
+
     internal fun clearKeepForMode(requested: String): PrivilegedKeepState.Ticket? {
         cancelUnwantedPending()
-        val selected = PrivilegedPathPolicy.canonicalMode(requested, shizuku.status().provider)
+        val selected = PrivilegedPathPolicy.canonicalMode(requested, sharedProvider(requested))
         return if (selected != mode || selected == "off") clearKeep() else null
     }
 

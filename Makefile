@@ -1,4 +1,4 @@
-.PHONY: test setup-flutter analyze-flutter test-flutter test-android test-i18n
+.PHONY: test setup-flutter analyze-flutter test-flutter test-android test-i18n test-dnd
 
 FLUTTER ?= flutter
 export FLUTTER
@@ -17,6 +17,9 @@ analyze-flutter: setup-flutter
 
 test-flutter: setup-flutter
 	cd src/flutter && "$(FLUTTER)" test --no-pub ../../test/flutter
+
+test-dnd:
+	python3 test/tool/run_dnd.py
 
 test-android:
 	@if [ ! -f src/flutter/.dart_tool/package_config.json ] || \

@@ -92,6 +92,8 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
   /// the one in use unfolds while it isn't ready), off for none.
   PhonePrivilegedMode? _open;
   bool _busy = false;
+  bool _closing = false;
+  int _action = 0;
   bool _previewOpen = false;
   String? _error;
   late final AppLifecycleListener _lifecycle;
@@ -125,9 +127,12 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
-  Future<bool> _run(Future<PhoneResult> Function() action, {String? done}) async {
-    if (!_ready || _busy) return false;
+  Future<bool> _run(Future<PhoneResult> Function() action, {String? done, bool closing = false}) async {
+    if (!mounted || !_ready || _closing || (_busy && !closing)) return false;
+    // Closing can cancel a pending root prompt. Its reply owns the UI from this point.
+    final ticket = ++_action;
     setState(() {
+      _closing = closing;
       _busy = true;
       _error = null;
     });
@@ -138,8 +143,9 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
       // A failed platform call must not leave the explicit retry disabled.
       result = const PhoneResult(false);
     }
-    if (!mounted) return false;
+    if (!mounted || ticket != _action) return false;
     setState(() {
+      _closing = false;
       _busy = false;
       _error = result.ok ? null : (result.reason ?? context.l10n.phoneActionFailedLater);
     });
@@ -151,7 +157,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
   Future<void> _use(PhonePrivilegedMode mode) async {
     if (!_canConfigure) return;
     if (mode == PhonePrivilegedMode.root && !await confirmRisk(context, RiskNotices.rootChannel)) return;
-    if (!mounted) return;
+    if (!mounted || !_canConfigure) return;
     if (await _run(() => _phone.setPrivilegedMode(mode)) && mounted) {
       final bg = ref.read(phoneProvider).status.background;
       if (bg.effectiveMode != mode || !bg.effectiveReady) return;
@@ -160,47 +166,43 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
     }
   }
 
-  /// Not held back by a choice still pending: turning off is how a root
-  /// prompt left unanswered is cancelled.
   Future<void> _close() async {
-    if (!_ready) return;
-    final l10n = context.l10n;
-    final result = await _phone.setPrivilegedMode(PhonePrivilegedMode.off);
-    if (!mounted) return;
-    if (result.ok) {
-      showBriefNotice(context, l10n.phoneDndDisabled);
-    } else {
-      setState(() => _error = result.reason ?? l10n.phoneActionFailedLater);
-    }
+    await _run(
+      () => _phone.setPrivilegedMode(PhonePrivilegedMode.off),
+      done: context.l10n.phoneDndDisabled,
+      closing: true,
+    );
   }
 
-  Future<void> _setScreenOffPause(bool enabled) async {
-    if (!_ready || _busy) return;
-    setState(() => _busy = true);
-    final ok = await _phone.setPauseBackgroundOnScreenOff(enabled);
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (!ok) _toast(context.l10n.phoneActionFailedLater);
-  }
-
-  /// Shizuku's or Sui's own permission dialog.
-  Future<void> _authorize(PhonePrivilegedMode mode) async {
-    if (!_canConfigure || _busy) return;
-    final l10n = context.l10n;
+  Future<void> _retryStatus() async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
     });
-    final ok = await _phone.requestPrivilegedPermission(mode);
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (!ok) {
-      setState(
-        () => _error = mode == PhonePrivilegedMode.sui
-            ? l10n.phoneDndSuiPermissionFailed
-            : l10n.phoneDndShizukuPermissionFailed,
-      );
+    try {
+      await _phone.refreshStatus();
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _refreshPause() async {
+    await _run(() async {
+      final phone = _phone;
+      await phone.refreshPolicies();
+      return PhoneResult(mounted && ref.read(phoneProvider).policies?.pauseBackgroundOnScreenOffReading != null);
+    });
+  }
+
+  /// Shizuku's or Sui's own permission dialog.
+  Future<void> _authorize(PhonePrivilegedMode mode) async {
+    if (!_canConfigure) return;
+    final l10n = context.l10n;
+    final failure = mode == PhonePrivilegedMode.sui
+        ? l10n.phoneDndSuiPermissionFailed
+        : l10n.phoneDndShizukuPermissionFailed;
+    await _run(() async => PhoneResult(await _phone.requestPrivilegedPermission(mode), failure));
   }
 
   Future<void> _openShizukuSite() async {
@@ -216,7 +218,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
   Future<void> _manualPair() async {
     final l10n = context.l10n;
     final entered = await showAppDialog<(String, int?)>(context: context, builder: (_) => const _PairDialog());
-    if (entered == null) return;
+    if (entered == null || !mounted) return;
     await _run(() => _phone.adbPair(entered.$1, port: entered.$2), done: l10n.phoneDndPairedConnect);
   }
 
@@ -239,6 +241,9 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
           task.active &&
           !task.stopped &&
           !task.retiring &&
+          !task.finishing &&
+          !task.settling &&
+          !task.cleanupFailed &&
           task.id != null &&
           task.id! > 0 &&
           (!modern || task.backgroundSlot == true),
@@ -278,7 +283,26 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
     final l10n = context.l10n;
     final status = ref.watch(phoneProvider.select((s) => s.status));
     final a11y = ref.watch(phoneAccessibilityReadingProvider).value ?? status.a11y;
-    final pauseBackgroundOnScreenOff = ref.watch(phoneProvider.select((s) => s.policies?.pauseBackgroundOnScreenOff));
+    if (!status.ready) {
+      final loaded = ref.watch(phoneProvider.select((s) => s.loaded));
+      return AppPage.list(
+        title: l10n.phoneDndTitle,
+        children: [
+          PhoneNote(
+            text: loaded ? l10n.phoneControlNotReady : l10n.phoneControlReadingEllipsis,
+            tone: loaded ? NoteTone.warn : NoteTone.info,
+            action: loaded
+                ? FixButton(
+                    key: const ValueKey('phone-dnd-status-retry'),
+                    label: l10n.commonRetry,
+                    onPressed: _busy ? null : _retryStatus,
+                  )
+                : null,
+          ),
+        ],
+      );
+    }
+    final pause = ref.watch(phoneProvider.select((s) => s.policies?.pauseBackgroundOnScreenOffReading));
     final bg = status.background;
     final hasSlotMetadata = _hasSlotMetadata(status);
     final previewTasks = _previewTasks(status).toList(growable: false);
@@ -342,21 +366,30 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
                   : l10n.phoneDndSelected(using.label(l10n)),
               titleMaxLines: 2,
               subtitle: bg.effectiveReady ? l10n.phoneReady : (waiting ? bg.effectiveReason : null),
-              trailing: TextButton(onPressed: _ready ? _close : null, child: Text(l10n.commonClose)),
+              trailing: TextButton(onPressed: _ready && !_closing ? _close : null, child: Text(l10n.commonClose)),
             ),
             ListPageRow(
               leading: const SizedBox(),
               title: l10n.phoneScreenOffPauseTitle,
-              subtitle: l10n.phoneScreenOffPauseDescription,
+              subtitle: pause == null ? l10n.phoneCheckUnknown : l10n.phoneScreenOffPauseDescription,
               subtitleMaxLines: 4,
-              trailing: Switch(
-                value: pauseBackgroundOnScreenOff ?? false,
-                onChanged: feelToggle(
-                  !_ready || _busy || pauseBackgroundOnScreenOff == null
-                      ? null
-                      : (enabled) => unawaited(_setScreenOffPause(enabled)),
-                ),
-              ),
+              trailing: pause == null
+                  ? FixButton(
+                      key: const ValueKey('phone-screen-off-retry'),
+                      label: l10n.commonRetry,
+                      onPressed: !_ready || _busy ? null : _refreshPause,
+                    )
+                  : Switch(
+                      key: const ValueKey('phone-screen-off-switch'),
+                      value: pause,
+                      onChanged: feelToggle(
+                        !_ready || _busy
+                            ? null
+                            : (enabled) => unawaited(
+                                _run(() async => PhoneResult(await _phone.setPauseBackgroundOnScreenOff(enabled))),
+                              ),
+                      ),
+                    ),
             ),
             if (bg.previewVersion == 1) ...[
               ListPageRow(
@@ -422,7 +455,8 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
 
     // 更多设置: each group a card of its own, 24 apart where a title leads it.
     final options = <ListPageCard>[
-      if (using != PhonePrivilegedMode.off && bg.privileged != null) ListPageCard(children: [_keepRow(using, bg.keep)]),
+      if (using != PhonePrivilegedMode.off && bg.privileged?.keep != null)
+        ListPageCard(children: [_keepRow(using, bg.keep)]),
       if (bg.parallelism case final capacity? when status.ready)
         ListPageCard(
           title: l10n.phoneBackgroundParallelTitle,
@@ -930,7 +964,11 @@ class _PairDialogState extends State<_PairDialog> {
     super.dispose();
   }
 
-  bool get _valid => RegExp(r'^\d{6}$').hasMatch(_code.text.trim());
+  bool get _valid {
+    final port = int.tryParse(_port.text.trim());
+    return RegExp(r'^\d{6}$').hasMatch(_code.text.trim()) &&
+        (_port.text.trim().isEmpty || (port != null && port >= 1 && port <= 65535));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -956,6 +994,7 @@ class _PairDialogState extends State<_PairDialog> {
             maxLength: 5,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             decoration: InputDecoration(labelText: l10n.phoneDndPortLabel, helperText: l10n.phoneDndPortHint),
+            onChanged: (_) => setState(() {}),
           ),
         ],
       ),

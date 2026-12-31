@@ -111,8 +111,12 @@ android {
     namespace = "dsh.app"
     sourceSets["main"].java.srcDirs("../../../kotlin")
     sourceSets["test"].java.srcDir("../../../../test/android/java")
+    sourceSets["androidTest"].apply {
+        java.srcDir("../../../../test/tool/androidTest")
+        manifest.srcFile("../../../../test/tool/androidTest/AndroidManifest.xml")
+    }
     compileSdk = flutter.compileSdkVersion
-    // The device tests under src/androidTest are AndroidTestCase tests; these platform libraries
+    // The device tests use InstrumentationTestCase; these platform libraries
     // carry that API (no longer in android.jar). Device-test classpath only.
     useLibrary("android.test.base")
     useLibrary("android.test.runner")
@@ -129,6 +133,7 @@ android {
 
     defaultConfig {
         applicationId = "dsh.go.android"
+        testInstrumentationRunner = "android.test.InstrumentationTestRunner"
         if (variantSuffix.isNotEmpty()) applicationIdSuffix = variantSuffix
         manifestPlaceholders["appLabel"] = when {
             runBuild -> "DSH Run"

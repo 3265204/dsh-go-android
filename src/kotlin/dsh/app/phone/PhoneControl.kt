@@ -55,9 +55,11 @@ import dsh.app.shortcuts.EntryActivity
 import java.io.File
 import java.time.ZoneId
 import java.util.concurrent.CopyOnWriteArraySet
+import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Process-wide owner of phone control on Android: the master switch and app lists (prefs), the
@@ -80,7 +82,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     private val probeRunLock = Any()
     @Volatile private var probeRunEpoch = 0L
     private val handoffIo by lazy { Executors.newCachedThreadPool { r -> Thread(r, "dsh-phone-handoff").apply { isDaemon = true } } }
-    private val checkingDeadPeer = java.util.concurrent.atomic.AtomicBoolean()
+    private val checkingDeadPeer = AtomicBoolean()
     private val cleanupIo by lazy { Executors.newSingleThreadExecutor { r -> Thread(r, "dsh-phone-cleanup").apply { isDaemon = true } } }
     internal val traceIo by lazy { Executors.newSingleThreadExecutor { r -> Thread(r, "dsh-phone-trace").apply { isDaemon = true } } }
     private val traceStore = PhoneTraceStore(
@@ -427,6 +429,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     private var screenReceiver: BroadcastReceiver? = null
     private val sinks = CopyOnWriteArraySet<(Map<String, Any?>) -> Unit>()
     private val settingsObservers = CopyOnWriteArraySet<Any>()
+    private val statusPush = PhoneStatusPush(ticker) { pushIfChanged(force = false) }
     private val backgroundLazy: Lazy<BackgroundControl> = lazy {
         BackgroundControl.get(app).also { bg ->
             // Never enter registry from a BackgroundControl callback's ownership monitor.
@@ -627,15 +630,18 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         return true
     }
 
-    /** `getPolicies`: the lists, a label for every listed package, and the shipped defaults. */
-    fun policiesMap(): Map<String, Any?> {
+    /** A switch readback skips PackageManager lookups. Older callers still get every label. */
+    fun policiesMap(includeLabels: Boolean = true): Map<String, Any?> {
         val p = policies()
+        val defaults = PhonePolicies()
         val labels = LinkedHashMap<String, String>()
-        for (pkg in (p.denyPackages + p.confirmEveryWritePackages + p.alwaysAllowPackages +
-                PhonePolicies().denyPackages + PhonePolicies().confirmEveryWritePackages).distinct()) {
-            label(pkg)?.let { labels[pkg] = it }
+        if (includeLabels) {
+            for (pkg in (p.denyPackages + p.confirmEveryWritePackages + p.alwaysAllowPackages +
+                    defaults.denyPackages + defaults.confirmEveryWritePackages).distinct()) {
+                label(pkg)?.let { labels[pkg] = it }
+            }
         }
-        return p.toMap() + mapOf("labels" to labels, "defaults" to PhonePolicies().toMap(),
+        return p.toMap() + mapOf("labels" to labels, "defaults" to defaults.toMap(),
             LOCAL_OCR_POLICY_FIELD to MlKitLocalOcr.get(app).enabled, PAUSE_BACKGROUND to pauseBackgroundOnScreenOff)
     }
 
@@ -824,7 +830,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     fun takeOverBackgroundTask(taskId: Long, takeover: HandoffTakeover? = null, reply: (Map<String, Any?>) -> Unit) {
         val record = sessions.task(taskId)
         val owner = record?.tasks?.activeOwner(taskId)
-        val replied = java.util.concurrent.atomic.AtomicBoolean()
+        val replied = AtomicBoolean()
         fun answer(state: String, pkg: String? = null, reason: String? = null) {
             if (replied.compareAndSet(false, true))
                 reply(mapOf("taskId" to taskId, "state" to state, "packageName" to pkg, "foregroundConfirmed" to (state == "moved" && pkg != null), "reason" to reason))
@@ -1320,7 +1326,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     /** Recomputes the status off the main thread and pushes it if it changed. */
     fun emitStatus() {
         if (sinks.isEmpty()) return
-        ticker.execute { pushIfChanged(force = false) }
+        statusPush.request()
     }
 
     private fun pushIfChanged(force: Boolean) {
@@ -1508,12 +1514,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         return "不打扰模式（后台屏）用不了$reason。只能在主屏操作；要用后台屏请用户到 设置 → 手机操控 → 不打扰模式 开通。"
     }
 
-    override fun backgroundReady(): Boolean =
-        runCatching {
-            val status = background.status()
-            // The legacy field supports lazy reconnect but intentionally hides root from old clients.
-            status["ready"] == true || (status["privileged"] as? Map<*, *>)?.get("ready") == true
-        }.getOrDefault(false)
+    override fun backgroundReady(): Boolean = runCatching { background.readyForRouting() }.getOrDefault(false)
 
     override fun system(): SystemApi = system
 
@@ -1651,4 +1652,18 @@ internal fun capacityStatusForDelivery(status: Map<String, Any?>, configuredLimi
     val sampled = parallelism["configuredLimit"] as? Int ?: return status
     if (sampled == configuredLimit) return status
     return status + ("background" to (background - "parallelism"))
+}
+
+/** Coalesce queued push requests only. Explicit reads and new subscribers always sample directly. */
+internal class PhoneStatusPush(private val executor: Executor, private val sample: () -> Unit) {
+    private val queued = AtomicBoolean()
+
+    fun request() {
+        if (!queued.compareAndSet(false, true)) return
+        executor.execute {
+            // Changes during sampling need one more pass, including when this sample fails.
+            queued.set(false)
+            sample()
+        }
+    }
 }

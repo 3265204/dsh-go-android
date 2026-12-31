@@ -76,6 +76,24 @@ class PhoneToggleResult {
   final bool restarting;
 }
 
+enum _PolicySwitch {
+  ocr,
+  dismiss,
+  pause;
+
+  bool? read(PhonePolicies? policies) => switch (this) {
+    ocr => policies?.localOcrEnabled,
+    dismiss => policies?.autoDismissEnabled,
+    pause => policies?.pauseBackgroundOnScreenOffReading,
+  };
+
+  PhonePolicies apply(PhonePolicies policies, bool? value) => switch (this) {
+    ocr => policies.withLocalOcrEnabled(value),
+    dismiss => policies.withAutoDismissEnabled(value),
+    pause => policies.withPauseBackgroundOnScreenOff(value),
+  };
+}
+
 class PhoneController extends Notifier<PhoneState> {
   static const disclosureKey = 'phone_disclosure_v1';
   static const routineDisclosureKey = 'phone_disclosure_routine_v2';
@@ -86,8 +104,7 @@ class PhoneController extends Notifier<PhoneState> {
   int? _statusRevision;
   int _policyRefresh = 0;
   int _appliedRefresh = 0;
-  int _ocrRevision = 0;
-  int _dismissRevision = 0;
+  final _switchRevision = {for (final field in _PolicySwitch.values) field: 0};
   bool _routineDisclosureAccepted = false;
 
   PhoneChannel get _channel => ref.read(phoneChannelProvider);
@@ -123,10 +140,30 @@ class PhoneController extends Notifier<PhoneState> {
     return ready;
   }
 
+  /// A stalled read can be retried without replaying the write. Dispose cancels its timer.
+  Future<T> _boundedRead<T>(Future<T> call, T unavailable) async {
+    final expired = Completer<T>();
+    void expire() {
+      if (!expired.isCompleted) expired.complete(unavailable);
+    }
+
+    final timer = Timer(const Duration(seconds: 5), expire);
+    final remove = ref.onDispose(() {
+      timer.cancel();
+      expire();
+    });
+    try {
+      return await Future.any([call, expired.future]);
+    } finally {
+      timer.cancel();
+      remove();
+    }
+  }
+
   /// True only when this read supplies an accepted, ready native snapshot.
   Future<bool> refreshStatus() async {
     final revisionAtRequest = _statusRevision;
-    final status = await _channel.status();
+    final status = await _boundedRead(_channel.status(), const PhoneStatus.notReady());
     if (!ref.mounted) return false;
     if (!status.ready) {
       if (_statusRevision != revisionAtRequest) return false;
@@ -152,6 +189,11 @@ class PhoneController extends Notifier<PhoneState> {
     if (status.statusRevisionPresent && revision == null) return false;
     final previous = _statusRevision;
     if (previous != null && (revision == null || revision <= previous)) return false;
+    if (state.status.background.privileged != null && status.background.privileged == null) {
+      // Losing a negotiated mode field cannot confirm that a channel is off.
+      state = state.copyWith(status: state.status.copyWith(ready: false), loaded: true);
+      return false;
+    }
     if (revision != null) _statusRevision = revision;
     final taskEnded = state.status.task.active && !status.task.active;
     state = state.copyWith(status: status, loaded: true);
@@ -162,16 +204,21 @@ class PhoneController extends Notifier<PhoneState> {
   Future<void> refreshPolicies() async {
     final r = ref;
     final request = ++_policyRefresh;
-    final ocr = _ocrRevision;
-    final dismiss = _dismissRevision;
-    var policies = await _channel.getPolicies();
+    final revisions = Map.of(_switchRevision);
+    final snapshot = await _boundedRead(_channel.getPolicies(), null);
     if (!r.mounted || request != _policyRefresh) return;
     final current = state.policies;
-    policies ??= current?.withLocalOcrEnabled(null).withAutoDismissEnabled(null);
-    if (policies == null) return;
-    // A write or readback started later owns its field, not the rest of the snapshot.
-    if (ocr != _ocrRevision) policies = policies.withLocalOcrEnabled(current?.localOcrEnabled);
-    if (dismiss != _dismissRevision) policies = policies.withAutoDismissEnabled(current?.autoDismissEnabled);
+    final available = snapshot ?? current;
+    if (available == null) return;
+    var policies = available;
+    // A later write or readback owns its field. A failed refresh leaves other switches unknown.
+    for (final field in _PolicySwitch.values) {
+      if (revisions[field] != _switchRevision[field]) {
+        policies = field.apply(policies, field.read(current));
+      } else if (snapshot == null) {
+        policies = field.apply(policies, null);
+      }
+    }
     _appliedRefresh = request;
     state = state.copyWith(policies: policies);
   }
@@ -282,31 +329,62 @@ class PhoneController extends Notifier<PhoneState> {
   Future<PhoneResult> setBackgroundMode(PhoneBackgroundMode mode) => _thenRefresh(_channel.setBackgroundMode(mode));
 
   Future<PhoneResult> setBackgroundViewport(PhoneBackgroundViewport preset) =>
-      _thenRefresh(_channel.setBackgroundViewport(preset));
+      _changeBackground(_channel.setBackgroundViewport(preset), (bg) => bg.viewport == preset);
 
-  Future<PhoneResult> setBackgroundParallelLimit(int limit) async {
-    final result = await _channel.setBackgroundParallelLimit(limit);
-    if (ref.mounted) await refreshStatus();
-    return result;
+  Future<PhoneResult> setBackgroundParallelLimit(int limit) =>
+      _changeBackground(_channel.setBackgroundParallelLimit(limit), (bg) => bg.parallelism?.configuredLimit == limit);
+
+  Future<bool> setBackgroundPreview(bool enabled) async {
+    final result = await _changeBackground(
+      _channel.setBackgroundPreview(enabled).then((ok) => PhoneResult(ok)),
+      (bg) => bg.previewVersion == 1 && bg.previewEnabled == enabled,
+    );
+    return result.ok;
   }
 
-  Future<bool> setBackgroundPreview(bool enabled) => _thenRefresh(_channel.setBackgroundPreview(enabled));
-
   /// Refused before any channel call when the native side doesn't offer [mode].
-  Future<PhoneResult> setPrivilegedMode(PhonePrivilegedMode mode) =>
-      _ifSupported(mode, () => _channel.setPrivilegedMode(mode));
+  Future<PhoneResult> setPrivilegedMode(PhonePrivilegedMode mode) => _ifSupported(
+    mode,
+    () => _channel.setPrivilegedMode(mode),
+    (bg) => bg.effectiveMode == mode && (mode == PhonePrivilegedMode.off || bg.effectiveReady),
+  );
 
   /// Only an explicit keep choice; rebuilding or refreshing never writes it.
-  Future<PhoneResult> setBackgroundKeep(PhonePrivilegedMode mode, bool enabled) =>
-      _ifSupported(mode, () => _channel.setBackgroundKeep(mode, enabled));
+  Future<PhoneResult> setBackgroundKeep(PhonePrivilegedMode mode, bool enabled) => _ifSupported(
+    mode,
+    () => _channel.setBackgroundKeep(mode, enabled),
+    (bg) => bg.effectiveMode == mode && bg.privileged?.keep?.enabled == enabled && (!enabled || bg.keep.mode == mode),
+  );
 
   /// Only an explicit tap: refresh, build and status events never prepare root.
-  Future<PhoneResult> prepareRoot() => _ifSupported(PhonePrivilegedMode.root, _channel.prepareRoot);
+  Future<PhoneResult> prepareRoot() =>
+      _ifSupported(PhonePrivilegedMode.root, _channel.prepareRoot, (bg) => bg.root.connected);
 
-  Future<PhoneResult> _ifSupported(PhonePrivilegedMode mode, Future<PhoneResult> Function() action) =>
-      state.status.background.supportedModes.contains(mode)
-      ? _thenRefresh(action())
+  Future<PhoneResult> _ifSupported(
+    PhonePrivilegedMode mode,
+    Future<PhoneResult> Function() action,
+    bool Function(PhoneBackgroundStatus) confirmed,
+  ) => state.status.background.supportedModes.contains(mode)
+      ? _changeBackground(action(), confirmed)
       : Future.value(PhoneResult(false, appL10n.phonePrivilegedUpgrade));
+
+  /// Native may push a newer snapshot before the requested read returns.
+  Future<PhoneResult> _changeBackground(
+    Future<PhoneResult> call,
+    bool Function(PhoneBackgroundStatus) confirmed,
+  ) async {
+    final r = ref;
+    final result = await call;
+    if (!r.mounted) return const PhoneResult(false);
+    final previous = _statusRevision;
+    final accepted = await refreshStatus();
+    if (!r.mounted) return const PhoneResult(false);
+    if (!result.ok) return result;
+    if ((!accepted && _statusRevision == previous) || !state.status.ready || !confirmed(state.status.background)) {
+      return const PhoneResult(false);
+    }
+    return result;
+  }
 
   /// The old Shizuku choice asks whichever provider serves the shared API now, Sui included.
   Future<bool> requestPrivilegedPermission(PhonePrivilegedMode mode) {
@@ -321,9 +399,11 @@ class PhoneController extends Notifier<PhoneState> {
 
   Future<PhoneResult> adbStartPairing() => _thenRefresh(_channel.adbStartPairing());
 
-  Future<PhoneResult> adbPair(String code, {int? port}) => _thenRefresh(_channel.adbPair(code, port: port));
+  Future<PhoneResult> adbPair(String code, {int? port}) =>
+      _changeBackground(_channel.adbPair(code, port: port), (bg) => bg.adb.paired);
 
-  Future<PhoneResult> adbConnect({int? port}) => _thenRefresh(_channel.adbConnect(port: port));
+  Future<PhoneResult> adbConnect({int? port}) =>
+      _changeBackground(_channel.adbConnect(port: port), (bg) => bg.adb.connected);
 
   bool _writingRules = false;
 
@@ -353,51 +433,32 @@ class PhoneController extends Notifier<PhoneState> {
     return true;
   }
 
-  Future<bool> setLocalOcrEnabled(bool enabled) async {
-    if (state.policies?.localOcrEnabled == null) return false;
+  Future<bool> setLocalOcrEnabled(bool enabled) =>
+      _writeSwitch(_PolicySwitch.ocr, enabled, _channel.setLocalOcrEnabled);
+
+  Future<bool> setAutoDismissEnabled(bool enabled) =>
+      _writeSwitch(_PolicySwitch.dismiss, enabled, _channel.setAutoDismissEnabled);
+
+  Future<bool> setPauseBackgroundOnScreenOff(bool enabled) =>
+      _writeSwitch(_PolicySwitch.pause, enabled, _channel.setPauseBackgroundOnScreenOff);
+
+  Future<bool> _writeSwitch(_PolicySwitch field, bool enabled, Future<bool> Function(bool) write) async {
+    if (field.read(state.policies) == null) return false;
     final r = ref;
-    final request = ++_ocrRevision;
-    final ok = await _channel.setLocalOcrEnabled(enabled);
-    if (!r.mounted || request != _ocrRevision) return false;
-    final read = ++_ocrRevision;
+    final request = _switchRevision[field] = _switchRevision[field]! + 1;
+    final ok = await write(enabled);
+    if (!r.mounted || request != _switchRevision[field]) return false;
+    // Also retire full reads started while the write was still pending.
+    final read = _switchRevision[field] = request + 1;
     final refresh = _policyRefresh;
-    final readback = await _channel.getPolicies();
-    if (!r.mounted || read != _ocrRevision) return false;
+    final snapshot = await _boundedRead(_channel.getPolicies(includeLabels: false), null);
+    final value = field.read(snapshot);
+    if (!r.mounted || read != _switchRevision[field]) return false;
     final current = state.policies;
     if (current != null && _appliedRefresh <= refresh) {
-      state = state.copyWith(policies: current.withLocalOcrEnabled(readback?.localOcrEnabled));
+      state = state.copyWith(policies: field.apply(current, value));
     }
-    return ok && readback?.localOcrEnabled == enabled && state.policies?.localOcrEnabled == enabled;
-  }
-
-  Future<bool> setAutoDismissEnabled(bool enabled) async {
-    if (state.policies?.autoDismissEnabled == null) return false;
-    final r = ref;
-    final request = ++_dismissRevision;
-    final ok = await _channel.setAutoDismissEnabled(enabled);
-    if (!r.mounted || request != _dismissRevision) return false;
-    final read = ++_dismissRevision;
-    final refresh = _policyRefresh;
-    final readback = await _channel.getPolicies();
-    if (!r.mounted || read != _dismissRevision) return false;
-    final current = state.policies;
-    if (current != null && _appliedRefresh <= refresh) {
-      state = state.copyWith(policies: current.withAutoDismissEnabled(readback?.autoDismissEnabled));
-    }
-    return ok && readback?.autoDismissEnabled == enabled && state.policies?.autoDismissEnabled == enabled;
-  }
-
-  Future<bool> setPauseBackgroundOnScreenOff(bool enabled) async {
-    if (state.policies == null) return false;
-    final ok = await _channel.setPauseBackgroundOnScreenOff(enabled);
-    if (!ref.mounted) return ok;
-    final readback = await _channel.getPolicies();
-    if (!ref.mounted) return ok;
-    final current = state.policies;
-    if (current != null && readback != null) {
-      state = state.copyWith(policies: current.withPauseBackgroundOnScreenOff(readback.pauseBackgroundOnScreenOff));
-    }
-    return ok && readback?.pauseBackgroundOnScreenOff == enabled;
+    return ok && value == enabled && field.read(state.policies) == enabled;
   }
 
   /// 解除限制: lifts or restores one hard rule. Lifting is refused while any

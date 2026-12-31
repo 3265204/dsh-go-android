@@ -133,12 +133,18 @@ void main() {
         PhoneTaskStatus(id: 1, active: true, backgroundSlot: false),
         PhoneTaskStatus(id: 2, active: true, backgroundSlot: true),
         PhoneTaskStatus(id: 3, active: true, backgroundSlot: true, stopped: true),
+        PhoneTaskStatus(id: 4, active: true, backgroundSlot: true, finishing: true),
+        PhoneTaskStatus(id: 5, active: true, backgroundSlot: true, settling: true),
+        PhoneTaskStatus(id: 6, active: true, backgroundSlot: true, cleanupFailed: true),
+        PhoneTaskStatus(id: 7, active: true, backgroundSlot: true, retiring: true),
       ],
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('phone-preview-task-1')), findsNothing);
     expect(find.byKey(const ValueKey('phone-preview-task-2')), findsOneWidget);
-    expect(find.byKey(const ValueKey('phone-preview-task-3')), findsNothing);
+    for (final id in [3, 4, 5, 6, 7]) {
+      expect(find.byKey(ValueKey('phone-preview-task-$id')), findsNothing);
+    }
     expect(find.text(appL10n.phonePreviewNoTask), findsNothing);
   });
 }

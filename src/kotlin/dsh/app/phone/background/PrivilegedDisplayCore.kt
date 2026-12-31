@@ -19,6 +19,7 @@ import android.content.Context
 import android.content.Intent
 import dsh.app.phone.a11y.ImageGeometry
 import dsh.app.phone.a11y.ImageObservation
+import dsh.app.phone.a11y.ScreenFrameContent
 import dsh.app.phone.a11y.VisualFrame
 import dsh.app.phone.a11y.ScreenFormat
 import dsh.app.phone.a11y.Box
@@ -1323,29 +1324,19 @@ class PrivilegedDisplayCore internal constructor(
         val scopeNow = coordinateScope(shown)
         response.putString(Proto.FG_PKG, pkg)
         response.putBoolean(Proto.PORTRAIT, height >= width)
-        val captureResult = runCatching { tracePhase("dsh.bg.capture") { capture(localVisual || coordinates || coordinatePost != null) } }
-        val captureFailure = captureResult.exceptionOrNull()
-        if (captureFailure is InterruptedException ||
-            captureFailure is Fault && captureFailure.code == "cancelled") throw captureFailure
+        val inspect = localVisual || coordinates || coordinatePost != null
+        val (captureResult, treeResult) = BackgroundFrameReadiness.observe(
+            waitForReady, SystemClock::uptimeMillis, ::sleepChecked,
+            capture = { timeout -> tracePhase("dsh.bg.capture") { capture(inspect, timeoutMs = timeout) } },
+            read = { frame -> readTree(id, pkg, scanOtherWindows = wantImage && frame != null,
+                inspectVisual = inspect && frame?.local != null, coordinates = coordinates, captureCoverage = true) },
+            populated = { it.elements.isNotEmpty() },
+        )
         // Other capture faults retain the existing tree-only observation path.
         val shot = captureResult.getOrNull()
         val label = runCatching { appLabel(pkg) }.getOrNull()
         label?.let { response.putString(Proto.APP_LABEL, if (detail) BackgroundTree.cap(it) else it) }
-        fun readOnce(): Result<TreeRead> {
-            waitForReady?.invoke()
-            return runCatching { readTree(id, pkg, scanOtherWindows = wantImage && shot != null,
-                inspectVisual = (localVisual || coordinates || coordinatePost != null) && shot?.local != null,
-                coordinates = coordinates, captureCoverage = true) }
-        }
-        var treeResult = readOnce()
         if (waitForReady != null) {
-            val until = SystemClock.uptimeMillis() + 3500
-            while (SystemClock.uptimeMillis() < until &&
-                (treeResult.isFailure || treeResult.getOrNull()?.elements.isNullOrEmpty())) {
-                if (Thread.currentThread().isInterrupted) throw InterruptedException()
-                sleepChecked(250)
-                treeResult = readOnce()
-            }
             PhoneDiagnosticsLog.event(if (treeResult.isSuccess) "background.tree.ready" else "background.tree.failed", linkedMapOf(
                 "displayId" to id,
                 "package" to pkg,
@@ -1634,7 +1625,8 @@ class PrivilegedDisplayCore internal constructor(
     private class CaptureResult(val jpeg: ByteArray, val raw: BackgroundPreviewState.RawFrame?, val local: ImageObservation?, val targetMatched: Boolean? = null)
 
     /** Null means only absent/black frames; other capture failures remain distinguishable. */
-    private fun capture(localVisual: Boolean = false, targetFrame: TargetFrameCheck? = null): CaptureResult? {
+    private fun capture(localVisual: Boolean = false, targetFrame: TargetFrameCheck? = null,
+                        timeoutMs: Long = BackgroundFrameReadiness.CAPTURE_TIMEOUT_MS): CaptureResult? {
         val ir = lock.withLock {
             if (pendingReader != null || readerAllocationUncertain) throw Fault("releasePending")
             val vd = display ?: throw Fault("displayMissing")
@@ -1654,7 +1646,7 @@ class PrivilegedDisplayCore internal constructor(
             }
         }
         try {
-            val deadline = SystemClock.uptimeMillis() + BackgroundFrameReadiness.CAPTURE_TIMEOUT_MS
+            val deadline = SystemClock.uptimeMillis() + timeoutMs
             for (attempt in 0..1) {
                 if (released.get() || Thread.currentThread().isInterrupted) throw Fault("cancelled")
                 if (attempt > 0 && SystemClock.uptimeMillis() >= deadline) return null
@@ -1668,15 +1660,9 @@ class PrivilegedDisplayCore internal constructor(
                 val capturedAt = SystemClock.uptimeMillis()
                 try {
                     val plane = image.planes.singleOrNull() ?: throw Fault("screenshotFailed")
-                    if (plane.pixelStride != 4 || plane.rowStride < width * 4) throw Fault("screenshotFailed")
-                    val pixels = ByteBuffer.allocate(width * height * 4)
-                    val src = plane.buffer.duplicate()
-                    for (row in 0 until height) {
-                        val start = row * plane.rowStride
-                        src.limit(start + width * 4); src.position(start)
-                        pixels.put(src)
-                    }
-                    pixels.flip()
+                    val retain = preview.acceptsCandidate()
+                    val pixels = BackgroundRgba.pack(plane.buffer, width, height, plane.pixelStride, plane.rowStride, retain)
+                        ?: throw Fault("screenshotFailed")
                     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                     try {
                         bitmap.copyPixelsFromBuffer(pixels)
@@ -1686,12 +1672,13 @@ class PrivilegedDisplayCore internal constructor(
                             BackgroundFrameReadiness.Next.RETRY -> Unit
                             BackgroundFrameReadiness.Next.READY -> {
                                 val buffer = ByteArrayOutputStream()
-                                tracePhase("dsh.bg.jpeg") {
+                                val encoded = tracePhase("dsh.bg.jpeg") {
                                     bitmap.compress(Bitmap.CompressFormat.JPEG, 80, buffer)
                                 }
+                                if (!encoded || buffer.size() == 0) throw Fault("screenshotFailed")
                                 // Reuse the already-copied RGBA buffer only for an active local preview.
                                 // No JPEG decode round-trip: both preview sources compare identical pixels.
-                                val raw = if (preview.acceptsCandidate())
+                                val raw = if (retain && preview.acceptsCandidate())
                                     BackgroundPreviewState.RawFrame(width, height, pixels.array()) else null
                                 // Sampling cannot turn an existing successful capture/action into a failure.
                                 val local = if (localVisual) try {
@@ -1712,24 +1699,10 @@ class PrivilegedDisplayCore internal constructor(
         } finally { /* reader kept for next frame; closed on release */ }
     }
 
-    private fun isMostlyBlack(bitmap: Bitmap): Boolean {
-        val stepX = (bitmap.width / 24).coerceAtLeast(1)
-        val stepY = (bitmap.height / 48).coerceAtLeast(1)
-        var dark = 0; var total = 0
-        var y = 0
-        while (y < bitmap.height) {
-            var x = 0
-            while (x < bitmap.width) {
-                val c = bitmap.getPixel(x, y)
-                val luma = ((c shr 16 and 0xff) * 30 + (c shr 8 and 0xff) * 59 + (c and 0xff) * 11) / 100
-                if (luma < 12) dark++
-                total++
-                x += stepX
-            }
-            y += stepY
+    private fun isMostlyBlack(bitmap: Bitmap): Boolean =
+        ScreenFrameContent.isBlank(bitmap.width, bitmap.height, background = true) { y, row ->
+            bitmap.getPixels(row, 0, row.size, 0, y, row.size, 1)
         }
-        return total > 0 && dark * 100 / total >= 98
-    }
 
     // ---- local, read-only preview ------------------------------------------
 
@@ -1817,15 +1790,8 @@ class PrivilegedDisplayCore internal constructor(
                 val image = reader?.acquireLatestImage()
                 if (image != null) try {
                     val plane = image.planes.singleOrNull() ?: throw Fault("screenshotFailed")
-                    if (plane.pixelStride != 4 || plane.rowStride < width * 4) throw Fault("screenshotFailed")
-                    val pixels = ByteBuffer.allocate(width * height * 4)
-                    val source = plane.buffer.duplicate()
-                    for (row in 0 until height) {
-                        val start = row * plane.rowStride
-                        source.limit(start + width * 4); source.position(start)
-                        pixels.put(source)
-                    }
-                    pixels.flip()
+                    val pixels = BackgroundRgba.pack(plane.buffer, width, height, plane.pixelStride, plane.rowStride)
+                        ?: throw Fault("screenshotFailed")
                     bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                     bitmap!!.copyPixelsFromBuffer(pixels)
                 } finally { image.close() }

@@ -8,28 +8,43 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const methods = MethodChannel('test/phone-policy-readback');
 
-  for (final key in ['localOcrEnabled', 'autoDismissEnabled']) {
-    late ProviderContainer container;
-    late List<MethodCall> calls;
-    late bool accepted;
-    Object? reported;
+  const keys = ['localOcrEnabled', 'autoDismissEnabled', 'pauseBackgroundOnScreenOff'];
+  late ProviderContainer container;
+  late List<MethodCall> calls;
+  late bool accepted;
+  Object? reported;
 
-    setUp(() {
-      calls = [];
-      accepted = true;
-      reported = true;
-      container = ProviderContainer.test(
-        overrides: [
-          phoneChannelProvider.overrideWithValue(PhoneChannel(methods: methods)),
-          phoneProvider.overrideWithBuild(
-            (ref, notifier) => const PhoneState(
-              loaded: true,
-              policies: PhonePolicies(localOcrEnabled: false, autoDismissEnabled: false),
+  setUp(() {
+    calls = [];
+    accepted = true;
+    reported = true;
+    container = ProviderContainer.test(
+      overrides: [
+        phoneChannelProvider.overrideWithValue(PhoneChannel(methods: methods)),
+        phoneProvider.overrideWithBuild(
+          (ref, notifier) => const PhoneState(
+            loaded: true,
+            policies: PhonePolicies(
+              localOcrEnabled: false,
+              autoDismissEnabled: false,
+              pauseBackgroundOnScreenOff: false,
             ),
           ),
-        ],
-      );
-    });
+        ),
+      ],
+    );
+  });
+
+  for (final key in keys) {
+    Future<bool> change(bool enabled) {
+      final controller = container.read(phoneProvider.notifier);
+      return switch (key) {
+        'localOcrEnabled' => controller.setLocalOcrEnabled(enabled),
+        'autoDismissEnabled' => controller.setAutoDismissEnabled(enabled),
+        'pauseBackgroundOnScreenOff' => controller.setPauseBackgroundOnScreenOff(enabled),
+        _ => throw StateError(key),
+      };
+    }
 
     Future<bool> write(WidgetTester tester, {bool enabled = true}) {
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(methods, (call) async {
@@ -38,21 +53,24 @@ void main() {
         if (call.method == 'getPolicies') return reported == null ? null : {key: reported};
         throw StateError('Unexpected call ${call.method}');
       });
-      final controller = container.read(phoneProvider.notifier);
-      return key == 'localOcrEnabled'
-          ? controller.setLocalOcrEnabled(enabled)
-          : controller.setAutoDismissEnabled(enabled);
+      return change(enabled);
     }
 
     bool? current() {
       final policies = container.read(phoneProvider).policies!;
-      return key == 'localOcrEnabled' ? policies.localOcrEnabled : policies.autoDismissEnabled;
+      return switch (key) {
+        'localOcrEnabled' => policies.localOcrEnabled,
+        'autoDismissEnabled' => policies.autoDismissEnabled,
+        'pauseBackgroundOnScreenOff' => policies.pauseBackgroundOnScreenOffReading,
+        _ => throw StateError(key),
+      };
     }
 
     testWidgets('$key reports success only after matching readback', (tester) async {
       expect(await write(tester), isTrue);
       expect(calls.map((call) => call.method), ['setPolicies', 'getPolicies']);
       expect(calls.first.arguments, {key: true});
+      expect(calls.last.arguments, {'includeLabels': false});
       expect(current(), isTrue);
     });
 
@@ -95,13 +113,13 @@ void main() {
       final controller = container.read(phoneProvider.notifier);
       final pending = controller.refreshPolicies();
       await tester.pump();
-      final ocr = key == 'localOcrEnabled';
-      expect(await (ocr ? controller.setLocalOcrEnabled(true) : controller.setAutoDismissEnabled(true)), isTrue);
-      snapshot.complete({'localOcrEnabled': !ocr, 'autoDismissEnabled': ocr});
+      expect(await change(true), isTrue);
+      snapshot.complete({for (final field in keys) field: field != key});
       await pending;
       final policies = container.read(phoneProvider).policies!;
       expect(policies.localOcrEnabled, isTrue);
       expect(policies.autoDismissEnabled, isTrue);
+      expect(policies.pauseBackgroundOnScreenOff, isTrue);
     });
 
     testWidgets('$key keeps a newer full refresh when an older readback finishes last', (tester) async {
@@ -112,9 +130,7 @@ void main() {
         return ++reads == 1 ? await first.future : {key: false};
       });
       final controller = container.read(phoneProvider.notifier);
-      final old = key == 'localOcrEnabled'
-          ? controller.setLocalOcrEnabled(true)
-          : controller.setAutoDismissEnabled(true);
+      final old = change(true);
       await tester.pump();
       expect(reads, 1);
       await controller.refreshPolicies();
@@ -132,9 +148,7 @@ void main() {
         return ++reads == 1 ? await first.future : await second.future;
       });
       final controller = container.read(phoneProvider.notifier);
-      final old = key == 'localOcrEnabled'
-          ? controller.setLocalOcrEnabled(true)
-          : controller.setAutoDismissEnabled(true);
+      final old = change(true);
       await tester.pump();
       final refresh = controller.refreshPolicies();
       await tester.pump();
@@ -153,9 +167,6 @@ void main() {
         if (call.method == 'setPolicies') return true;
         return ++reads == 1 ? await first.future : {key: false};
       });
-      final controller = container.read(phoneProvider.notifier);
-      Future<bool> change(bool enabled) =>
-          key == 'localOcrEnabled' ? controller.setLocalOcrEnabled(enabled) : controller.setAutoDismissEnabled(enabled);
       final old = change(true);
       await tester.pump();
       expect(reads, 1);

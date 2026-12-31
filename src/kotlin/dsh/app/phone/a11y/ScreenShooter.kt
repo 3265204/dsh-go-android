@@ -143,7 +143,11 @@ internal class ScreenShooter(private val service: AccessibilityService, private 
             try {
                 draw(scaled, marks, secrets, origin, sx, sy, redactions.redactedBounds)
                 val out = ByteArrayOutputStream()
-                scaled.compress(Bitmap.CompressFormat.JPEG, 80, out)
+                val encoded = scaled.compress(Bitmap.CompressFormat.JPEG, 80, out) && out.size() > 0
+                if (!encoded) return Shot(null, null, geometry, false, "截图失败", takenAt, // l10n:keep agent screenshot result
+                    observation, localText, bitmap.width, bitmap.height, viewport,
+                    capturedWindowId = if (useWindow) window.id else null,
+                    hiddenOverlayWindowIds = hiddenOverlayWindowIds)
                 return Shot(out.toByteArray(), "image/jpeg", geometry, false, null, takenAt,
                     observation, localText, bitmap.width, bitmap.height, viewport,
                     capturedWindowId = if (useWindow) window.id else null,
@@ -237,16 +241,10 @@ internal class ScreenShooter(private val service: AccessibilityService, private 
         return Raw(null, false, "截图失败")
     }
 
-    /** ≥ 97% of a 32×32 sample near-black: a FLAG_SECURE layer blanked out of a display capture. */
-    private fun looksBlack(bitmap: Bitmap): Boolean {
-        var dark = 0
-        val n = 32
-        for (i in 0 until n) for (j in 0 until n) {
-            val c = bitmap.getPixel((bitmap.width - 1) * i / (n - 1), (bitmap.height - 1) * j / (n - 1))
-            if (max(Color.red(c), max(Color.green(c), Color.blue(c))) < 12) dark++
+    private fun looksBlack(bitmap: Bitmap): Boolean =
+        ScreenFrameContent.isBlank(bitmap.width, bitmap.height, background = false) { y, row ->
+            bitmap.getPixels(row, 0, row.size, 0, y, row.size, 1)
         }
-        return dark >= n * n * 97 / 100
-    }
 
     private fun draw(bitmap: Bitmap, marks: List<ScreenElement>, secrets: List<Box>, origin: Box, sx: Float, sy: Float,
                      ocrRedactions: List<Box>) {

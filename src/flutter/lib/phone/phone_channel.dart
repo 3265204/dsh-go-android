@@ -112,11 +112,12 @@ class PhonePrivilegedKeepStatus {
     this.reasonCode,
   });
 
-  factory PhonePrivilegedKeepStatus.parse(Object? value) {
+  static PhonePrivilegedKeepStatus? parse(Object? value) {
     final m = _map(value);
-    if (m.isEmpty) return const PhonePrivilegedKeepStatus();
+    final enabled = _maybeFlag(m['enabled']);
+    if (enabled == null) return null;
     return PhonePrivilegedKeepStatus(
-      enabled: _flag(m['enabled']),
+      enabled: enabled,
       mode: PhonePrivilegedMode.tryParse(m['mode']) ?? PhonePrivilegedMode.off,
       phase: PhoneKeepPhase.parse(m['phase']),
       reasonCode: _text(m['reasonCode']),
@@ -145,11 +146,12 @@ class PhonePrivilegedStatus {
     final m = _map(value);
     if (m['v'] is! int || m['v'] != 1) return null;
     final parsed = PhonePrivilegedMode.tryParse(m['mode']);
+    if (parsed == null) return null;
     final supported = [for (final name in _strings(m['supportedModes'])) ?PhonePrivilegedMode.tryParse(name)];
     final recommended = PhonePrivilegedMode.tryParse(m['recommendedMode']);
     const grantPaths = {'granted', 'shizuku', 'shizukuPermission', 'sui', 'suiPermission', 'root', 'adb', 'setup'};
     return PhonePrivilegedStatus(
-      mode: parsed ?? PhonePrivilegedMode.off,
+      mode: parsed,
       ready: supported.contains(parsed) && _flag(m['ready']),
       reason: _text(m['reason']),
       supportedModes: supported.toSet().toList(),
@@ -167,7 +169,7 @@ class PhonePrivilegedStatus {
   final PhonePrivilegedMode recommendedMode;
   final String grantPath;
   final bool rootSelected;
-  final PhonePrivilegedKeepStatus keep;
+  final PhonePrivilegedKeepStatus? keep;
 }
 
 class PhoneA11yStatus {
@@ -300,7 +302,10 @@ class PhoneBackgroundStatus {
     root: PhoneRootStatus.fromMap(_map(m['root'])),
     privileged: PhonePrivilegedStatus.parse(m['privileged']),
     viewport: PhoneBackgroundViewport.fromMap(_map(m['viewport'])),
-    previewVersion: _int(_map(m['preview'])['v']),
+    previewVersion: switch (m['preview']) {
+      {'v': final int v, 'enabled': bool _} => v,
+      _ => null,
+    },
     previewEnabled: _flag(_map(m['preview'])['enabled']),
     parallelism: BackgroundParallelism.parse(m['parallelism']),
   );
@@ -1058,8 +1063,8 @@ class PhonePolicies {
     this.unlocks = const {},
     this.localOcrEnabled,
     this.autoDismissEnabled,
-    this.pauseBackgroundOnScreenOff = false,
-  });
+    bool? pauseBackgroundOnScreenOff,
+  }) : pauseBackgroundOnScreenOffReading = pauseBackgroundOnScreenOff;
 
   factory PhonePolicies.fromMap(Map<Object?, Object?> m) {
     final defaults = _map(m['defaults']);
@@ -1078,7 +1083,7 @@ class PhonePolicies {
       defaultConfirm: _strings(defaults['confirmEveryWritePackages']),
       localOcrEnabled: _maybeFlag(m['localOcrEnabled']),
       autoDismissEnabled: _maybeFlag(m['autoDismissEnabled']),
-      pauseBackgroundOnScreenOff: m['pauseBackgroundOnScreenOff'] == true,
+      pauseBackgroundOnScreenOff: _maybeFlag(m['pauseBackgroundOnScreenOff']),
       // Only an explicit true lifts a rule.
       unlocks: {
         for (final u in PhoneUnlock.values)
@@ -1111,7 +1116,10 @@ class PhonePolicies {
   final bool? autoDismissEnabled;
 
   /// Local pause preference only; never authorizes input while locked.
-  final bool pauseBackgroundOnScreenOff;
+  bool get pauseBackgroundOnScreenOff => pauseBackgroundOnScreenOffReading ?? false;
+
+  /// An absent legacy preference is off by default, but cannot confirm a write.
+  final bool? pauseBackgroundOnScreenOffReading;
 
   PhonePolicies withUnlock(PhoneUnlock unlock, bool on) => PhonePolicies(
     denyPackages: denyPackages,
@@ -1124,7 +1132,7 @@ class PhonePolicies {
     unlocks: on ? {...unlocks, unlock} : ({...unlocks}..remove(unlock)),
     localOcrEnabled: localOcrEnabled,
     autoDismissEnabled: autoDismissEnabled,
-    pauseBackgroundOnScreenOff: pauseBackgroundOnScreenOff,
+    pauseBackgroundOnScreenOff: pauseBackgroundOnScreenOffReading,
   );
 
   PhonePolicies withLocalOcrEnabled(bool? enabled) => PhonePolicies(
@@ -1138,7 +1146,7 @@ class PhonePolicies {
     unlocks: unlocks,
     localOcrEnabled: enabled,
     autoDismissEnabled: autoDismissEnabled,
-    pauseBackgroundOnScreenOff: pauseBackgroundOnScreenOff,
+    pauseBackgroundOnScreenOff: pauseBackgroundOnScreenOffReading,
   );
 
   PhonePolicies withAutoDismissEnabled(bool? enabled) => PhonePolicies(
@@ -1152,10 +1160,10 @@ class PhonePolicies {
     unlocks: unlocks,
     localOcrEnabled: localOcrEnabled,
     autoDismissEnabled: enabled,
-    pauseBackgroundOnScreenOff: pauseBackgroundOnScreenOff,
+    pauseBackgroundOnScreenOff: pauseBackgroundOnScreenOffReading,
   );
 
-  PhonePolicies withPauseBackgroundOnScreenOff(bool enabled) => PhonePolicies(
+  PhonePolicies withPauseBackgroundOnScreenOff(bool? enabled) => PhonePolicies(
     denyPackages: denyPackages,
     confirmEveryWritePackages: confirmEveryWritePackages,
     alwaysAllowEnabled: alwaysAllowEnabled,
@@ -1209,7 +1217,7 @@ class PhonePolicies {
       unlocks: unlocks,
       localOcrEnabled: localOcrEnabled,
       autoDismissEnabled: autoDismissEnabled,
-      pauseBackgroundOnScreenOff: pauseBackgroundOnScreenOff,
+      pauseBackgroundOnScreenOff: pauseBackgroundOnScreenOffReading,
     );
   }
 
@@ -1225,7 +1233,7 @@ class PhonePolicies {
     unlocks: unlocks,
     localOcrEnabled: localOcrEnabled,
     autoDismissEnabled: autoDismissEnabled,
-    pauseBackgroundOnScreenOff: pauseBackgroundOnScreenOff,
+    pauseBackgroundOnScreenOff: pauseBackgroundOnScreenOffReading,
   );
 }
 
@@ -1664,9 +1672,13 @@ class PhoneChannel {
 
   Future<PhoneResult> adbConnect({int? port}) => _result('adbConnect', port == null ? null : {'port': port});
 
-  Future<PhonePolicies?> getPolicies() async {
+  /// Switch readback does not need Android package labels.
+  Future<PhonePolicies?> getPolicies({bool includeLabels = true}) async {
     try {
-      final map = await _methods.invokeMapMethod<Object?, Object?>('getPolicies');
+      final map = await _methods.invokeMapMethod<Object?, Object?>(
+        'getPolicies',
+        includeLabels ? null : const {'includeLabels': false},
+      );
       return map == null ? null : PhonePolicies.fromMap(map);
     } on MissingPluginException {
       return null;

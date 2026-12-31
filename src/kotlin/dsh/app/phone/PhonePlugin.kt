@@ -559,7 +559,9 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
                 val live = stillWanted(privilegedActions.snapshot())
                 async(result) { control.background.adbConnect(call.argument<Int>("port"), live) }
             }
-            "getPolicies" -> async(result) { control.policiesMap() }
+            "getPolicies" -> async(result) {
+                control.policiesMap(includeLabels = call.argument<Boolean>("includeLabels") != false)
+            }
             "appRuleCandidates" -> async(result) { control.system.apps().associate { it.packageName to it.label } }
             "setPolicies" -> async(result) { control.setPolicies(call.arguments as? Map<*, *>) }
             "actionLog" -> result.success(control.log.toMaps(call.argument<Int>("limit") ?: 100))

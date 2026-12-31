@@ -17,13 +17,27 @@ class _PreviewHarness {
   final WidgetTester tester;
   final enabled = ValueNotifier(true);
   final calls = <String>[];
+  final arguments = <Object?>[];
+  Completer<void>? cancellation;
+
+  Future<void> event(String state, int generation, int sequence, {int taskId = 18}) async {
+    final data = _events.codec.encodeSuccessEnvelope({
+      'taskId': taskId,
+      'generation': generation,
+      'sequence': sequence,
+      'state': state,
+    });
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(_events.name, data, null);
+    await tester.pump();
+  }
 
   Future<void> open() async {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(_methods, (call) async {
-      expect(call.arguments, {'taskId': 18});
+      arguments.add(call.arguments);
       calls.add(call.method);
+      if (call.method == 'cancel') await cancellation?.future;
       return null;
     });
     addTearDown(() {
@@ -63,6 +77,7 @@ class _PreviewHarness {
   Future<void> close() async {
     await tester.tap(find.text(appL10n.commonClose));
     await tester.pumpAndSettle();
+    expect(arguments, everyElement({'taskId': 18}));
   }
 }
 
@@ -81,6 +96,36 @@ void main() {
 
     await preview.close();
     expect(preview.calls, ['listen', 'cancel']);
+  });
+
+  testWidgets('resume waits for native cancellation and coalesces rapid visibility changes', (tester) async {
+    final preview = _PreviewHarness(tester);
+    await preview.open();
+    preview.cancellation = Completer<void>();
+    for (var i = 0; i < 20; i++) {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+    }
+    expect(preview.calls, ['listen', 'cancel']);
+    preview.cancellation!.complete();
+    await tester.pumpAndSettle();
+    expect(preview.calls, ['listen', 'cancel', 'listen']);
+    await preview.close();
+    expect(preview.calls, ['listen', 'cancel', 'listen', 'cancel']);
+  });
+
+  testWidgets('late, duplicate and other-task messages cannot clear a protected frame', (tester) async {
+    final preview = _PreviewHarness(tester);
+    await preview.open();
+    await preview.event('protected', 2, 3);
+    await preview.event('waiting', 1, 99);
+    await preview.event('waiting', 2, 3);
+    await preview.event('waiting', 2, 4, taskId: 19);
+    expect(find.text(appL10n.phonePreviewUnavailable), findsOneWidget);
+    await preview.event('waiting', 3, 0);
+    expect(find.text(appL10n.phonePreviewWaiting), findsOneWidget);
+    await preview.close();
   });
 
   testWidgets('stream shutdown moves the viewer out of a permanent wait, without opening a new stream', (tester) async {

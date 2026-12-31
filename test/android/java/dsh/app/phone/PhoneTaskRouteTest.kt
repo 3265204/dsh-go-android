@@ -12,6 +12,7 @@ import org.junit.Test
 /** Exercise the real admission, operator and handoff paths with in-memory screens only. */
 class PhoneTaskRouteTest : PhoneEnv, UserGate {
     private var ready = true
+    private var readinessChecks = 0
     private var policy = PhonePolicies()
     private var locked = false
     private val modes = mutableMapOf<String, ConfirmMode>()
@@ -45,7 +46,7 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
     override fun enabled() = true
     override fun policies() = policy
     override fun isLocked() = locked
-    override fun backgroundReady() = ready
+    override fun backgroundReady() = ready.also { readinessChecks++ }
     override fun ownsBackground(owner: PhoneTasks.Owner) =
         resource?.let { owner.taskId == it.taskId && owner.lifecycle == it.lifecycle } == true
     override fun backgroundUnavailable() = "offline"
@@ -108,6 +109,41 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
             assertTrue(call("tap", mapOf("screen" to "b2", "id" to 1)).isError)
         }
         assertEquals(1, writes.size)
+    }
+
+    @Test fun explicitScreenSkipsUnrelatedConnectionChecks() {
+        assertFalse(call("screen", mapOf("background" to false)).isError)
+        assertEquals(listOf(MAIN), reads)
+        assertEquals(0, readinessChecks)
+    }
+
+    @Test fun activeBackgroundUsesOneRoutingCheckAndStopsOldCallsAcrossScreenOff() {
+        assertFalse(call("screen").isError)
+        val owner = checkNotNull(resource)
+        val task = checkNotNull(sessions.task(owner.taskId))
+        val beforePause = legacy.tasks.admissionEpoch()
+        val pending = sessions.admit(null)
+        assertFalse(sessions.pauseIdleBackground(setOf(owner.taskId)))
+        assertFalse(sessions.run(pending, "screen", emptyMap()).isError)
+        assertTrue(sessions.pauseIdleBackground(setOf(owner.taskId)))
+        assertTrue(legacy.tasks.pausedByScreenOff())
+        assertTrue(call("screen").isError)
+        assertFalse(sessions.resumeRetained(task, PhoneTasks.Owner(owner.taskId, owner.lifecycle - 1, true)))
+        assertTrue(sessions.resumeRetained(task, owner))
+        assertFalse(sessions.resumeRetained(task, owner))
+        assertTrue(legacy.tasks.begin(beforePause) is PhoneTasks.Begin.Refused)
+        assertEquals(listOf(BACKGROUND, BACKGROUND), reads)
+        repeat(20) { assertFalse(call("screen").isError) }
+        assertEquals(List(22) { BACKGROUND }, reads)
+        assertEquals(1, readinessChecks)
+    }
+
+    @Test fun wrongOrMissingBackgroundScreenCannotPauseAnUnrelatedTask() {
+        assertFalse(call("screen").isError)
+        val taskId = checkNotNull(resource).taskId
+        assertFalse(sessions.pauseIdleBackground(emptySet()))
+        assertFalse(sessions.pauseIdleBackground(setOf(taskId + 1)))
+        assertFalse(legacy.tasks.isPaused)
     }
 
     @Test fun boundWithoutHistorySurvivesReadinessLossAndNeverFallsThroughToMain() {

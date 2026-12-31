@@ -362,19 +362,15 @@ class PhoneCore(
 
     /** Resolve omitted targets only. A contradictory explicit target is rejected, never rewritten. */
     private fun preferBackground(name: String, args: Map<String, Any?>): Map<String, Any?> {
-        if (name != PhoneToolCatalog.OPEN && name != PhoneToolCatalog.SCREEN && name != PhoneToolCatalog.RUN) return args
-        if (preferredScreen() != PhoneScreen.BACKGROUND) return args
         val a = Args(args)
-        return when (name) {
-            PhoneToolCatalog.OPEN ->
-                if (a.str("app") != null && a.str("url") == null && !a.provided("background"))
-                    args + ("background" to true) else args
-            PhoneToolCatalog.SCREEN ->
-                if (!a.provided("background")) args + ("background" to true) else args
-            PhoneToolCatalog.RUN ->
-                if (!a.provided("skill") && !a.provided("screen")) args + ("screen" to "background") else args
-            else -> args
+        val needsDefault = when (name) {
+            PhoneToolCatalog.OPEN -> a.str("app") != null && a.str("url") == null && !a.provided("background")
+            PhoneToolCatalog.SCREEN -> !a.provided("background")
+            PhoneToolCatalog.RUN -> !a.provided("skill") && !a.provided("screen")
+            else -> false
         }
+        if (!needsDefault || preferredScreen() != PhoneScreen.BACKGROUND) return args
+        return if (name == PhoneToolCatalog.RUN) args + ("screen" to "background") else args + ("background" to true)
     }
 
     /** Cheap refusals must not start a native task or acquire a screen lease. */
