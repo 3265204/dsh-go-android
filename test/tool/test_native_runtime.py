@@ -87,6 +87,10 @@ class NativeBundleTest(unittest.TestCase):
             for name, dest in (("deps", "opt"), ("dsh", "opt/dsh")):
                 with tarfile.open(assets.parent / f"{name}.tgz") as archive:
                     archive.extractall(Path(tmp) / dest, filter="data")
+            wasm = Path(tmp) / "opt/node_modules/@img/sharp-wasm32"
+            for name in ("index.cjs", "LICENSE", "README.md", "versions.json"):
+                self.assertTrue((wasm / name).is_file(), name)
+            self.assertTrue(any((wasm / "lib").glob("*.wasm")))
             dsh = Path(tmp) / "opt/dsh"
             scope = dsh / "node_modules/@deepseek-ai"
             for name in ("dsh-web-frontend/dist/index.html", "dsh-client-ui-session/lib/client.js",

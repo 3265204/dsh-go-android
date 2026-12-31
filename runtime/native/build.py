@@ -119,6 +119,9 @@ def android_modules(root):
 def include(path, dsh):
     if path.name == ".package-lock.json" or path.name.endswith((".map", ".ts", ".mts", ".cts", ".node", ".so", ".a", ".o")):
         return False
+    # This package carries the license table for the libraries linked into its WASM build here.
+    if path == Path("@img/sharp-wasm32/README.md"):
+        return True
     if path.name.lower().startswith(("readme.", "changelog.", "contributing.")):
         return False
     if any(p in ("test", "tests", "docs", "examples", "__tests__", ".bin", ".github") for p in path.parts):
