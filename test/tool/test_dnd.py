@@ -313,6 +313,29 @@ class VirtualDisplayRunnerTest(unittest.TestCase):
             with self.subTest(args=args), patch.dict(self.reads, {args: value}), self.assertRaises(SystemExit):
                 virtual.check_device(self.apk)
 
+    def test_window_replacement_stays_on_the_owned_synthetic_task(self):
+        primary = [(0, virtual.EDITOR, "2"), (0, virtual.SINGLE, "1")]
+        original = primary + [(7, virtual.NOTES, "3")]
+        window = ("Window #11 Window{abc u0 dsh.fixture.notes/dsh.fixture.SampleActivity}\n"
+                  "    mDrawState=HAS_DRAWN\n    isOnScreen=true")
+        with patch.object(virtual, "states", return_value={0: "ON", 7: "ON"}), \
+                patch.object(virtual, "sample_tasks", return_value=original) as tasks, \
+                patch.object(virtual, "shell") as shell:
+            for display in (0, 8):
+                with self.assertRaises(SystemExit):
+                    virtual.checkpoint("replace", display, primary)
+            tasks.return_value = original + [(7, virtual.EDITOR, "4")]
+            with self.assertRaises(SystemExit):
+                virtual.checkpoint("replace", 7, primary)
+            tasks.return_value = original
+            shell.assert_not_called()
+            new = window.replace("abc", "def")
+            shell.side_effect = [window, "Status: ok", new + "\nSplash Screen dsh.fixture.notes EXITING", new, new]
+            virtual.checkpoint("replace", 7, primary)
+            self.assertEqual(shell.call_args_list[1].args, ("am", "start", "-W", "--display", "7",
+                             "--activity-clear-task", "--activity-no-animation", "-n",
+                             virtual.NOTES + "/dsh.fixture.SampleActivity"))
+
     def test_two_instances_of_the_same_app_are_kept_on_separate_displays(self):
         def entry(app, task):
             return f" * Hist  #0: ActivityRecord{{ u0 {app}/dsh.fixture.SampleActivity t{task}}}"

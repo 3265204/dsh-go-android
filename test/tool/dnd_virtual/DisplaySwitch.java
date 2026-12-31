@@ -110,18 +110,22 @@ public final class DisplaySwitch extends FixturePeer {
         }
     }
 
+    private Bundle coordinate(String pkg, Bundle current) {
+        require(current.getInt("backgroundCoordinates") == 1, "coordinate receipt missing");
+        Bundle tap = request("coordinate", pkg);
+        tap.remove("localVisual");
+        tap.putInt("backgroundCoordinates", 1);
+        tap.putString("coordinateObservation", current.getString("coordinateObservation"));
+        tap.putString("gesture", "tap");
+        tap.putInt("x", current.getInt("coordinateWidth") / 2);
+        tap.putInt("y", current.getInt("coordinateHeight") / 2);
+        return tap;
+    }
+
     private void click(String pkg, int previous) throws IOException {
         Bundle current = read(pkg, previous);
-        Bundle tap = request(coordinates ? "coordinate" : "tap", pkg);
-        if (coordinates) {
-            require(current.getInt("backgroundCoordinates") == 1, "coordinate receipt missing");
-            tap.remove("localVisual");
-            tap.putInt("backgroundCoordinates", 1);
-            tap.putString("coordinateObservation", current.getString("coordinateObservation"));
-            tap.putString("gesture", "tap");
-            tap.putInt("x", current.getInt("coordinateWidth") / 2);
-            tap.putInt("y", current.getInt("coordinateHeight") / 2);
-        } else {
+        Bundle tap = coordinates ? coordinate(pkg, current) : request("tap", pkg);
+        if (!coordinates) {
             tap.putString("openedPkg", pkg);
             tap.putInt("element", 1);
             tap.putString("expectRole", current.getStringArray("role")[0]);
@@ -140,7 +144,16 @@ public final class DisplaySwitch extends FixturePeer {
     private void check() throws IOException {
         try {
             open(A, 0);
-            read(A, 0);
+            Bundle first = read(A, 0);
+            if (coordinates) {
+                checkpoint("replace");
+                Bundle rejected = exchange(coordinate(A, first));
+                require(!rejected.getBoolean("ok") && "targetChanged".equals(rejected.getString("error"))
+                        && !rejected.getBoolean("actionAttempted", true) && !rejected.containsKey("imageBytes"),
+                        "old coordinates accepted on a replacement window");
+                read(A, 0);
+                System.out.println("DSH replacement rejected before input");
+            }
             checkpoint("lock");
             Bundle single = exchange(launchRequest(SINGLE));
             require(!single.getBoolean("ok") && "targetOnOtherDisplay".equals(single.getString("error"))

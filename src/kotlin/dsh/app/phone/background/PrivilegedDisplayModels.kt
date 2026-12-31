@@ -27,7 +27,8 @@ internal data class TargetSnapshot(val run: String, val windowId: Int, val index
 
 internal data class OpenTarget(val intent: Intent?, val uid: Int, val mayReuseOtherTask: Boolean)
 
-internal class Shown(val packageName: String, val uid: Int?, val uidFromTask: Boolean) {
+internal class Shown(val packageName: String, val uid: Int?, val uidFromTask: Boolean,
+                     val taskId: Int, val activity: String) {
     val identity: PhoneAppIdentity? get() = uid?.let { PhoneAppIdentity(packageName, it) }
 }
 

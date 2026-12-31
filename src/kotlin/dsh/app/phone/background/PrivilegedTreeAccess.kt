@@ -21,7 +21,8 @@ internal class PrivilegedTreeAccess(private val context: Context) {
     fun isIdle(): Boolean = transactions.isIdle()
     fun ready(): Boolean = transactions.ready()
     fun closeOwned(scope: Any): Boolean = transactions.closeOwned(scope)
-    fun <T> read(scope: Any, display: Display, pkg: String, unavailable: String, body: (UiAutomation) -> T): T = try {
+    fun <T> read(scope: Any, display: Display, pkg: String, unavailable: String,
+                 body: (UiAutomation, (Int) -> IBinder?) -> T): T = try {
         transactions.read(scope, { TreeConnection(context, pkg) }) { connection ->
             val automation = try { tracePhase("dsh.bg.treeConnect") { connection.open(display) } }
                 catch (error: Throwable) {
@@ -30,7 +31,7 @@ internal class PrivilegedTreeAccess(private val context: Context) {
                         "displayId" to display.displayId, "package" to pkg))
                     throw Failure(unavailable)
                 }
-            body(automation)
+            body(automation, connection::windowToken)
         }
     } catch (_: TreeTransactions.CleanupPending) { throw Failure("treeCleanupPending") }
 
@@ -46,11 +47,27 @@ internal class PrivilegedTreeAccess(private val context: Context) {
             .getMethod("asInterface", IBinder::class.java).invoke(null,
                 Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java)
                     .invoke(null, Context.ACCESSIBILITY_SERVICE))
+        private val userId by lazy {
+            Class.forName("android.os.UserHandle").getMethod("getUserId", Int::class.javaPrimitiveType)
+                .invoke(null, context.applicationInfo.uid) as Int
+        }
         private val token = Binder()
         private val registration = TreeRegistration<Any> { original ->
             managerType.getMethod("unregisterUiTestAutomationService", clientType).invoke(manager, original)
         }
         private var automation: UiAutomation? = null
+
+        // Resolve only while this device's window list is registered. If Android does not
+        // provide the token, retain the exact accessibility ID check across reads.
+        fun windowToken(id: Int): IBinder? = try {
+            val int = Int::class.javaPrimitiveType
+            (managerType.getMethod("getWindowToken", int, int).invoke(manager, id, userId) as? IBinder)
+                ?.takeIf { it.isBinderAlive }
+        } catch (_: ReflectiveOperationException) {
+            null
+        } catch (_: SecurityException) {
+            null
+        }
 
         fun open(display: Display): UiAutomation {
             if (Build.VERSION.SDK_INT < 34) throw Failure("textConnectionUnavailable")
@@ -86,8 +103,6 @@ internal class PrivilegedTreeAccess(private val context: Context) {
             }
             AccessibilityServiceInfo::class.java.getMethod("setCapabilities", Int::class.javaPrimitiveType)
                 .invoke(info, AccessibilityServiceInfo.CAPABILITY_CAN_RETRIEVE_WINDOW_CONTENT)
-            val userId = Class.forName("android.os.UserHandle").getMethod("getUserId", Int::class.javaPrimitiveType)
-                .invoke(null, context.applicationInfo.uid)
             val method = managerType.getMethod("registerUiTestAutomationService", IBinder::class.java, clientType,
                 AccessibilityServiceInfo::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
             registration.register(value) { original ->

@@ -124,7 +124,44 @@ def sample_tasks():
     return targets
 
 
+def replace_window(display, primary):
+    """Keep app, activity, task, content and geometry but replace the actual Android window."""
+    def windows():
+        dump = shell("dumpsys", "window", "windows")
+        # am start -W may return with the temporary starting surface still above the new Activity.
+        if f"Splash Screen {NOTES}" in dump:
+            return []
+        pattern = re.compile(r"Window #\d+ Window\{([0-9a-f]+) u\d+ " + re.escape(NOTES) + r"/dsh\.fixture\.SampleActivity\}")
+        return [match[1] for section in re.split(r"(?=Window #\d+ Window\{)", dump)
+                if (match := pattern.match(section)) and "mDrawState=HAS_DRAWN" in section and "isOnScreen=true" in section]
+
+    tasks = sample_tasks()
+    require(display > 0 and states().get(display) == "ON" and [t for t in tasks if t[0] == 0] == primary and
+            [(screen, app) for screen, app, _ in tasks if screen != 0] == [(display, NOTES)],
+            "Expected one disposable app on the owned display")
+    deadline = time.monotonic() + 5
+    old = windows()
+    while len(old) != 1 and time.monotonic() < deadline:
+        time.sleep(.1)
+        old = windows()
+    require(len(old) == 1 and sample_tasks() == tasks, "Original window missing")
+    result = shell("am", "start", "-W", "--display", str(display), "--activity-clear-task", "--activity-no-animation",
+                   "-n", f"{NOTES}/dsh.fixture.SampleActivity")
+    require("Status: ok" in result, "Could not replace the test window")
+    deadline = time.monotonic() + 5
+    stable = None
+    while time.monotonic() < deadline:
+        new = windows()
+        if len(new) == 1 and new != old and new == stable and sample_tasks() == tasks:
+            return
+        stable = new
+        time.sleep(.1)
+    raise SystemExit("Could not verify a new window in the original task")
+
+
 def checkpoint(stage, display, primary):
+    if stage == "replace":
+        return replace_window(display, primary)
     if stage == "lock":
         require(states().get(0) == "ON", "The emulator was already asleep")
         shell("input", "keyevent", "223")
@@ -163,6 +200,7 @@ def verify_peer(dsh, orientation, cycles, tap="element"):
         timer.start()
         try:
             passed = False
+            expected = (["replace"] if tap == "coordinate" else []) + ["lock"] + ["editor", "notes"] * cycles
             checkpoints = []
             display_id = None
             for line in peer.stdout:
@@ -171,6 +209,8 @@ def verify_peer(dsh, orientation, cycles, tap="element"):
                 message = line.strip()
                 if message.startswith("DSH CHECK "):
                     _, _, stage, display = message.split()
+                    require(len(checkpoints) < len(expected) and stage == expected[len(checkpoints)],
+                            "Unexpected display checkpoint")
                     if display_id is None:
                         display_id = int(display)
                     require(display_id > 0 and int(display) == display_id, "Changed virtual display")
@@ -181,7 +221,6 @@ def verify_peer(dsh, orientation, cycles, tap="element"):
                 else:
                     print(message, flush=True)
                     passed = message == "DSH PASS"
-            expected = ["lock"] + ["editor", "notes"] * cycles
             require(peer.wait() == 0 and passed and checkpoints == expected, "Virtual display test failed")
             require(display_id not in states(), "Virtual display was not released")
             require(sample_tasks() == primary, "Release changed a primary task or left a duplicate")

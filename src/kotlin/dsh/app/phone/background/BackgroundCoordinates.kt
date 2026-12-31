@@ -56,11 +56,23 @@ internal class BackgroundCoordinateObservation private constructor(
         scope.owner == current.owner && scope.target == current.target && (!scope.uidFromTask || current.uidFromTask)
     fun matches(current: Scope, window: BackgroundVisualObservation.Window?, context: String?,
                 geometry: ImageGeometry, now: Long, action: BackgroundCoordinateRequest? = null,
-                nativeContext: BackgroundCoordinateContext? = null): Boolean =
-        sameScope(current) && this.window == window &&
-            (this.context == context || action?.gesture == "tap" &&
-                this.nativeContext?.ordinaryTapMatches(nativeContext, action.x, action.y) == true) &&
-            image.geometry == geometry && image.isFresh(now)
+                nativeContext: BackgroundCoordinateContext? = null): Boolean {
+        if (!sameScope(current) || window == null || image.geometry != geometry || !image.isFresh(now)) return false
+        val before = this.nativeContext?.window
+        val after = nativeContext?.window
+        if (before != null || after != null) {
+            if (before == null || after == null || before.id != this.window.id || after.id != window.id ||
+                !before.sameOwner(after)) return false
+        }
+        if (this.window.id != window.id) {
+            // Reconnecting UiAutomation can renumber a live window. Only a verified task
+            // and the same Android window with an otherwise identical tree can survive it.
+            return before != null && scope.uidFromTask && current.uidFromTask && window.id >= 0 &&
+                this.window == window.copy(id = this.window.id) && this.context == context
+        }
+        return this.window == window && (this.context == context || action?.gesture == "tap" &&
+            this.nativeContext?.ordinaryTapMatches(nativeContext, action.x, action.y) == true)
+    }
 
     fun change(current: Scope?, window: BackgroundVisualObservation.Window?, after: ImageObservation?,
                safe: Boolean, now: Long): String {

@@ -7,7 +7,13 @@ import java.nio.ByteBuffer
 import java.security.MessageDigest
 
 /** One native tree's hashes and geometry; no raw field text survives with the image receipt. */
-internal class BackgroundCoordinateContext(nodes: List<Node>, eligible: List<Int>) {
+internal class BackgroundCoordinateContext(nodes: List<Node>, eligible: List<Int>, val window: Window? = null) {
+    // Local to the peer. The Android window token is never put in a reply or an input event.
+    class Window(val id: Int, private val token: Any, private val task: Int, private val activity: String) {
+        fun sameOwner(other: Window): Boolean = token === other.token && task >= 0 && task == other.task &&
+            activity.isNotBlank() && activity == other.activity
+    }
+
     private val nodes = nodes.toList()
     private val eligible = eligible.toList()
 
@@ -40,7 +46,7 @@ internal class BackgroundCoordinateContext(nodes: List<Node>, eligible: List<Int
         fun record(whole: MessageDigest, fields: List<String?>, metadata: IntArray, facts: VisualNode): Node {
             val full = MessageDigest.getInstance("SHA-256")
             val fixed = MessageDigest.getInstance("SHA-256")
-            // Keep the old whole-tree bytes exactly; long fields enter the hashes without truncation.
+            // All three digests include the full fields they compare, even for long labels.
             for ((index, field) in fields.withIndex()) {
                 val bytes = field?.toByteArray(Charsets.UTF_8)
                 val size = ByteBuffer.allocate(4).putInt(bytes?.size ?: -1).array()
