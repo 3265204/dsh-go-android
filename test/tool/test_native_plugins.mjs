@@ -1,5 +1,8 @@
 // Only synthetic, locally generated bundles run in the temporary profile.
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -68,4 +71,79 @@ export async function verifyPlugins(context) {
   assert.equal(await readFile(join(home, 'build.test'), 'utf8'), 'approved')
   await stop()
   console.log('Local DSH plugin activation, removal, profile rollback and build approvals passed')
+  await verifyRegistry(context)
+}
+
+// A custom registry must survive service restarts. Route accidental fallback
+// to a separate loopback path so the test never asks npm for the fixture.
+async function verifyRegistry(context) {
+  const { tmp, home, start, stop } = context
+  const dshHome = join(tmp, 'registry-profile')
+  const name = 'dsh-test-registry-bundle'
+  const versions = {}
+  const files = new Map()
+  const requests = []
+  const server = createServer((req, res) => {
+    requests.push(req.url)
+    if (files.has(req.url)) return res.writeHead(200, { 'content-type': 'application/octet-stream' }).end(files.get(req.url))
+    if (req.url === '/custom/' + name) return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({
+      name, 'dist-tags': { latest: '1.1.0' }, versions,
+      time: Object.fromEntries(Object.keys(versions).map(version => [version, '2024-01-01T00:00:00Z'])),
+    }))
+    res.writeHead(404).end('{}')
+  }).listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  try {
+    const base = 'http://127.0.0.1:' + server.address().port
+    const registry = base + '/custom/'
+    const launch = () => start({ dshHome, registry: base + '/default/' })
+    for (const version of ['1.0.0', '1.1.0', '1.2.0', '2.0.0']) {
+      const metadata = version === '2.0.0' ? { engines: { dsh: '>=99.0.0' } } : {}
+      // A valid registry manifest can still point at a broken bundle.
+      if (version === '1.2.0') metadata.dsh = { bundle: { patch: './missing.yml' } }
+      const { file, pkg } = await packageFile(context, name, version, metadata)
+      const bytes = await readFile(file)
+      files.set('/custom/' + version + '.tgz', bytes)
+      const integrity = 'sha512-' + createHash('sha512').update(bytes).digest('base64')
+      versions[version] = { ...pkg, dist: { tarball: registry + version + '.tgz', integrity } }
+    }
+    const initial = await launch()
+    const installed = await initial('pluginManager/installBundle', {
+      spec: name + '@1.0.0', options: { registry, saveExact: true },
+    })
+    assert.equal(installed.application, 'applied')
+    assert.equal(await readFile(join(home, name + '.txt'), 'utf8'), '1.0.0')
+    await stop()
+
+    const resumed = await launch()
+    const update = version => resumed('pluginManager/updateBundle', { name, version })
+    const upgraded = await update('1.1.0')
+    assert.equal(upgraded.result.packageResult?.exitCode, 0)
+    assert.equal(upgraded.result.version, '1.1.0')
+    assert.equal((await update('2.0.0')).result.error.code, 'incompatible-version')
+    assert.equal((await update('1.0.0')).result.error.code, 'invalid-spec')
+    const broken = await update('1.2.0')
+    assert.equal(broken.step, 'install')
+    assert.equal(broken.restore?.packageResult?.exitCode, 0)
+    assert.equal(broken.result.application, 'failed')
+    assert.equal((await resumed('pluginManager/listBundles')).find(b => b.name === name).version, '1.1.0')
+    await stop()
+
+    const updated = await launch()
+    assert.equal(await readFile(join(home, name + '.txt'), 'utf8'), '1.1.0')
+    const removed = await updated('pluginManager/removeBundle', { name })
+    assert.equal(removed.packageResult?.exitCode, 0)
+    await stop()
+    const cleaned = await launch()
+    assert.ok(!(await cleaned('pluginManager/listBundles')).some(b => b.name === name))
+    const registryFile = join(dshHome, 'profiles/web/.plugin-manager/registries.json')
+    assert.deepEqual(JSON.parse(await readFile(registryFile, 'utf8')), {})
+    assert.ok(requests.includes('/custom/1.1.0.tgz'))
+    assert.ok(requests.every(path => path.startsWith('/custom/')))
+    await stop()
+    console.log('Custom registry, version checks, upgrade and removal across restarts passed')
+  } finally {
+    server.close()
+    server.closeAllConnections()
+  }
 }
