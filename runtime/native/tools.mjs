@@ -56,6 +56,11 @@ for (const name of python.extensions) {
 for (const name of ['pip', 'pip3']) {
   publish(join(bin, name), '#!/system/bin/sh\nexec "${0%/*}/python3" -m pip "$@"\n', 0o700)
 }
+// Android app directories do not reliably support hard links. Preserve pnpm's
+// build approvals and release-age policy from the DSH profile.
+link(join(import.meta.dirname, '../../pnpm/bin/pnpm.mjs'), join(commands, 'pnpm.mjs'))
+publish(join(bin, 'pnpm'), '#!/system/bin/sh\nexec "${0%/*}/../commands/node" ' +
+  '"${0%/*}/../commands/pnpm.mjs" --config.package-import-method=copy "$@"\n', 0o700)
 const certificates = join(base, 'ca.pem')
 publish(certificates, rootCertificates.join('\n') + '\n', 0o600)
 Object.assign(process.env, {

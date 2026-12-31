@@ -518,6 +518,7 @@ DeepSeek Harness 主包（`@deepseek-ai/dsh`，0.4.0-rc.2）按 MIT 许可分发
 
 - [GNU Bash 5.3](https://mirrors.kernel.org/gnu/bash/) 和修订 001 至 020，含 Readline，GNU GPL v3 或更高。Git 2.98.0 来自 [kernel.org](https://mirrors.kernel.org/pub/software/scm/git/)，GPL v2，附 [Bionic 兼容修改](runtime/native/git-bionic.diff)。Git 的 HTTP 助手使用 [libcurl 8.24.0](https://curl.se/download/)，curl 许可。三者的 COPYING 均保留在依赖层的 `@dsh-go/tools`。
 - [CPython 3.14.11 Android 版](https://www.python.org/downloads/release/python-31411/) 使用 PSF 许可，详见随包 `python/lib/python3.14/LICENSE.txt`。使用其附带的 pip、SQLite、OpenSSL 及标准扩展依赖。pip wheel 保留上游许可。
+- [pnpm 11.29.1](https://www.npmjs.com/package/pnpm/v/11.29.1) 使用 MIT 许可。依赖层中保留 `node_modules/pnpm/LICENSE` 和发行包附带的第三方许可。
 - [node-pty](https://github.com/microsoft/node-pty) 及 node-addon-api 使用 MIT 许可。使用 npm 锁文件对应源代码构建，许可保留在 `node-pty` 目录。Android 通过 Node 原生模块接口加载重新编译的库。
 
 ### npm 传递依赖与发行核验

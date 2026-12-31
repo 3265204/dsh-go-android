@@ -78,6 +78,7 @@ class NativeEngineTest {
         write("node_modules/node-addon-require-builtin/lib/index.js")
         write(NativeLaunch.TOOLS.removePrefix("opt/"))
         write("node_modules/@dsh-go/tools/python.json")
+        write("node_modules/pnpm/bin/pnpm.mjs")
     }
 
     @Test fun incompleteToolsCannotReplaceWorkingDependencies() {

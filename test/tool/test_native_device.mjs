@@ -227,7 +227,7 @@ async function start({ recovery = false, safe = false, dshHome = join(home, '.ds
     const res = await fetch(url + '/api/' + method, {
       method: 'POST', headers: { cookie, 'content-type': 'application/json' },
       body: JSON.stringify({ type: 'client-request', method, rpcId, payload: { args } }),
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(method.startsWith('pluginManager/') ? 120000 : 20000),
     })
     if (res.status !== 200) throw Error(method + ' HTTP ' + res.status)
     const body = await res.json()
@@ -387,15 +387,7 @@ async function verify() {
   }
   const unknown = await rpc('pluginManager/setPluginEnabled', { id: 'missing', enabled: true })
   assert.equal(unknown.error.code, 'unknown-plugin')
-  const profile = join(home, '.dsh/profiles/web/package.json')
-  const before = await readFile(profile, 'utf8')
-  for (const [operation, args] of [
-    ['installBundle', { spec: './absent.tgz' }],
-    ['updateBundle', { name: 'not-installed', version: '1.0.0' }],
-    ['removeBundle', { name: 'not-installed' }],
-  ]) await assert.rejects(rpc('pluginManager/' + operation, args), /plugin-manager\/install-unavailable/)
-  assert.equal(await readFile(profile, 'utf8'), before)
-  console.log('Browser, providers, presets, models, bundled plugin toggles and package-manager refusal passed')
+  console.log('Browser, providers, presets, models and bundled plugin toggles passed')
 
   const { sessionId } = await rpc('session/create', { request: { cwd } })
   assert.ok(sessionId)
@@ -572,6 +564,8 @@ async function verify() {
   console.log('Workspace recovery and return to the main index passed')
   await stop()
   await verifyLegacyChat(sessionId, title)
+  const { verifyPlugins } = await import('./test_native_plugins.mjs')
+  await verifyPlugins({ root, tmp, home, start, stop })
   if (!existsSync(safeOverlay)) {
     console.log('Safe profile skipped. Start Safe mode and return to normal once to test its overlay.')
     return
@@ -583,6 +577,7 @@ async function verify() {
   assert.ok((await rescue('models/catalog')).groups)
   await assert.rejects(rescue('terminal/list', { sessionId: emergency.sessionId }), /HTTP 404/)
   await assert.rejects(rescue('pluginManager/listPlugins'), /HTTP 404/)
+  await assert.rejects(rescue('pluginManager/installBundle', { spec: './missing.tgz' }), /HTTP 404/)
   await assert.rejects(rescue('appAuth/list'), /HTTP 404/)
   console.log('Safe profile, isolated history, preset and disabled integrations passed')
 }

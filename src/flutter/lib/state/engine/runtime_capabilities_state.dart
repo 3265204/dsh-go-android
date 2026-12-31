@@ -19,7 +19,7 @@ const safeNodeCapabilities = RuntimeCapabilities(
 const localNodeCapabilities = RuntimeCapabilities(
   platform: 'android',
   shell: RuntimeShellCapabilities(kind: RuntimeShellKind.system, pty: RuntimeSupport.supported),
-  plugins: RuntimePluginCapabilities(bundled: RuntimeSupport.supported, marketInstall: RuntimeSupport.unsupported),
+  plugins: RuntimePluginCapabilities(bundled: RuntimeSupport.supported, marketInstall: RuntimeSupport.supported),
   python: RuntimeSupport.supported,
   nodeScripts: RuntimeNodeScripts.process,
   processSpawn: RuntimeSupport.supported,
