@@ -2,5 +2,16 @@
   "nodeVersion": "24.24.0",
   "mobileRevision": "0",
   "archiveSha256": "8d563b4b51c3308a5ae97553294c890725b0bd71d7a2d24a2ba77d74115dbbc7",
-  "requiredPatches": ["android-no-desktop-cua.diff", "android-context-optimization.diff", "android-native-paths.diff", "android-workspace-recovery.diff", "android-phone-caller.diff", "android-automatic-memory-context.diff", "android-upload-response.diff"]
+  "requiredPatches": ["android-no-desktop-cua.diff", "android-context-optimization.diff", "android-native-paths.diff", "android-workspace-recovery.diff", "android-phone-caller.diff", "android-automatic-memory-context.diff", "android-upload-response.diff"],
+  "pythonExtensions": [
+    "_asyncio", "_bisect", "_blake2", "_bz2", "_codecs_cn", "_codecs_hk",
+    "_codecs_iso2022", "_codecs_jp", "_codecs_kr", "_codecs_tw", "_csv", "_ctypes",
+    "_decimal", "_elementtree", "_hashlib", "_heapq", "_hmac", "_interpchannels",
+    "_interpqueues", "_interpreters", "_json", "_lsprof", "_lzma", "_md5",
+    "_multibytecodec", "_pickle", "_posixsubprocess", "_queue", "_random", "_sha1",
+    "_sha2", "_sha3", "_socket", "_sqlite3", "_ssl", "_statistics",
+    "_struct", "_zoneinfo", "_zstd", "array", "binascii", "cmath",
+    "fcntl", "math", "mmap", "pyexpat", "resource", "select",
+    "syslog", "termios", "unicodedata", "zlib"
+  ]
 }

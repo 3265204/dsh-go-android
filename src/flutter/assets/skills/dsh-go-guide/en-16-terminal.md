@@ -1,6 +1,6 @@
 # Terminal
 
-On a remote host with terminal support, run commands in the current conversation’s workspace. The on-device engine has no interactive terminal. Android Shell in Phone control requires separate permission.
+Run commands in the current workspace on this phone or a supported remote host. Local Bash runs with the app’s permissions and includes Git, Python 3 and Node.js. Safe mode disables it. Android Shell in Phone control requires separate permission.
 
 The terminal belongs to the open conversation, so open one first.
 

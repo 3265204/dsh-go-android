@@ -5,6 +5,7 @@ import java.io.File
 
 /** Node runs as a direct Android child. Its arguments never pass through a shell. */
 internal object NativeLaunch {
+    const val TOOLS = "opt/node_modules/@dsh-go/tools/tools.mjs"
     const val ENTRY = "node_modules/@deepseek-ai/dsh/lib/bin.js"
 
     fun prepare(root: File, libraries: File, port: Int, overrides: Map<String, String>,
@@ -14,7 +15,9 @@ internal object NativeLaunch {
         val node = File(libraries, "libdshnode.so")
         check(node.canExecute()) { "native Node launcher unavailable" }
         fun path(guest: String) = File(root, guest.removePrefix("/")).absolutePath
-        val argv = mutableListOf(node.absolutePath, "--expose-internals", File(engine, ENTRY).absolutePath)
+        val argv = mutableListOf(node.absolutePath, "--expose-internals")
+        if (!safe) argv += listOf("--import", File(root, TOOLS).toURI().toASCIIString())
+        argv += File(engine, ENTRY).absolutePath
         fun patch(file: File) {
             check(file.isFile) { "missing native overlay ${file.name}" }
             argv += listOf("--patch", file.absolutePath)

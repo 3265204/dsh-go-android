@@ -12,6 +12,7 @@ import subprocess
 import tarfile
 import tempfile
 
+from android_tools import build_pty, build_tools
 from node_build import HERE, RUNTIME, SPEC, TARGETS, CACHE, build, metadata, sha
 
 
@@ -95,6 +96,11 @@ def android_modules(root):
             replace_once(path, old, new)
         path.write_text('import { publishExclusive, publishAlias } from "@deepseek-ai/node-addon-system/flock";\n'
                         + path.read_text())
+    runner, = (scope / "dsh-subprocess-local/lib").glob("runner-launch-*.js")
+    replace_once(runner, 'if (platform === "linux") return new LinuxProcessInspector(arch, internals);',
+                 'if (platform === "linux" || platform === "android") return new LinuxProcessInspector(arch, internals);')
+    replace_once(scope / "dsh-terminal-bash/lib/index.js", 'const DEFAULT_BASH_SHELL = "/bin/bash";',
+                 'const DEFAULT_BASH_SHELL = process.env.SHELL ?? "bash";')
     # Keep the inventory and enable/disable APIs. Mutations that need pnpm must fail
     # before editing a profile, including when requested from the bundled browser UI.
     manager = scope / "dsh-plugin-manager/lib/index.js"
@@ -108,7 +114,7 @@ def android_modules(root):
     for preset in ("standard", "cordis", "ptc"):
         path = scope / f"dsh-web-app/presets/{preset}.patch.yml"
         replace_once(path, "name: '@deepseek-ai/dsh-tool-bash'\n            disabled: !!js process.platform === 'win32'",
-                     "name: '@deepseek-ai/dsh-tool-bash'\n            disabled: true")
+                     "name: '@deepseek-ai/dsh-tool-bash'\n            disabled: !!js process.env.DSH_APP_SAFE_MODE === '1'")
         for tool in ("plugin-manager", "plugin-market") if preset == "cordis" else ("plugin-manager",):
             name = f"name: '@deepseek-ai/dsh-{tool}/tools'"
             condition = "!!js \"!ctx.get('profileContext')\""
@@ -132,7 +138,9 @@ def include(path, dsh):
             return False
         if "locale" in path.parts and path.suffix == ".json" and path.name not in ("en.json", "zh.json"):
             return False
-    elif path.parts[0] in ("node-pty", "sherpa-onnx-node", "node-addon-api", "koffi"):
+    elif path.parts[0] == "node-pty":
+        return path.parts[1] == "lib" or path.name in ("package.json", "LICENSE")
+    elif path.parts[0] in ("sherpa-onnx-node", "node-addon-api", "koffi"):
         return False
     return True
 
@@ -177,7 +185,26 @@ def layer_files(directory, dsh, *, overrides=False):
                 yield rel, file
 
 
-def layer(kind, modules, assets, overlay):
+def install_tools(root, data):
+    dest = root / "node_modules/@dsh-go/tools"
+    shutil.copytree(data, dest)
+    shutil.copyfile(HERE / "tools.mjs", dest / "tools.mjs")
+    pip, = (dest / "python/lib/python3.14/ensurepip/_bundled").glob("pip-*.whl")
+    (dest / "python.json").write_text(json.dumps({
+        "extensions": SPEC["pythonExtensions"], "pip": pip.relative_to(dest).as_posix(),
+    }))
+    replace_once(root / "node_modules/node-pty/lib/utils.js", "function loadNativeModule(name) {",
+                 """function loadNativeModule(name) {
+    if (process.platform === 'android' && name === 'pty') {
+        const path = require('node:path');
+        const dir = path.dirname(process.execPath);
+        const addon = { exports: {} };
+        process.dlopen(addon, path.join(dir, 'libdshpty.so'));
+        return { dir, module: addon.exports };
+    }""")
+
+
+def layer(kind, modules, assets, overlay, tools=None):
     dsh = kind == "dsh"
     inputs = [Path(__file__)]
     if dsh:
@@ -186,6 +213,9 @@ def layer(kind, modules, assets, overlay):
     # npm_tree publishes an immutable directory keyed by both npm inputs. A JS
     # edit should never walk every file in the third-party dependency tree.
     digest = hashlib.sha256(modules.parent.name.encode())
+    if not dsh and tools:
+        inputs += [HERE / "tools.mjs", tools.parent / "files.json"]
+        digest.update(tools.parent.name.encode())
     for path in inputs:
         digest.update(sha(path).encode())
     overrides = {}
@@ -213,6 +243,9 @@ def layer(kind, modules, assets, overlay):
             if dsh:
                 android_modules(root)
             else:
+                if tools:
+                    install_tools(root, tools)
+                    shutil.copyfile(modules / "node-addon-api/LICENSE.md", root / "node_modules/node-pty/node-addon-api-LICENSE.md")
                 # The launcher passes --expose-internals. No require-builtin binary is shipped.
                 (root / "node_modules/node-addon-require-builtin/lib/index.js").write_text("exports.requireBuiltin = require;\n")
             archive = Path(temp) / target.name
@@ -245,7 +278,11 @@ def main():
     version = json.loads((modules / "@deepseek-ai/dsh/package.json").read_text())["version"]
     if version != json.loads((RUNTIME / "engine.json").read_text())["dshVersion"]:
         raise SystemExit("Native DSH version disagrees with runtime/engine.json")
-    layers = {name: layer(name, modules, assets, args.overlay) for name in ("deps", "dsh")}
+    output_libs = output / "jniLibs" / args.abi
+    commands, tools = build_tools(args.abi, output_libs, args.offline)
+    libs.update(commands)
+    libs.update(build_pty(args.abi, output_libs, modules, args.offline))
+    layers = {name: layer(name, modules, assets, args.overlay, tools) for name in ("deps", "dsh")}
     data = dict(schema=3, abi=args.abi, nodeVersion=SPEC["nodeVersion"], dshVersion=version,
                 dshPatches=SPEC["requiredPatches"], layers=layers, jniLibs=libs)
     key = hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()

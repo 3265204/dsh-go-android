@@ -512,6 +512,14 @@ PY_APK
 
 DeepSeek Harness 主包（`@deepseek-ai/dsh`，0.4.0-rc.2）按 MIT 许可分发。实际补丁见 APK 中 `assets/runtime/manifest.json` 的 `dshPatches`。
 
+### Android 本机命令与终端
+
+[源码和发行包校验值](runtime/native/tools.lock.json)及[交叉编译配方](runtime/native/android_tools.py)记录了输入。Bash 和 Git 是独立进程。发布二进制前，须随版本准备对应源码、全部上游补丁、本项目的修改和可执行构建步骤。
+
+- [GNU Bash 5.3](https://mirrors.kernel.org/gnu/bash/) 和修订 001 至 020，含 Readline，GNU GPL v3 或更高。Git 2.98.0 来自 [kernel.org](https://mirrors.kernel.org/pub/software/scm/git/)，GPL v2，附 [Bionic 兼容修改](runtime/native/git-bionic.diff)。Git 的 HTTP 助手使用 [libcurl 8.24.0](https://curl.se/download/)，curl 许可。三者的 COPYING 均保留在依赖层的 `@dsh-go/tools`。
+- [CPython 3.14.11 Android 版](https://www.python.org/downloads/release/python-31411/) 使用 PSF 许可，详见随包 `python/lib/python3.14/LICENSE.txt`。使用其附带的 pip、SQLite、OpenSSL 及标准扩展依赖。pip wheel 保留上游许可。
+- [node-pty](https://github.com/microsoft/node-pty) 及 node-addon-api 使用 MIT 许可。使用 npm 锁文件对应源代码构建，许可保留在 `node-pty` 目录。Android 通过 Node 原生模块接口加载重新编译的库。
+
 ### npm 传递依赖与发行核验
 
 DSH 及其依赖由 [npm 锁文件](runtime/native/package-lock.json)固定。以下列出主要组件，具体随包文件以 `deps.tgz` 和 `dsh.tgz` 为准。各依赖保留各自的许可。

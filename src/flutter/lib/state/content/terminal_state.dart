@@ -9,6 +9,7 @@ import 'package:xterm/xterm.dart' show Terminal;
 
 import '../../l10n/l10n.dart';
 import '../engine/connection_state.dart';
+import '../engine/runtime_capabilities_state.dart';
 
 // 对话终端的状态层。一个对话一组终端页签;每个页签是 Host 上的一个 PTY,
 // 外加本地的 xterm 屏幕模型。
@@ -46,15 +47,15 @@ abstract class TerminalBackend {
 }
 
 class ClientTerminalBackend implements TerminalBackend {
-  ClientTerminalBackend(this.client, this.sessionId, {required this.isLocal});
+  ClientTerminalBackend(this.client, this.sessionId, {required this.enabled});
 
-  final bool isLocal;
+  final bool enabled;
 
   final DshClient client;
   final String sessionId;
 
   @override
-  bool get supported => !isLocal && client.supportsTerminals;
+  bool get supported => enabled && client.supportsTerminals;
 
   @override
   bool get offOnHost => client.terminalsOffOnHost;
@@ -92,7 +93,9 @@ class ClientTerminalBackend implements TerminalBackend {
 /// Null while there is no connection to the active host.
 final terminalBackendProvider = Provider.autoDispose.family<TerminalBackend?, String>((ref, sessionId) {
   final connection = ref.watch(activeConnectionProvider).value;
-  return connection == null ? null : ClientTerminalBackend(connection.client, sessionId, isLocal: connection.isLocal);
+  return connection == null
+      ? null
+      : ClientTerminalBackend(connection.client, sessionId, enabled: ref.watch(showTerminalProvider));
 });
 
 // ── State ────────────────────────────────────────────────────────────────────

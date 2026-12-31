@@ -171,7 +171,8 @@ android {
         jniLibs {
             useLegacyPackaging = true
             keepDebugSymbols += listOf(
-                "**/libnode.so", "**/libdshnode.so", "**/libdshfs.so", "**/libc++_shared.so",
+                "**/libnode.so", "**/libdsh*.so", "**/libc++_shared.so",
+                "**/libpython3.14.so", "**/lib*_python.so",
             )
         }
         // BouncyCastle's Picnic signature tables (1.2 MB compressed): nothing here registers the PQC provider.
@@ -360,7 +361,12 @@ abstract class VerifyRuntimeBundle : DefaultTask() {
             if ("installBytes" in info) check(info.size("installBytes") >= size)
             verify(assets.resolve("$name.tgz"), info.size("bytes"), info.string("sha256"))
         }
-        val libs = setOf("libnode.so", "libc++_shared.so", "libdshnode.so", "libdshfs.so")
+        val extensions = engine["pythonExtensions"] as List<*>
+        val libs = setOf(
+            "libnode.so", "libc++_shared.so", "libdshnode.so", "libdshfs.so", "libdshpty.so",
+            "libdshbash.so", "libdshgit.so", "libdshgitremote.so", "libdshpython.so",
+            "libpython3.14.so", "libcrypto_python.so", "libssl_python.so", "libsqlite3_python.so",
+        ) + extensions.map { "libdshpy_$it.so" }
         val dir = root.resolve("jniLibs/$target")
         check(dir.list()?.toSet() == libs && data.section("jniLibs").keys == libs)
         for (name in libs) {

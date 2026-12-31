@@ -8,7 +8,13 @@ import tarfile
 from zipfile import ZipFile
 
 MACHINES = {"arm64-v8a": 183, "x86_64": 62}
-LIBS = {"libnode.so", "libc++_shared.so", "libdshnode.so", "libdshfs.so"}
+SPEC = json.loads((Path(__file__).resolve().parents[2] / "runtime/native/engine.json").read_text())
+LIBS = {
+    "libnode.so", "libc++_shared.so", "libdshnode.so", "libdshfs.so", "libdshpty.so",
+    "libdshbash.so", "libdshgit.so", "libdshgitremote.so", "libdshpython.so",
+    "libpython3.14.so", "libcrypto_python.so", "libssl_python.so", "libsqlite3_python.so",
+    *(f"libdshpy_{name}.so" for name in SPEC["pythonExtensions"]),
+}
 OBSOLETE = {"libproot.so", "libproot-loader.so", "libtawcroot.so", "libtalloc.so", "libandroid-shmem.so"}
 PREFIX = "assets/runtime/"
 
