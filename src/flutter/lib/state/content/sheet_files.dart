@@ -11,13 +11,17 @@ import 'dart:typed_data';
 
 /// One sheet: [rows] of cell text, ragged rows padded to [columns].
 class SheetGrid {
-  const SheetGrid({required this.name, required this.rows, this.truncated = false});
+  const SheetGrid({required this.name, required this.rows, this.truncated = false, this.needsCalculation = false});
 
   final String name;
   final List<List<String>> rows;
 
   /// Rows past the preview's limit were left out.
   final bool truncated;
+
+  /// The workbook contains a formula without a saved result. A table reader
+  /// can show its expression, while the Office renderer can evaluate it.
+  final bool needsCalculation;
 
   int get columns => rows.fold(0, (widest, row) => row.length > widest ? row.length : widest);
   bool get isEmpty => rows.every((row) => row.every((cell) => cell.isEmpty));
@@ -210,6 +214,9 @@ SheetGrid _sheet(
   String? type;
   int? style;
   String? value;
+  StringBuffer? formula;
+  var inFormula = false;
+  var needsCalculation = false;
   StringBuffer? inline;
   StringBuffer? inlineText;
   var inValue = false;
@@ -220,7 +227,15 @@ SheetGrid _sheet(
     final r = row;
     final c = col;
     if (r == null || c == null) return;
-    final text = _cellText(type, value, inline?.toString(), style, shared, styles, date1904);
+    final expression = formula;
+    final cached = value;
+    final String text;
+    if (expression != null && (cached == null || (cached.isEmpty && type != 'str'))) {
+      needsCalculation = true;
+      text = expression.isEmpty ? '=…' : '=$expression';
+    } else {
+      text = _cellText(type, cached, inline?.toString(), style, shared, styles, date1904);
+    }
     if (text.isNotEmpty) {
       (cells[r] ??= {})[c] = text;
       count++;
@@ -250,6 +265,8 @@ SheetGrid _sheet(
         type = attrs['t'];
         style = int.tryParse(attrs['s'] ?? '');
         value = null;
+        formula = null;
+        inFormula = false;
         inline = null;
         if (selfClosing) {
           flush();
@@ -262,6 +279,11 @@ SheetGrid _sheet(
           truncated = true;
           break loop;
         }
+      case _Tag(name: 'f', closing: false, :final selfClosing):
+        formula = StringBuffer();
+        inFormula = !selfClosing;
+      case _Tag(name: 'f', closing: true):
+        inFormula = false;
       case _Tag(name: 'v', closing: false, :final selfClosing):
         inValue = !selfClosing;
         value = '';
@@ -284,7 +306,9 @@ SheetGrid _sheet(
       case _Tag(name: 'rPh', closing: true):
         inPhonetic = false;
       case _Text(:final text):
-        if (inValue) {
+        if (inFormula) {
+          formula?.write(text);
+        } else if (inValue) {
           value = (value ?? '') + text;
         } else if (inInline && !inPhonetic) {
           inlineText?.write(text);
@@ -314,7 +338,7 @@ SheetGrid _sheet(
   final rows = [
     for (var r = 0; r < rowCount; r++) [for (var c = 0; c <= lastCol; c++) cells[r]?[c] ?? ''],
   ];
-  return SheetGrid(name: name, rows: rows, truncated: truncated);
+  return SheetGrid(name: name, rows: rows, truncated: truncated, needsCalculation: needsCalculation);
 }
 
 String _cellText(
