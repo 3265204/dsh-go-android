@@ -26,6 +26,11 @@ try {
   await import(entry)
   assert.equal(run('bash', ['-c', 'a=(甲 乙); printf "%s" "$1" ":" "$BASH_VERSINFO" ":" "${a[1]}"', '_', 'a b']), 'a b:5:乙')
   assert.equal(run('bash', ['-c', 'echo partial; exit 13'], 13), 'partial\n')
+  // Include the final newline when exercising the pipe and temporary-file paths.
+  for (const size of [8192, 8193, 65536, 65537]) {
+    const text = 'x'.repeat(size - 1) + '\n'
+    assert.equal(run('bash', ['-c', "cat <<'END'\n" + text + 'END\n']), text)
+  }
   assert.equal(run('node', ['-p', 'process.platform + "/" + process.arch']), 'android/arm64\n')
   const filename = '中文 data.txt'
   await writeFile(join(repo, filename), '甲乙\n')
