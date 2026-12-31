@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 
-const prefix = process.env.DSH_ENGINE_PREFIX;
+const prefix = process.argv[2] ?? process.env.DSH_ENGINE_PREFIX;
 assert.ok(prefix, 'Set DSH_ENGINE_PREFIX to the patched DSH 0.3.0-rc.4 npm prefix');
 const engine = (name, file = 'index.js') =>
     pathToFileURL(realpathSync(resolve(prefix, 'node_modules/@deepseek-ai', 'dsh-' + name, 'lib', file))).href;
@@ -124,11 +124,14 @@ function fixture(t, { baseURL, selected = route, owner = true, origin, pending =
             type: 'error', error: { type: 'rate_limit_error', message: init.body },
         }]);
         if (response === 'ok') return stream([
-            { type: 'message_start', message: {} },
+            { type: 'message_start', message: {
+                id: 'msg_1', type: 'message', role: 'assistant', model: body.model, content: [],
+                stop_reason: null, stop_sequence: null, usage: { input_tokens: 10, output_tokens: 0 },
+            } },
             { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
             { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'OK' } },
             { type: 'content_block_stop', index: 0 },
-            { type: 'message_delta', delta: { stop_reason: 'end_turn' } },
+            { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 1 } },
             { type: 'message_stop' },
         ]);
         // An echoing HTTP error must never persist the private request.
@@ -221,7 +224,7 @@ test('both Typert codecs preserve metadata without accepting unknown prompt fiel
     const sample = { ...original, crossChatMemoryV1: note() };
     for (const mode of [codec.codec, codec.strictCodec]) {
         assert.deepEqual(mode.create().parse(sample), sample);
-        assert.equal(mode.jsonSchema.oneOf[0].properties.crossChatMemoryV1.type, 'string');
+        assert.equal(mode.jsonSchema.properties.crossChatMemoryV1.type, 'string');
     }
     assert.equal(codec.strictCodec.create().safeParse({ ...sample, unknown: true }).success, false);
 });
@@ -258,14 +261,9 @@ test('safe mode disables recall, without affecting user-typed notes', async t =>
     clean([f.calls, f.events, f.errors]);
 });
 
-test('existing companion memory keeps its own fetch guard and never inherits this context', async t => {
+test('a second memory provider prevents this context from being attached', async t => {
     const f = fixture(t, { response: 'ok' });
-    let guards = 0;
-    f.ctx.dshGoCompanionContext = {
-        forRequest: (_, options) => ({ ...options }),
-        guardRequest: () => { guards++; },
-    };
+    f.ctx.dshGoCompanionContext = { forRequest: () => assert.fail('unexpected context request') };
     await f.send(note());
-    assert.equal(guards, 1);
     clean([f.calls, f.events, f.errors]);
 });

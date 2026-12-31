@@ -101,6 +101,10 @@ class NativeBundleTest(unittest.TestCase):
                 with self.subTest(script=name):
                     script = Path(__file__).with_name(name)
                     subprocess.run(["node", "--expose-internals", script, tmp], check=True)
+            for name in ("test_automatic_memory_context.mjs", "test_context_optimization.mjs"):
+                with self.subTest(script=name):
+                    script = Path(__file__).with_name(name)
+                    subprocess.run(["node", "--expose-internals", script, dsh], check=True)
 
 
 if __name__ == "__main__":

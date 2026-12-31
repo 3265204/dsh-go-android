@@ -198,6 +198,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             "installedVersion" to runCatching { installer.installedVersion() }.getOrNull(),
             "dshVersion" to runCatching { manifest.dshVersion }.getOrNull(),
             "nodeVersion" to runCatching { manifest.nodeVersion }.getOrNull(),
+            "bundledPromptMemory" to runCatching { manifest.hasPromptMemory }.getOrDefault(false),
             "phase" to phase.wire,
             "baseUrl" to baseUrl,
             "token" to token,

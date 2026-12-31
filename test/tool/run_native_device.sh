@@ -16,3 +16,7 @@ for script in test_native_model_listing.mjs test_native_session_paths.mjs test_n
     "${device[@]}" shell -T run-as "$package" tee "cache/$script" < "$here/$script" >/dev/null
     "${device[@]}" shell run-as "$package" "$node" --expose-internals "cache/$script" "$root"
 done
+for script in test_automatic_memory_context.mjs test_context_optimization.mjs; do
+    "${device[@]}" shell -T run-as "$package" tee "cache/$script" < "$here/$script" >/dev/null
+    "${device[@]}" shell run-as "$package" "$node" --expose-internals "cache/$script" "$root/opt/dsh"
+done

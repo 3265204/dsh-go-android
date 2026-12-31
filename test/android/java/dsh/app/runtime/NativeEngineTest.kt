@@ -19,6 +19,17 @@ class NativeEngineTest {
             .put("layers", JSONObject().put("deps", layer("deps", "a")).put("dsh", layer("dsh", dsh)))
     }
 
+    @Test fun promptMemoryRequiresAnExactPatchMarker() {
+        val json = manifest()
+        fun supports() = RuntimeManifest.fromJson(json).hasPromptMemory
+        assertFalse(supports())
+        val patches = org.json.JSONArray().put("android-automatic-memory-context.diff.disabled")
+        json.put("dshPatches", patches)
+        assertFalse(supports())
+        patches.put("android-automatic-memory-context.diff")
+        assertTrue(supports())
+    }
+
     @Test fun rejectsUnknownLayersAndGuestArguments() {
         val json = manifest()
         val native = RuntimeManifest.fromJson(json)

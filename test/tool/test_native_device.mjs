@@ -22,6 +22,8 @@ const cwd = join(home, 'workspace')
 const settings = join(tmp, 'test.patch.yml')
 const loopback = '127.0.0.1'
 let prompts = 0
+let leaked = false
+const memoryCanary = 'transientMemory' + randomUUID().replaceAll('-', '')
 
 const model = createServer(async (req, res) => {
   if (req.method !== 'POST' || !req.url.startsWith('/v1/messages')) {
@@ -31,6 +33,7 @@ const model = createServer(async (req, res) => {
   const chunks = []
   for await (const chunk of req) chunks.push(chunk)
   const body = JSON.parse(Buffer.concat(chunks))
+  if (JSON.stringify(body).includes(memoryCanary)) leaked = true
   if (JSON.stringify(body.messages).includes('arm64fixture')) prompts++
   const text = 'ondevicefixture'
   const message = {
@@ -164,7 +167,12 @@ async function verify() {
   await assert.rejects(rpc('session/prompt', {
     request: { ...request, requestId: randomUUID(), content: [{ type: 'text', text: '   ' }] },
   }), /bad-request/)
-  await rpc('session/prompt', { request })
+  // This local model is a custom endpoint. Neither the model nor the stored
+  // history may receive automatic memory even when a client offers it.
+  const crossChatMemoryV1 = JSON.stringify({
+    provider: 'deepseek-official', model: 'deepseek-flash', items: [{ key: 'example', text: memoryCanary }],
+  })
+  await rpc('session/prompt', { request: { ...request, crossChatMemoryV1 } })
   const lookup = { request: { query: 'ondevicefixture' } }
   let found = false
   for (let attempt = 0; attempt < 50; attempt++) {
@@ -186,7 +194,9 @@ async function verify() {
   assert.equal(rows[0].cwd, cwd)
   assert.equal(rows[0].projections.values.title, title)
   assert.ok((await resumed('session/search', lookup)).items.some(row => row.sessionId === sessionId))
-  console.log('ARM64 chat, files, search, archive and restart passed')
+  assert.equal(leaked, false)
+  assert.deepEqual((await resumed('session/search', { request: { query: memoryCanary } })).items, [])
+  console.log('ARM64 chat, files, search, transient memory exclusion, archive and restart passed')
   await stop()
   const storage = join(home, '.dsh/storages')
   const original = join(storage, 'workspace.json')

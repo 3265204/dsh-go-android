@@ -26,6 +26,7 @@ data class RuntimeManifest(
     val launchEnv: Map<String, String>,
     val raw: JSONObject,
 ) {
+    val hasPromptMemory = raw.hasPromptMemory()
     val nativeEngine: Boolean get() = raw.optInt("schema", 1) == 3
 
     fun archivesForInstall(hasRootfs: Boolean): List<RuntimeArchive> =
@@ -33,6 +34,13 @@ data class RuntimeManifest(
 
     companion object {
         const val ASSET_DIR = "runtime"
+
+        private fun JSONObject.hasPromptMemory(): Boolean {
+            val patches = optJSONArray("dshPatches") ?: return false
+            return (0 until patches.length()).any {
+                patches.optString(it) == "android-automatic-memory-context.diff"
+            }
+        }
 
         fun load(context: Context): RuntimeManifest {
             val text = context.assets.open("$ASSET_DIR/manifest.json").bufferedReader().use { it.readText() }

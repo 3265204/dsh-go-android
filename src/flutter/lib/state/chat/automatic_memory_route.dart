@@ -17,7 +17,6 @@ const _account = 'deepseek-account';
 const _api = 'deepseek-official';
 const _platform = 'https://platform.deepseek.com';
 const _inference = 'https://api.deepseek.com';
-final _memoryRuntime = RegExp(r'^r20-dsh0\.3\.0-rc\.4-node24\.22\.3-ubuntu24\.04\.5-[a-f0-9]{12}$');
 
 /// RC4 publishes no pressure until the first request. Only the shipped models
 /// have a known initial window; a smaller deployment limit always wins.
@@ -63,7 +62,7 @@ class MemoryRoutes {
     required bool Function() current,
     required ReadListIdentity? account,
     required bool hasAppKey,
-    required String? runtimeVersion,
+    required bool supportsPromptMemory,
     required SettingsDescription settings,
     required Map<String, CredentialStatus> credentials,
   }) {
@@ -102,7 +101,7 @@ class MemoryRoutes {
         if (signedIn) (_account, model): ?_capacity(accountRoute, model, account: true),
         if (keyed) (_api, model): ?_capacity(apiRoute, model, account: false),
       },
-    }, runtimeVersion != null && _memoryRuntime.hasMatch(runtimeVersion));
+    }, supportsPromptMemory);
   }
 }
 
@@ -139,7 +138,7 @@ final automaticMemoryRoutesProvider = FutureProvider<MemoryRoutes?>((ref) async 
       ref.watch(localRuntimeProvider.select((s) => !s.loaded || s.status.inSafeMode))) {
     return null;
   }
-  final version = ref.watch(localRuntimeProvider.select((s) => s.status.installedVersion));
+  final supportsMemory = ref.watch(localRuntimeProvider.select((s) => s.status.supportsPromptMemory));
   final client = connection.client;
   final generation = client.mux.generation;
   if (generation == null) return null;
@@ -185,7 +184,7 @@ final automaticMemoryRoutesProvider = FutureProvider<MemoryRoutes?>((ref) async 
       hasAppKey: key.trim().isNotEmpty,
       settings: settings,
       credentials: credentials,
-      runtimeVersion: version,
+      supportsPromptMemory: supportsMemory,
     );
   } catch (_) {
     return null;
