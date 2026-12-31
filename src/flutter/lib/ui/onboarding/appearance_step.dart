@@ -42,7 +42,7 @@ class AppearanceStepPage extends ConsumerWidget {
             const ThemeModePicker(),
             // The page's column measures intrinsic heights; the palette's
             // own layout can't answer, so it gets its height here.
-            SizedBox(height: PalettePicker.heightFor(context), child: const PalettePicker(custom: false)),
+            const SizedBox(height: PalettePicker.height, child: PalettePicker(custom: false)),
           ],
         ),
         const SizedBox(height: 12),
