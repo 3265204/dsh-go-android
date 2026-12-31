@@ -84,7 +84,9 @@ def compile_commands(work, libs, data, abi, offline, tools):
     unpack(source(BASH + ".tar.gz", gnu, offline), work)
     for patch in sorted(n for n in SOURCES if n.startswith("bash53-")):
         run(bash, "patch", "-s", "-p0", "--fuzz=0", "--batch", "-i", source(patch, gnu + "/bash-5.3-patches", offline))
-    env["CFLAGS"] = flags + " -fPIE -fno-strict-aliasing -std=gnu17"
+    # Bash's psize.sh probes the build host. Keep the threshold stable for the runtime
+    # digest. At run time Bash checks F_GETPIPE_SZ before using a pipe on Android.
+    env["CFLAGS"] = flags + " -fPIE -fno-strict-aliasing -std=gnu17 -DHEREDOC_PIPESIZE=65536"
     run(bash, "./configure", *cross, "--disable-nls", "--enable-multibyte", "--without-bash-malloc",
         "--enable-readline", "bash_cv_termcap_lib=gnutermcap", "--enable-progcomp", "--disable-rpath", "bash_cv_job_control_missing=present",
         "bash_cv_sys_siglist=yes", "bash_cv_func_sigsetjmp=present", "bash_cv_unusable_rtsigs=no",
