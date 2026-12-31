@@ -40,16 +40,6 @@ class PluginLoadStatus extends ConsumerWidget {
         ? l10n.pluginsLoadNotReady
         : l10n.pluginsLoadMetadata;
     final locale = Localizations.localeOf(context).toLanguageTag();
-    String status(BundleRowLoad row) => switch (row.status) {
-      InventoryStatus.running => l10n.commonRunning,
-      InventoryStatus.failed => l10n.pluginsLoadFailed,
-      InventoryStatus.loading => l10n.stateLoading,
-      InventoryStatus.waiting => l10n.stateInventoryWaiting,
-      InventoryStatus.idle => l10n.stateNotRunning,
-      InventoryStatus.off => l10n.stateInventoryDisabled,
-      InventoryStatus.conditional => l10n.stateInventoryConditional,
-      null => l10n.pluginsLoadUnreported,
-    };
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: ListPageCard(
@@ -68,7 +58,7 @@ class PluginLoadStatus extends ConsumerWidget {
               titleMaxLines: 2,
               subtitle: row.row.entryId,
               subtitleMaxLines: 2,
-              value: status(row),
+              value: pluginStatusLabel(l10n, row.status),
             ),
             if (row.metadataErrors.isNotEmpty)
               Padding(
@@ -104,3 +94,15 @@ class PluginLoadStatus extends ConsumerWidget {
     );
   }
 }
+
+/// Use the same live states in details and load diagnostics.
+String pluginStatusLabel(L10n l10n, InventoryStatus? status) => switch (status) {
+  InventoryStatus.running => l10n.commonRunning,
+  InventoryStatus.failed => l10n.pluginsLoadFailed,
+  InventoryStatus.loading => l10n.stateLoading,
+  InventoryStatus.waiting => l10n.stateInventoryWaiting,
+  InventoryStatus.idle => l10n.stateNotRunning,
+  InventoryStatus.off => l10n.stateInventoryDisabled,
+  InventoryStatus.conditional => l10n.stateInventoryConditional,
+  null => l10n.pluginsLoadUnreported,
+};

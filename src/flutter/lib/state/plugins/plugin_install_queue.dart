@@ -1,5 +1,10 @@
 part of './plugins_state.dart';
 
+/// A local install may not replace an installed or official package. The UI
+/// checks for immediate feedback, the queue repeats it on a fresh Host list.
+bool conflictsWithLocalInstall(Iterable<PluginBundle> bundles, String name) =>
+    bundles.any((b) => b.name == name && (b.installed || b.availability != 'missing' || b.official));
+
 // ── Install queue ────────────────────────────────────────────────────────────
 
 /// What to install. [replaceInstalled] removes the installed copy first
@@ -308,7 +313,7 @@ class PluginInstallsController extends Notifier<Map<String, PluginInstallJob>> {
         if (_cancelledQueued.remove(requestId) || generation != _generation || !ref.mounted) {
           return finish((j) => j.copyWith(phase: PluginInstallPhase.cancelled, failure: describeCancelled));
         }
-        if (bundles.any((b) => b.name == name && (b.installed || b.availability != 'missing' || b.official))) {
+        if (conflictsWithLocalInstall(bundles, name)) {
           return finish(
             (j) => j.copyWith(
               phase: PluginInstallPhase.failed,

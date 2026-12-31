@@ -43,7 +43,9 @@ final mcpServersProvider = StreamProvider.autoDispose<List<McpManagedServer>?>((
 /// The plugins page's way in, on a link that carries either list. It opens
 /// no stream itself: the lists load when the page does.
 class ConnectorsEntry extends ConsumerWidget {
-  const ConnectorsEntry({super.key});
+  const ConnectorsEntry({super.key, this.compact = false});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -52,6 +54,13 @@ class ConnectorsEntry extends ConsumerWidget {
     if (client == null ||
         !(client.supportsEndpoint('connectorAccounts/watch') || client.supportsEndpoint('mcpManager/watch'))) {
       return const SizedBox.shrink();
+    }
+    if (compact) {
+      return ListTile(
+        leading: const Icon(AppIcons.plugin, size: 22),
+        title: Text(l10n.connectorsTitle),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ConnectorsPage())),
+      );
     }
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
