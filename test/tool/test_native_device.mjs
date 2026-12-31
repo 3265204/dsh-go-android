@@ -1,6 +1,5 @@
-// Run with the APK's Node from the Android test app's private directory after
-// one normal start. Read installed code only. Use a fresh HOME, a separate
-// server and a loopback-only model fixture. Never use an existing app session.
+// Run on the ARM64 test app after one normal start, or on Linux against the
+// extracted layers for the chat regression. Use a fresh HOME and a loopback model.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
@@ -13,13 +12,17 @@ import { join, resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { zstdCompressSync, zstdDecompressSync } from 'node:zlib'
 
-assert.equal(process.platform, 'android')
-assert.equal(process.arch, 'arm64')
-const root = resolve('files/runtime/rootfs')
+const chatOnly = process.argv[2] === '--phone-chat'
+const hostChat = chatOnly && process.platform === 'linux'
+if (!hostChat) {
+  assert.equal(process.platform, 'android')
+  assert.equal(process.arch, 'arm64')
+}
+const root = hostChat ? resolve(process.argv[3]) : resolve('files/runtime/rootfs')
 const engine = join(root, 'opt/dsh')
 const overlay = join(root, 'opt/dsh-app')
 const safeOverlay = join(root, 'var/lib/dsh-app/safe-mode/overlay.patch.yml')
-const tmp = await mkdtemp(resolve('cache/dsh-smoke-'))
+const tmp = await mkdtemp(join(hostChat ? root : resolve('cache'), 'dsh-smoke-'))
 const home = join(tmp, 'root')
 const cwd = join(home, 'workspace')
 const settings = join(tmp, 'test.patch.yml')
@@ -145,8 +148,9 @@ async function follow(url, cookie, sessionId) {
   const stream = open('session/follow', { request: { address: { kind: 'session', sessionId }, assistantStream: true } })
   await eventually(() => received(stream, 'snapshot'), 'session snapshot not received')
   return {
-    streamed: () => received(stream, 'assistant-stream') &&
-      frames.some(f => f.streamId === stream && JSON.stringify(f.value).includes('ondevicefixture')),
+    streamed: () => received(stream, 'assistant-stream') && frames.some(f =>
+      f.streamId === stream && f.value?.type === 'assistant-stream' &&
+      f.value.frame.chunk?.type === 'text-delta' && f.value.frame.chunk.text === 'ondevicefixture'),
     has: text => frames.some(f => f.streamId === stream && JSON.stringify(f.value).includes(text)),
   }
 }
@@ -166,7 +170,7 @@ async function stop() {
   }
 }
 
-async function start({ recovery = false, safe = false, registry, dshHome = join(home, '.dsh') } = {}) {
+async function start({ recovery = false, safe = false, registry, phone = false, dshHome = join(home, '.dsh') } = {}) {
   const socket = createSocket().listen(0, loopback)
   await once(socket, 'listening')
   const port = socket.address().port
@@ -174,18 +178,24 @@ async function start({ recovery = false, safe = false, registry, dshHome = join(
   const url = 'http://' + loopback + ':' + port
   const base = 'http://' + loopback + ':' + model.address().port
   const source = registry ? '- id: plugin-manager\n  config:\n    registry: ' + registry + '\n    fallbackRegistries: []\n' : ''
-  await writeFile(settings, source + '- id: llm-deepseek\n  config:\n    baseURL: ' + base + '\n')
+  // Load the real skill hook without the MCP transport or a connection to a user's phone.
+  const skills = phone ? '- insert:\n    - id: dsh-app-phone-skills\n      name: ' +
+    JSON.stringify(join(overlay, 'phone/skills.mjs')) + '\n' : ''
+  const privacy = hostChat ? '- id: session-log-deepseek\n  config:\n    enabled: false\n' : ''
+  await writeFile(settings, source + skills + privacy + '- id: llm-deepseek\n  config:\n    baseURL: ' + base + '\n')
   const profile = safe
     ? ['--profile', 'dsh-app-safe', '--from-default-profile', 'web', '--patch', safeOverlay]
     : ['web', '--patch', join(overlay, 'auth/auth.patch.yml'), '--patch', join(overlay, 'search.patch.yml')]
   const args = [
-    '--expose-internals', ...safe ? [] : ['--import', join(root, 'opt/node_modules/@dsh-go/tools/tools.mjs')],
-    join(engine, 'node_modules/@deepseek-ai/dsh/lib/bin.js'), ...profile,
-    '--patch', settings, '--patch', join(engine, 'android.patch.yml'), '--patch', join(overlay, 'privacy.patch.yml'),
+    '--expose-internals', ...(safe || hostChat ? [] : ['--import', join(root, 'opt/node_modules/@dsh-go/tools/tools.mjs')]),
+    join(engine, 'node_modules/@deepseek-ai/dsh/lib/bin.js'), ...(hostChat ? ['web'] : profile),
+    '--patch', settings, '--patch', join(engine, 'android.patch.yml'),
+    ...(hostChat ? [] : ['--patch', join(overlay, 'privacy.patch.yml')]),
     '--host', loopback, '--port', String(port), '--no-open',
   ]
   const env = {
-    ANDROID_ROOT: '/system', ANDROID_DATA: '/data', PATH: '/system/bin', HOME: home, TMPDIR: tmp,
+    ...(hostChat ? { PATH: process.env.PATH } : { ANDROID_ROOT: '/system', ANDROID_DATA: '/data', PATH: '/system/bin' }),
+    HOME: home, TMPDIR: tmp,
     DSH_HOME: dshHome, DSH_GO_RUNTIME_ROOT: tmp,
     DSH_APP_WORKSPACE_RECOVERY: recovery ? '1' : '0',
     DEEPSEEK_API_KEY: 'fixture-only', DEEPSEEK_BASE_URL: base,
@@ -259,6 +269,50 @@ async function start({ recovery = false, safe = false, registry, dshHome = join(
     return body.value
   }
   return rpc
+}
+
+async function verifyChat(rpc, sessionId, preset) {
+  if (preset) {
+    const { result } = await rpc('commands/execute', {
+      agentId: sessionId, line: '/permission ' + preset, submittedAttachments: [],
+    })
+    assert.equal(result.kind, 'success')
+  }
+  const stream = await rpc.follow(sessionId)
+  const content = [{ type: 'text', text: '你好啊' }]
+  const request = { sessionId, requestId: randomUUID(), mode: 'queue', content }
+  assert.equal((await rpc('session/prompt', { request })).accepted, true)
+  let events
+  await eventually(async () => {
+    const projection = await rpc('session/projections', { request: { sessionId } })
+    if (preset) assert.equal(projection.values.permissions.currentValue, preset)
+    const history = await rpc('session/events', {
+      request: { address: { kind: 'session', sessionId }, throughSeq: projection.asOfSeq },
+    })
+    events = history.records.filter(row => row.type === 'event').map(row => row.event)
+    const end = events.find(event => event.type === 'turn/end')
+    if (!end) return false
+    assert.equal(end.data.reason.kind, 'completed', end.data.reason.error?.message)
+    return stream.streamed()
+  }, 'phone chat did not complete and stream under ' + (preset ?? 'default permissions'))
+  const user = events.find(event => event.type === 'user/message' && event.data.source.kind === 'user')
+  assert.deepEqual(user?.data.content, content)
+  const answer = events.find(event => event.type === 'assistant/message')
+  assert.equal(answer?.data.message.content[0].text, 'ondevicefixture')
+  link.terminate()
+}
+
+async function verifyPhoneChat() {
+  const rpc = await start({ phone: true, dshHome: join(tmp, 'phone-chat') })
+  const inventory = await rpc('pluginInventory/list')
+  const entry = inventory.entries.find(row => row.entryId === 'include:dsh-app-phone-skills')
+  assert.equal(entry?.fiberPhase, 'active', 'phone skills did not load')
+  for (const preset of ['danger-full-access', 'workspace-write', null]) {
+    const { sessionId } = await rpc('session/create', { request: { cwd } })
+    await verifyChat(rpc, sessionId, preset)
+  }
+  await stop()
+  console.log('PASS phone skills, permission switch, prompt, streaming reply and durable history')
 }
 
 // Present a real conversation to a fresh profile using the pre-Node project key.
@@ -393,6 +447,8 @@ async function verify() {
   await writeFile(join(cwd, '中文 space.txt'), 'native file canary\n')
   model.listen(0, loopback)
   await once(model, 'listening')
+  await verifyPhoneChat()
+  if (chatOnly) return
   const rpc = await start()
   await verifyDefaultWorkspace(rpc)
   assert.ok((await rpc('settings/describe')).namespaces)
@@ -604,6 +660,7 @@ async function verify() {
   assert.ok(!(await rescue('session/list', { _request: {} })).items.some(r => r.sessionId === sessionId))
   const emergency = await rescue('session/create', { request: { cwd } })
   assert.equal(emergency.agentPreset, 'ptc')
+  await verifyChat(rescue, emergency.sessionId)
   assert.ok((await rescue('models/catalog')).groups)
   await assert.rejects(rescue('terminal/list', { sessionId: emergency.sessionId }), /HTTP 404/)
   await assert.rejects(rescue('pluginManager/listPlugins'), /HTTP 404/)
@@ -612,7 +669,7 @@ async function verify() {
     workspaceFileScopeId: emergency.sessionId, path: join(cwd, '中文 预览.docx'), priority: 'foreground',
   }), /HTTP 404/)
   await assert.rejects(rescue('appAuth/list'), /HTTP 404/)
-  console.log('Safe profile, isolated history, preset and disabled integrations passed')
+  console.log('Safe profile, isolated history, chat, preset and disabled integrations passed')
 }
 
 try {

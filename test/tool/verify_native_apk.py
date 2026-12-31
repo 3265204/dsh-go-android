@@ -35,6 +35,10 @@ def verify_apk(path, abi):
     with ZipFile(path) as apk:
         entries = [it.filename for it in apk.infolist() if not it.is_dir()]
         require(len(entries) == len(set(entries)), "Duplicate APK entry")
+        skills = "assets/phone/skills.mjs"
+        source = Path(__file__).resolve().parents[2] / "src/flutter/android/app/src/main" / skills
+        require(skills in entries and apk.read(skills) == source.read_bytes(),
+                "APK phone skills differ from the source used by the chat regression")
         require(not any(name.startswith("assets/flutter_assets/assets/whale/") for name in entries),
                 "Retired whale animation in Flutter assets")
         resources = apk.read("resources.arsc")

@@ -1,15 +1,16 @@
-"""Exercise local JS rebuilds without downloading Node or running npm."""
+"""Exercise local rebuilds and packaged modules without downloading Node or running npm."""
 
+import argparse
 import hashlib
 import importlib.util
 import json
 from pathlib import Path
-import shutil
-import sys
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 
 NATIVE = Path(__file__).resolve().parents[2] / "runtime/native"
@@ -98,16 +99,47 @@ class NativeRuntimeTest(unittest.TestCase):
 
 
 class NativeBundleTest(unittest.TestCase):
-    def test_packaged_dsh_layers(self):
+    apk_path = None
+
+    def packaged_files(self):
+        if self.apk_path is not None:
+            apk = zipfile.Path(self.enterContext(zipfile.ZipFile(self.apk_path)))
+            return apk / "assets/runtime/manifest.json", apk / "assets/phone/skills.mjs"
         root = NATIVE.parent / "out-native"
-        assets = root / "arm64-v8a/assets/runtime/manifest.json"
-        if not assets.is_file():
-            assets = next(root.glob("*/assets/runtime/manifest.json"), None)
-        if not assets:
-            self.skipTest("Build a native runtime to test the shipped DSH modules")
+        manifest = root / "arm64-v8a/assets/runtime/manifest.json"
+        if not manifest.is_file():
+            manifest = next(root.glob("*/assets/runtime/manifest.json"), None)
+        if not manifest:
+            self.skipTest("Build a native runtime or supply a trusted APK with --apk")
+        return manifest, NATIVE.parents[1] / "src/flutter/android/app/src/main/assets/phone/skills.mjs"
+
+    def run_phone_chat(self, root):
+        # The APK loads libdshfs.so. Build the same file-locking code for the
+        # host Node in the temporary extraction so the test uses real sessions.
+        if sys.platform != "linux":
+            self.skipTest("The host chat fixture needs Linux or the ARM64 device test")
+        executable, arch, libc = json.loads(subprocess.check_output([
+            "node", "-p", "JSON.stringify([process.execPath, process.arch, "
+            "process.report.getReport().header.glibcVersionRuntime ? 'glibc' : 'musl'])",
+        ]))
+        headers = Path(executable).parents[1] / "include/node"
+        addon = root / "opt/dsh/node_modules/@deepseek-ai" / f"node-addon-system-linux-{arch}"
+        binary = addon / "bin" / libc / "system.node"
+        binary.parent.mkdir(parents=True)
+        (addon / "package.json").write_text("{}")
+        subprocess.run(["cc", "-shared", "-fPIC", "-I", headers, NATIVE / "files.c", "-o", binary], check=True)
+        script = Path(__file__).with_name("test_native_device.mjs")
+        subprocess.run([executable, "--expose-internals", script, "--phone-chat", root], check=True)
+
+    def test_packaged_dsh_layers(self):
+        manifest, skills = self.packaged_files()
+        office = json.loads(manifest.read_text())["layers"]["dsh"].get("officeKit", False)
         with tempfile.TemporaryDirectory() as tmp:
             for name, dest in (("deps", "opt"), ("dsh", "opt/dsh")):
-                with tarfile.open(assets.parent / f"{name}.tgz") as archive:
+                with (
+                    (manifest.parent / f"{name}.tgz").open("rb") as source,
+                    tarfile.open(fileobj=source, mode="r|gz") as archive,
+                ):
                     archive.extractall(Path(tmp) / dest, filter="data")
             wasm = Path(tmp) / "opt/node_modules/@img/sharp-wasm32"
             for name in ("index.cjs", "LICENSE", "README.md", "versions.json"):
@@ -131,7 +163,6 @@ class NativeBundleTest(unittest.TestCase):
             subprocess.run(["node", "--check", manager], check=True)
             subprocess.run(["node", "--test", Path(__file__).with_name("test_native_plugin_web.mjs")], check=True)
             engine = scope / "libreoffice-kit-wasm"
-            office = json.loads(assets.read_text())["layers"]["dsh"].get("officeKit", False)
             self.assertEqual(engine.is_dir(), office)
             self.assertEqual((scope / "libreoffice-kit/lib/cli.js").is_file(), office)
             if office:
@@ -145,13 +176,14 @@ class NativeBundleTest(unittest.TestCase):
             # PhoneGuest installs this Android asset next to the unpacked runtime.
             phone = Path(tmp) / "opt/dsh-app/phone"
             phone.mkdir(parents=True)
-            shutil.copyfile(NATIVE.parents[1] / "src/flutter/android/app/src/main/assets/phone/skills.mjs",
-                            phone / "skills.mjs")
+            (phone / "skills.mjs").write_bytes(skills.read_bytes())
             for name in ("test_native_model_listing.mjs", "test_native_session_paths.mjs",
                          "test_native_phone.mjs", "test_native_phone_transport.mjs"):
                 with self.subTest(script=name):
                     script = Path(__file__).with_name(name)
                     subprocess.run(["node", "--expose-internals", script, tmp], check=True)
+            with self.subTest(script="test_native_device.mjs --phone-chat"):
+                self.run_phone_chat(Path(tmp))
             for name in ("test_automatic_memory_context.mjs", "test_context_optimization.mjs"):
                 with self.subTest(script=name):
                     script = Path(__file__).with_name(name)
@@ -159,4 +191,8 @@ class NativeBundleTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--apk", type=Path, help="Run packaged module tests against a trusted local APK")
+    options, remaining = parser.parse_known_args()
+    NativeBundleTest.apk_path = options.apk
+    unittest.main(argv=[sys.argv[0], *remaining])

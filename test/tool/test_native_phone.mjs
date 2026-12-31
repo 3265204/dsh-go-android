@@ -148,7 +148,7 @@ await test().catch(error => { console.error(error.stack); process.exitCode = 1 }
 
 // A desktop ICU implementation would hide the Android runtime crash.
 Intl.Segmenter.prototype.segment = () => assert.fail('Phone skills reached native Intl.Segmenter')
-const { selectSkills } = await import(pathToFileURL(resolve(process.argv[2], 'opt/dsh-app/phone/skills.mjs')))
+const { attachPhoneSkills, selectSkills } = await import(pathToFileURL(resolve(process.argv[2], 'opt/dsh-app/phone/skills.mjs')))
 const skill = (name, display, extra = {}) => ({
   name, display, description: '', whenToUse: '', apps: [], state: 'active', updatedAt: 1, ...extra,
 })
@@ -175,3 +175,68 @@ assert.ok(!chosen.includes(disabled))
 assert.deepEqual(selectSkills([disabled], ''), [])
 assert.deepEqual(catalog, [recent, photos, contacts, disabled])
 console.log('PASS phone skill selection, mixed scripts, combining marks, disabled entries and top 40')
+
+// Use the shipped prompt and tool services so an engine API change fails before a user sends a message.
+async function testSkillPrompt() {
+  const { Context } = await import(url('cordis/lib/index.js'))
+  const { createScope } = await import(url('dsh-scope/lib/index.js'))
+  const { assembleContextFor } = await import(url('dsh-agent/lib/index.js'))
+  const { SystemPrompt } = await import(url('dsh-system-prompt/lib/index.js'))
+  const { SkillRegistry, renderSkillContent } = await import(url('dsh-skill/lib/index.js'))
+  const { ToolsService } = await import(url('dsh-tools/lib/index.js'))
+  const { NativeToolRegistry, ToolStep } = await import(url('dsh-tools/lib/pipeline.js'))
+  const { PtcToolRegistry } = await import(url('dsh-tool-registry-ptc/lib/index.js'))
+  const ctx = new Context()
+  const agent = { session: { id: 'new-chat', deriveMessages: () => [] } }
+  ctx.provide('sessionProjections', { register: () => ({ stateOf: () => undefined }) })
+  ctx.provide('agents', { list: () => [agent] })
+  ctx.provide('llm', {})
+  await ctx.plugin(SystemPrompt)
+  await ctx.plugin(ToolsService)
+  await ctx.plugin(SkillRegistry)
+  agent.ctx = createScope(ctx, agent).ctx
+  const removeNative = ctx.tools.setRoot(new NativeToolRegistry())
+  let control = true
+  const calls = []
+  await attachPhoneSkills(ctx, {
+    async call({ op }) { calls.push(op); return { control, skills: [photos] } },
+    close() {},
+  }, renderSkillContent, async () => [])
+
+  async function prompt() {
+    const context = assembleContextFor(agent)
+    const toolStep = ToolStep.capture(ctx.tools, agent)
+    const assembly = await ctx.systemPrompt.assemble({ ...context, toolStep })
+    const refreshed = ctx.systemPrompt.refreshContext(assembly, context)
+    return refreshed.contexts.find(entry => entry.name === 'dsh-go:phone-skills').text
+  }
+
+  try {
+    assert.equal(await prompt(), '')
+    assert.deepEqual(calls, [])
+    const removeScreen = ctx.tools.register({
+      name: 'mcp__phone__screen', description: 'Screen', parameters: { type: 'object' },
+      output: { schema: { type: 'string' }, render: String }, execute: assert.fail,
+    })
+    assert.match(await prompt(), /phone-album/)
+    const restricted = agent.ctx.plugin({ inject: ['tools'], apply(local) { local.tools.restrict({ allow: [] }) } })
+    await restricted
+    assert.equal(await prompt(), '')
+    assert.deepEqual(calls, ['catalog'])
+    await restricted.dispose()
+
+    removeNative()
+    ctx.tools.setRoot(new PtcToolRegistry(ctx, { name: 'run_code', runtime: { language: 'typescript' } }))
+    assert.deepEqual(ToolStep.capture(ctx.tools, agent).declarations.map(tool => tool.name), ['run_code'])
+    assert.match(await prompt(), /phone-album/)
+    control = false
+    assert.equal(await prompt(), '')
+    removeScreen()
+    assert.equal(await prompt(), '')
+    assert.deepEqual(calls, ['catalog', 'catalog', 'catalog'])
+  } finally {
+    await ctx.fiber.dispose()
+  }
+}
+await testSkillPrompt()
+console.log('PASS phone skill prompt with absent, restricted, native and PTC tools')
