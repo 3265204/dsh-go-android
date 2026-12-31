@@ -26,6 +26,7 @@ import 'dart:typed_data';
 import '../core/errors.dart';
 import '../core/json.dart';
 import '../session/session_api.dart';
+import 'workspace_location.dart';
 
 /// One direct child of a listed directory.
 class DshWorkspaceEntry {
@@ -193,8 +194,7 @@ const int workspaceMaxPageLines = 5000;
 extension DshWorkspaceApi on DshClient {
   /// `workspaceFiles/list`; [path] '' means the workspace root.
   Future<DshWorkspaceListing> listWorkspace(String sessionId, String path) async {
-    final wire = path.isEmpty ? '.' : path;
-    final value = await rpc.call('workspaceFiles/list', {'workspaceFileScopeId': sessionId, 'path': wire});
+    final value = await rpc.call('workspaceFiles/list', await workspaceAddress(sessionId, path));
     return DshWorkspaceListing.fromJson(value, fallbackPath: path);
   }
 
@@ -205,8 +205,7 @@ extension DshWorkspaceApi on DshClient {
   /// line is enough).
   Future<DshWorkspaceText> readWorkspaceText(String sessionId, String path, {int offset = 1, int limit = 500}) async {
     final value = await rpc.call('workspaceFiles/read', {
-      'workspaceFileScopeId': sessionId,
-      'path': path,
+      ...await workspaceAddress(sessionId, path),
       'range': {'offset': offset, 'limit': limit.clamp(1, workspaceMaxPageLines)},
     });
     return DshWorkspaceText.fromJson(value, offset: offset);
@@ -222,8 +221,7 @@ extension DshWorkspaceApi on DshClient {
   }) async {
     final map = asMapOrEmpty(
       await rpc.call('workspaceFiles/readBytes', {
-        'workspaceFileScopeId': sessionId,
-        'path': path,
+        ...await workspaceAddress(sessionId, path),
         'options': {
           'range': {'offset': offset, 'length': length},
         },
@@ -248,36 +246,49 @@ extension DshWorkspaceApi on DshClient {
   /// watching, `workspace-file/not-found`, …) arrives as an error and ends
   /// the stream.
   Stream<DshWorkspaceWatchFrame> watchWorkspace(String sessionId, String path) {
-    final wire = path.isEmpty ? '.' : path;
     late final StreamController<DshWorkspaceWatchFrame> out;
     StreamSubscription<Object?>? generations;
     StreamSubscription<Object?>? items;
     var stopped = false;
 
-    void open() {
+    int opening = 0;
+    void fail(Object error) {
+      if (stopped || error is DshCarrierLostException || error is DshClosedException) return;
+      stopped = true;
+      out.addError(error);
+      unawaited(generations?.cancel());
+      unawaited(out.close());
+    }
+
+    Future<void> open() async {
       if (stopped) return;
+      final ticket = ++opening;
       unawaited(items?.cancel());
-      final stream = mux.open('workspaceFiles/changes', {'workspaceFileScopeId': sessionId, 'path': wire});
+      late final JsonMap args;
+      try {
+        args = await workspaceAddress(sessionId, path);
+      } catch (error) {
+        if (ticket == opening) fail(error);
+        return;
+      }
+      if (stopped || ticket != opening) return;
+      final stream = mux.open('workspaceFiles/changes', args);
       var hadError = false;
       items = stream.items.listen(
         (item) {
           final frame = DshWorkspaceWatchFrame.fromJson(item);
-          if (frame != null && !stopped) out.add(frame);
+          if (frame != null && !stopped && ticket == opening) out.add(frame);
         },
         onError: (Object error) {
           hadError = true;
           // A lost link reopens with the next generation; anything else is
           // the Host's answer for this target.
-          if (error is DshCarrierLostException || error is DshClosedException || stopped) return;
-          stopped = true;
-          out.addError(error);
-          unawaited(generations?.cancel());
-          unawaited(out.close());
+          if (ticket == opening) fail(error);
         },
         onDone: () {
           // A service can unload while the link stays live. Loss/close already
           // took the error path; only normal EOF ends this owner.
-          if (hadError || stopped) return;
+          if (hadError || stopped || ticket != opening) return;
           stopped = true;
           unawaited(generations?.cancel());
           unawaited(out.close());
@@ -288,7 +299,7 @@ extension DshWorkspaceApi on DshClient {
     out = StreamController<DshWorkspaceWatchFrame>(
       onListen: () {
         generations = mux.generations.listen((_) => open());
-        if (mux.generation != null) open();
+        if (mux.generation != null) unawaited(open());
       },
       onCancel: () async {
         stopped = true;

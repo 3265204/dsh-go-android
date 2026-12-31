@@ -23,6 +23,7 @@ import '../core/endpoint_compat.dart';
 import '../core/errors.dart';
 import '../core/json.dart';
 import '../session/session_api.dart';
+import 'workspace_location.dart';
 
 /// One regular file as the Host sees it (`workspaceFiles/stat`).
 class DshFileStat {
@@ -67,7 +68,7 @@ extension DshFilesApi on DshClient {
   /// `workspaceFiles/stat`: [path] absolute or relative to the Session's
   /// working directory; files outside the workspace are allowed.
   Future<DshFileStat> statFile(String sessionId, String path) async {
-    final value = await rpc.call('workspaceFiles/stat', {'workspaceFileScopeId': sessionId, 'path': path});
+    final value = await rpc.call('workspaceFiles/stat', await workspaceAddress(sessionId, path));
     return DshFileStat.fromJson(value);
   }
 
@@ -108,7 +109,8 @@ extension DshFilesApi on DshClient {
     void Function(int received, int? total)? onProgress,
     int? maxBytes,
   }) async {
-    final stat = await statFile(sessionId, path);
+    final address = await workspaceAddress(sessionId, path);
+    final stat = DshFileStat.fromJson(await rpc.call('workspaceFiles/stat', address));
     final total = stat.bytes;
     if (maxBytes != null && total != null && total > maxBytes) {
       throw DshRemoteException('workspace-file/too-large', '"$path" is $total bytes (limit $maxBytes)', {
@@ -121,7 +123,7 @@ extension DshFilesApi on DshClient {
       throw DshRemoteException('workspace-file/unsupported', 'this connection cannot read file bytes', {'path': path});
     }
     final source = carrier;
-    if (source is WorkspaceDownloadCarrier) {
+    if (source is WorkspaceDownloadCarrier && !address.containsKey('location')) {
       final count = await source.downloadWorkspaceFile(
         sessionId,
         path,
@@ -149,7 +151,7 @@ extension DshFilesApi on DshClient {
 
     try {
       return await _readWindows(
-        sessionId,
+        address,
         path,
         sink,
         onProgress,
@@ -161,7 +163,7 @@ extension DshFilesApi on DshClient {
       // An HTTP answer this client cannot decode: the plain file route, if
       // nothing has been handed out yet.
       final carrier = this.carrier;
-      if (carrier is! DshHttpCarrier || delivered > 0) rethrow;
+      if (carrier is! DshHttpCarrier || delivered > 0 || address.containsKey('location')) rethrow;
       final bytes = await _readWhole(carrier, stat.absolutePath.isEmpty ? path : stat.absolutePath, path, maxBytes);
       await onChunk(bytes);
       onProgress?.call(bytes.length, total ?? bytes.length);
@@ -193,7 +195,7 @@ extension DshFilesApi on DshClient {
   }
 
   Future<int> _readWindows(
-    String sessionId,
+    JsonMap address,
     String path,
     FutureOr<void> Function(Uint8List chunk) onChunk,
     void Function(int received, int? total)? onProgress,
@@ -205,8 +207,7 @@ extension DshFilesApi on DshClient {
     while (true) {
       final value = asMapOrEmpty(
         await rpc.call('workspaceFiles/readBytes', {
-          'workspaceFileScopeId': sessionId,
-          'path': path,
+          ...address,
           'options': {
             'range': {'offset': offset, 'length': fileWindowBytes},
           },
