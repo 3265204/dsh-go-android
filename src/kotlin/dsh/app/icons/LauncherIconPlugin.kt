@@ -4,9 +4,11 @@ import android.app.Activity
 import android.app.ActivityManager
 import android.app.Application
 import android.app.KeyguardManager
+import android.content.ComponentCallbacks
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Path
 import android.graphics.PathMeasure
 import android.graphics.drawable.AdaptiveIconDrawable
@@ -41,7 +43,7 @@ class LauncherIconPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private lateinit var context: Context
     private lateinit var methods: MethodChannel
     private val main = Handler(Looper.getMainLooper())
-    private var callbacks: Application.ActivityLifecycleCallbacks? = null
+    private var callbacks: Watcher? = null
     private var probe: LauncherIconProbe? = null
 
     /** Activities of ours that are started (visible); the app is in the background when none. */
@@ -62,6 +64,7 @@ class LauncherIconPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         if (app != null) {
             val watcher = Watcher()
             app.registerActivityLifecycleCallbacks(watcher)
+            app.registerComponentCallbacks(watcher)
             callbacks = watcher
         }
         probe = LauncherIconProbe.register(context, this)
@@ -72,7 +75,10 @@ class LauncherIconPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         methods.setMethodCallHandler(null)
-        callbacks?.let { (context as? Application)?.unregisterActivityLifecycleCallbacks(it) }
+        callbacks?.let {
+            (context as? Application)?.unregisterActivityLifecycleCallbacks(it)
+            context.unregisterComponentCallbacks(it)
+        }
         callbacks = null
         probe?.unregister()
         probe = null
@@ -122,7 +128,19 @@ class LauncherIconPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
     }
 
-    private inner class Watcher : Application.ActivityLifecycleCallbacks {
+    private inner class Watcher : Application.ActivityLifecycleCallbacks, ComponentCallbacks {
+        private var night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+
+        override fun onConfigurationChanged(newConfig: Configuration) {
+            val mode = newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK
+            if (mode == night) return
+            night = mode
+            ShortcutsPlugin.worker.execute { refreshAppearance(context) }
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun onLowMemory() {}
+
         override fun onActivityStarted(activity: Activity) {
             started += activity
             visible = true
@@ -166,7 +184,27 @@ class LauncherIconPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             val stateOf = stateReader(context)
             val inUse = originalInUse(context, background)
             applyPlan(context, LauncherIcons.settlePlan(stateOf, chosen(context), inUse))
+            // Catch changes while the process was stopped or a fixed icon was selected.
+            refreshAppearance(context)
         } catch (_: Exception) {
+        }
+    }
+
+    private fun refreshAppearance(context: Context) {
+        try {
+            // Read both values on the switch worker so rapid changes use the latest choice.
+            val dark = when (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) {
+                Configuration.UI_MODE_NIGHT_YES -> true
+                Configuration.UI_MODE_NIGHT_NO -> false
+                else -> return
+            }
+            val name = ComponentName(context, MainActivity::class.java)
+            val pm = context.packageManager
+            val state = LauncherIcons.appearanceRefresh(current(context), dark, pm.getComponentEnabledSetting(name))
+                ?: return
+            pm.setComponentEnabledSetting(name, state, PackageManager.DONT_KILL_APP)
+        } catch (_: Exception) {
+            // A launcher refresh must not roll back a successful user selection.
         }
     }
 

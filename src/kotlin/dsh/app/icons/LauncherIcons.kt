@@ -35,6 +35,17 @@ internal object LauncherIcons {
     /** The mipmap a variant's launcher entry uses (its alias's android:icon; LaunchThemesTest checks). */
     fun mipmapOf(variant: String): String = if (variant == MIST) "ic_launcher" else "ic_launcher_$variant"
 
+    /**
+     * Launchers can cache the day drawable across a night-mode change. The common target
+     * MainActivity is enabled in the manifest, so both settings leave it and every pin usable.
+     * Changing the setting notifies the launcher without replacing the icon's component.
+     */
+    fun appearanceRefresh(variant: String, dark: Boolean, mainState: Int): Int? {
+        if (variant != MIST || (mainState != STATE_DEFAULT && mainState != STATE_ENABLED)) return null
+        val desired = if (dark) STATE_ENABLED else STATE_DEFAULT
+        return desired.takeUnless { it == mainState }
+    }
+
     private const val PKG = "dsh.app"
 
     class Alias(val variant: String, val className: String, val enabledByManifest: Boolean) {
