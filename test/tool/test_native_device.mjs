@@ -166,14 +166,15 @@ async function stop() {
   }
 }
 
-async function start({ recovery = false, safe = false, dshHome = join(home, '.dsh') } = {}) {
+async function start({ recovery = false, safe = false, registry, dshHome = join(home, '.dsh') } = {}) {
   const socket = createSocket().listen(0, loopback)
   await once(socket, 'listening')
   const port = socket.address().port
   await new Promise(done => socket.close(done))
   const url = 'http://' + loopback + ':' + port
   const base = 'http://' + loopback + ':' + model.address().port
-  await writeFile(settings, '- id: llm-deepseek\n  config:\n    baseURL: ' + base + '\n')
+  const source = registry ? '- id: plugin-manager\n  config:\n    registry: ' + registry + '\n    fallbackRegistries: []\n' : ''
+  await writeFile(settings, source + '- id: llm-deepseek\n  config:\n    baseURL: ' + base + '\n')
   const profile = safe
     ? ['--profile', 'dsh-app-safe', '--from-default-profile', 'web', '--patch', safeOverlay]
     : ['web', '--patch', join(overlay, 'auth/auth.patch.yml'), '--patch', join(overlay, 'search.patch.yml')]
