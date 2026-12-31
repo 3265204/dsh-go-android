@@ -159,15 +159,11 @@ class PhoneTasks(
     private val visualGrants = mutableMapOf<PhoneScreen, VisualScope>()
     private val notified = HashSet<String>()
     private var app: String? = null
-    private var screenOffPause = false
     @set:JvmName("setPausedState")
     private var paused = false
         set(value) {
             field = value
-            if (!value) {
-                screenOffPause = false
-                foregroundUserPause = false
-            }
+            if (!value) foregroundUserPause = false
         }
     private val interjections = ArrayList<String>()
     private var inFlight = 0
@@ -188,7 +184,6 @@ class PhoneTasks(
         var started = false
         val result: Begin
         synchronized(lock) {
-            if (screenOffPause) return Begin.Refused(SCREEN_OFF_PAUSED_MESSAGE)
             if (expectedEpoch != null && expectedEpoch != admissionEpoch) return Begin.Refused(STOPPED_MESSAGE)
             val now = clock()
             if (now < stoppedUntil) {
@@ -262,7 +257,7 @@ class PhoneTasks(
     }
 
     internal fun resumeForSnapshot(expected: Snapshot): Change? = synchronized(lock) {
-        if (taskId != expected.id || lifecycle != expected.lifecycle || screenOffPause) return null
+        if (taskId != expected.id || lifecycle != expected.lifecycle) return null
         if (clock() < stoppedUntil) {
             lifecycle++
             stoppedUntil = 0L
@@ -550,23 +545,11 @@ class PhoneTasks(
         fire()
     }
 
-    /** Registry holds admission until the whole idle group has paused. */
-    internal fun pauseForScreenOff(): Change? = synchronized(lock) {
-        if (activeOwner() == null || inFlight != 0) return null
-        admissionEpoch++ // Even after Continue, reject calls reserved before screen off.
-        paused = true
-        screenOffPause = true
-        visualScopes.clear()
-        visualGrants.clear()
-        Change(snapshot())
-    }
-
-    internal fun pausedByScreenOff(): Boolean = synchronized(lock) { screenOffPause }
     internal fun pausedByForegroundUser(): Boolean = synchronized(lock) { paused && foregroundUserPause }
 
     /** Called under the original MAIN reservation. No listeners or device work under either lock. */
     internal fun foregroundPauseChange(owner: Owner, value: Boolean): Change? = synchronized(lock) {
-        if (!owner.active || !currentLocked(owner) || screenOffPause || value == foregroundUserPause) return null
+        if (!owner.active || !currentLocked(owner) || value == foregroundUserPause) return null
         paused = value
         foregroundUserPause = value
         admissionEpoch++
@@ -578,18 +561,9 @@ class PhoneTasks(
         Change(snapshotLocked(clock()))
     }
 
-    /** Only the registry's revalidated user action can release a screen-off pause. */
-    internal fun resumeRetained(owner: Owner): Change? = synchronized(lock) {
-        if (!screenOffPause || inFlight != 0 || !owner.active || !currentLocked(owner)) return null
-        paused = false
-        lastCallAt = clock()
-        lock.notifyAll()
-        Change(snapshot())
-    }
-
     fun setPaused(value: Boolean) {
         synchronized(lock) {
-            if (screenOffPause || foregroundUserPause || paused == value) return
+            if (foregroundUserPause || paused == value) return
             paused = value
             // Resuming restarts the idle clock: the pause itself never counts as idle.
             if (!value && active) lastCallAt = clock()
@@ -602,7 +576,7 @@ class PhoneTasks(
     fun setPausedIfCurrent(owner: Owner, value: Boolean): Boolean {
         var changed = false
         synchronized(lock) {
-            if (!owner.active || !currentLocked(owner) || !value && (screenOffPause || foregroundUserPause)) return false
+            if (!owner.active || !currentLocked(owner) || !value && foregroundUserPause) return false
             if (paused != value) {
                 paused = value
                 if (!value) lastCallAt = clock()
@@ -781,9 +755,6 @@ class PhoneTasks(
         /** 熄屏 / 无障碍断开 stopped this turn (not the person). */
         // l10n:keep agent environment-stop protocol
         const val ENV_STOPPED_MESSAGE = "手机操控被系统中断（熄屏或无障碍断开），本轮不再执行手机动作；恢复后下一轮会重新向你确认"
-
-        // l10n:keep agent pause result
-        const val SCREEN_OFF_PAUSED_MESSAGE = "熄屏后任务已暂停，本次操作未执行。请解锁后手动继续。"
 
         /** The call reached its pause wait deadline without observing a resume. */
         // l10n:keep agent pause timeout protocol

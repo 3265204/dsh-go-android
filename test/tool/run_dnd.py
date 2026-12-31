@@ -1,12 +1,13 @@
 """Run the phone-control regressions, optionally followed by an isolated ARM64 device check."""
 
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import json
 import os
 from pathlib import Path
 import re
 import shlex
+import statistics
 import subprocess
 import time
 from xml.etree import ElementTree
@@ -74,7 +75,7 @@ def verify_apks():
 def check_ocr(adb):
     try:
         output = adb("shell", "am", "instrument", "-w", "-r", "-e", "class",
-                     "dsh.app.phone.DndScreenshotTest", f"{TEST_PACKAGE}/{RUNNER}", timeout=90)
+                     "dsh.app.phone.DndScreenshotTest#testLocalRecognition", f"{TEST_PACKAGE}/{RUNNER}", timeout=90)
     except subprocess.TimeoutExpired as error:
         stages = re.findall(rb"dndStage=(\d+_(?:light|dark)_\d+/[a-z]+)", error.stdout or b"")
         last = stages[-1].decode() if stages else "startup"
@@ -84,11 +85,50 @@ def check_ocr(adb):
     print("Direct RGBA reads", output.count("dndRgba=borrowed"), "of", len(cases), flush=True)
     passed = {name for name, _, ok in cases if ok == "1"}
     if "OK (1 test)" not in output or passed != FIXTURES or len(cases) != len(FIXTURES):
+        missed = [(name, ms) for name, ms, ok in cases if name in FIXTURES and ok == "0"]
+        if missed:
+            reasons = dict(re.findall(r"dndMiss=(\d+_(?:light|dark)_\d+)/([A-Za-z_]+)", output))
+            labels = [f"{name}/{reasons.get(name, 'unmatched')} {ms} ms" for name, ms in missed]
+            raise SystemExit("Device OCR failed for " + ", ".join(labels))
         stages = re.findall(r"dndStage=(\d+_(?:light|dark)_\d+/[a-z]+)", output)
         raise SystemExit("Device OCR failed during " + (stages[-1] if stages else "startup"))
 
 
-def check_device(*, ocr_only=False, rounds=1):
+def measure_ocr(adb):
+    expected = {f"{i}_{theme}_{size}" for i in range(10) for theme in ("light", "dark")
+                for size in (16, 18, 20, 22, 24, 28, 32, 42)}
+    pattern = r"dndBenchmark=(\d+_(?:light|dark)_\d+) (\d+) ([01])"
+    try:
+        output = adb("shell", "am", "instrument", "-w", "-r", "-e", "class",
+                     "dsh.app.phone.DndScreenshotTest#testRecognitionBenchmark", f"{TEST_PACKAGE}/{RUNNER}", timeout=180)
+    except subprocess.TimeoutExpired as error:
+        partial = (error.stdout or b"").decode("utf-8", errors="replace")
+        done = [name for name, _, _ in re.findall(pattern, partial) if name in expected]
+        last = done[-1] if done else "startup"
+        raise SystemExit(f"OCR benchmark timed out after {len(set(done))}/{len(expected)} samples, "
+                         f"last completed: {last}. Keep the test device awake.") from None
+    cases = re.findall(pattern, output)
+    if "OK (1 test)" not in output or {name for name, _, _ in cases} != expected or len(cases) != len(expected):
+        raise SystemExit("Incomplete or duplicate OCR benchmark samples")
+    misses = [name for name, _, hit in cases if hit == "0"]
+    times = sorted(int(ms) for _, ms, _ in cases)
+    print(f"OCR benchmark: {len(cases) - len(misses)}/{len(cases)} exact, "
+          f"median {statistics.median(times)} ms, P95 {times[(len(times) * 95 + 99) // 100 - 1]} ms", flush=True)
+    if misses:
+        print("OCR benchmark misses:", ", ".join(misses), flush=True)
+
+
+def check_display_switches(adb):
+    output = adb("shell", "am", "instrument", "-w", "-r", "-e", "class",
+                 "dsh.app.phone.DndDisplaySwitchTest", f"{TEST_PACKAGE}/{RUNNER}", timeout=60)
+    if "OK (3 tests)" not in output:
+        failures = re.findall(r"test=(test[A-Za-z]+)", output)
+        raise SystemExit("Synthetic display switch test failed: " + (failures[-1] if failures else "startup"))
+    print("Synthetic display switches passed (3 tests, local peer)", flush=True)
+
+
+@contextmanager
+def isolated_device():
     # Pin one authorized device for the entire install/run/cleanup cycle.
     listing = subprocess.check_output(["adb", "devices"], text=True)
     devices = [line.split()[0] for line in listing.splitlines() if line.split()[1:] == ["device"]]
@@ -121,13 +161,26 @@ def check_device(*, ocr_only=False, rounds=1):
             if "Success" not in adb("install", "-R", "-t", str(apk), timeout=180):
                 raise SystemExit(f"Could not install {name}")
             cleanup.callback(remove, name)
+        yield adb
+
+
+def check_device(*, ocr_only=False, headless=False, benchmark=False, rounds=1):
+    with isolated_device() as adb:
         for i in range(rounds):
             print(f"Device OCR round {i + 1}/{rounds}", flush=True)
             check_ocr(adb)
-        if ocr_only:
+            if benchmark:
+                measure_ocr(adb)
+        if ocr_only or benchmark:
+            return
+        check_display_switches(adb)
+        if headless:
             return
         launch = adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/dsh.app.MainActivity", timeout=60)
-        if "Status: ok" not in launch:
+        # am -W can time out before Flutter draws its first frame. Do not launch twice.
+        if "Status: timeout" in launch:
+            print("Still waiting for the test page's first frame", flush=True)
+        elif "Status: ok" not in launch:
             raise SystemExit("Could not start the DND test page")
         deadline = time.monotonic() + 90
         while time.monotonic() < deadline:
@@ -146,12 +199,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rounds", type=int, default=1, help="number of host and optional device OCR repetitions")
     parser.add_argument("--seed", type=int, default=1, help="first Flutter order seed, incremented for each round")
-    parser.add_argument("--device", choices=("all", "ocr"), nargs="?", const="all",
-                        help="install and remove isolated test APKs. Use 'ocr' to skip the settings page")
+    parser.add_argument("--device", choices=("all", "ocr", "headless", "benchmark"), nargs="?", const="all",
+                        help="isolated APKs. headless runs OCR and simulated app switches, ocr checks 12 fixtures, "
+                             "benchmark also measures 160 synthetic labels")
     args = parser.parse_args()
     if args.rounds < 1 or args.seed < 0:
         parser.error("rounds must be positive and seed non-negative")
     check_host(args.rounds, args.seed)
     if args.device:
         build_side_apk()
-        check_device(ocr_only=args.device == "ocr", rounds=args.rounds)
+        check_device(ocr_only=args.device == "ocr", headless=args.device == "headless",
+                     benchmark=args.device == "benchmark", rounds=args.rounds)

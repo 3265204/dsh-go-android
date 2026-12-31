@@ -1,5 +1,7 @@
 package dsh.app.phone.background
 
+import dsh.app.phone.PhoneAppIdentity
+
 // Pure decision logic for 不打扰模式: display sizing, the hard-gate on which
 // screens/windows must be handed back, and the sensitive-action test. No Android types,
 // so it is unit-tested on the JVM and shared by the engine and the driver.
@@ -59,6 +61,19 @@ object BackgroundPolicy {
         var long = (short.toLong() * h / w).toInt()
         long = (long / 2 * 2).coerceIn(short, short * 3)
         return intArrayOf(short, long)
+    }
+
+    /** A switch may name a different app, never a different display. Other operations
+     * must still match the actual foreground package and UID on the owned display. */
+    internal fun canContinueLocked(op: String, actualDisplay: Int, confirmedDisplay: Int?,
+                                   requested: PhoneAppIdentity?, shown: PhoneAppIdentity?, existingOnly: Boolean): Boolean {
+        if (actualDisplay <= 0 || actualDisplay != confirmedDisplay || requested == null) return false
+        if (existingOnly) return op == Proto.OP_LAUNCH
+        return when (op) {
+            Proto.OP_OBSERVE, Proto.OP_COORDINATE, Proto.OP_TAP, Proto.OP_SCROLL,
+            Proto.OP_KEY, Proto.OP_TEXT, Proto.OP_REPLAY_NAVIGATION -> requested == shown
+            else -> false
+        }
     }
 
     /** True when this window must be handed back to the user rather than driven. */

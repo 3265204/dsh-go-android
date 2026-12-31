@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const methods = MethodChannel('test/phone-policy-readback');
 
-  const keys = ['localOcrEnabled', 'autoDismissEnabled', 'pauseBackgroundOnScreenOff'];
+  const keys = ['localOcrEnabled', 'autoDismissEnabled'];
   late ProviderContainer container;
   late List<MethodCall> calls;
   late bool accepted;
@@ -24,11 +24,7 @@ void main() {
         phoneProvider.overrideWithBuild(
           (ref, notifier) => const PhoneState(
             loaded: true,
-            policies: PhonePolicies(
-              localOcrEnabled: false,
-              autoDismissEnabled: false,
-              pauseBackgroundOnScreenOff: false,
-            ),
+            policies: PhonePolicies(localOcrEnabled: false, autoDismissEnabled: false),
           ),
         ),
       ],
@@ -41,7 +37,6 @@ void main() {
       return switch (key) {
         'localOcrEnabled' => controller.setLocalOcrEnabled(enabled),
         'autoDismissEnabled' => controller.setAutoDismissEnabled(enabled),
-        'pauseBackgroundOnScreenOff' => controller.setPauseBackgroundOnScreenOff(enabled),
         _ => throw StateError(key),
       };
     }
@@ -61,7 +56,6 @@ void main() {
       return switch (key) {
         'localOcrEnabled' => policies.localOcrEnabled,
         'autoDismissEnabled' => policies.autoDismissEnabled,
-        'pauseBackgroundOnScreenOff' => policies.pauseBackgroundOnScreenOffReading,
         _ => throw StateError(key),
       };
     }
@@ -119,7 +113,6 @@ void main() {
       final policies = container.read(phoneProvider).policies!;
       expect(policies.localOcrEnabled, isTrue);
       expect(policies.autoDismissEnabled, isTrue);
-      expect(policies.pauseBackgroundOnScreenOff, isTrue);
     });
 
     testWidgets('$key keeps a newer full refresh when an older readback finishes last', (tester) async {

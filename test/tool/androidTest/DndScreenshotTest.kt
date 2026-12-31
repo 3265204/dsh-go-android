@@ -3,6 +3,7 @@
 package dsh.app.phone
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.PixelFormat
@@ -23,22 +24,61 @@ import java.io.ByteArrayOutputStream
 
 /** Only synthetic pixels are admitted. Neither images nor OCR text leave the test process. */
 class DndScreenshotTest : InstrumentationTestCase() {
-    fun testLocalRecognition() {
+    fun testLocalRecognition() = runSynthetic(30_000, ::verifyFixtures)
+
+    fun testRecognitionBenchmark() = runSynthetic(120_000, ::measureLabels)
+
+    private fun runSynthetic(budget: Long, test: (MlKitLocalOcr) -> Unit) {
         val context = instrumentation.targetContext
         check(context.packageName == "dsh.go.android.test")
         // Keep the CPU, not the display, awake for this bounded synthetic run.
         val power = context.getSystemService(PowerManager::class.java)
         val cpu = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dsh.test:ocr")
-        cpu.acquire(30_000)
+        cpu.acquire(budget)
         try {
-            verifyFixtures(MlKitLocalOcr.get(context))
+            val ocr = MlKitLocalOcr.get(context)
+            check(ocr.enabled)
+            test(ocr)
         } finally {
             if (cpu.isHeld) cpu.release()
         }
     }
 
+    // Measuring accuracy separately keeps language/model variation out of the 12 required smoke cases.
+    private fun measureLabels(ocr: MlKitLocalOcr) {
+        val labels = listOf("系统更新", "显示与亮度", "返回主页", "取消", "保存更改", "添加账号",
+            "Open Camera", "123456", "搜索联系人", "打开设置")
+        for ((index, expected) in labels.withIndex()) {
+            val landscape = index % 2 == 0
+            val bitmap = Bitmap.createBitmap(if (landscape) 1600 else 720, if (landscape) 720 else 1600,
+                Bitmap.Config.ARGB_8888)
+            try {
+                for (dark in listOf(false, true)) for (size in listOf(16, 18, 20, 22, 24, 28, 32, 42)) {
+                    renderFixture(bitmap, dark, size, expected) {}
+                    val bytes = ByteArrayOutputStream().use {
+                        check(bitmap.compress(Bitmap.CompressFormat.JPEG, 80, it))
+                        it.toByteArray()
+                    }
+                    val frame = checkNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
+                    try {
+                        val start = SystemClock.uptimeMillis()
+                        val result = ocr.recognize(frame, start + 2500) { false }
+                        val elapsed = SystemClock.uptimeMillis() - start
+                        val lines = (result as? LocalOcrResult.Recognized)?.lines.orEmpty()
+                        val exact = lines.singleOrNull()?.text?.filterNot(Char::isWhitespace) ==
+                            expected.filterNot(Char::isWhitespace)
+                        instrumentation.sendStatus(2, Bundle().apply {
+                            val key = "${index}_${if (dark) "dark" else "light"}_$size"
+                            putString("dndBenchmark", "$key $elapsed ${if (exact) 1 else 0}")
+                        })
+                    } finally { frame.recycle() }
+                }
+            } finally { bitmap.recycle() }
+        }
+    }
+
     private fun verifyFixtures(ocr: MlKitLocalOcr) {
-        check(ocr.enabled)
+        val failures = mutableListOf<String>()
         for (landscape in listOf(false, true)) {
             val width = if (landscape) 1600 else 720
             val height = if (landscape) 720 else 1600
@@ -52,7 +92,7 @@ class DndScreenshotTest : InstrumentationTestCase() {
                     stage("render")
                     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                     try {
-                        val direct = renderFixture(bitmap, dark, size, ::stage)
+                        val direct = renderFixture(bitmap, dark, size, "打开设置", ::stage)
                         stage("filter")
                         for (background in listOf(false, true)) {
                             val blank = ScreenFrameContent.isBlank(width, height, background) { y, row ->
@@ -81,7 +121,20 @@ class DndScreenshotTest : InstrumentationTestCase() {
                             putString("dndOcr", "$label $elapsed ${if (matched) 1 else 0}")
                             putString("dndRgba", if (direct) "borrowed" else "packed")
                         })
-                        assertTrue("ocr_$label", matched)
+                        if (!matched) {
+                            val reason = when (val text = read.text) {
+                                is LocalOcrResult.Failed -> text.reason.name
+                                is LocalOcrResult.Unavailable -> text.reason.name
+                                is LocalOcrResult.Recognized -> when {
+                                    lines.isEmpty() -> "empty"
+                                    !visual.hasPoints -> "noPoint"
+                                    lines.none { it.text.filterNot(Char::isWhitespace).contains("设置") } -> "textMismatch"
+                                    else -> "positionMismatch"
+                                }
+                            }
+                            failures += "$label/$reason"
+                            instrumentation.sendStatus(2, Bundle().apply { putString("dndMiss", "$label/$reason") })
+                        }
                         assertSame(bytes, read.jpeg)
                     } finally {
                         bitmap.recycle()
@@ -89,9 +142,10 @@ class DndScreenshotTest : InstrumentationTestCase() {
                 }
             }
         }
+        assertTrue("ocr_" + failures.joinToString(), failures.isEmpty())
     }
 
-    private fun renderFixture(bitmap: Bitmap, dark: Boolean, size: Int, stage: (String) -> Unit): Boolean {
+    private fun renderFixture(bitmap: Bitmap, dark: Boolean, size: Int, content: String, stage: (String) -> Unit): Boolean {
         val width = bitmap.width
         val height = bitmap.height
         ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2).use { reader ->
@@ -103,7 +157,7 @@ class DndScreenshotTest : InstrumentationTestCase() {
                     color = if (dark) Color.WHITE else Color.BLACK
                     textSize = size.toFloat()
                 }
-                canvas.drawText("打开设置", 112f, height * .48f, paint)
+                canvas.drawText(content, 112f, height * .48f, paint)
             } finally {
                 surface.unlockCanvasAndPost(canvas)
             }

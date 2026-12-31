@@ -438,9 +438,12 @@ class PhoneTaskObservations(private val tasks: PhoneTasks) {
             } finally { syncCurrentScope() }
         }
         override fun open(target: PhoneAppIdentity): ActionResult = open(target) { true }
-        override fun open(target: PhoneAppIdentity, allowed: () -> Boolean): ActionResult {
+        override fun open(target: PhoneAppIdentity, allowed: () -> Boolean): ActionResult = open(target, false, allowed)
+        override fun open(target: PhoneAppIdentity, existingDisplayOnly: Boolean, allowed: () -> Boolean): ActionResult {
             current()
-            return try { result(driver.open(target) { taskAllowed() && allowed() }) } finally { syncCurrentScope() }
+            return try {
+                result(driver.open(target, existingDisplayOnly) { taskAllowed() && allowed() })
+            } finally { syncCurrentScope() }
         }
         override fun foregroundPackage(): String? {
             current()

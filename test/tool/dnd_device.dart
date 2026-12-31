@@ -60,9 +60,9 @@ Future<void> main() async {
     for (var i = 0; i < 100 && current().policies == null; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
-    require(current().status.ready && current().policies?.pauseBackgroundOnScreenOffReading != null);
+    require(current().status.ready && current().policies?.localOcrEnabled != null);
     final original = current().policies!;
-    final pause = original.pauseBackgroundOnScreenOff;
+    final ocr = original.localOcrEnabled!;
     for (var i = 0; i < 24; i++) {
       final status = await measure('status', channel.status);
       require(status.ready && !status.enabled && !status.anyTaskBusy && !status.background.effectiveReady);
@@ -71,14 +71,12 @@ Future<void> main() async {
           labels ? 'policies' : 'switchRead',
           () => channel.getPolicies(includeLabels: labels),
         );
-        require(
-          policy != null && policy.pauseBackgroundOnScreenOffReading == current().policies!.pauseBackgroundOnScreenOff,
-        );
+        require(policy != null && policy.localOcrEnabled == current().policies!.localOcrEnabled);
         require(labels ? mapEquals(policy!.labels, original.labels) : policy!.labels.isEmpty);
       }
-      final enabled = i.isEven ? !pause : pause;
-      require(await measure('screenOff', () => controller.setPauseBackgroundOnScreenOff(enabled)));
-      require(current().policies!.pauseBackgroundOnScreenOffReading == enabled);
+      final enabled = i.isEven ? !ocr : ocr;
+      require(await measure('localOcr', () => controller.setLocalOcrEnabled(enabled)));
+      require(current().policies!.localOcrEnabled == enabled);
       require(mapEquals(current().policies!.labels, original.labels));
       final preset = i.isEven ? PhoneBackgroundViewport.landscape : PhoneBackgroundViewport.portrait;
       require((await measure('viewport', () => controller.setBackgroundViewport(preset))).ok);
@@ -112,7 +110,7 @@ Future<void> main() async {
       last.ready && !last.enabled && !last.anyTaskBusy && last.background.effectiveMode == PhonePrivilegedMode.off,
     );
     require(!last.background.keep.enabled && last.background.previewEnabled == bg.previewEnabled);
-    require((await channel.getPolicies())?.pauseBackgroundOnScreenOffReading == pause);
+    require((await channel.getPolicies())?.localOcrEnabled == ocr);
     report['ok'] = true;
   } catch (_) {
     report['failedAt'] = stage;

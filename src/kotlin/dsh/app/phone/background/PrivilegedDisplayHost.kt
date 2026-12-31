@@ -71,7 +71,8 @@ internal class PrivilegedDisplayHost(private val context: Context) {
         if (request.get(Proto.OWNER_SCOPE_VERSION) !is Int || request.get(Proto.OWNER_SCOPE_VERSION) != 1 ||
             owner == null || !TargetContract.validRun(owner)) return failure("invalidArguments")
         val inner = Bundle(request).apply { remove(Proto.OWNER_SCOPE_VERSION) }
-        val opening = op in setOf(Proto.OP_CREATE, Proto.OP_LAUNCH, Proto.OP_SELF_CHECK_PROBE, Proto.OP_SELF_CHECK_TARGET_CREATE)
+        val opening = !inner.containsKey(Proto.EXISTING_DISPLAY_ONLY) &&
+            op in setOf(Proto.OP_CREATE, Proto.OP_LAUNCH, Proto.OP_SELF_CHECK_PROBE, Proto.OP_SELF_CHECK_TARGET_CREATE)
         val initial = if (opening) initial(inner, owner) else null
         // Known identities never receive scopeAccepted=false for malformed subsequent requests.
         val handoff = op == Proto.OP_HANDOFF_TO_MAIN

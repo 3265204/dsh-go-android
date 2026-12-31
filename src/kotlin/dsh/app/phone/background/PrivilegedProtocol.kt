@@ -21,7 +21,7 @@ object Proto {
     const val OP_REPLAY_NAVIGATION = "replayNavigation"
     const val NAVIGATION = "navigation"
     // A running service whose revision differs is refused at connect and replaced (see the starters).
-    const val REVISION = "dsh-vdisplay-13"
+    const val REVISION = "dsh-vdisplay-15"
 
     // request keys
     const val OP = "op"
@@ -202,6 +202,10 @@ object Proto {
     const val OK = "ok"
     const val ERROR = "error"
     const val DISPLAY_ID = "displayId"
+    /** Successful scoped launch only. Unknown or absent means no lock-screen continuation. */
+    const val INDEPENDENT_LOCK = "independentLock"
+    /** The peer must reuse its original verified display, even if the phone unlocks in flight. */
+    const val EXISTING_DISPLAY_ONLY = "existingDisplayOnly"
     const val UID = "uid"
     const val SECURE = "secure"
     /** Optional observation after an accepted action; no image or element content accompanies it. */
@@ -322,6 +326,7 @@ object Reasons {
         // l10n:keep privileged protocol
         "systemOperationDenied" -> "系统拒绝了后台屏操作"
         // l10n:keep privileged protocol
+        "targetOnOtherDisplay" -> "此应用只能复用其他屏幕上的窗口，未移动窗口。请解锁后再切换。" // l10n:keep agent app switch
         "launchDenied" -> "系统拒绝在后台屏启动此应用"
         // l10n:keep privileged protocol
         "launchCancelled" -> "后台屏应用启动请求已取消，未自动重试"
@@ -396,7 +401,7 @@ object Reasons {
         // l10n:keep privileged protocol
         "treeUnavailable" -> "未能读取后台屏控件树，请重新观察"
         // l10n:keep privileged protocol
-        "locked" -> "设备已锁定，后台屏操作已停止"
+        "locked" -> "设备已锁定，当前操作需要解锁后再试"
         // l10n:keep privileged protocol
         "invalidArguments" -> "后台屏动作参数无效"
         // l10n:keep privileged protocol

@@ -172,7 +172,7 @@ object PhoneToolCatalog {
         Tool(
             SCREEN,
             // l10n:keep agent tool catalog
-            "读当前屏幕：每行一个元素，[编号] 只在本屏有效。detail:true 附坐标，结果可能截断；image:true 请求截图，安全或能力限制时可能不附图；background:true 读后台屏，false 读主屏（不打扰模式就绪时默认读后台屏）。元素少或为空不表示页面安全；文字识别不可用时按回话提示，核对不了目标就 handoff。",
+            "读当前屏幕：每行一个元素，[编号] 只在本屏有效。detail:true 附坐标，结果可能截断；image:true 请求截图，安全或能力限制时可能不附图；background:true 读后台屏，false 读主屏（不打扰模式就绪时默认读后台屏）。截图后，目标明确时直接调用已授权的操作，不要另行询问用户。需要确认时由 DSH 按当前权限处理。元素少或为空不表示页面安全；文字识别不可用时按回话提示，核对不了目标就 handoff。",
             linkedMapOf(
                 // l10n:keep agent tool catalog
                 "detail" to bool("附上已返回元素的坐标，不保证完整页面"),
@@ -209,7 +209,7 @@ object PhoneToolCatalog {
         Tool(
             TYPE,
             // l10n:keep agent tool catalog
-            "在输入框输入文字（替换原内容），返回回读和新屏幕。submit:true 后按回车 / 发送，要确认。密码、验证码、支付框默认拒绝，被拒绝就 handoff。",
+            "在输入框输入文字（替换原内容），返回回读和新屏幕。submit:true 后按回车 / 发送，DSH 按当前授权处理确认。密码、验证码、支付框默认拒绝，被拒绝就 handoff。",
             linkedMapOf(
                 "screen" to SCREEN_ID,
                 // l10n:keep agent tool catalog
@@ -247,7 +247,7 @@ object PhoneToolCatalog {
         Tool(
             TAP_XY,
             // l10n:keep agent tool catalog
-            "先在当前 screen 结果中找目标。有元素编号或明确的元素文字时用 tap，不要估算坐标。只在找不到元素时，用最近一次实际返回截图的像素位置。action 默认为 tap；long 长按；swipe 从 (x,y) 滑到 (x2,y2)。主屏用 s 号、后台屏用 b 号；原图有可读原生控件树时图龄上限为 90 秒，否则为 30 秒，均从原截图采集时刻起算；超期或目标有变化要重读（带截图）。每张图只供一次坐标手势；无法核实的目标、长按和滑动仍需确认。画面变化不代表任务成功；结果未知或未变化先读屏，不自动重试。",
+            "先在当前 screen 结果中找目标。有元素编号或明确的元素文字时用 tap，不要估算坐标。只在找不到元素时，用最近一次实际返回截图的像素位置。action 默认为 tap；long 长按；swipe 从 (x,y) 滑到 (x2,y2)。主屏用 s 号、后台屏用 b 号；原图有可读原生控件树时图龄上限为 90 秒，否则为 30 秒，均从原截图采集时刻起算；超期或目标有变化要重读（带截图）。每张图只供一次坐标手势。目标明确时直接调用，已有授权无需再问用户，DSH 会按当前策略处理确认。画面变化不代表任务成功；结果未知或未变化先读屏，不自动重试。",
             linkedMapOf(
                 // l10n:keep agent tool catalog
                 "observation" to str("本任务最近一次实际返回截图的屏幕号（主屏 s 号或后台屏 b 号）"),

@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import dsh.app.phone.PhoneTasks
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -14,6 +15,7 @@ data class BackgroundPreviewTarget(
     val owner: String,
     val channel: PrivilegedChannel,
     val driver: BackgroundDisplay,
+    internal val taskOwner: PhoneTasks.Owner? = null,
 )
 
 /** Local-only pixels. Main-thread consumers share one low-priority, non-cancellable IPC lane. */

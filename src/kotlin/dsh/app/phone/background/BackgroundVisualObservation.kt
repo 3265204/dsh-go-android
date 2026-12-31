@@ -9,7 +9,10 @@ internal class BackgroundVisualObservation private constructor(
     private val scope: Scope,
     private val image: ImageObservation,
 ) {
-    data class Window(val id: Int, val left: Int, val top: Int, val right: Int, val bottom: Int)
+    data class Window(val id: Int, val left: Int, val top: Int, val right: Int, val bottom: Int) {
+        fun fits(width: Int, height: Int): Boolean = id >= 0 && left >= 0 && top >= 0 &&
+            right > left && bottom > top && right <= width && bottom <= height
+    }
     // display is the actual VirtualDisplay instance, not a reusable numeric display id.
     data class Scope(val display: Any, val owner: String, val pkg: String, val window: Window)
 

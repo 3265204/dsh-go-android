@@ -17,6 +17,17 @@ class ScopedDisplayCleanupTest {
     private fun confirm(owner: String, reply: Map<String, Any?>, displayObserved: Boolean = true) =
         OwnerScopeReply.released(owner, displayObserved, reply.keys, reply::get)
 
+    @Test fun onlyAnAbsentDisplayWithNoRemainingActivitiesCanHaveEmptyTaskRecords() {
+        val empty = ReleasedDisplayTask(17, running = false, visible = false, activities = 0, hasTop = false)
+        assertTrue(ReleasedDisplayTask.empty(17, true, List(3) { empty }))
+        assertFalse(ReleasedDisplayTask.empty(17, false, listOf(empty)))
+        assertFalse(ReleasedDisplayTask.empty(0, true, listOf(empty.copy(displayId = 0))))
+        for (live in listOf(empty.copy(displayId = 12), empty.copy(running = true), empty.copy(visible = true),
+            empty.copy(activities = 1), empty.copy(activities = -1), empty.copy(hasTop = true))) {
+            assertFalse(ReleasedDisplayTask.empty(17, true, listOf(empty, live)))
+        }
+    }
+
     @Test fun releaseRequiresExactOwnerAndAffirmativeTypedAck() {
         val reply = releaseReceipt("original")
         assertTrue(confirm("original", reply))

@@ -36,7 +36,7 @@ void main() {
   late List<MethodCall> calls;
   late Future<Object?> Function(MethodCall) respond;
 
-  Future<void> open(WidgetTester tester, {String mode = 'shizuku', bool? pause = false}) async {
+  Future<void> open(WidgetTester tester, {String mode = 'shizuku'}) async {
     calls = [];
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(MethodChannel(_events.name), (_) async => null);
@@ -54,7 +54,7 @@ void main() {
             (_, _) => PhoneState(
               loaded: true,
               status: PhoneStatus.fromMap(_status(mode: mode)),
-              policies: PhonePolicies(pauseBackgroundOnScreenOff: pause),
+              policies: PhonePolicies.fromMap({'pauseBackgroundOnScreenOff': true}),
             ),
           ),
         ],
@@ -162,12 +162,14 @@ void main() {
     expect(calls.map((c) => c.method), ['setBackgroundMode', 'status', 'setBackgroundMode', 'status', 'status']);
   });
 
-  testWidgets('screen-off policy can be read again without writing a default value', (tester) async {
-    respond = (call) async => {'pauseBackgroundOnScreenOff': true};
-    await open(tester, pause: null);
-    await tap(tester, find.byKey(const ValueKey('phone-screen-off-retry')));
-    expect(calls.single.method, 'getPolicies');
-    expect(tester.widget<Switch>(find.byKey(const ValueKey('phone-screen-off-switch'))).value, isTrue);
+  testWidgets('lock-screen continuation is automatic even with an old pause preference', (tester) async {
+    await open(tester);
+    expect(find.text(appL10n.phoneDndLockedTitle), findsOneWidget);
+    expect(find.text(appL10n.phoneDndLockedDescription), findsOneWidget);
+    expect(find.byKey(const ValueKey('phone-screen-off-switch')), findsNothing);
+    expect(find.byKey(const ValueKey('phone-screen-off-retry')), findsNothing);
+    await tap(tester, find.text(appL10n.phoneDndLockedTitle));
+    expect(calls, isEmpty);
   });
 
   testWidgets('pairing requires a valid optional port and cancellation sends no command', (tester) async {

@@ -10,6 +10,7 @@ import android.content.AttributionSource
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.PackageManager
+import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.os.Build
 import android.os.IBinder
@@ -33,6 +34,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal class VdmDisplay internal constructor(
     val display: VirtualDisplay,
     private val device: Any,
+    /** Actual tier accepted by Android. A fallback display can still follow the phone's lock. */
+    val independentLock: Boolean,
+    val independentFocus: Boolean,
 ) : AutoCloseable {
     private val closed = AtomicBoolean(false)
 
@@ -67,8 +71,11 @@ internal object VdmBridge {
     private const val FLAG_TOUCH_FEEDBACK_DISABLED = 1 shl 13
     private const val FLAG_OWN_FOCUS = 1 shl 14
     private const val FLAG_STEAL_TOP_FOCUS_DISABLED = 1 shl 16
+    // Match the legacy task display. Android omits private virtual displays from the
+    // interactive window list. OWN_CONTENT_ONLY prevents mirroring the phone when empty.
     private const val BASE_FLAGS =
-        FLAG_SUPPORTS_TOUCH or FLAG_DESTROY_CONTENT_ON_REMOVAL or FLAG_TOUCH_FEEDBACK_DISABLED
+        DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC or DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY or
+            FLAG_SUPPORTS_TOUCH or FLAG_DESTROY_CONTENT_ON_REMOVAL or FLAG_TOUCH_FEEDBACK_DISABLED
     private const val TRUSTED_FLAGS = FLAG_TRUSTED or FLAG_OWN_FOCUS or FLAG_STEAL_TOP_FOCUS_DISABLED
 
     private data class Tier(val alwaysUnlocked: Boolean, val trusted: Boolean) {
@@ -106,12 +113,13 @@ internal object VdmBridge {
             try {
                 val virtualManager = manager(context)
                 val associationId = ensureAssociation()
-                val (device, display) = open(virtualManager, associationId, width, height, dpi, surface)
+                val session = open(virtualManager, associationId, width, height, dpi, surface)
+                val display = session.display
                 activeSessions++
                 Log.i(TAG, "VDM display ${display.display.displayId} ready (${width}x$height@$dpi)")
                 PhoneDiagnosticsLog.event("vdm.create.ok", linkedMapOf(
                     "displayId" to display.display.displayId, "width" to width, "height" to height))
-                return VdmDisplay(display, device)
+                return session
             } catch (failure: Throwable) {
                 Log.w(TAG, "VDM unavailable, falling back to legacy display: ${failure.message}")
                 PhoneDiagnosticsLog.event("vdm.create.fail", linkedMapOf(
@@ -163,7 +171,7 @@ internal object VdmBridge {
         height: Int,
         dpi: Int,
         surface: Surface,
-    ): Pair<Any, VirtualDisplay> {
+    ): VdmDisplay {
         var last: Throwable? = null
         for (tier in tiers) {
             var device: Any? = null
@@ -182,7 +190,7 @@ internal object VdmBridge {
                     ?: error("VDM returned no virtual device")
                 display = createDisplay(device, width, height, dpi, surface, tier.flags)
                 awaitDisplayReady(display)
-                return device to display
+                return VdmDisplay(display, device, tier.alwaysUnlocked, tier.trusted)
             } catch (failure: Throwable) {
                 last = failure
                 runCatching { display?.let { it.setSurface(null); it.release() } }

@@ -60,6 +60,7 @@ class BackgroundDisplay internal constructor(
     private val resourceIo = BackgroundDisplayIo<PrivilegedChannel>()
     internal val ownerToken: String get() = resourceIo.owner
     @Volatile private var displayObserved = false
+    @Volatile private var independentDisplayId: Int? = null
     private val releaseFailureReported = java.util.concurrent.atomic.AtomicBoolean()
 
     private fun recordDisplay(reply: Bundle): Bundle {
@@ -80,13 +81,9 @@ class BackgroundDisplay internal constructor(
         openedTarget = null
         return true
     }
-    internal fun hasPausedTarget(): Boolean = displayObserved && currentTarget != null
-
-    /** Invalidate all pre-pause observations before the registry admits any new work. */
-    internal fun preparePausedResume(peer: PrivilegedChannel): Boolean = resourceIo.existingResource { pinned ->
-        if (pinned !== peer || !hasPausedTarget()) return@existingResource false
-        clearSnapshot()
-        true
+    /** A mere allocation or a sealed driver must never start a task on a locked phone. */
+    internal fun canContinue(peer: PrivilegedChannel): Boolean = resourceIo.existingResource { pinned ->
+        pinned === peer && independentDisplayId != null && currentTarget != null
     }
 
     internal fun previewAvailable(peer: PrivilegedChannel): Boolean = resourceIo.previewAvailable(peer)
@@ -268,9 +265,19 @@ class BackgroundDisplay internal constructor(
         // l10n:keep agent screen protocol
         resourceIo.peer() ?: channelProvider() ?: throw IllegalStateException("背景屏通道未就绪")
 
+    private fun confirmedOpen(target: PhoneAppIdentity, response: Bundle): Boolean =
+        TargetIdentity.backgroundOpenConfirmed(target,
+            response.get(Proto.OK), response.get(Proto.BACKGROUND_OPEN_EVIDENCE), response.get(Proto.DISPLAY_ID),
+            response.get(Proto.TARGET_IDENTITY_VERSION), response.get(Proto.PKG), response.get(Proto.TARGET_UID))
+
     override fun open(target: PhoneAppIdentity): ActionResult = open(target) { true }
 
-    override fun open(target: PhoneAppIdentity, allowed: () -> Boolean): ActionResult {
+    override fun open(target: PhoneAppIdentity, allowed: () -> Boolean): ActionResult = open(target, false, allowed)
+
+    override fun open(target: PhoneAppIdentity, existingDisplayOnly: Boolean, allowed: () -> Boolean): ActionResult {
+        val originalDisplay = independentDisplayId
+        if (existingDisplayOnly && (originalDisplay == null || !resourceIo.existingResource { true }))
+            return ActionResult(false, Reasons.of("locked"))
         // The IO lane does not inherit the invocation's ThreadLocal runtime scope.
         val detailedPostRead = runtimeWaits.current()?.request?.onLocalAction != null
         val deadlineElapsedMs = runtimeWaits.current()?.request?.deadlineElapsedMs
@@ -282,24 +289,29 @@ class BackgroundDisplay internal constructor(
                 resourceIo.commitObservation {
                     val sameApp = target.takeIf { currentTarget == it && resourceIo.peer() != null }
                     launch = nativeGrants.beginLaunch(sameApp, ::clearSnapshot)
-                    currentTarget = target
-                    openedTarget = target
+                    // A refused switch leaves the original app selected. Never retry a launch on another display.
+                    if (!existingDisplayOnly) {
+                        currentTarget = target
+                        openedTarget = target
+                    }
                 }
                 check(mayUse()) { Reasons.of("deviceUnavailable") }
                 val active = channel()
                 val request = Bundle().apply {
                     putString(Proto.OP, Proto.OP_LAUNCH)
+                    if (existingDisplayOnly) putBoolean(Proto.EXISTING_DISPLAY_ONLY, true)
                     putInt(Proto.RELEASE_RECEIPT, 1)
                     putString(Proto.OWNER, ownerToken)
                     putTarget(this, target)
                     putInt(Proto.SHORT_SIDE, 720)
                     putString(Proto.VIEWPORT_PRESET, viewport.preset)
                     putBoolean(Proto.LOCAL_VISUAL, true)
-                    putInt(Proto.WANT_IMAGE, 0)
+                    putBoolean(Proto.WANT_IMAGE, false)
                     if (detailedPostRead) putBoolean(Proto.DETAIL, true)
                     deadlineElapsedMs?.let { putLong(Proto.ACTION_DEADLINE_ELAPSED_MS, it) }
                 }
                 val response = if (resourceIo.peer() == null) {
+                    if (existingDisplayOnly) throw NotAdmitted()
                     // Optional features only: a missing field turns that feature off, never the screen.
                     val probe = active.execute(Bundle().apply { putString(Proto.OP, Proto.OP_PROBE) })
                     coordinateSupported = probe.get(Proto.BACKGROUND_COORDINATES) is Int &&
@@ -326,14 +338,26 @@ class BackgroundDisplay internal constructor(
                         resourceIo.checkDispatch()
                     }) { Reasons.of("deviceUnavailable") }
                 }
+                if (existingDisplayOnly && response.get(Proto.OK) == true) {
+                    if (response.get(Proto.DISPLAY_ID) != originalDisplay || response.get(Proto.INDEPENDENT_LOCK) != true ||
+                        !confirmedOpen(target, response)) {
+                        independentDisplayId = null
+                        throw IllegalStateException(Reasons.of("targetLeftDisplay"))
+                    }
+                    resourceIo.commitObservation {
+                        currentTarget = target
+                        openedTarget = target
+                    }
+                }
                 onResourceReady(active)
                 response
             }
             // Decode on the invocation thread: condition sampling must neither lose its scope nor re-enter the IO lane.
             val result = toResult(response, target, "已在后台屏打开") // l10n:keep agent screen protocol
-            val confirmed = result.ok && TargetIdentity.backgroundOpenConfirmed(target,
-                response.get(Proto.OK), response.get(Proto.BACKGROUND_OPEN_EVIDENCE), response.get(Proto.DISPLAY_ID),
-                response.get(Proto.TARGET_IDENTITY_VERSION), response.get(Proto.PKG), response.get(Proto.TARGET_UID))
+            val confirmed = result.ok && confirmedOpen(target, response)
+            if (confirmed && response.get(Proto.INDEPENDENT_LOCK) == true) {
+                independentDisplayId = response.getInt(Proto.DISPLAY_ID)
+            }
             val shown = currentNativeScreen?.takeIf { it.id == result.screen?.id }?.target
             nativeGrants.finishLaunch(checkNotNull(launch), (response.get(Proto.DISPLAY_ID) as? Int).takeIf { confirmed }, shown)
             result.copy(backgroundOpenConfirmed = confirmed)
@@ -425,7 +449,7 @@ class BackgroundDisplay internal constructor(
         val jpeg = response.getByteArray("imageBytes")
         if (receipt == null || jpeg == null || jpeg.isEmpty() || response.getString("imageMime") != "image/jpeg")
             return diagnostic(LocalOcrResult.Reason.PRIVACY_UNVERIFIED)
-        val deadline = minOf(started + 4_800L, SystemClock.uptimeMillis() + 2_500L)
+        val deadline = BackgroundLocalOcr.deadline(started, SystemClock.uptimeMillis(), host.coldStart(expectedEpoch))
         val cancelled = { !localReadAllowed(target) || host.enabledEpoch() != expectedEpoch }
         val read = try { BackgroundLocalOcr.read(jpeg, receipt, host, deadline, cancelled) }
         catch (_: InterruptedException) {
@@ -467,10 +491,12 @@ class BackgroundDisplay internal constructor(
         fun windowTarget() = VisualTarget(null, TargetInfo(action.screenId, 0, "坐标", "", // l10n:keep native role
             scope.packageName, null, isPassword = false, isSecretField = false, isEditable = false),
             unreadable = latest?.elements.isNullOrEmpty())
-        if (latest?.elements.isNullOrEmpty() || action.gesture != PhoneAction.CoordinateGesture.TAP) return windowTarget()
+        // A known sensitive action at the starting point applies to long presses and swipes too.
         coordinateImage.sensitiveTargetAt(action.screenId, action.x, action.y)?.let {
-            return VisualTarget(scope, it.target(action.screenId, scope.packageName))
+            return VisualTarget(scope, it.target(action.screenId, scope.packageName),
+                unreadable = latest?.elements.isNullOrEmpty())
         }
+        if (latest?.elements.isNullOrEmpty() || action.gesture != PhoneAction.CoordinateGesture.TAP) return windowTarget()
         val index = coordinateImage.targetAt(action.screenId, action.x, action.y) ?: return windowTarget()
         val native = nativeScreen(action.screenId) ?: return null
         val element = native.elements.getOrNull(index - 1)?.takeIf { it.id == index } ?: return null
@@ -1379,7 +1405,7 @@ class BackgroundDisplay internal constructor(
         coordinateOcrEpoch = ocrOnlyEpoch
         if (coordinate != null) {
             // l10n:keep agent coordinate protocol
-            text += "\n截图坐标范围：${coordinate.width}×${coordinate.height}像素；仅在本次实际收到这张截图时使用；原图有可读原生控件树时图龄上限为${ImageObservation.TTL_MS / 1_000}秒，否则为${ImageObservation.UNREADABLE_TTL_MS / 1_000}秒，均从原截图采集时刻起算；每张图只供一次坐标手势；点击按目标及当前授权判断是否确认，敏感目标、长按和滑动仍按现有规则确认。"
+            text += "\n截图坐标范围：${coordinate.width}×${coordinate.height}像素；仅在本次实际收到这张截图时使用；原图有可读原生控件树时图龄上限为${ImageObservation.TTL_MS / 1_000}秒，否则为${ImageObservation.UNREADABLE_TTL_MS / 1_000}秒，均从原截图采集时刻起算；每张图只供一次坐标手势。核对目标后直接调用，已有授权无需再问用户，DSH 会按当前策略处理确认。"
         } else if (image != null && coordinateSupported) {
             // l10n:keep agent coordinate protocol
             text += "\n本次截图没有可用坐标凭据（窗口、隐私、几何或帧条件未满足）。请用元素操作或交给用户。"

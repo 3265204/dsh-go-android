@@ -10,6 +10,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BackgroundOpenTasksTest {
+    @Test fun singleInstanceSwitchCannotPullInAWindowFromAnotherDisplay() {
+        val target = "example.editor"
+        val home = 0 to setOf("example.home")
+        val anotherDisplay = 8 to setOf(target)
+        val owned = 7 to setOf("example.notes")
+        assertTrue(BackgroundOpenTasks.separateLaunchAllowed(target, 7, listOf(home, owned)))
+        assertFalse(BackgroundOpenTasks.separateLaunchAllowed(target, 7, listOf(0 to setOf(target), owned)))
+        assertFalse(BackgroundOpenTasks.separateLaunchAllowed(target, 7, listOf(home, anotherDisplay, owned)))
+        assertFalse(BackgroundOpenTasks.separateLaunchAllowed(target, 7, null))
+        assertFalse(BackgroundOpenTasks.separateLaunchAllowed(target, 7, List(BackgroundOpenTasks.TASK_ROWS_LIMIT) { home }))
+    }
+
     private val display = 7
     private val a = Row(11, display, "example.notes", "example.notes", 10011,
         focused = true, visible = true, token = Any())
@@ -38,6 +50,27 @@ class BackgroundOpenTasksTest {
         assertSame(b.token, bInBack.token)
         assertEquals(bInFront, Timeline(Unconfirmed, Absent, bInBack, bInFront).await(bInBack, requireFront = true))
         assertEquals(aInFront, Timeline(Absent, Unconfirmed, aInBack, aInFront).await(aInBack, requireFront = true))
+    }
+
+    @Test fun independentDisplayCanConfirmAnUnfocusedTaskOnlyWithUnambiguousVisibility() {
+        fun local(vararg rows: Row, id: Int = display, ownFocus: Boolean = true) =
+            BackgroundOpenTasks.select(id, checkNotNull(a.topPackage), checkNotNull(a.uid), 0,
+                rows.associate { it.id to 0 }, rows.toList(), ownFocus) as Found
+        val front = a.copy(focused = false)
+        val behind = b.copy(focused = false, visible = false)
+        assertTrue(local(front).inFront)
+        assertTrue(local(front, behind).inFront)
+        assertFalse(local(front, ownFocus = false).inFront)
+        assertFalse(local(front.copy(display = 0), id = 0).inFront)
+        assertFalse(local(front.copy(visible = false)).inFront)
+        assertFalse(local(front.copy(uid = null)).inFront)
+        assertFalse(local(front, b.copy(focused = false)).inFront)
+        assertFalse(local(front, behind.copy(focused = true)).inFront)
+        assertFalse(local(behind, front).inFront)
+        val pending = local(front, b.copy(focused = false))
+        val timeline = Timeline(pending, local(front, behind))
+        assertEquals(local(front), timeline.await(pending, requireFront = true))
+        assertEquals(2, timeline.calls)
     }
 
     @Test fun incompleteSnapshotMaySettleButCannotAuthorizeNewLaunch() {

@@ -78,8 +78,7 @@ internal class BackgroundCoordinateObservation private constructor(
                    now: Long, nativeContext: BackgroundCoordinateContext? = null): BackgroundCoordinateObservation? {
             if (scope == null || window == null || context == null || image == null ||
                 !complete || hasSecrets || !image.isFresh(now)) return null
-            if (window.id < 0 || window.left < 0 || window.top < 0 || window.right <= window.left ||
-                window.bottom <= window.top || window.right > image.geometry.width || window.bottom > image.geometry.height) return null
+            if (!window.fits(image.geometry.width, image.geometry.height)) return null
             return BackgroundCoordinateObservation(nonce, scope, window, context, image, nativeContext)
         }
     }

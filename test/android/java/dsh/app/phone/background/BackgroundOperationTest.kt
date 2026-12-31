@@ -1,5 +1,6 @@
 package dsh.app.phone.background
 
+import dsh.app.phone.PhoneAppIdentity
 import dsh.app.phone.PhoneStatusPush
 import dsh.app.phone.capacityStatusForDelivery
 import dsh.app.phone.phoneNeedsPeriodicTick
@@ -9,6 +10,41 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BackgroundOperationTest {
+    @Test fun lockedActionsNeedTheActualForegroundAppOnTheOriginalIndependentDisplay() {
+        val target = PhoneAppIdentity("example.notes", 10123)
+        for (op in listOf(Proto.OP_OBSERVE, Proto.OP_TAP, Proto.OP_SCROLL, Proto.OP_TEXT,
+                          Proto.OP_KEY, Proto.OP_COORDINATE, Proto.OP_REPLAY_NAVIGATION)) {
+            assertTrue(BackgroundPolicy.canContinueLocked(op, 3, 3, target, target.copy(), false))
+            assertFalse(BackgroundPolicy.canContinueLocked(op, 0, 0, target, target, false))
+            assertFalse(BackgroundPolicy.canContinueLocked(op, 3, 4, target, target, false))
+            assertFalse(BackgroundPolicy.canContinueLocked(op, 3, null, target, target, false))
+            assertFalse(BackgroundPolicy.canContinueLocked(op, 3, 3, null, target, false))
+            assertFalse(BackgroundPolicy.canContinueLocked(op, 3, 3, target, null, false))
+            assertFalse(BackgroundPolicy.canContinueLocked(op, 3, 3, target, target.copy(uid = 10124), false))
+            assertFalse(BackgroundPolicy.canContinueLocked(op, 3, 3, target, target.copy(packageName = "other.app"), false))
+            assertFalse(BackgroundPolicy.canContinueLocked(op, 3, 3, target, target, true))
+        }
+        for (op in listOf(Proto.OP_CREATE, Proto.OP_HANDOFF_TO_MAIN, Proto.OP_PREVIEW,
+                          Proto.OP_SELF_CHECK_PROBE, Proto.OP_SELF_CHECK_TARGET_READ, "unknown")) {
+            for (scoped in listOf(false, true)) {
+                assertFalse(BackgroundPolicy.canContinueLocked(op, 3, 3, target, target, scoped))
+            }
+        }
+    }
+
+    @Test fun lockedAppSwitchCanLaunchAnotherAppButCannotCreateOrSelectADisplay() {
+        val original = PhoneAppIdentity("example.notes", 10123)
+        val editor = PhoneAppIdentity("example.editor", 10124)
+        fun allowed(display: Int, confirmed: Int?, scoped: Boolean = true) =
+            BackgroundPolicy.canContinueLocked(Proto.OP_LAUNCH, display, confirmed, editor, original, scoped)
+        assertTrue(allowed(7, 7))
+        assertFalse(allowed(7, 7, false))
+        assertFalse(allowed(0, 0))
+        assertFalse(allowed(7, null))
+        assertFalse(allowed(7, 8))
+        assertFalse(BackgroundPolicy.canContinueLocked(Proto.OP_LAUNCH, 7, 7, null, original, true))
+    }
+
     @Test fun onlyOneStatusPushWaitsAndChangesDuringSamplingAreNotLost() {
         val queue = ArrayDeque<Runnable>()
         val sampled = mutableListOf<Int>()

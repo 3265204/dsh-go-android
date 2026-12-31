@@ -21,6 +21,10 @@ internal object BackgroundLocalOcr {
     /** Same dimensions and JPEG MIME as the receipt; null withholds a frame that could not be masked. */
     data class Read(val text: LocalOcrResult, val jpeg: ByteArray?)
 
+    /** Initial model loading shares the original end-to-end observation budget. */
+    internal fun deadline(started: Long, now: Long, coldStart: Boolean): Long =
+        minOf(started + 4_800L, now + if (coldStart) 4_000L else 2_500L)
+
     internal fun acceptsDimensions(width: Int, height: Int): Boolean = width > 0 && height > 0 &&
         minOf(width, height) <= 1080 && maxOf(width, height).toLong() <= minOf(width, height).toLong() * 3 &&
         width.toLong() * height.toLong() <= MAX_PIXELS

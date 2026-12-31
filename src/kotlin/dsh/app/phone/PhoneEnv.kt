@@ -12,6 +12,8 @@ interface PhoneEnv {
     fun enabled(): Boolean
     fun policies(): PhonePolicies
     fun isLocked(): Boolean
+    /** Only an already running, unsealed task display. Never connect or create on this check. */
+    fun canContinueBackground(owner: PhoneTasks.Owner): Boolean = false
     fun gate(): UserGate?
     fun driver(screen: PhoneScreen): PhoneDriver?
     fun driver(screen: PhoneScreen, owner: PhoneTasks.Owner): PhoneDriver? = driver(screen)

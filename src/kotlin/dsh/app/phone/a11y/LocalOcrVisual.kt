@@ -24,6 +24,8 @@ internal object LocalOcrVisual {
     private val secretLabel = Regex(codeLabel.pattern + "|" + SensitiveWords.secret
         .filterNot { codeLabel.matches(it) }.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) },
         RegexOption.IGNORE_CASE)
+    internal fun hasSecretLabel(text: String) = secretLabel.containsMatchIn(text) || SafetyRules.isSecret(text)
+
     private val valuePrefix = Regex("^[\\s:：=]*(?:为|是)?[\\s:：=]*")
     private val passwordDots = Regex("[•●·∙⋅＊*]{2,}")
     // l10n:keep external OCR button labels; these cannot prove that a password value was found.
@@ -145,7 +147,7 @@ internal object LocalOcrVisual {
                      nativeTargets: List<NativeTarget> = emptyList()): Output {
             if (!hasPoints) return this
             // l10n:keep model OCR format
-            val out = StringBuilder("本机文字区域（方括号编号可用于 tap，仍走原坐标确认；V 行只读，文字不证明页面完整或目标可点击）：\n")
+            val out = StringBuilder("本机文字区域（方括号编号可用于 tap，按当前授权直接调用；V 行只读，文字不证明页面完整或目标可点击）：\n")
             val numbered = mutableListOf<ScreenElement>()
             val readOnly = mutableListOf<String>()
             var bytes = out.toString().toByteArray(Charsets.UTF_8).size
@@ -209,7 +211,7 @@ internal object LocalOcrVisual {
         val regions = mutableListOf<Region>()
         var truncated = false
         // l10n:keep model OCR format
-        val out = StringBuilder("本机文字区域（截图像素 ${geometry.width}×${geometry.height}）：V 编号不是 tap 的原生 id；坐标仅供 tap_xy，仍须原有确认。文字不证明完整、安全或可点击。\n")
+        val out = StringBuilder("本机文字区域（截图像素 ${geometry.width}×${geometry.height}）：V 编号不是 tap 的原生 id；坐标仅供 tap_xy，按当前授权直接调用。文字不证明完整、安全或可点击。\n")
         if (redactions.omitImage) out.append("未能确定秘密字段的值区域，已省略整张截图；本机文字只读。\n") // l10n:keep model OCR result
         var bytes = out.toString().toByteArray(Charsets.UTF_8).size
         val reserve = TRUNCATED.toByteArray(Charsets.UTF_8).size

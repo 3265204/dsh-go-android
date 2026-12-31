@@ -178,12 +178,15 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
 
     private fun published() = PhoneA11yService.instance === service && PhoneRegistry.mainDriver === this
 
+    private fun primaryInteractive(): Boolean = power.isInteractive &&
+        displays.getDisplay(Display.DEFAULT_DISPLAY)?.state == Display.STATE_ON
+
     override fun availability(): Availability = (when {
         !published() ->
             // l10n:keep agent screen result
             Availability(false, "DSH 的无障碍服务没有连接。请用户到 系统设置 → 无障碍 里重新打开「DSH 手机操控」。", AppStrings.get(service, R.string.phone_availability_disconnected))
         // l10n:keep agent screen result
-        !power.isInteractive -> Availability(false, "屏幕已关闭。DSH 只在亮屏、解锁时操作手机，请用户点亮并解锁。", AppStrings.get(service, R.string.phone_availability_screen_off))
+        !primaryInteractive() -> Availability(false, "主屏已关闭，请用户点亮并解锁手机后再操作主屏。", AppStrings.get(service, R.string.phone_availability_screen_off))
         // l10n:keep agent screen result
         keyguard.isKeyguardLocked -> Availability(false, "手机已锁屏。请用户解锁后再继续。", AppStrings.get(service, R.string.phone_availability_locked))
         else -> Availability(true)
@@ -1336,7 +1339,7 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
 
     /** Never grab human input. Retire only our not-yet-dispatched operation when its UI changed. */
     private fun foregroundInputCurrent(cap: Capture, gen: Long): Boolean =
-        published() && !cancelled(gen) && power.isInteractive && !keyguard.isKeyguardLocked &&
+        published() && !cancelled(gen) && primaryInteractive() && !keyguard.isKeyguardLocked &&
             cap.inputCurrent(gen, visual.transitions(), clock.inputRevision)
 
     private fun undispatchedScroll() =
@@ -2449,7 +2452,7 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         } else if (cap.unreadableWindowTitle != null) {
             val name = cap.unreadableWindowTitle.takeIf { it.isNotBlank() }?.let { "「$it」" } ?: ""
             // l10n:keep agent screen result
-            note("unreadable", "提示：当前无法读取这一屏${name}的有效内容。可用 screen 加 image 获取截图，再经确认使用 tap_xy；没有可用截图时请 handoff。")
+            note("unreadable", "提示：当前无法读取这一屏${name}的有效内容。可用 screen 加 image 获取截图，核对目标后直接调用 tap_xy，按当前授权执行；没有可用截图时请 handoff。")
         // l10n:keep agent screen result
         } else if (cap.windows.isEmpty()) note("empty", "提示：读不到前台界面（可能是锁屏、安全页面或系统界面）。")
         val previous = latest?.takeIf { it.packageName == pkg }?.screen?.keys

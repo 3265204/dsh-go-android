@@ -9,9 +9,14 @@ final _backgroundHeaderTail = RegExp(r'，(?:横屏|竖屏)，(?:键盘弹出|�
 final _bareCarriageReturn = RegExp(r'\r(?!\n)');
 final _delta = RegExp(r'^（(?:与 [sb]\d+ 相同，编号不变|(?:只列变化|变化摘要)：其余 \d+ 项与 [sb]\d+ 相同，编号不变)）$');
 // LocalOcrVisual appends same-capture visual records after the counted native rows.
-const _numberedOcr = '本机文字区域（方括号编号可用于 tap，仍走原坐标确认；V 行只读，文字不证明页面完整或目标可点击）：';
-final _readOnlyOcr = RegExp(r'^本机文字区域（截图像素 \d+×\d+）：V 编号不是 tap 的原生 id；坐标仅供 tap_xy，仍须原有确认。文字不证明完整、安全或可点击。$');
-bool _ocrHeader(String line) => line == _numberedOcr || _readOnlyOcr.hasMatch(line);
+const _numberedOcr = {
+  '本机文字区域（方括号编号可用于 tap，按当前授权直接调用；V 行只读，文字不证明页面完整或目标可点击）：',
+  '本机文字区域（方括号编号可用于 tap，仍走原坐标确认；V 行只读，文字不证明页面完整或目标可点击）：',
+};
+final _readOnlyOcr = RegExp(
+  r'^本机文字区域（截图像素 \d+×\d+）：V 编号不是 tap 的原生 id；坐标仅供 tap_xy，(?:按当前授权直接调用|仍须原有确认)。文字不证明完整、安全或可点击。$',
+);
+bool _ocrHeader(String line) => _numberedOcr.contains(line) || _readOnlyOcr.hasMatch(line);
 
 bool _ambiguousHeaders(List<String> lines) {
   final first = lines.indexWhere(_headerStart.hasMatch);
@@ -120,7 +125,7 @@ class _Frame extends PhoneOperatorScreen {
       id.startsWith('b') &&
           text
               .split('\n')
-              .takeWhile((line) => line != _numberedOcr && !_readOnlyOcr.hasMatch(line))
+              .takeWhile((line) => !_ocrHeader(line))
               .map((line) => PhoneOperatorElement.row.firstMatch(line.trimLeft()))
               .nonNulls
               .every((row) {
@@ -159,7 +164,7 @@ class _Frame extends PhoneOperatorScreen {
     for (final line in body.skip(1)) {
       if (_ocrHeader(line)) {
         if (ocr != null || rows.length != count) return null;
-        ocr = _OcrAppendix(line == _numberedOcr, rows.length + 1);
+        ocr = _OcrAppendix(_numberedOcr.contains(line), rows.length + 1);
         continue;
       }
       if (ocr != null) {

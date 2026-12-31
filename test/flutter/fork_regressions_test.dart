@@ -73,10 +73,8 @@ void main() {
     expect(isRecognitionPlugin('voice-activity-detection'), isFalse);
   });
 
-  testWidgets('pause is opt-in, old allow flags and unrelated policy writes cannot opt in', (tester) async {
-    expect(PhonePolicies.fromMap({'allowLocked': true}).pauseBackgroundOnScreenOff, isFalse);
-    final policies = PhonePolicies.fromMap({'pauseBackgroundOnScreenOff': true});
-    expect(policies.pauseBackgroundOnScreenOff, isTrue);
+  testWidgets('legacy lock preferences never flow into app rule updates', (tester) async {
+    final policies = PhonePolicies.fromMap({'pauseBackgroundOnScreenOff': true, 'allowLocked': true});
     const methods = MethodChannel('test/fork-phone');
     final channel = PhoneChannel(methods: methods);
     final writes = <Object?>[];

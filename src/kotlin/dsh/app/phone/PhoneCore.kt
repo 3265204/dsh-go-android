@@ -107,10 +107,18 @@ class PhoneCore(
     /** The original MAIN lane is drained and still reserved. Clear only its old evidence. */
     internal fun forgetMainBeforeResume(owner: PhoneTasks.Owner) = forgetFrames(owner, PhoneScreen.MAIN)
 
+    // A lock never authorizes a new display, a main-screen lease or a handoff.
+    private fun lockBlocks(owner: PhoneTasks.Owner, screen: PhoneScreen?): Boolean =
+        env.isLocked() && (screen != PhoneScreen.BACKGROUND || !current(owner) || !env.canContinueBackground(owner))
+
     private fun routeRefusal(name: String, owner: PhoneTasks.Owner, screens: List<PhoneScreen>): Out? {
-        if (screens.isEmpty() || name == PhoneToolCatalog.HANDOFF) return null
-        // A background open borrows MAIN only to check whether the app must be moved.
+        if (screens.isEmpty()) return null
         val background = PhoneScreen.BACKGROUND in screens
+        // A plan prepared before lock may still hold a temporary MAIN reservation for an open.
+        // The actual switch must use only the existing display. Shell has its own JSON refusal.
+        val target = if (background && name != PhoneToolCatalog.HANDOFF) PhoneScreen.BACKGROUND else screens.singleOrNull()
+        if (name != PhoneToolCatalog.ANDROID_SHELL && lockBlocks(owner, target)) return locked(name)
+        if (name == PhoneToolCatalog.HANDOFF) return null
         val transfer = mainHandoff?.takeIf { it.owner.matches(owner) }
         val message = when {
             transfer != null && !transfer.ready ->
@@ -196,12 +204,12 @@ class PhoneCore(
         val selection = checkNotNull(call.replay)
         val selections = checkNotNull(call.replaySelections)
         val outcomes = checkNotNull(call.replayOutcomes)
-        fun live() = current(owner) && !tasks.isPaused && !env.isLocked() && env.enabled() &&
+        val screen = call.screens.single()
+        fun live() = current(owner) && !tasks.isPaused && !lockBlocks(owner, screen) && env.enabled() &&
             selection.sourceCurrent() && selections.current(selection)
         fun stop(reason: String): Out = Out(reason + " 已停止路线，不会自动重试；请交回用户或模型。", // l10n:keep replay result
             error = true, summary = REPLAY, decision = "handed_back")
         if (!live()) return stop("原任务或路线已不可继续。") // l10n:keep replay result
-        val screen = call.screens.single()
         val driver = if (screen == PhoneScreen.BACKGROUND) {
             call.replayDriver ?: return stop("原后台屏已不可用。") // l10n:keep replay result
         } else when (val result = driverFor(screen, owner)) {
@@ -923,7 +931,7 @@ class PhoneCore(
         fun interrupted(): RuntimeStop? = when {
             !current(owner) || !env.enabled() -> RuntimeStop(PlanOutcome.STOPPED, PhoneTasks.STOPPED_MESSAGE)
             tasks.isPaused -> RuntimeStop(PlanOutcome.STOPPED, "用户已暂停本任务，没有继续执行。") // l10n:keep
-            !legacy && env.isLocked() -> RuntimeStop(PlanOutcome.STOPPED, locked("run").text)
+            !legacy && lockBlocks(owner, plan.screen) -> RuntimeStop(PlanOutcome.STOPPED, locked("run").text)
             remaining() <= 0 -> if (deadline.wasCancelled()) RuntimeStop(PlanOutcome.STOPPED, PhoneTasks.STOPPED_MESSAGE)
                 else RuntimeStop(PlanOutcome.TIMEOUT, "计划时间预算已用完；请核对当前屏幕，不要自动重试。") // l10n:keep
             else -> null
@@ -1736,28 +1744,33 @@ class PhoneCore(
 
     private fun prepare(name: String, a: Args, owner: PhoneTasks.Owner,
                         selectedApp: AppEntry? = null, completion: PlanCallCompletion? = null,
-                        exactOpenPackage: Boolean = false): Either<Out, PreparedCall> {
+                        exactOpenPackage: Boolean = false, existingDisplayOnly: Boolean = false): Either<Out, PreparedCall> {
         if (!current(owner)) return Either.Left(stoppedOut(name))
         if (name == PhoneToolCatalog.RUN || name in LITERAL_TOOLS && a.provided(literalParameter(name))) {
             val plan = try { parseRuntimePlan(name, a, owner, completion) } catch (e: PlanParseException) {
                 return Either.Left(Out(e.message ?: "计划参数不正确。", error = true, decision = "refused:arguments")) // l10n:keep
             }
-            routeRefusal(name, owner, planScreens(plan))?.let { return Either.Left(it) }
+            val requested = planScreens(plan)
+            val scopedOpen = requested.size > 1 && env.isLocked()
+            val screens = if (scopedOpen) listOf(PhoneScreen.BACKGROUND) else requested
+            routeRefusal(name, owner, screens)?.let { return Either.Left(it) }
             if (!a.provided("skill")) completion?.bind(owner, plan)
             val opens = plan.steps.map { it.action }.filterIsInstance<PlanAction.Open>().associateWith { action ->
-                when (val prepared = prepare(PhoneToolCatalog.OPEN, openArgs(action, plan.screen), owner)) {
+                when (val prepared = prepare(PhoneToolCatalog.OPEN, openArgs(action, plan.screen), owner,
+                    existingDisplayOnly = scopedOpen)) {
                     is Either.Left -> Either.Left(RuntimeDispatch(outcome = runtimeOutcome(prepared.value), message = prepared.value.text))
                     is Either.Right -> prepared
                 }
             }
             val apps = opens.values.mapNotNull { (it as? Either.Right)?.value?.knownApp }.toSet()
-            return Either.Right(PreparedCall(name, a, owner, planScreens(plan), plannedApps = apps,
+            return Either.Right(PreparedCall(name, a, owner, screens, plannedApps = apps,
                 backgroundPlanOpen = plan.screen == PhoneScreen.BACKGROUND && opens.isNotEmpty(),
                 runtimePlan = plan, runtimeOpens = opens, planCompletion = completion))
         }
         val screens = when (val route = requiredScreens(name, a)) {
             is Either.Left -> return Either.Left(Out(route.value, error = true))
-            is Either.Right -> route.value
+            is Either.Right -> if (name == PhoneToolCatalog.OPEN && PhoneScreen.BACKGROUND in route.value &&
+                (existingDisplayOnly || env.isLocked())) listOf(PhoneScreen.BACKGROUND) else route.value
         }
         routeRefusal(name, owner, screens)?.let { return Either.Left(it) }
         var launch: SystemLaunch? = null
@@ -1774,7 +1787,7 @@ class PhoneCore(
                 val url = a.str("url")
                 // l10n:keep agent tool result
                 if ((appQ == null) == (url == null)) return Either.Left(Out("open 需要 app 或 url，二选一。", error = true))
-                if (env.isLocked()) return Either.Left(locked("open"))
+                if (lockBlocks(owner, screens.singleOrNull())) return Either.Left(locked("open"))
                 if (url != null) {
                     // l10n:keep agent tool result
                     if (a.bool("background") == true) return Either.Left(Out("后台屏只能用 app 打开应用，不支持链接。", error = true))
@@ -1836,7 +1849,10 @@ class PhoneCore(
         val a = call.args
         val url = a.str("url")
         val background = a.bool("background") == true
-        if (env.isLocked()) return locked("open")
+        val existingOnly = background && (PhoneScreen.MAIN !in call.screens || env.isLocked())
+        if (existingOnly) {
+            if (!env.canContinueBackground(owner)) return locked("open")
+        } else if (env.isLocked()) return locked("open")
         val plan = checkNotNull(call.launch)
         if (url != null) {
             val summary = ui.get("phone_log_open_url_scheme", "打开链接 %1\$s:", url.substringBefore(':')) // l10n:keep test default
@@ -1879,7 +1895,7 @@ class PhoneCore(
         val driver = (selectedDriver ?: { env.driver(PhoneScreen.BACKGROUND, owner) }).invoke()
             ?: return Out(env.backgroundUnavailable(), error = true, app = app.label, summary = ui.get("phone_log_open_background", "后台屏打开 %1\$s", app.packageName), decision = "unavailable") // l10n:keep test default
         driver.availability().let { if (!it.ok) return Out(it.reason ?: "后台屏现在不可用。", error = true, summary = ui.get("phone_log_open_background", "后台屏打开 %1\$s", app.packageName), decision = "unavailable") } // l10n:keep test default
-        val mainFront = runCatching { env.driver(PhoneScreen.MAIN, owner)?.foregroundPackage() }.getOrNull()
+        val mainFront = if (existingOnly) null else runCatching { env.driver(PhoneScreen.MAIN, owner)?.foregroundPackage() }.getOrNull()
         var decision = "allowed"
         if (mainFront == app.packageName) {
             val v = safety.confirmation(ui.get("phone_move_background", "这会把「%1\$s」从你的屏幕挪到后台屏，让 DSH 在那里操作。", app.label), app.packageName, app.label, "move-to-background") // l10n:keep test default
@@ -1899,8 +1915,9 @@ class PhoneCore(
         val openRefusal = AtomicReference<SafetyGate.Verdict.Refuse?>(null)
         val ticket = skillTrace.beginOpen(owner, PhoneScreen.BACKGROUND, app.packageName)
         val res = traceResult(ticket) {
-            driver.open(app.identity) {
-                if (!current(owner) || openRefusal.get() != null || deadline?.reached?.get() == true || deadline?.cancelled?.get() == true) false else {
+            driver.open(app.identity, existingOnly) {
+                if (!current(owner) || openRefusal.get() != null || deadline?.reached?.get() == true ||
+                    deadline?.cancelled?.get() == true || (if (existingOnly) !env.canContinueBackground(owner) else env.isLocked())) false else {
                     safety.checkOpen(app.packageName, app.label)?.let { openRefusal.compareAndSet(null, it) }
                     openRefusal.get() == null && deadline?.allowed() != false
                 }
@@ -2236,7 +2253,7 @@ class PhoneCore(
 
     private fun locked(summary: String) =
         // l10n:keep agent tool result
-        Out("手机锁着屏，DSH 不在锁屏状态下操作。请用户解锁后再说一声。", error = true, summary = summary, decision = "refused:locked")
+        Out("手机已锁屏，只有正在运行的后台屏任务可以在原屏继续此类操作。其他操作请解锁后再试。", error = true, summary = summary, decision = "refused:locked")
 
     /** Filter an observation for this invocation. The final tool output separately commits its public id. */
     private fun returnedScreen(driver: PhoneDriver, snapshot: ScreenSnapshot, owner: PhoneTasks.Owner,
@@ -2375,7 +2392,7 @@ class PhoneCore(
             is Either.Left -> return Out(d.value, error = true, summary = summary, decision = "unavailable")
             is Either.Right -> d.value
         }
-        if (env.isLocked()) return locked(summary)
+        if (lockBlocks(owner, which)) return locked(summary)
         say(owner, if (which == PhoneScreen.BACKGROUND) ui.get("phone_reading_background", "DSH 正在看后台屏") else ui.get("phone_reading_screen", "DSH 正在看屏幕")) // l10n:keep test default
         if (!current(owner)) return stoppedOut(summary)
         val snap = driver.observe(detail = a.bool("detail") == true, image = a.strictBool("image") == true,
@@ -2412,7 +2429,7 @@ class PhoneCore(
             is Either.Left -> return Out(d.value, error = true, summary = summary, decision = "unavailable")
             is Either.Right -> d.value
         }
-        if (env.isLocked()) return locked(summary)
+        if (lockBlocks(owner, which)) return locked(summary)
         val pkg = driver.foregroundPackage()
         safety.checkRead(pkg, null)?.let {
             forgetFrames(owner, which, driver = driver)
@@ -2526,7 +2543,7 @@ class PhoneCore(
             is Either.Right -> route.value
         }
         if (!current(owner)) return stoppedOut(summary)
-        if (env.isLocked()) return locked(summary)
+        if (lockBlocks(owner, which)) return locked(summary)
         val driver = when (val d = driverFor(which, owner)) {
             is Either.Left -> return Out(d.value, error = true, summary = summary, decision = "unavailable")
             is Either.Right -> d.value
@@ -2563,7 +2580,7 @@ class PhoneCore(
             }
             val failure = AtomicReference<SafetyGate.Verdict.Refuse?>(null)
             fun allowed(): Boolean {
-                if (!current(owner) || tasks.isPaused || env.isLocked()) return false
+                if (!current(owner) || tasks.isPaused || lockBlocks(owner, which)) return false
                 if (failure.get() != null) return false
                 val latest = verdict()
                 if (latest is SafetyGate.Verdict.Refuse) failure.compareAndSet(null, latest)
@@ -2679,7 +2696,7 @@ class PhoneCore(
             is Either.Left -> return Out(d.value, error = true, summary = summary, decision = "unavailable")
             is Either.Right -> d.value
         }
-        if (env.isLocked()) return locked(summary)
+        if (lockBlocks(owner, which)) return locked(summary)
         val elementTarget = if (id != null && requestedKind != WriteKind.TAP_XY) {
             val resolution = when {
                 initialTargetRefusal != null -> Either.Left(initialTargetRefusal.first)
@@ -2718,6 +2735,11 @@ class PhoneCore(
             if (coordinate != null && (SafetyRules.isSecretTarget(elementTarget) ||
                 SafetyRules.sensitiveWord(elementTarget?.label, elementTarget?.viewId) != null)) it.copy(scope = null) else it
         }
+        // A missing or stale image cannot be made actionable by a confirmation.
+        if (action is PhoneAction.TapXY && (visual == null || visual.target.screenId != action.screenId ||
+                visual.scope?.screen?.let { it != which } == true))
+            return Out("这张截图已失效或无法核实坐标，请重新读取当前屏幕并核对目标。", // l10n:keep agent result
+                error = true, summary = summary, decision = "refused:stale-screenshot")
         var target = elementTarget ?: visual?.target
         var secret = kind == WriteKind.TYPE && SafetyRules.isSecretTarget(target)
         if (kind == WriteKind.TYPE && !secret) {
@@ -2729,29 +2751,26 @@ class PhoneCore(
         var appLabel = target?.appLabel
         var app = appLabel ?: pkg
         var admittedInputApplied = false
-        fun writeVerdict() = safety.checkWrite(kind, target, pkg, appLabel, typed, submit, point,
-            action as? PhoneAction.TapXY, which, visual, inputApplied = admittedInputApplied, retryConsent = operatorWriteRetry?.let { it::needsConfirmation })
+        fun writeVerdict(): SafetyGate.Verdict {
+            val ordinary = safety.checkWrite(kind, target, pkg, appLabel, typed, submit, point,
+                action as? PhoneAction.TapXY, which, visual, inputApplied = admittedInputApplied,
+                retryConsent = operatorWriteRetry?.let { it::needsConfirmation })
+            // An existing visual grant covers only ordinary taps in this exact live window.
+            if (action is PhoneAction.TapXY && ordinary is SafetyGate.Verdict.Confirm &&
+                ordinary.reason == "first-in-app" && visual?.scope != null &&
+                pkg == visual.scope.packageName && tasks.hasVisualGrant(owner, visual.scope))
+                return SafetyGate.Verdict.Allow
+            // Resolve at most one question for this gesture. A separate OCR label cannot
+            // silence the native target at the same point, including at final admission.
+            return if (ordinary == SafetyGate.Verdict.Allow && action is PhoneAction.TapXY &&
+                visual != null && target !== visual.target) safety.checkVisual(action, visual, owner) else ordinary
+        }
         val verdict = writeVerdict()
         var ordinaryConfirmed = verdict is SafetyGate.Verdict.Confirm
         var confirmedTargetVerdict = verdict as? SafetyGate.Verdict.Confirm
         var decision = when (val r = safety.resolve(verdict, scope, owner)) {
             is SafetyGate.Result.No -> return Out(r.message, error = true, app = app, summary = summary, decision = r.decision)
             is SafetyGate.Result.Go -> r.decision
-        }
-        // A first-app ALLOW_ONCE covers this tap without recording a visual grant.
-        if (action is PhoneAction.TapXY && visual != null &&
-            !(verdict is SafetyGate.Verdict.Confirm && (verdict.reason == "tap_xy" ||
-                verdict.reason == "first-in-app" && decision == "confirmed"))) {
-            val visualVerdict = safety.checkVisual(action, visual, owner)
-            when (val r = safety.resolve(visualVerdict, scope, owner)) {
-                is SafetyGate.Result.No -> return Out(r.message, error = true, app = app, summary = summary, decision = r.decision)
-                is SafetyGate.Result.Go -> {
-                    if (r.decision != "allowed") decision = r.decision
-                    // checkVisual can require an ordinary once for a newly ineligible coordinate.
-                    if (visualVerdict is SafetyGate.Verdict.Confirm && visualVerdict.request.visualScope == null)
-                        ordinaryConfirmed = true
-                }
-            }
         }
         // Re-read at the existing physical admission gates too: waiting for confirmation, target
         // resolution or channel capacity must not preserve an obsolete allow/waiver. This is a
@@ -2770,7 +2789,10 @@ class PhoneCore(
             }
             val refusal = when (val latest = writeVerdict()) {
                 is SafetyGate.Verdict.Refuse -> SafetyGate.Result.No(latest.message, "refused:${latest.rule}")
-                is SafetyGate.Verdict.Confirm -> if (ordinaryConfirmed) null else SafetyGate.Result.No(
+                is SafetyGate.Verdict.Confirm -> if (ordinaryConfirmed &&
+                    (action !is PhoneAction.TapXY || confirmedTargetVerdict?.let {
+                        it.reason == latest.reason && it.request == latest.request && it.packageName == latest.packageName
+                    } == true)) null else SafetyGate.Result.No(
                     "手机操作策略已变化，本次原授权不足。请重新观察并征得用户确认，不要自动重试。", "refused:policy-changed") // l10n:keep agent safety result
                 SafetyGate.Verdict.Allow -> null
             }
@@ -2867,7 +2889,7 @@ class PhoneCore(
         }
         ticket = skillTrace.beginAction(owner, action, target, pkg)
         var submitDecision: String? = null
-        fun dispatchAllowed() = current(owner) && !env.isLocked() && deadline?.reached?.get() != true &&
+        fun dispatchAllowed() = current(owner) && !lockBlocks(owner, which) && deadline?.reached?.get() != true &&
             deadline?.cancelled?.get() != true && policyAllowed() && deadline?.allowed() != false
         val res = traceResult(ticket) {
             var result = if (deadline?.allowed() == false) dispatchRefusal(deadline, summary) else {
@@ -2986,14 +3008,14 @@ class PhoneCore(
     private fun stale(driver: PhoneDriver, sid: String, summary: String, owner: PhoneTasks.Owner, refusal: String? = null,
                       priorSources: Set<String> = emptySet()): Out {
         val now = try {
-            if (!tasks.isCurrent(owner) || Thread.currentThread().isInterrupted || env.isLocked()) null
+            if (!tasks.isCurrent(owner) || Thread.currentThread().isInterrupted || lockBlocks(owner, driver.screen)) null
             else {
                 val pkg = driver.foregroundPackage()
                 if (safety.checkRead(pkg, null) != null || !tasks.isCurrent(owner) ||
-                    Thread.currentThread().isInterrupted || env.isLocked()) null
+                    Thread.currentThread().isInterrupted || lockBlocks(owner, driver.screen)) null
                 else {
                     val observed = driver.observe(detail = false, image = false)
-                    if (!tasks.isCurrent(owner) || Thread.currentThread().isInterrupted || env.isLocked()) null
+                    if (!tasks.isCurrent(owner) || Thread.currentThread().isInterrupted || lockBlocks(owner, driver.screen)) null
                     else returnedScreen(driver, observed, owner)
                 }
             }
@@ -3041,7 +3063,7 @@ class PhoneCore(
             is Either.Left -> return Out(d.value, error = true, summary = summary, decision = "unavailable")
             is Either.Right -> d.value
         }
-        if (env.isLocked()) return locked(summary)
+        if (lockBlocks(owner, which)) return locked(summary)
         say(owner, ui.get("phone_status_press", "DSH 正在操作 · 按%1\$s", when (key) { // l10n:keep test default
             PhoneAction.GlobalKey.BACK -> ui.get("phone_key_back", "返回") // l10n:keep test default
             PhoneAction.GlobalKey.HOME -> ui.get("phone_key_home", "桌面") // l10n:keep test default

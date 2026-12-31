@@ -344,6 +344,10 @@ interface PhoneDriver {
     fun open(target: PhoneAppIdentity, allowed: () -> Boolean): ActionResult =
         if (allowed()) open(target) else ActionResult(false, PhoneTasks.STOPPED_MESSAGE)
 
+    /** A scoped switch cannot create a display or borrow a window from another display. */
+    fun open(target: PhoneAppIdentity, existingDisplayOnly: Boolean, allowed: () -> Boolean): ActionResult =
+        if (existingDisplayOnly) ActionResult(false, PhoneTasks.STOPPED_MESSAGE) else open(target, allowed)
+
     /** Package of the app in front on this screen, if known (for per-app approval and deny lists). */
     fun foregroundPackage(): String?
 }

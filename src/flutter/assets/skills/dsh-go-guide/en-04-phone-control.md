@@ -73,7 +73,7 @@ Whatever the settings, the bar closes when the reply ends.
 
 ## Pause and stop
 
-With pause on screen-off enabled, the app keeps sessions paused only if all tasks use background displays and no action is in progress or queued. Otherwise it stops them. After unlocking, check the task under [Phone control](dshgo://open/phone) and resume it manually. The app does not replay actions missed while the screen was off.
+Start your task while the phone is unlocked. On supported independent virtual displays, tasks continue and can switch apps after you lock the phone. Previews stay hidden until you unlock. If an app can only reuse a window on another display, DSH asks you to unlock first. Main-screen tasks and tasks on displays that share the phone’s lock stop. Unlock to take over on the main screen or approve an action. Tasks you paused or stopped stay that way.
 
 - Hold the pause key on the floating bar for a second, or hold the ball for a second; the open card also has **Stop**.
 - **Stop** on the "Operating your phone" card on the phone control page.
@@ -91,6 +91,8 @@ Change permissions above the chat composer. Phone control and enabled Android Sh
 - **Restricted confirmation** applies to Read-only, Workspace write, Custom and unavailable permissions. First use of an app and sensitive actions require confirmation.
 - **Unrestricted mode** follows Full Access. Both app lists are ignored. Sending, deleting, paying and enabled Android Shell commands run without asking.
 - **Confirm by app list** follows Auto review. Package names determine which apps are blocked or require step-by-step confirmation. Other verified apps can send, delete and pay without additional prompts.
+
+After a screenshot, DSH uses the current task’s permissions. Ordinary taps, long presses and swipes you already allowed run without another prompt. If the image expires or the window changes, DSH requires a fresh screen read. Taking a screenshot never changes app permissions.
 
 Choose **Unrestricted this task** on the phone approval card or in the active task. Chat permissions resume when the task ends. Android permissions, screen lock, system page and password protections still apply. You can pause or stop at any time.
 

@@ -167,19 +167,17 @@ class BackgroundControl private constructor(context: Context) {
 
     internal fun ownsTask(owner: PhoneTasks.Owner): Boolean = taskResource.owned(owner) != null
 
-    /** Published resources only. A reserved slot alone does not mean a display was ever created. */
-    internal fun pauseCandidates(): Set<Long> = previewTargets.filterValues {
-        it.driver.hasPausedTarget() && it.driver.previewAvailable(it.channel) && !it.channel.resourcesGone
-    }.keys
+    /** Snapshot only confirmed task displays. Dispatch can recheck under a Tasks lock, so never
+     * enter the controller or session registry here. The publication is independent of preview settings. */
+    internal fun runningDisplayOwners(): List<PhoneTasks.Owner> =
+        previewTargets.values.mapNotNull { it.taskOwner }.filter { continuingDriver(it) != null }
 
-    /** Never reconnect, replace a task or open a display as a side effect of Continue. */
-    internal fun preparePausedResume(owner: PhoneTasks.Owner): Boolean {
-        val record = taskResource.find(owner) ?: return false
-        if (record.peer.resourcesGone) return false
-        return synchronized(this) {
-            !interruptRequested && !selectingResource && channel === record.peer &&
-                taskResource.current(record) && record.driver.preparePausedResume(record.peer)
-        }
+    internal fun continuingDriver(owner: PhoneTasks.Owner): BackgroundDisplay? {
+        if (!owner.active || interruptRequested || mode == "off") return null
+        val target = previewTargets[owner.taskId] ?: return null
+        if (target.taskOwner?.lifecycle != owner.lifecycle || target.channel !== channel ||
+            target.channel.resourcesGone || target.channel.backgroundLimit <= 0) return null
+        return target.driver.takeIf { it.canContinue(target.channel) }
     }
 
     internal fun handoffToMain(owner: PhoneTasks.Owner, allowed: () -> Boolean): BackgroundTaskHandoff {
@@ -223,7 +221,7 @@ class BackgroundControl private constructor(context: Context) {
                 if (!taskResource.current(record) || channel !== value || value.backgroundLimit == 0 || !active.previewAvailable(value)) false
                 else if (previewTargets[taskId]?.let { it.driver === active && it.channel === value } == true) false
                 else {
-                    previewTargets = previewTargets + (taskId to BackgroundPreviewTarget(taskId, active.ownerToken, value, active))
+                    previewTargets = previewTargets + (taskId to BackgroundPreviewTarget(taskId, active.ownerToken, value, active, record.owner))
                     true
                 }
             }

@@ -187,14 +187,6 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
     }
   }
 
-  Future<void> _refreshPause() async {
-    await _run(() async {
-      final phone = _phone;
-      await phone.refreshPolicies();
-      return PhoneResult(mounted && ref.read(phoneProvider).policies?.pauseBackgroundOnScreenOffReading != null);
-    });
-  }
-
   /// Shizuku's or Sui's own permission dialog.
   Future<void> _authorize(PhonePrivilegedMode mode) async {
     if (!_canConfigure) return;
@@ -302,7 +294,6 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
         ],
       );
     }
-    final pause = ref.watch(phoneProvider.select((s) => s.policies?.pauseBackgroundOnScreenOffReading));
     final bg = status.background;
     final hasSlotMetadata = _hasSlotMetadata(status);
     final previewTasks = _previewTasks(status).toList(growable: false);
@@ -370,26 +361,10 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
             ),
             ListPageRow(
               leading: const SizedBox(),
-              title: l10n.phoneScreenOffPauseTitle,
-              subtitle: pause == null ? l10n.phoneCheckUnknown : l10n.phoneScreenOffPauseDescription,
-              subtitleMaxLines: 4,
-              trailing: pause == null
-                  ? FixButton(
-                      key: const ValueKey('phone-screen-off-retry'),
-                      label: l10n.commonRetry,
-                      onPressed: !_ready || _busy ? null : _refreshPause,
-                    )
-                  : Switch(
-                      key: const ValueKey('phone-screen-off-switch'),
-                      value: pause,
-                      onChanged: feelToggle(
-                        !_ready || _busy
-                            ? null
-                            : (enabled) => unawaited(
-                                _run(() async => PhoneResult(await _phone.setPauseBackgroundOnScreenOff(enabled))),
-                              ),
-                      ),
-                    ),
+              title: l10n.phoneDndLockedTitle,
+              titleMaxLines: 2,
+              subtitle: l10n.phoneDndLockedDescription,
+              subtitleMaxLines: 8,
             ),
             if (bg.previewVersion == 1) ...[
               ListPageRow(

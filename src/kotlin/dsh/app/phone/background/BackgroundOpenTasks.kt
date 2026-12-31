@@ -11,6 +11,13 @@ internal sealed interface BackgroundOpenTasks {
 
     companion object {
         private const val POLL_MS = 120L
+        const val TASK_ROWS_LIMIT = 50
+
+        /** A single-instance launcher can reuse another display's task despite MULTIPLE_TASK.
+         * A truncated task query cannot establish absence. No window contents are needed. */
+        fun separateLaunchAllowed(pkg: String, display: Int, rows: List<Pair<Int, Set<String>>>?): Boolean =
+            display > 0 && rows != null && rows.size < TASK_ROWS_LIMIT &&
+                rows.none { (id, packages) -> id < 0 || (id != display && pkg in packages) }
 
         /** Task membership and ordering are sampled in separate Android calls. Give a transition
          * time to settle, without repeating a launch, adopting a new task or treating unknown as absent. */
@@ -37,7 +44,7 @@ internal sealed interface BackgroundOpenTasks {
         }
 
         fun select(display: Int, pkg: String, uid: Int, targetUser: Int, users: Map<Int, Int>,
-                   rows: List<Row>): BackgroundOpenTasks {
+                   rows: List<Row>, independentFocus: Boolean = false): BackgroundOpenTasks {
             val remaining = users.toMutableMap()
             var selected: Found? = null
             for ((i, row) in rows.withIndex()) {
@@ -50,7 +57,13 @@ internal sealed interface BackgroundOpenTasks {
                 if (row.basePackage != pkg || row.topPackage != pkg || row.uid != null && row.uid != uid)
                     return IdentityChanged
                 if (row.token == null) return Unconfirmed
-                if (selected == null) selected = Found(row.id, i == 0 && row.focused && row.visible, row.token)
+                if (selected == null) {
+                    // Some non-focus-stealing virtual screens report every task as unfocused.
+                    // Confirm task order only, never input focus, with one visible exact owner.
+                    val soleVisible = independentFocus && display > 0 && row.uid == uid &&
+                        rows.none { it !== row && (it.focused || it.visible) }
+                    selected = Found(row.id, i == 0 && row.visible && (row.focused || soleVisible), row.token)
+                }
             }
             if (remaining.isNotEmpty()) return Unconfirmed
             return selected ?: Absent

@@ -25,6 +25,16 @@ internal class VisualFrame private constructor(
 ) {
     enum class Change { CHANGED, UNCHANGED, UNAVAILABLE }
 
+    /** A uniform page body may be a placeholder. Top/bottom bars alone cannot settle a launch. */
+    fun hasBodyDetail(): Boolean {
+        for (y in GRID / 4 until GRID * 3 / 4) {
+            val row = y * GRID
+            val first = samples[row + 1]
+            for (x in 2 until GRID - 1) if (abs(samples[row + x] - first) >= 16) return true
+        }
+        return false
+    }
+
     /** Small animation/caret changes do not establish a visible page change or task success. */
     fun changeFrom(other: VisualFrame): Change {
         if (width != other.width || height != other.height) return Change.UNAVAILABLE

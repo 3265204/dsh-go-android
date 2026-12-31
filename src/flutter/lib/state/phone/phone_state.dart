@@ -78,19 +78,16 @@ class PhoneToggleResult {
 
 enum _PolicySwitch {
   ocr,
-  dismiss,
-  pause;
+  dismiss;
 
   bool? read(PhonePolicies? policies) => switch (this) {
     ocr => policies?.localOcrEnabled,
     dismiss => policies?.autoDismissEnabled,
-    pause => policies?.pauseBackgroundOnScreenOffReading,
   };
 
   PhonePolicies apply(PhonePolicies policies, bool? value) => switch (this) {
     ocr => policies.withLocalOcrEnabled(value),
     dismiss => policies.withAutoDismissEnabled(value),
-    pause => policies.withPauseBackgroundOnScreenOff(value),
   };
 }
 
@@ -438,9 +435,6 @@ class PhoneController extends Notifier<PhoneState> {
 
   Future<bool> setAutoDismissEnabled(bool enabled) =>
       _writeSwitch(_PolicySwitch.dismiss, enabled, _channel.setAutoDismissEnabled);
-
-  Future<bool> setPauseBackgroundOnScreenOff(bool enabled) =>
-      _writeSwitch(_PolicySwitch.pause, enabled, _channel.setPauseBackgroundOnScreenOff);
 
   Future<bool> _writeSwitch(_PolicySwitch field, bool enabled, Future<bool> Function(bool) write) async {
     if (field.read(state.policies) == null) return false;

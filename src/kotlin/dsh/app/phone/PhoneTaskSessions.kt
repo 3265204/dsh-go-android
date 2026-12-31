@@ -100,6 +100,7 @@ class PhoneTaskSessions(
         internal var takeoverGeneration = task?.takeoverGeneration
         internal var takeoverOwner: PhoneTasks.Owner? = null
         internal var moveForUser: (() -> String)? = null
+        internal var borrowedOpenMain = false
         internal var borrowedPromptMain = false
         internal var borrowedPromptApp = false
         @Volatile internal var expired = false
@@ -295,9 +296,6 @@ class PhoneTaskSessions(
             if (task.foregroundPausePublishing || task.tasks.pausedByForegroundUser())
                 return Admission(null, epoch, FOREGROUND_PAUSED_MESSAGE,
                     startedAt = startedAt, caller = attribution, parentDeadlineMs = parentDeadlineMs)
-            if (task.tasks.pausedByScreenOff())
-                return Admission(null, epoch, PhoneTasks.SCREEN_OFF_PAUSED_MESSAGE,
-                    startedAt = startedAt, caller = attribution, parentDeadlineMs = parentDeadlineMs)
             if (task.sessionClosed)
                 return Admission(null, epoch, PhoneTasks.RUN_ENDED_MESSAGE, startedAt = startedAt, caller = attribution, parentDeadlineMs = parentDeadlineMs)
             if (task.takeover != null) return Admission(null, epoch, "用户正在接手，请等待交还结束。", // l10n:keep agent handoff result
@@ -364,7 +362,7 @@ class PhoneTaskSessions(
      * drains any committed action before acquiring MAIN and the existing background lease. */
     internal fun admitTakeover(task: Task, owner: PhoneTasks.Owner, transfer: () -> String): Admission? = synchronized(lock) {
         if (!registered(task) || blocked(task) || task.closing || task.takeover != null ||
-            task.tasks.pausedByScreenOff() || task !in backgroundHolders || !task.tasks.isCurrent(owner)) return null
+            task !in backgroundHolders || !task.tasks.isCurrent(owner)) return null
         task.takeoverGeneration++
         val admission = Admission(task, epoch, startedAt = clock()).also {
             it.takeoverOwner = owner
@@ -752,6 +750,7 @@ class PhoneTaskSessions(
             if (remainingMs(a) <= 0) return@synchronized deadlineOutput().text
             call.borrowedMainForBackgroundOpen = call.borrowsMainForBackgroundOpen &&
                 PhoneScreen.MAIN in needed && mainHolder == null
+            a.borrowedOpenMain = call.borrowedMainForBackgroundOpen
             if (call.name == PhoneToolCatalog.HANDOFF && PhoneScreen.BACKGROUND in needed) {
                 a.borrowedPromptMain = mainHolder == null
                 a.borrowedPromptApp = unknown && !task.holdsUnknownApp
@@ -1365,43 +1364,42 @@ class PhoneTaskSessions(
         return synchronized(lock) { lastAdmitted[task.sessionId] === task } && task.tasks.isCurrent(owner)
     }
 
-    /** Never pause a queued command for replay. Retain only background owners between calls. */
-    fun pauseIdleBackground(candidates: Set<Long>): Boolean {
-        val owners = synchronized(lock) {
-            if (mainHolder != null || selfCheck != null || resetting || retiring.isNotEmpty() ||
-                entries.values.any { isBusy(it) }) return false
-            val active = entries.values.filter { it.tasks.snapshot().active }
-            if (active.isEmpty() || active.any { task ->
-                    blocked(task) || task !in backgroundHolders || task.takeover != null || task.resourcesReleased ||
-                        task.resourceTaskId !in candidates || task.tasks.activeOwner(task.resourceTaskId) == null
-                }) return false
-            active.map { it.tasks to (it.tasks.pauseForScreenOff() ?: return false) }
-        }
-        // Listeners may call back into the registry, so notify outside its lock.
-        owners.forEach { (tasks, change) -> tasks.publish(change) }
-        return true
+    // Opening on a background display can reserve MAIN until the whole plan drains. Only a
+    // confirmed independent display can be a candidate, and a handoff never borrows this way.
+    private fun exclusivelyBackground(task: Task, owner: PhoneTasks.Owner): Boolean =
+        owner.active && !resetting && selfCheck == null && registered(task) && !blocked(task) &&
+            !task.closing && task.takeover == null && PhoneScreen.MAIN !in task.waitingScreens &&
+            (task !== mainHolder || task.runningAdmission?.borrowedOpenMain == true) &&
+            task in backgroundHolders && !task.resourcesReleased && task.resourceTaskId == owner.taskId &&
+            sameLease(task.backgroundOwner, owner) && task.tasks.isCurrent(owner)
+
+    /** Recheck the exact current lease before a locked-screen operation, including before the broadcast. */
+    internal fun canContinueBackground(owner: PhoneTasks.Owner): Boolean = synchronized(lock) {
+        backgroundHolders.any { exclusivelyBackground(it, owner) }
     }
 
-    /** Local Continue only: preserve all other runs and never release a stop barrier. */
-    internal fun resumeRetained(task: Task, owner: PhoneTasks.Owner): Boolean {
-        val change = synchronized(lock) {
-            if (resetting || !registered(task) || blocked(task) || isBusy(task) || task.takeover != null ||
-                task !in backgroundHolders || task === mainHolder || task.resourcesReleased ||
-                task.resourceTaskId != owner.taskId) return false
-            task.tasks.resumeRetained(owner) ?: return false
-        }
-        task.tasks.publish(change)
-        return true
-    }
+    /** Leave the original workers and their queued calls intact. False requests a full channel interrupt. */
+    internal fun retainBackgroundOnScreenOff(candidates: List<PhoneTasks.Owner>): Boolean =
+        stopBatch("熄屏", PhoneTasks.StopSource.SCREEN_OFF, candidates) // l10n:keep agent stop reason
 
     fun stopAll(reason: String, source: PhoneTasks.StopSource = PhoneTasks.StopSource.ENVIRONMENT) {
+        stopBatch(reason, source, null)
+    }
+
+    private fun stopBatch(reason: String, source: PhoneTasks.StopSource, candidates: List<PhoneTasks.Owner>?): Boolean {
         data class PendingStop(val task: Task, val change: PhoneTasks.Change, val ownsCancellation: Boolean)
         val oldScreens: List<Parked>
         val pending = synchronized(lock) {
+            val continuing = if (candidates == null) emptySet() else backgroundHolders.filterTo(mutableSetOf()) { task ->
+                candidates.any { exclusivelyBackground(task, it) }
+            }
+            if (candidates != null && continuing.isEmpty()) return false
             oldScreens = parked.values.toList()
-            epoch++
+            if (continuing.isEmpty()) epoch++
             selfCheck?.sealed = true
-            entries.values.map { task ->
+            entries.values.filterNot { it in continuing }.map { task ->
+                // A shared epoch change would also invalidate each surviving worker and its skill scope.
+                if (continuing.isNotEmpty()) task.takeoverGeneration++
                 // A prior cancellation keeps responsibility for its external work. Still
                 // invalidate this lifetime now. An idle record must not gain a stop hold or
                 // a session fence merely because the screen/service disappeared.
@@ -1411,7 +1409,7 @@ class PhoneTaskSessions(
                 PendingStop(task, change, ownsCancellation)
             }
         }
-        // Every pre-existing owner/admission is invalid before the first external callback.
+        // Every stopped owner/admission is invalid before the first external callback.
         // A new record admitted after the batch unlocks is a separate, later admission.
         var failure: Throwable? = null
         for ((task, change, ownsCancellation) in pending) {
@@ -1432,7 +1430,9 @@ class PhoneTaskSessions(
         }
         oldScreens.forEach(::releaseParked)
         failure?.let { throw it }
+        return true
     }
+
     fun retire() {
         val workers: List<SerialWorker>
         val oldScreens: List<Parked>

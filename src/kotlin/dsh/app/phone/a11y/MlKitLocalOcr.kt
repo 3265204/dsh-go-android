@@ -2,6 +2,11 @@ package dsh.app.phone.a11y
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
+import android.graphics.Rect
 import android.os.SystemClock
 import java.util.concurrent.Executors
 
@@ -35,6 +40,11 @@ internal class MlKitLocalOcr private constructor(context: Context) : LocalOcr {
     val enabled: Boolean get() = synchronized(gate) { switchedOn }
     /** Snapshot for the caller's same-observation read/format boundary; ON does not revive an old epoch. */
     internal fun enabledEpoch(): Long? = synchronized(gate) { if (switchedOn) epoch else null }
+
+    /** Only a new recognizer needs the model startup allowance. */
+    internal fun coldStart(observed: Long): Boolean = synchronized(gate) {
+        switchedOn && epoch == observed && generation == null
+    }
     override val unavailableReason: LocalOcrResult.Reason?
         get() = if (enabled) null else LocalOcrResult.Reason.DISABLED
 
@@ -56,17 +66,42 @@ internal class MlKitLocalOcr private constructor(context: Context) : LocalOcr {
     }
 
     override fun recognize(bitmap: Bitmap, deadlineUptimeMs: Long, cancelled: () -> Boolean): LocalOcrResult {
+        val observed = enabledEpoch() ?: return unavailable(LocalOcrResult.Reason.DISABLED)
+        val first = readOnce(bitmap, deadlineUptimeMs, cancelled, observed)
+        val now = SystemClock.uptimeMillis()
+        if (first is LocalOcrResult.Recognized && first.lines.size > 1) {
+            return LocalOcrRefinement.reviewPage(first, now, deadlineUptimeMs) { limit, label, size ->
+                if (limit - SystemClock.uptimeMillis() < 100L)
+                    return@reviewPage unavailable(LocalOcrResult.Reason.DEADLINE)
+                val crop = LocalOcrRefinement.Crop.around(label, bitmap.width, bitmap.height, size)
+                    ?: return@reviewPage LocalOcrResult.Failed(LocalOcrResult.Failure.RESULT_LIMIT)
+                crop.restore(readOnce(bitmap, limit, cancelled, observed, crop = crop))
+            }
+        }
+        return LocalOcrRefinement.refine(first, now, deadlineUptimeMs) { limit ->
+            readOnce(bitmap, limit, cancelled, observed, contrast)
+        }
+    }
+
+    private fun readOnce(bitmap: Bitmap, deadlineUptimeMs: Long, cancelled: () -> Boolean,
+                         observed: Long, filter: ColorMatrixColorFilter? = null,
+                         crop: LocalOcrRefinement.Crop? = null): LocalOcrResult {
+        val optional = filter != null || crop != null
         var admitted: Job? = null
         try {
             while (admitted == null) {
                 failure(null, deadlineUptimeMs, cancelled)?.let { return it }
                 synchronized(gate) {
                     if (!switchedOn) return unavailable(LocalOcrResult.Reason.DISABLED)
+                    if (epoch != observed) return unavailable(LocalOcrResult.Reason.CANCELLED)
                     val current = generation
                     if (current?.failed == true) return engineFailure()
                     if (active == null && (current == null || !current.retired && !current.closing)) {
                         val next = current ?: Generation().also { generation = it }
                         admitted = Job(next, epoch, deadlineUptimeMs).also { active = it }
+                    } else if (optional) {
+                        // A normal read already owns the single SDK slot. Do not queue optional work.
+                        return unavailable(LocalOcrResult.Reason.DEADLINE)
                     } else waitLocked(deadlineUptimeMs)
                 }
             }
@@ -77,19 +112,25 @@ internal class MlKitLocalOcr private constructor(context: Context) : LocalOcr {
         val job = checkNotNull(admitted)
         try {
             failure(job, deadlineUptimeMs, cancelled)?.let { return finishBeforeSubmit(job, it) }
-            val width = bitmap.width
-            val height = bitmap.height
+            val width = crop?.width ?: bitmap.width
+            val height = crop?.height ?: bitmap.height
             // Int dimensions cannot overflow this Long product; compare before multiplying by 4.
             if (!acceptsCopyDimensions(width, height))
                 return finishBeforeSubmit(job, LocalOcrResult.Failed(LocalOcrResult.Failure.RESULT_LIMIT))
             if (bitmap.isRecycled)
                 return finishBeforeSubmit(job, LocalOcrResult.Failed(LocalOcrResult.Failure.INVALID_RESULT))
-            val owned = bitmap.copy(Bitmap.Config.ARGB_8888, false)
-                ?: return finishBeforeSubmit(job, engineFailure())
+            val owned = if (optional) Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                else bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return finishBeforeSubmit(job, engineFailure())
             job.copy = owned
             if (owned.allocationByteCount.toLong() > MAX_COPY_BYTES)
                 return finishBeforeSubmit(job, LocalOcrResult.Failed(LocalOcrResult.Failure.RESULT_LIMIT))
             failure(job, deadlineUptimeMs, cancelled)?.let { return finishBeforeSubmit(job, it) }
+            if (optional) {
+                val source = crop?.let { Rect(it.left, it.top, it.right, it.bottom) }
+                val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = filter ?: neutral }
+                Canvas(owned).drawBitmap(bitmap, source, Rect(0, 0, width, height), paint)
+                failure(job, deadlineUptimeMs, cancelled)?.let { return finishBeforeSubmit(job, it) }
+            }
             // Entry admission, not a claim that OFF can stop an already admitted factory call.
             val entering = synchronized(gate) { acceptingLocked(job) }
             if (!entering) return finishBeforeSubmit(job, resultWhenRevoked(job))
@@ -260,6 +301,16 @@ internal class MlKitLocalOcr private constructor(context: Context) : LocalOcr {
     companion object {
         internal const val PREFS = "dsh_phone_local_ocr"
         internal const val KEY = "enabled"
+        // Apply only to the SDK-owned copy, preserving all original screenshot pixels and geometry.
+        // Use the color-filtered scaling path for both crops. The unfiltered fast path
+        // rounds small glyph edges differently on Samsung devices.
+        private val neutral by lazy { ColorMatrixColorFilter(ColorMatrix()) }
+        private val contrast by lazy { ColorMatrixColorFilter(floatArrayOf(
+            2f, 0f, 0f, 0f, -127.5f,
+            0f, 2f, 0f, 0f, -127.5f,
+            0f, 0f, 2f, 0f, -127.5f,
+            0f, 0f, 0f, 1f, 0f,
+        )) }
         private const val MAX_COPY_BYTES = 32L * 1024 * 1024
         private const val MAX_PIXELS = MAX_COPY_BYTES / 4
         internal fun acceptsCopyDimensions(width: Int, height: Int): Boolean =

@@ -2,6 +2,8 @@ package dsh.app.phone
 
 import dsh.app.phone.PhoneScreen.BACKGROUND
 import dsh.app.phone.PhoneScreen.MAIN
+import dsh.app.phone.a11y.FormattedScreen
+import dsh.app.phone.runtime.RuntimeFrame
 import java.time.ZoneOffset
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit.SECONDS
@@ -14,10 +16,12 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
     private var ready = true
     private var readinessChecks = 0
     private var policy = PhonePolicies()
-    private var locked = false
+    @Volatile private var locked = false
+    private var onRead: () -> Unit = {}
     private val modes = mutableMapOf<String, ConfirmMode>()
     private var shellExecutor: PhoneShellExecutor? = null
     private var answer = Decision.DENY
+    private var onConfirm: () -> Unit = {}
     private var questions = 0
     private var nextId = 10L
     private var secure = false
@@ -28,6 +32,7 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
     private val reads = mutableListOf<PhoneScreen>()
     private val writes = mutableListOf<PhoneAction>()
     private var appTarget: TargetInfo? = null
+    private var imageTarget: VisualTarget? = null
     private val revoked = mutableSetOf<PhoneScreen>()
     private val workers = mutableListOf<SerialWorker>()
     private val main = worker()
@@ -46,19 +51,42 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
     override fun enabled() = true
     override fun policies() = policy
     override fun isLocked() = locked
+    override fun canContinueBackground(owner: PhoneTasks.Owner) =
+        ownsBackground(owner) && available && sessions.canContinueBackground(owner)
     override fun backgroundReady() = ready.also { readinessChecks++ }
     override fun ownsBackground(owner: PhoneTasks.Owner) =
         resource?.let { owner.taskId == it.taskId && owner.lifecycle == it.lifecycle } == true
     override fun backgroundUnavailable() = "offline"
     override fun a11yState() = A11yState.CONNECTED
     override fun zone() = ZoneOffset.UTC
-    override fun system(): SystemApi = error("unexpected system launch")
+    private var allowOpen = false
+    private val notes = AppEntry("Notes", PhoneAppIdentity("example.notes", 10123))
+    private val other = AppEntry("Editor", PhoneAppIdentity("example.editor", 10124))
+    private val launches = mutableListOf<PhoneAppIdentity>()
+    private var mainRequests = 0
+    override fun system(): SystemApi {
+        check(allowOpen)
+        return object : SystemApi {
+            override fun apps() = listOf(notes, other)
+            override fun isInstalled(pkg: String) = apps().any { it.packageName == pkg }
+            override fun prepareLaunch(app: AppEntry) = Either.Right(object : SystemLaunch {
+                override val target = SystemTarget.Known(app)
+            })
+            override fun prepareUrl(url: String): Nothing = error("unexpected URL")
+            override fun prepareIntent(spec: IntentSpec, selectedApp: AppEntry?): Nothing = error("unexpected intent")
+            override fun launch(plan: SystemLaunch, dispatch: PhoneTasks.SystemDispatch): Nothing = error("unexpected MAIN launch")
+            override fun notify(title: String, text: String): Nothing = error("unexpected notification")
+            override fun clipboardSet(text: String): Nothing = error("unexpected clipboard write")
+            override fun clipboardGet(): Nothing = error("unexpected clipboard read")
+        }
+    }
     override fun notifyFix(kind: String) {}
     override fun gate() = this
     override fun androidShell() = shellExecutor
     override fun confirm(request: ConfirmRequest): Decision {
         questions++
         assertTrue(request.allowUpgrade)
+        onConfirm()
         return answer
     }
     override fun status(text: String?) {}
@@ -67,24 +95,40 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
         return HandoffResult.CONTINUE
     }
     override fun driver(screen: PhoneScreen, owner: PhoneTasks.Owner): PhoneDriver {
-        if (screen == BACKGROUND) resource = owner
+        if (screen == BACKGROUND) resource = owner else mainRequests++
         return driver(screen)
     }
     override fun driver(screen: PhoneScreen) = object : PhoneDriver {
         override val screen = screen
         override fun availability() = Availability(available)
+        private var frame: RuntimeFrame? = null
+        override fun runtimeFrame(screenId: String) = frame?.takeIf { it.snapshot.id == screenId }
         override fun observe(detail: Boolean, image: Boolean): ScreenSnapshot {
+            onRead()
             reads += screen
             val id = screen.prefix.toString() + reads.size
-            return ScreenSnapshot(id, "屏幕 $id · Notes", "Notes", "example.notes", secure = secure)
+            val app = if (launches.lastOrNull() == other.identity) other else notes
+            val snapshot = ScreenSnapshot(id, "屏幕 $id · ${app.label}", app.label, app.packageName, secure = secure)
+            frame = RuntimeFrame(snapshot, FormattedScreen("Notes", emptyList(), 1, false, emptySet(), 0),
+                listOf("Notes"), complete = true)
+            return snapshot
         }
         override fun forgetObservations() { revoked += screen }
-        override fun foregroundPackage() = "example.notes"
+        override fun foregroundPackage() = if (allowOpen && screen == MAIN) "example.home" else notes.packageName
         override fun target(screenId: String, elementId: Int) = null
+        override fun coordinateTarget(action: PhoneAction.TapXY) = imageTarget
         override fun resolveAppTarget(screenId: String, elementId: Int, kind: WriteKind): Either<ActionResult, TargetInfo> =
             appTarget?.takeIf { it.screenId == screenId && it.elementId == elementId }?.let { Either.Right(it) }
                 ?: super.resolveAppTarget(screenId, elementId, kind)
-        override fun open(target: PhoneAppIdentity): ActionResult = error("unexpected open")
+        override fun open(target: PhoneAppIdentity, existingDisplayOnly: Boolean, allowed: () -> Boolean): ActionResult {
+            check(existingDisplayOnly == locked && allowed())
+            return open(target)
+        }
+        override fun open(target: PhoneAppIdentity): ActionResult {
+            check(allowOpen && screen == BACKGROUND)
+            launches += target
+            return ActionResult(true, "opened", observe(false, false), backgroundOpenConfirmed = true)
+        }
         override fun perform(action: PhoneAction): ActionResult {
             check(appTarget != null)
             writes += action
@@ -117,33 +161,249 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
         assertEquals(0, readinessChecks)
     }
 
-    @Test fun activeBackgroundUsesOneRoutingCheckAndStopsOldCallsAcrossScreenOff() {
-        assertFalse(call("screen").isError)
-        val owner = checkNotNull(resource)
-        val task = checkNotNull(sessions.task(owner.taskId))
-        val beforePause = legacy.tasks.admissionEpoch()
-        val pending = sessions.admit(null)
-        assertFalse(sessions.pauseIdleBackground(setOf(owner.taskId)))
-        assertFalse(sessions.run(pending, "screen", emptyMap()).isError)
-        assertTrue(sessions.pauseIdleBackground(setOf(owner.taskId)))
-        assertTrue(legacy.tasks.pausedByScreenOff())
-        assertTrue(call("screen").isError)
-        assertFalse(sessions.resumeRetained(task, PhoneTasks.Owner(owner.taskId, owner.lifecycle - 1, true)))
-        assertTrue(sessions.resumeRetained(task, owner))
-        assertFalse(sessions.resumeRetained(task, owner))
-        assertTrue(legacy.tasks.begin(beforePause) is PhoneTasks.Begin.Refused)
-        assertEquals(listOf(BACKGROUND, BACKGROUND), reads)
-        repeat(20) { assertFalse(call("screen").isError) }
-        assertEquals(List(22) { BACKGROUND }, reads)
-        assertEquals(1, readinessChecks)
+    @Test fun delayedScreenOffBroadcastCannotStopTheSameOwnersTwice() {
+        val screen = PrimaryScreenPower(true)
+        assertFalse(screen.update(true))
+        assertTrue(screen.update(false))
+        assertFalse(screen.update(false))
+        assertTrue(screen.update(true))
+        assertTrue(screen.update(false))
     }
 
-    @Test fun wrongOrMissingBackgroundScreenCannotPauseAnUnrelatedTask() {
+    @Test fun lockedBackgroundCanReadAndWriteOnlyOnItsExistingDisplay() {
+        policy = PhonePolicies(confirmMode = ConfirmMode.BY_APP)
         assertFalse(call("screen").isError)
-        val taskId = checkNotNull(resource).taskId
-        assertFalse(sessions.pauseIdleBackground(emptySet()))
-        assertFalse(sessions.pauseIdleBackground(setOf(taskId + 1)))
+        val original = checkNotNull(resource)
+        locked = true
+        val read = call("screen", mapOf("image" to true))
+        assertFalse(read.text, read.isError)
+        appTarget = TargetInfo("b2", 1, "button", "展开", "example.notes", null, false, false, false)
+        val tap = call("tap", mapOf("screen" to "b2", "id" to 1))
+        assertFalse(tap.text, tap.isError)
+        assertEquals(1, writes.size)
+        assertTrue(call("screen", mapOf("background" to false)).isError)
+        assertTrue(call("open", mapOf("app" to "Notes", "background" to false)).isError)
+        assertTrue(call("handoff", handoffArgs).isError)
+        assertTrue(reads.all { it == BACKGROUND })
+        assertTrue(legacy.tasks.isCurrent(original))
+        resource = null
+        assertTrue(call("screen").isError)
+        assertNull(resource)
+    }
+
+    @Test fun screenshotOnALockedVirtualDisplayUsesExistingAppPermissionAndOneAction() {
+        assertFalse(call("screen").isError)
+        legacy.tasks.approve(notes.packageName)
+        locked = true
+        val shot = call("screen", mapOf("image" to true))
+        assertFalse(shot.text, shot.isError)
+        val point = TargetInfo("b2", 0, "point", "", notes.packageName, null, false, false, false)
+        appTarget = point
+        imageTarget = VisualTarget(null, point, unreadable = true)
+        val args = mapOf("observation" to "b2", "x" to 20, "y" to 30, "action" to "swipe",
+            "x2" to 20, "y2" to 80)
+        val gesture = call("tap_xy", args)
+        assertFalse(gesture.text, gesture.isError)
+        assertEquals(PhoneAction.CoordinateGesture.SWIPE, (writes.single() as PhoneAction.TapXY).gesture)
+        imageTarget = null
+        assertTrue(call("tap_xy", args).isError)
+        assertEquals(1, writes.size)
+        assertEquals(0, questions)
+        assertEquals(0, mainRequests)
+    }
+
+    @Test fun unrestrictedScreenshotCannotTriggerASecondPromptOrReuseAMissingImage() {
+        policy = PhonePolicies(confirmMode = ConfirmMode.UNRESTRICTED)
+        assertFalse(call("screen", mapOf("image" to true, "background" to false)).isError)
+        val point = TargetInfo("s1", 0, "point", "", notes.packageName, null, false, false, false)
+        appTarget = point
+        imageTarget = VisualTarget(null, point, unreadable = true)
+        val args = mapOf("observation" to "s1", "x" to 20, "y" to 30)
+        val result = call("tap_xy", args)
+        assertFalse(result.text, result.isError)
+        imageTarget = null
+        assertTrue(call("tap_xy", args + ("observation" to "s2")).isError)
+        assertEquals(1, writes.size)
+        assertEquals(0, questions)
+    }
+
+    @Test fun newEveryWritePolicyIsStillAskedExactlyOnce() {
+        assertFalse(call("screen", mapOf("image" to true)).isError)
+        legacy.tasks.approve(notes.packageName)
+        val point = TargetInfo("b1", 0, "point", "", notes.packageName, null, false, false, false)
+        appTarget = point
+        imageTarget = VisualTarget(null, point, unreadable = true)
+        policy = PhonePolicies(confirmEveryWritePackages = listOf(notes.packageName))
+        answer = Decision.ALLOW_ONCE
+        val result = call("tap_xy", mapOf("observation" to "b1", "x" to 20, "y" to 30))
+        assertFalse(result.text, result.isError)
+        assertEquals(1, writes.size)
+        assertEquals(1, questions)
+    }
+
+    @Test fun changingPermissionDuringScreenshotConfirmationCancelsBeforeDispatch() {
+        assertFalse(call("screen", mapOf("image" to true)).isError)
+        val point = TargetInfo("b1", 0, "point", "", notes.packageName, null, false, false, false)
+        appTarget = point
+        imageTarget = VisualTarget(null, point)
+        answer = Decision.ALLOW_ONCE
+        onConfirm = { policy = PhonePolicies(denyPackages = listOf(notes.packageName)) }
+        val result = call("tap_xy", mapOf("observation" to "b1", "x" to 20, "y" to 30))
+        assertTrue(result.text, result.isError)
+        assertEquals(1, questions)
+        assertTrue(writes.isEmpty())
+    }
+
+    @Test fun visualGrantPermitsOnlyTheApprovedWindowWithoutAnotherAppQuestion() {
+        assertFalse(call("screen", mapOf("image" to true)).isError)
+        val owner = checkNotNull(legacy.tasks.activeOwner())
+        val window = VisualScope.Background("resource", notes.identity, Any())
+        assertTrue(legacy.tasks.syncVisualScope(owner, BACKGROUND, window))
+        assertTrue(legacy.tasks.confirmVisualIfCurrent(owner, window))
+        val point = TargetInfo("b1", 0, "point", "列表", notes.packageName, null, false, false, false)
+        appTarget = point
+        imageTarget = VisualTarget(window, point)
+        val args = mapOf("observation" to "b1", "x" to 20, "y" to 30)
+        val result = call("tap_xy", args)
+        assertFalse(result.text, result.isError)
+        assertEquals(0, questions)
+        assertFalse(legacy.tasks.isApproved(notes.packageName))
+        val changed = VisualScope.Background("resource", notes.identity, Any())
+        assertTrue(legacy.tasks.syncVisualScope(owner, BACKGROUND, changed))
+        assertFalse(legacy.tasks.hasVisualGrant(owner, window))
+        imageTarget = VisualTarget(changed, point.copy(screenId = "b2"))
+        assertTrue(call("tap_xy", args + ("observation" to "b2")).isError)
+        assertEquals(1, questions)
+        assertEquals(1, writes.size)
+    }
+
+    @Test fun lockedNewTaskCannotAcquireEitherDisplay() {
+        locked = true
+        for (background in listOf(true, false)) {
+            assertTrue(call("screen", mapOf("background" to background)).isError)
+        }
+        assertNull(resource)
+        assertTrue(reads.isEmpty())
+        assertEquals(0, sessions.backgroundHeldSlots())
+    }
+
+    @Test fun screenOffPreservesInFlightAndQueuedCallsWithoutReplayOrResume() {
+        assertFalse(call("screen").isError)
+        val owner = checkNotNull(resource)
+        val entered = CompletableFuture<Unit>()
+        val release = CompletableFuture<Unit>()
+        onRead = { entered.complete(Unit); release.get(5, SECONDS) }
+        val reading = CompletableFuture.supplyAsync { call("screen") }
+        try {
+            entered.get(5, SECONDS)
+            val pending = sessions.admit(null)
+            locked = true
+            repeat(2) { assertTrue(sessions.retainBackgroundOnScreenOff(listOf(owner))) }
+            assertFalse(legacy.tasks.isPaused)
+            assertTrue(legacy.tasks.isCurrent(owner))
+            release.complete(Unit)
+            assertFalse(reading.get(5, SECONDS).isError)
+            assertFalse(sessions.run(pending, "screen", emptyMap()).isError)
+            assertEquals(List(3) { BACKGROUND }, reads)
+            val run = call("run", mapOf("steps" to listOf(mapOf("do" to "read"))))
+            assertFalse(run.text, run.isError)
+            locked = false
+            repeat(20) { assertFalse(call("screen").isError) }
+            assertTrue(reads.all { it == BACKGROUND })
+            assertEquals(1, readinessChecks)
+        } finally {
+            release.complete(Unit)
+        }
+    }
+
+    @Test fun confirmedOpenInTheSamePlanCanReadAndSwitchAppsAfterLock() {
+        policy = PhonePolicies(confirmMode = ConfirmMode.BY_APP)
+        allowOpen = true
+        var retained = false
+        onRead = {
+            if (reads.size == 1) {
+                locked = true
+                retained = sessions.retainBackgroundOnScreenOff(listOf(checkNotNull(resource)))
+            }
+        }
+        val run = call("run", mapOf("screen" to "background", "steps" to listOf(
+            mapOf("do" to "open", "app" to notes.packageName), mapOf("do" to "read"),
+            mapOf("do" to "open", "app" to other.packageName), mapOf("do" to "read"))))
+        assertFalse(run.text, run.isError)
+        assertTrue(retained)
+        assertEquals(List(4) { BACKGROUND }, reads)
+        assertFalse(call("screen").isError)
+        assertEquals(listOf(notes.identity, other.identity), launches)
+        assertEquals(1, mainRequests)
+    }
+
+    @Test fun lockedTaskSwitchesAppsOnTheOriginalDisplayWithoutBorrowingMain() {
+        policy = PhonePolicies(confirmMode = ConfirmMode.BY_APP)
+        allowOpen = true
+        fun open(app: AppEntry) = call("open", mapOf("app" to app.packageName))
+        assertFalse(open(notes).isError)
+        val owner = checkNotNull(resource)
+        val mainBefore = mainRequests
+        locked = true
+        assertTrue(sessions.retainBackgroundOnScreenOff(listOf(owner)))
+        val switched = open(other)
+        assertFalse(switched.text, switched.isError)
+        val run = call("run", mapOf("steps" to listOf(
+            mapOf("do" to "open", "app" to notes.packageName), mapOf("do" to "read"))))
+        assertFalse(run.text, run.isError)
+        policy = policy.copy(denyPackages = listOf(other.packageName))
+        assertTrue(open(other).isError)
+        assertTrue(call("open", mapOf("app" to other.packageName, "background" to false)).isError)
+        assertTrue(call("handoff", handoffArgs).isError)
+        assertEquals(listOf(notes.identity, other.identity, notes.identity), launches)
+        assertTrue(reads.all { it == BACKGROUND })
+        assertTrue(legacy.tasks.isCurrent(owner))
+        assertEquals(mainBefore, mainRequests)
+        assertTrue(sessions.canContinueBackground(owner))
+        assertEquals(1, sessions.backgroundHeldSlots())
+    }
+
+    @Test fun screenOffStopsOnlyTheMainOwnerAndFencesItsQueuedCall() {
+        assertFalse(call("screen").isError)
+        val owner = checkNotNull(resource)
+        val mainCaller = PhoneCaller("main", "run", "call", 1)
+        val main = sessions.admit(mainCaller)
+        val task = checkNotNull(main.task)
+        val args = mapOf("background" to false)
+        assertFalse(sessions.run(main, "screen", args).isError)
+        val queued = sessions.admit(mainCaller)
+        locked = true
+        assertTrue(sessions.retainBackgroundOnScreenOff(listOf(owner)))
+        assertEquals(PhoneTasks.StopSource.SCREEN_OFF, task.tasks.snapshot().stopSource)
+        assertTrue(sessions.run(queued, "screen", args).isError)
+        assertFalse(call("screen").isError)
+        assertEquals(listOf(BACKGROUND, MAIN, BACKGROUND), reads)
+        assertTrue(sessions.stop(checkNotNull(sessions.task(owner.taskId)), owner, "stop"))
+        assertFalse(sessions.canContinueBackground(owner))
+        assertTrue(call("screen").isError)
+    }
+
+    @Test fun screenOffNeverRetainsMissingRecycledOrSealedDisplays() {
+        assertFalse(call("screen").isError)
+        val owner = checkNotNull(resource)
+        assertFalse(sessions.retainBackgroundOnScreenOff(emptyList()))
+        assertFalse(sessions.retainBackgroundOnScreenOff(listOf(PhoneTasks.Owner(owner.taskId, owner.lifecycle - 1, true))))
+        assertFalse(sessions.retainBackgroundOnScreenOff(listOf(PhoneTasks.Owner(owner.taskId + 1, owner.lifecycle, true))))
+        assertFalse(sessions.retainBackgroundOnScreenOff(listOf(PhoneTasks.Owner(owner.taskId, owner.lifecycle, false))))
         assertFalse(legacy.tasks.isPaused)
+        sessions.stopAll("screen off", PhoneTasks.StopSource.SCREEN_OFF)
+        assertFalse(sessions.canContinueBackground(owner))
+        assertTrue(call("screen").isError)
+    }
+
+    @Test fun screenOffDoesNotUndoAnExplicitUserPause() {
+        assertFalse(call("screen").isError)
+        val owner = checkNotNull(resource)
+        assertTrue(legacy.tasks.setPausedIfCurrent(owner, true))
+        locked = true
+        assertTrue(sessions.retainBackgroundOnScreenOff(listOf(owner)))
+        assertTrue(legacy.tasks.isPaused)
+        assertEquals(1, reads.size)
     }
 
     @Test fun boundWithoutHistorySurvivesReadinessLossAndNeverFallsThroughToMain() {
@@ -245,7 +505,7 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
         assertEquals(1, sessions.backgroundHeldSlots())
         val id = checkNotNull(resource).taskId
         assertFalse(checkNotNull(sessions.task(id)).holdsUnknownApp)
-        assertTrue(sessions.pauseIdleBackground(setOf(id)))
+        assertTrue(sessions.retainBackgroundOnScreenOff(listOf(checkNotNull(resource))))
     }
 
     @Test fun failedJoinDoesNotTreatContinueAsTransfer() {

@@ -211,7 +211,7 @@
     <string name="phone_role_image">image</string>
     <string name="phone_role_text">text</string>
     <string name="phone_availability_disconnected">DSH’s accessibility service isn’t connected. Turn on “DSH Phone control” in Settings → Accessibility.</string>
-    <string name="phone_availability_screen_off">The screen is off. Turn it on and unlock to let DSH control the phone.</string>
+    <string name="phone_availability_screen_off">Turn on and unlock your phone to resume actions on the main screen.</string>
     <string name="phone_availability_locked">The phone is locked. Unlock to continue.</string>
     <!-- safe -->
     <string name="safe_no_good_config">No working configuration saved yet</string>

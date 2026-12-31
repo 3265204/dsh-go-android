@@ -315,6 +315,18 @@ class SafetyGate(
         if (!unrestricted(p) && pkg != null && pkg in p.denyPackages) return Verdict.Refuse(denied(app), "deny-list")
         if (target?.packageName != pkg) checkRead(p, target?.packageName, null)?.let { return it }
         // A known background window can veto a coordinate action even if the node's app is unknown.
+        val pointTarget = visual?.target?.takeIf { kind == WriteKind.TAP_XY }
+        if (pointTarget != null && coordinate != null && (pointTarget.screenId != coordinate.screenId ||
+                target != null && target.screenId != coordinate.screenId ||
+                visual.scope?.let { it.screen != screen } == true))
+            return Verdict.Refuse("截图已变化，请重新读屏。", "stale-screenshot") // l10n:keep agent result
+        if (pointTarget != null && pointTarget !== target) {
+            // OCR can name the text, but it cannot replace the application or privacy rules at the point.
+            if (isOwnPackage(pointTarget.packageName)) return Verdict.Refuse(OWN_WRITE, "own-app")
+            checkRead(p, pointTarget.packageName, null)?.let { return it }
+            if (pkg != null && pointTarget.packageName != null && pointTarget.packageName != pkg)
+                return Verdict.Refuse("截图目标已经变化，请重新读屏。", "verify-target") // l10n:keep agent result
+        }
         val window = visual?.scope
         if (kind == WriteKind.TAP_XY && window != null) {
             if (isOwnPackage(window.packageName)) return Verdict.Refuse(OWN_WRITE, "own-app")
@@ -323,8 +335,8 @@ class SafetyGate(
         if (kind == WriteKind.SCROLL && (unrestricted(p) || (p.confirmMode != ConfirmMode.BY_APP &&
                 pkg !in p.confirmEveryWritePackages && target?.packageName !in p.confirmEveryWritePackages))) return Verdict.Allow
         val sys = SafetyRules.isSystemPackage(pkg) || SafetyRules.isSystemPackage(target?.packageName) ||
-            SafetyRules.isSystemPackage(window?.packageName)
-        val secret = SafetyRules.isSecretTarget(target)
+            SafetyRules.isSystemPackage(window?.packageName) || SafetyRules.isSystemPackage(pointTarget?.packageName)
+        val secret = SafetyRules.isSecretTarget(target) || SafetyRules.isSecretTarget(pointTarget)
         if (sys && !lifted.systemPages) {
             // l10n:keep agent safety result
             return Verdict.Refuse("「$app」限制此操作。可继续读屏，列表可尝试 scroll。需点击或输入时用 handoff 交给用户。", "system-page")
@@ -340,24 +352,30 @@ class SafetyGate(
         val forceOnce = kind == WriteKind.TAP_XY && !eligibleVisual
         val everyWrite = (pkg != null && pkg in p.confirmEveryWritePackages) ||
             (target?.packageName != null && target.packageName != pkg && target.packageName in p.confirmEveryWritePackages) ||
-            (window != null && window.packageName in p.confirmEveryWritePackages)
+            (window != null && window.packageName in p.confirmEveryWritePackages) ||
+            (pointTarget?.packageName != null && pointTarget.packageName in p.confirmEveryWritePackages)
         val firstInApp = !forceOnce && !everyWrite && (pkg == null || !tasks.isApproved(pkg))
         val word = when {
             // eligibleCoordinate already checked the label and view id of this exact target.
             eligibleVisual && visual?.target === target -> null
             kind == WriteKind.TAP || kind == WriteKind.LONG_TAP || kind == WriteKind.TAP_XY ->
                 SafetyRules.sensitiveWord(target?.label, target?.viewId)
+                    ?: pointTarget?.takeIf { it !== target }?.let { SafetyRules.sensitiveWord(it.label, it.viewId) }
             else -> null
         }
         val retryKey = word ?: "submit".takeIf { kind == WriteKind.TYPE && submit && !SafetyRules.isSearchTarget(target) }
         val retryOnce = retryConsent?.invoke(pkg, retryKey) == true
         val automatic = p.confirmMode == ConfirmMode.BY_APP
+        // A canvas can have no accessibility children while its delivered screenshot still
+        // has an exact window owner. The driver revalidates and consumes that image once.
+        val attributedPoint = pointTarget != null && coordinate != null && coordinate.screenId.isNotBlank() &&
+            target != null && target.packageName == pkg && target.screenId == coordinate.screenId &&
+            pointTarget.packageName == pkg && pointTarget.screenId == coordinate.screenId &&
+            (window == null || window.packageName == pkg && window.screen == screen)
         if (automatic && !everyWrite && !secret && ordinaryApp(p, pkg)) {
             val sameApp = target != null && target.packageName == pkg && target.screenId.isNotBlank()
             val verified = when (kind) {
-                WriteKind.TAP_XY -> sameApp && !unreadableCoordinate && visual != null && coordinate != null &&
-                    target?.screenId == coordinate.screenId && visual.target.screenId == coordinate.screenId &&
-                    visual.target.packageName == pkg && (window == null || window.packageName == pkg)
+                WriteKind.TAP_XY -> attributedPoint && (!unreadableCoordinate || word == null) && !retryOnce
                 WriteKind.SCROLL -> target?.packageName == null || sameApp
                 else -> sameApp
             }
@@ -378,12 +396,10 @@ class SafetyGate(
             // an unhelpful generic button approval, and never substitute a coordinate action.
             return Verdict.Refuse("未点按：无法核实目标。请重新查看当前页面并选择明确的控件；仍无法核实时交还用户，不要用坐标代替。", "verify-target") // l10n:keep agent safety result
         }
-        // App consent covers ordinary taps, including points without a native target.
-        val approvedCoordinate = kind == WriteKind.TAP_XY &&
-            (coordinate?.gesture ?: PhoneAction.CoordinateGesture.TAP) == PhoneAction.CoordinateGesture.TAP &&
-            !everyWrite && word == null && pkg != null && tasks.isApproved(pkg)
+        val approvedCoordinate = attributedPoint && word == null && !secret && pkg != null && ordinaryApp(p, pkg) &&
+            (tasks.isApproved(pkg) || roundGranted(p, pkg, "first-in-app"))
         // A previous task/app grant must not silence a new per-step or sensitive rule.
-        if (!automatic && !everyWrite && !retryOnce && !unreadableCoordinate &&
+        if (!automatic && !everyWrite && !retryOnce &&
             (approvedCoordinate || (!forceOnce && roundGranted(p, pkg, reason)))) return Verdict.Allow
         val actionApp = appLabel?.let { SafetyRules.quoteText(it) }?.ifBlank { null }
             ?: pkg ?: uiText.get("phone_current_app", "当前应用") // l10n:keep test default
@@ -435,9 +451,8 @@ class SafetyGate(
         val t = visual.target
         val ordinary = checkWrite(WriteKind.TAP_XY, t, t.packageName, t.appLabel,
             coordinate = action, point = action.x to action.y, screen = visual.scope?.screen ?: PhoneScreen.MAIN, visual = visual)
-        if (ordinary is Verdict.Refuse) return ordinary
-        if (ordinary is Verdict.Confirm && ordinary.reason != "first-in-app") return ordinary
-        val visualScope = visual.scope ?: return Verdict.Allow
+        if (ordinary !is Verdict.Confirm || ordinary.reason != "first-in-app") return ordinary
+        val visualScope = visual.scope ?: return ordinary
         if (waived() || tasks.isApproved(visualScope.packageName) || tasks.hasVisualGrant(owner, visualScope)) return Verdict.Allow
         val app = labelOf(visualScope.packageName, t.appLabel)
         val sentence = if (visualScope.screen == PhoneScreen.MAIN)

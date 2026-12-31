@@ -245,6 +245,8 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
 
     override fun status(text: String?, ifCurrent: (() -> Unit) -> Boolean) {
         main.post {
+            // A continuing virtual task must not reopen its overlay over the lock screen.
+            if (text != null && PhoneControl.peek()?.isLocked() == true) return@post
             // This runnable and close apply on the same queue. Never hold the task lock
             // over WindowManager work or enqueue a second, unguarded status runnable.
             // The pill's 暂停 / 停止 / 插话 are bound to this status's own task, captured inside its guard.
@@ -1837,11 +1839,10 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
 
     /**
      * While the phone's own island stands in for the capsule and the ball (GONE windows keep
-     * nothing awake), a 1 px window that takes no touches keeps the screen on: the screen going
-     * off stops the task (PhoneA11yService).
+     * nothing awake), a 1 px window that takes no touches keeps the screen on for main-screen work.
      */
     private fun syncAwake() {
-        val want = !destroying && pill != null && islandMode()
+        val want = !destroying && pill != null && islandMode() && !onBackground()
         if (want == (awake != null)) return
         if (!want) {
             awake?.let { remove(it) }
