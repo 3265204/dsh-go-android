@@ -118,7 +118,7 @@ class PluginWebSession {
   // Only the current owner may pause or replace the active page.
   Object? _owner;
   String? _inlineName;
-  final _size = ValueNotifier<({String name, double height})?>(null);
+  final _size = ValueNotifier<PluginPanelSize?>(null);
   final _index = ValueNotifier(const PluginWebIndex());
   PluginWebIndex get index => _index.value;
   Timer? _changed;
@@ -140,8 +140,8 @@ class PluginWebSession {
         if (message.message != 'changed') {
           final name = _inlineName;
           if (name == null || _owner == null) return;
-          final height = pluginPanelHeight(message.message, name);
-          if (height != null) _size.value = (name: name, height: height);
+          final size = pluginPanelSize(message.message, name);
+          if (size != null) _size.value = size;
           return;
         }
         // A single describe can make multiple slots available at once.
@@ -268,6 +268,19 @@ class _PluginWebPaneState extends State<PluginWebPane> {
   Object _owner = Object();
   late Future<bool> _opened;
   late final AppLifecycleListener _lifecycle;
+  late double _panelLimit;
+
+  ({double height, bool scrollable})? get _layout {
+    final name = widget.name;
+    if (name == null || widget.row != null) return null;
+    return pluginPanelLayout(widget.session._size.value, name, _panelLimit);
+  }
+
+  // Android keeps the original platform surface when the form resizes. Check
+  // on each pointer down so a dialog can take and return scrolling in place.
+  late final _gestures = {
+    Factory(() => EagerGestureRecognizer(allowedButtonsFilter: (_) => _layout?.scrollable ?? true)),
+  };
 
   @override
   void initState() {
@@ -298,6 +311,7 @@ class _PluginWebPaneState extends State<PluginWebPane> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _panelLimit = (MediaQuery.sizeOf(context).height * .52).clamp(180.0, 460.0);
     final session = widget.session;
     if (session._dead || session._gone.value) return;
     if (TickerMode.valuesOf(context).enabled) {
@@ -334,7 +348,7 @@ class _PluginWebPaneState extends State<PluginWebPane> {
     final session = widget.session;
     final fallback = Center(child: Text(context.l10n.pluginsWebUnavailable));
     if (session._dead) return fallback;
-    Widget contents({bool scrollable = true}) => ValueListenableBuilder(
+    final contents = ValueListenableBuilder(
       valueListenable: session._gone,
       builder: (context, gone, _) => gone
           ? fallback
@@ -348,25 +362,16 @@ class _PluginWebPaneState extends State<PluginWebPane> {
                 return Semantics(
                   container: true,
                   label: context.l10n.pluginsWebContent,
-                  child: WebViewWidget(
-                    controller: session._controller,
-                    gestureRecognizers: scrollable ? {Factory(() => EagerGestureRecognizer())} : const {},
-                  ),
+                  child: WebViewWidget(controller: session._controller, gestureRecognizers: _gestures),
                 );
               },
             ),
     );
-    if (widget.name == null || widget.row != null) return contents();
-    final limit = (MediaQuery.sizeOf(context).height * .52).clamp(180.0, 460.0);
+    if (widget.name == null || widget.row != null) return contents;
     return ValueListenableBuilder(
       valueListenable: session._size,
-      builder: (context, size, _) {
-        final height = size?.name == widget.name ? size!.height + 2 : null;
-        return SizedBox(
-          height: (height ?? 184).clamp(96, limit),
-          child: contents(scrollable: height == null || height > limit),
-        );
-      },
+      builder: (context, _, child) => SizedBox(height: _layout!.height, child: child),
+      child: contents,
     );
   }
 }

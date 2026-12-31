@@ -59,12 +59,29 @@ function androidPluginPage(ctx, instance, config, tabs, React, Manager) {
     const content = React.useRef(null)
     React.useLayoutEffect(() => {
       if (!name || !content.current || !window.DshPluginCatalog || typeof ResizeObserver !== 'function') return
+      // DSH mounts dialogs (including its first-run notice) directly under body.
+      // They scroll independently and never change the measured form height.
+      const selector = '[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"], dialog[open]'
+      let height, last
+      const report = () => {
+        if (height === undefined) return
+        const modal = document.querySelector(selector) !== null
+        const message = JSON.stringify({ name, height, modal })
+        if (message === last) return
+        last = message
+        window.DshPluginCatalog.postMessage(message)
+      }
+      const dialogs = new MutationObserver(report)
+      dialogs.observe(document.body, { childList: true })
       const observer = new ResizeObserver(([entry]) => {
-        const height = Math.ceil(entry.contentRect.height)
-        window.DshPluginCatalog.postMessage(JSON.stringify({ name, height }))
+        height = Math.max(1, Math.ceil(entry.contentRect.height))
+        report()
       })
       observer.observe(content.current)
-      return () => observer.disconnect()
+      return () => {
+        dialogs.disconnect()
+        observer.disconnect()
+      }
     }, [name])
     if (!name) return React.createElement(Manager, props)
     return React.createElement('div', {

@@ -104,18 +104,34 @@ Future<void> open(
 
 void main() {
   test('an embedded form can only size its own bounded viewport', () {
-    expect(pluginPanelHeight('{"name":"sample","height":165}', 'sample'), 165);
-    expect(pluginPanelHeight('{"name":"sample","height":1}', 'sample'), 96);
-    expect(pluginPanelHeight('{"name":"sample","height":90000}', 'sample'), 4096);
+    expect(pluginPanelSize('{"name":"sample","height":165}', 'sample')?.height, 165);
+    expect(pluginPanelSize('{"name":"sample","height":1}', 'sample')?.height, 96);
+    expect(pluginPanelSize('{"name":"sample","height":90000}', 'sample')?.height, 4096);
     for (final message in [
       '{',
       '[]',
       '{"height":1}',
       '{"name":"other","height":90}',
       '{"name":"sample","height":-1}',
+      '{"name":"sample","height":165,"modal":"true"}',
+      '{"name":"other","height":165,"modal":true}',
     ]) {
-      expect(pluginPanelHeight(message, 'sample'), isNull);
+      expect(pluginPanelSize(message, 'sample'), isNull);
     }
+  });
+
+  test('a short form scrolls its web dialog, then releases the gesture to Flutter', () {
+    const owner = 'sample';
+    final short = pluginPanelSize('{"name":"sample","height":165}', owner);
+    final opened = pluginPanelSize('{"name":"sample","height":165,"modal":true}', owner);
+    final closed = pluginPanelSize('{"name":"sample","height":165,"modal":false}', owner);
+    expect(pluginPanelLayout(short, owner, 400), (height: 167.0, scrollable: false));
+    expect(pluginPanelLayout(opened, owner, 400), (height: 400.0, scrollable: true));
+    expect(pluginPanelLayout(opened, owner, 180), (height: 180.0, scrollable: true));
+    expect(pluginPanelLayout(opened, 'different', 400), (height: 184.0, scrollable: true));
+    expect(pluginPanelLayout(closed, owner, 400), (height: 167.0, scrollable: false));
+    final tall = pluginPanelSize('{"name":"sample","height":820,"modal":false}', owner);
+    expect(pluginPanelLayout(tall, owner, 400), (height: 400.0, scrollable: true));
   });
 
   test('local archives do not overwrite existing or reserved official packages', () {

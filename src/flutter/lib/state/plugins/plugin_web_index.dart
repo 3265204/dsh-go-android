@@ -1,18 +1,29 @@
 import 'dart:convert';
 
-/// A panel can report its height, never its position or the screen size.
-/// Keep a usable viewport even for an empty or oversized form.
-double? pluginPanelHeight(String message, String name) {
+typedef PluginPanelSize = ({String name, double height, bool modal});
+
+/// A form can only report its own content size and whether a dialog covers it.
+PluginPanelSize? pluginPanelSize(String message, String name) {
   if (message.length > 1024) return null;
   try {
     final value = jsonDecode(message);
     if (value is! Map || value['name'] != name) return null;
     final height = value['height'];
     if (height is! int || height <= 0) return null;
-    return height.toDouble().clamp(96, 4096);
+    if (value.containsKey('modal') && value['modal'] is! bool) return null;
+    return (name: name, height: height.toDouble().clamp(96, 4096), modal: value['modal'] == true);
   } on FormatException {
     return null;
   }
+}
+
+/// Give a dialog the whole available panel and let the WebView handle its scroll.
+/// Short forms return vertical drags to the surrounding Flutter list.
+({double height, bool scrollable}) pluginPanelLayout(PluginPanelSize? size, String name, double limit) {
+  if (size == null || size.name != name) return (height: 184.0.clamp(96, limit), scrollable: true);
+  if (size.modal) return (height: limit, scrollable: true);
+  final height = size.height + 2;
+  return (height: height.clamp(96, limit), scrollable: height > limit);
 }
 
 /// The Web client's registered configuration slots and top-level plugin tabs.
