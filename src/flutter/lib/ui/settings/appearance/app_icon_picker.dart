@@ -27,9 +27,6 @@ class AppIconPicker extends ConsumerWidget {
   /// Icons are at most this big (a launcher's own size), smaller in narrow columns.
   static const maxIcon = 56.0;
 
-  /// Icon square to label.
-  static const labelGap = 8.0;
-
   /// The icon's side in a column [width] wide.
   static double iconFor(double width) => math.min(maxIcon, width - 2 * (ring + ringGap));
 
@@ -100,22 +97,23 @@ class _Option extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final duration = AppMotion.of(context, AppMotion.quick);
+    final label = icon.labelFor(context.l10n);
+    final scheme = Theme.of(context).colorScheme;
     return Semantics(
       selected: selected,
       inMutuallyExclusiveGroup: true,
-      child: Pressable(
-        // Even the chosen one gives feedback; it just has nothing to do.
-        onTap: onTap ?? () {},
-        haptic: onTap != null,
-        semanticLabel: icon.label,
-        child: Column(
-          children: [
-            TweenAnimationBuilder<double>(
+      child: Tooltip(
+        message: label,
+        excludeFromSemantics: true,
+        child: Pressable(
+          onTap: onTap ?? () {},
+          haptic: onTap != null,
+          semanticLabel: label,
+          child: Center(
+            heightFactor: 1,
+            child: TweenAnimationBuilder<double>(
               tween: Tween(end: selected ? 1 : 0),
-              duration: duration,
+              duration: AppMotion.of(context, AppMotion.quick),
               curve: AppMotion.std,
               builder: (context, t, child) => CustomPaint(
                 key: ValueKey('app-icon-${icon.name}'),
@@ -133,16 +131,7 @@ class _Option extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: AppIconPicker.labelGap),
-            AnimatedDefaultTextStyle(
-              duration: duration,
-              style: theme.textTheme.labelMedium!.copyWith(
-                color: selected ? scheme.primary : scheme.onSurfaceVariant,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              ),
-              child: Text(icon.label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -192,9 +181,8 @@ class AppIconArt {
   };
 }
 
-/// [icon] as the launcher shows it: [size] square, cut to [mask] (an outline
-/// in 0…1, see [AppIconState.mask]; a rounded square when null), with a
-/// hairline inside its edge so the light icon keeps its shape on a light card.
+/// Previews the launcher mask and artwork. The system option shows both modes
+/// side by side so it stays distinct from the fixed dark icon.
 class AppIconPreview extends StatelessWidget {
   const AppIconPreview(this.icon, {super.key, this.size = AppIconPicker.maxIcon, this.mask});
 
@@ -205,18 +193,14 @@ class AppIconPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: Size.square(size),
-    painter: _IconPainter(
-      AppIconArt.of(icon, systemBrightness: MediaQuery.platformBrightnessOf(context)),
-      mask,
-      Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
-    ),
+    painter: _IconPainter(icon, mask, Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08)),
   );
 }
 
 class _IconPainter extends CustomPainter {
-  const _IconPainter(this.art, this.mask, this.edge);
+  const _IconPainter(this.icon, this.mask, this.edge);
 
-  final AppIconArt art;
+  final AppIcon icon;
   final List<double>? mask;
   final Color edge;
 
@@ -225,15 +209,27 @@ class _IconPainter extends CustomPainter {
     final clip = launcherMaskPath(mask, size.width);
     canvas
       ..save()
-      ..clipPath(clip)
-      ..drawRect(Offset.zero & size, Paint()..color = art.background);
-    const WhaleArt().paint(
-      canvas,
-      art.mark,
-      center: size.center(Offset.zero),
-      tile: true,
-      scale: size.width * BrandGlyph.launcherScale / BrandGlyph.tileSide,
-    );
+      ..clipPath(clip);
+    void draw(Brightness brightness) {
+      final art = AppIconArt.of(icon, systemBrightness: brightness);
+      canvas.drawRect(Offset.zero & size, Paint()..color = art.background);
+      const WhaleArt().paint(
+        canvas,
+        art.mark,
+        center: size.center(Offset.zero),
+        tile: true,
+        scale: size.width * BrandGlyph.launcherScale / BrandGlyph.tileSide,
+      );
+    }
+
+    draw(Brightness.light);
+    if (icon == AppIcon.mist) {
+      canvas
+        ..save()
+        ..clipRect(Rect.fromLTRB(size.width / 2, 0, size.width, size.height));
+      draw(Brightness.dark);
+      canvas.restore();
+    }
     canvas
       // Half of it falls outside the clip: a 1 px line just inside the edge.
       ..drawPath(
@@ -247,7 +243,7 @@ class _IconPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_IconPainter old) => old.art != art || old.mask != mask || old.edge != edge;
+  bool shouldRepaint(_IconPainter old) => old.icon != icon || old.mask != mask || old.edge != edge;
 }
 
 /// The launcher's icon shape at [side] × [side]: [mask] (a closed outline in

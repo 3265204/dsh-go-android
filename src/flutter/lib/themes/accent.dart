@@ -66,16 +66,19 @@ class AppAccent {
   /// 设置页展示名。
   final String? _label;
 
-  String get label =>
+  String get label => labelFor(appL10n);
+
+  /// Uses the same locale as the surrounding picker, including during a language change.
+  String labelFor(L10n l10n) =>
       _label ??
       switch (id) {
-        'mist' => appL10n.phoneAccentMist,
-        'daiqing' => appL10n.phoneAccentDaiqing,
-        'dusk' => appL10n.phoneAccentDusk,
-        'turquoise' => appL10n.phoneAccentTurquoise,
-        'amber' => appL10n.phoneAccentAmber,
-        'graphite' => appL10n.phoneAccentGraphite,
-        _ => appL10n.phoneAccentCustom,
+        'mist' => l10n.phoneAccentMist,
+        'daiqing' => l10n.phoneAccentDaiqing,
+        'dusk' => l10n.phoneAccentDusk,
+        'turquoise' => l10n.phoneAccentTurquoise,
+        'amber' => l10n.phoneAccentAmber,
+        'graphite' => l10n.phoneAccentGraphite,
+        _ => l10n.phoneAccentCustom,
       };
 
   /// 浅色主色(色板上显示的颜色)。白字 ≥ 4.5。

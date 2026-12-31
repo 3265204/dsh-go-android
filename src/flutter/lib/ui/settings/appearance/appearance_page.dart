@@ -29,7 +29,7 @@ export './hue_slider.dart' show HueSlider;
 // picture shortcut) and the launch screen (those two on Android only).
 //
 // Every picker on the page shares one grid: previews start 16 from the card's
-// edges and sit 12 apart, labels 8 under them (TileStylePicker, AppIconPicker).
+// edges and sit 12 apart. The icon and palette rows use tooltips instead of captions.
 
 /// 设置首页「外观」组的第一行:当前配色的色点 + 名字，明暗,点开 [AppearancePage]。
 class AppearanceEntryTile extends ConsumerWidget {
@@ -110,7 +110,7 @@ class AppearancePage extends ConsumerWidget {
 
 /// The grid every picker on this page shares, with [TileStylePicker] and
 /// [AppIconPicker]: content 16 from the card's edges, columns 12 apart, the
-/// name 8 under its preview (or under its ring).
+/// optional name 8 under its preview (or under its ring).
 abstract final class PickerGrid {
   static const inset = 16.0;
   static const gap = 12.0;
@@ -434,26 +434,15 @@ class _PhonePainter extends CustomPainter {
 
 // ── 配色 ─────────────────────────────────────────────────────────────────
 
-/// 六套预设 + 自定义(色轮),设置页窄时折行。色点画的是守卫之后、当前明暗下的
-/// 主色;选中的外面一圈同色环,下面是名字。[custom] 为 false 时只有六套
-/// 预设(首次启动的外观页)。
+/// Six preset colours, plus a custom wheel outside onboarding.
 class PalettePicker extends ConsumerWidget {
   const PalettePicker({super.key, this.custom = true});
 
-  /// The seventh slot, a hue wheel for a colour of one's own.
   final bool custom;
 
-  /// How tall the row is at this text size. It lays out with a
-  /// [LayoutBuilder], which a column measuring intrinsic heights (the
-  /// first-run pages) cannot ask: such a column gives it this height.
-  static double heightFor(BuildContext context) {
-    final label = PickerGrid.labelStyle(context, selected: true);
-    final line = MediaQuery.textScalerOf(context).scale(label.fontSize!) * (label.height ?? 1.35);
-    // Paragraph layout can round a fractional line height up to the next pixel.
-    return 2 * PickerGrid.inset + disc + 2 * (ringGap + ringWidth) + PickerGrid.labelGap + line.ceilToDouble();
-  }
-
-  /// Swatch disc, its ring, and the widest a slot (disc + name) gets.
+  /// Onboarding measures intrinsic heights before the layout builder runs.
+  static const height = 2 * PickerGrid.inset + tapHeight;
+  static const tapHeight = 48.0;
   static const disc = 30.0;
   static const ringGap = 2.5;
   static const ringWidth = 2.0;
@@ -470,7 +459,7 @@ class PalettePicker extends ConsumerWidget {
     final items = [
       for (final p in AppAccent.presets)
         _Swatch(
-          label: p.label,
+          label: p.labelFor(l10n),
           selected: chosen(p),
           color: p.seedFor(brightness),
           onTap: () => unawaited(notifier.selectPreset(p.id)),
@@ -484,8 +473,7 @@ class PalettePicker extends ConsumerWidget {
           onTap: () => unawaited(notifier.selectCustom()),
         ),
     ];
-    // Rings 16 from the card's edges, centres evenly spaced; each slot is as
-    // wide as the spacing allows (up to [slot]) so the names have room.
+    // Keep the outer rings inset and distribute the available tap space.
     return LayoutBuilder(
       builder: (context, constraints) {
         const ringSide = disc + 2 * (ringGap + ringWidth);
@@ -497,7 +485,6 @@ class PalettePicker extends ConsumerWidget {
           padding: EdgeInsets.fromLTRB(side, PickerGrid.inset, side, PickerGrid.inset),
           child: custom
               ? Wrap(alignment: WrapAlignment.spaceBetween, runSpacing: PickerGrid.gap, children: slots)
-              // First-run pages measure this six-palette row with heightFor.
               : Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -539,38 +526,33 @@ class _Swatch extends StatelessWidget {
       label: l10n.pluginsColorLabel(label),
       excludeSemantics: true,
       onTap: onTap,
-      child: Pressable(
-        onTap: onTap,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox.square(
-              dimension: size,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(end: selected ? 1 : 0),
-                duration: quick,
-                curve: AppMotion.std,
-                builder: (context, t, _) => CustomPaint(
-                  painter: _SwatchPainter(
-                    color: color,
-                    ring: t,
-                    wheel: wheel ? hueWheelColors(theme.brightness) : null,
-                    hole: _cardColor(context),
-                    edge: scheme.onSurface.withValues(alpha: 0.08),
+      child: Tooltip(
+        message: label,
+        excludeFromSemantics: true,
+        child: Pressable(
+          onTap: onTap,
+          child: SizedBox(
+            height: PalettePicker.tapHeight,
+            child: Center(
+              child: SizedBox.square(
+                dimension: size,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: selected ? 1 : 0),
+                  duration: quick,
+                  curve: AppMotion.std,
+                  builder: (context, t, _) => CustomPaint(
+                    painter: _SwatchPainter(
+                      color: color,
+                      ring: t,
+                      wheel: wheel ? hueWheelColors(theme.brightness) : null,
+                      hole: _cardColor(context),
+                      edge: scheme.onSurface.withValues(alpha: 0.08),
+                    ),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: PickerGrid.labelGap),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: AnimatedDefaultTextStyle(
-                duration: quick,
-                style: PickerGrid.labelStyle(context, selected: selected),
-                child: Text(label, maxLines: 1),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -702,20 +684,23 @@ class CustomAccentPanel extends ConsumerWidget {
                     return Semantics(
                       button: true,
                       selected: selected,
-                      label: name,
-                      excludeSemantics: true,
-                      child: Pressable(
-                        onTap: () => unawaited(notifier.selectCustom(color.toARGB32())),
-                        child: SizedBox.square(
-                          dimension: 36,
-                          child: TweenAnimationBuilder<double>(
-                            tween: Tween(end: selected ? 1 : 0),
-                            duration: AppMotion.of(context, AppMotion.quick),
-                            builder: (context, t, _) => CustomPaint(
-                              painter: _ChipPainter(
-                                color: AppAccent.guardedSeed(color, brightness),
-                                ring: t,
-                                edge: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+                      child: Tooltip(
+                        message: name,
+                        excludeFromSemantics: true,
+                        child: Pressable(
+                          semanticLabel: name,
+                          onTap: () => unawaited(notifier.selectCustom(color.toARGB32())),
+                          child: SizedBox.square(
+                            dimension: 36,
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween(end: selected ? 1 : 0),
+                              duration: AppMotion.of(context, AppMotion.quick),
+                              builder: (context, t, _) => CustomPaint(
+                                painter: _ChipPainter(
+                                  color: AppAccent.guardedSeed(color, brightness),
+                                  ring: t,
+                                  edge: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+                                ),
                               ),
                             ),
                           ),

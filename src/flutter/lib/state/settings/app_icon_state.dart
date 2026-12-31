@@ -16,11 +16,12 @@ enum AppIcon {
   frost,
   ink;
 
-  String get label => switch (this) {
-    mist => appL10n.stateIconMist,
-    night => appL10n.stateIconNight,
-    frost => appL10n.stateIconFrost,
-    ink => appL10n.stateIconInk,
+  /// Localized name shared by the long-press hint and screen reader.
+  String labelFor(L10n l10n) => switch (this) {
+    mist => l10n.stateIconMist,
+    night => l10n.stateIconNight,
+    frost => l10n.stateIconFrost,
+    ink => l10n.stateIconInk,
   };
 
   static AppIcon? byId(Object? id) {

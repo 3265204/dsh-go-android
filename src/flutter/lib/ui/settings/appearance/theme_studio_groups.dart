@@ -131,15 +131,15 @@ class StudioColorGroup extends _Group {
   final bool previewDark;
 
   static const _seeds = <(int, String, String, double)>[
-    (0xFFA14732, '赤陶', 'Terracotta', 74),
-    (0xFF2B6A58, '青瓷', 'Celadon', 162),
-    (0xFF4B67B4, '雾蓝', 'Mist Blue', 260),
-    (0xFF0D736A, '矩阵青', 'Matrix Teal', 192),
-    (0xFF9A5B1F, '琥珀', 'Amber', 52),
-    (0xFF5F7A55, '苔绿', 'Moss', 140),
-    (0xFF726291, '暮紫', 'Dusk', 295),
-    (0xFFB85A7C, '落樱', 'Sakura', 342),
-    (0xFF4E525B, '石墨', 'Graphite', 262),
+    (0xFFA14732, '红棕色', 'Red-brown', 74),
+    (0xFF2B6A58, '深绿色', 'Dark green', 162),
+    (0xFF4B67B4, '蓝色', 'Blue', 260),
+    (0xFF0D736A, '青绿色', 'Teal', 192),
+    (0xFF9A5B1F, '棕色', 'Brown', 52),
+    (0xFF5F7A55, '绿色', 'Green', 140),
+    (0xFF726291, '紫色', 'Purple', 295),
+    (0xFFB85A7C, '粉色', 'Pink', 342),
+    (0xFF4E525B, '灰色', 'Gray', 262),
   ];
 
   /// What [token] looks like in the draft now, set or not.
