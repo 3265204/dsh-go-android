@@ -324,7 +324,7 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
   /// CSV that is not a table after all (bad quoting): shown as text.
   bool _asText = false;
 
-  /// XLSX this phone could not read: the Host's PDF of it instead.
+  /// Use Office for unsupported workbooks or cells that need calculation.
   bool _asPdf = false;
 
   /// A web page or SVG shown as its source rather than rendered.
@@ -481,7 +481,7 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
     final convert = office && ref.watch(artifactFilesProvider).canConvertOffice;
     var mode = previewModeOf(_artifact.path, officeToPdf: convert);
     if (mode == PreviewMode.table && _asText) mode = PreviewMode.text;
-    if (mode == PreviewMode.workbook && _asPdf) mode = PreviewMode.office;
+    if (mode == PreviewMode.workbook && _asPdf && convert) mode = PreviewMode.office;
 
     if (mode == PreviewMode.image && (!_gone || _images.length > 1)) {
       final artifact = _artifact;
@@ -614,7 +614,7 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
           workbook: mode == PreviewMode.workbook,
           revision: _revision,
           onOpen: _openElsewhere,
-          onNotTable: () {
+          onFallback: () {
             if (mode == PreviewMode.workbook && !convert) return false;
             setState(() {
               if (mode == PreviewMode.table) {
@@ -1197,7 +1197,7 @@ class _TablePreview extends ConsumerStatefulWidget {
     required this.artifact,
     required this.workbook,
     required this.revision,
-    required this.onNotTable,
+    required this.onFallback,
     this.onOpen,
   });
 
@@ -1206,9 +1206,8 @@ class _TablePreview extends ConsumerStatefulWidget {
   final bool workbook;
   final int revision;
 
-  /// The content isn't a table this view can read: false when the page has
-  /// no other way to show it.
-  final bool Function() onNotTable;
+  /// Switch to PDF or text when needed. False keeps the local grid available.
+  final bool Function() onFallback;
   final VoidCallback? onOpen;
 
   @override
@@ -1239,6 +1238,7 @@ class _TablePreviewState extends ConsumerState<_TablePreview> {
     try {
       final sheets = widget.workbook ? await _workbook() : await _delimited();
       if (!mounted || token != _token) return;
+      if (sheets.any((sheet) => sheet.needsCalculation) && widget.onFallback()) return;
       setState(() {
         _sheets = sheets;
         _error = null;
@@ -1246,7 +1246,7 @@ class _TablePreviewState extends ConsumerState<_TablePreview> {
       });
     } on SheetFormatException catch (error) {
       if (!mounted || token != _token) return;
-      if (!widget.onNotTable()) setState(() => _error = error);
+      if (!widget.onFallback()) setState(() => _error = error);
     } catch (error) {
       if (!mounted || token != _token) return;
       if (_sheets == null) setState(() => _error = error);
