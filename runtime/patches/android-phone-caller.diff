@@ -1,0 +1,307 @@
+--- a/node_modules/@deepseek-ai/dsh-mcp-client/lib/index.js
++++ b/node_modules/@deepseek-ai/dsh-mcp-client/lib/index.js
+@@ -1,3 +1,4 @@
++import { PhoneRuns } from "./phone-runs.js";
+ import { Context, Service } from "@deepseek-ai/cordis";
+ import z from "@deepseek-ai/schemastery";
+ import { createScope, scopeOf } from "@deepseek-ai/dsh-scope";
+@@ -679,11 +680,17 @@
+ 		const send = async (args, execution) => {
+ 			if (opts.signal.aborted) throw new McpToolError(`mcp-client(${opts.serverName}): server is disconnected`, "MCP_SERVER_UNAVAILABLE");
+ 			if (outputCheck !== void 0 && "compileError" in outputCheck) throw invalidResult(`its output schema cannot be compiled: ${outputCheck.compileError}`);
++			const capability = client.getServerCapabilities()?.experimental?.["dsh-go/phone-caller"];
++			const caller = opts.dshGoPhoneCaller && capability?.v === 1 ? execution.phoneCaller : void 0;
++			// Let the generation start retained end requests before this metadata-bearing call.
++			if (caller !== void 0) await opts.onPhoneCall?.(client, caller);
+ 			let result;
+ 			try {
+ 				result = await client.callTool({
+ 					name: tool.name,
+-					arguments: args
++					arguments: args,
++					...caller !== void 0 ? { _meta: { ["dsh-go/phone-caller"]: { v: 1, ...caller, callId: execution.callId,
++						...capability.runLifecycle === 1 ? { runLifecycle: 1 } : {} } } } : {}
+ 				}, {
+ 					signal: AbortSignal.any([execution.signal, opts.signal]),
+ 					timeout: opts.toolCallTimeoutMs,
+@@ -709,24 +716,25 @@
+ 			};
+ 		};
+ 		sends.set(tool.name, send);
++		const definition = createMcpToolDefinition(ctx, {
++			name: publicName,
++			rawName: tool.name,
++			description: tool.description ?? "",
++			inputSchema: tool.inputSchema,
++			outputSchema: tool.outputSchema,
++			taskRequired: tool.execution?.taskSupport === "required",
++			call: async (args, execution) => {
++				try {
++					return await send(args, execution);
++				} catch (error) {
++					if (!(error instanceof McpSessionRefused)) throw error;
++					return await sendAgain(tool.name, error, args, execution, opts.toolCallTimeoutMs);
++				}
++			}
++		});
+ 		definitions.set(publicName, {
+ 			rawName: tool.name,
+-			definition: createMcpToolDefinition(ctx, {
+-				name: publicName,
+-				rawName: tool.name,
+-				description: tool.description ?? "",
+-				inputSchema: tool.inputSchema,
+-				outputSchema: tool.outputSchema,
+-				taskRequired: tool.execution?.taskSupport === "required",
+-				call: async (args, execution) => {
+-					try {
+-						return await send(args, execution);
+-					} catch (error) {
+-						if (!(error instanceof McpSessionRefused)) throw error;
+-						return await sendAgain(tool.name, error, args, execution, opts.toolCallTimeoutMs);
+-					}
+-				}
+-			})
++			definition: opts.dshGoPhoneCaller === true ? { ...definition, host: "independent" } : definition
+ 		});
+ 	}
+ 	if (!eligible()) return previous;
+@@ -1313,6 +1321,8 @@
+ 	let checkingCredentials;
+ 	let credentialsDirty = false;
+ 	const isCurrent = (record) => !disposed && current === record && !record.wire.lifetime.signal.aborted;
++	const phoneRuns = config.transport === "stdio" && config.dshGoPhoneCaller === true
++		? new PhoneRuns(ctx, config, () => current) : void 0;
+ 	async function resolveBinding(signal) {
+ 		const resolved = await binding.resolve(signal);
+ 		const grant = oauth !== void 0 && resolved.transport === "streamable-http" ? await oauth.read(new URL(resolved.url).href, signal) : void 0;
+@@ -1379,6 +1389,7 @@
+ 				disposers = await syncTools(record.wire.client, ctx, {
+ 					serverName: config.serverName,
+ 					toolCallTimeoutMs: config.toolCallTimeoutMs,
++					...phoneRuns === void 0 ? {} : { dshGoPhoneCaller: true, onPhoneCall: (client, caller) => phoneRuns.observe(client, caller) },
+ 					signal,
+ 					recovery: {
+ 						refusal: (error) => refusal(record, error),
+@@ -1624,6 +1635,7 @@
+ 			record.wire.assertOpen();
+ 			serverInstructions = instructions;
+ 			record.connectedAt = Date.now();
++			phoneRuns?.flush();
+ 			status.update({
+ 				state: "connected",
+ 				toolCount: loader?.size ?? disposers.size,
+@@ -1690,6 +1702,7 @@
+ 		} },
+ 		async dispose() {
+ 			disposed = true;
++			phoneRuns?.dispose();
+ 			readiness.resolve({ error: /* @__PURE__ */ new Error("MCP client disposed") });
+ 			lifetime.abort(/* @__PURE__ */ new Error("MCP client disposed"));
+ 			stopTimers();
+@@ -1756,6 +1769,7 @@
+ /** Schema of {@link StdioConfig}. */
+ const StdioSchema = z.object({
+ 	transport: z.const("stdio"),
++	dshGoPhoneCaller: z.boolean().default(false),
+ 	serverName: z.string().required().pattern(SERVER_NAME_PATTERN),
+ 	command: z.string().required(),
+ 	args: z.array(String).default([]),
+--- /dev/null
++++ b/node_modules/@deepseek-ai/dsh-mcp-client/lib/phone-runs.js
+@@ -0,0 +1,82 @@
++import { ProtocolError, SdkError, SdkErrorCode, specTypeSchemas } from '@modelcontextprotocol/client';
++
++const undelivered = new Set([SdkErrorCode.NotConnected, SdkErrorCode.ConnectionClosed,
++  SdkErrorCode.SendFailed, SdkErrorCode.RequestTimeout]);
++const keyOf = ({ sessionId, runId }) => JSON.stringify([sessionId, runId]);
++
++// Ends are idempotent native requests. Tool calls are never retained or replayed here.
++export class PhoneRuns {
++  runs = new Map();
++  timer;
++  disposed = false;
++
++  constructor(ctx, config, current) {
++    this.ctx = ctx;
++    this.config = config;
++    this.current = current;
++    this.removeEnd = ctx.on('dsh-go/phone-run-end', ({ sessionId, runId, completion }) => {
++      const run = this.runs.get(keyOf({ sessionId, runId }));
++      if (run === undefined || run.completion !== undefined) return;
++      run.completion = completion;
++      this.flush();
++    });
++  }
++
++  observe(client, caller) {
++    if (client.getServerCapabilities()?.experimental?.['dsh-go/phone-caller']?.runLifecycle !== 1) return;
++    this.flush();
++    const key = keyOf(caller);
++    if (!this.runs.has(key)) this.runs.set(key, {
++      sessionId: caller.sessionId, runId: caller.runId, completion: undefined, sending: false,
++    });
++  }
++
++  live() {
++    const record = this.current();
++    return !this.disposed && record?.connectedAt !== undefined && !record.wire.lifetime.signal.aborted
++      && record.expired === undefined ? record : undefined;
++  }
++
++  retry() {
++    if (this.timer !== undefined || this.live() === undefined) return;
++    this.timer = setTimeout(() => {
++      this.timer = undefined;
++      this.flush();
++    }, 1000);
++    this.timer.unref();
++  }
++
++  flush() {
++    const record = this.live();
++    if (record?.wire.client.getServerCapabilities()?.experimental?.['dsh-go/phone-caller']?.runLifecycle !== 1) return;
++    for (const [key, run] of this.runs) {
++      if (run.completion === undefined || run.sending) continue;
++      run.sending = true;
++      // The generation owns cleanup; a cancelled caller must still retire its native work.
++      record.wire.run(signal => record.wire.client.request({ method: 'dsh-go/phone-run-end',
++        params: { v: 1, sessionId: run.sessionId, runId: run.runId, completion: run.completion },
++      }, specTypeSchemas.EmptyResult, { signal, timeout: this.config.toolCallTimeoutMs })).then(() => {
++        if (this.runs.get(key) === run) this.runs.delete(key);
++      }, error => {
++        run.sending = false;
++        if (this.runs.get(key) !== run) return;
++        if (ProtocolError.isInstance(error) || SdkError.isInstance(error) && !undelivered.has(error.code)) {
++          this.runs.delete(key);
++          this.ctx.logger.warn(`mcp-client(${this.config.serverName}): phone run end refused: ${String(error)}`);
++          return;
++        }
++        this.ctx.logger.warn(`mcp-client(${this.config.serverName}): phone run end unacknowledged (${String(error)}); retained for retry`);
++        if (this.current() !== record) this.flush();
++        else this.retry();
++      });
++    }
++  }
++
++  dispose() {
++    this.disposed = true;
++    this.removeEnd();
++    clearTimeout(this.timer);
++    this.timer = undefined;
++    this.runs.clear();
++  }
++}
+--- a/node_modules/@deepseek-ai/dsh-tool-registry-ptc/lib/index.js
++++ b/node_modules/@deepseek-ai/dsh-tool-registry-ptc/lib/index.js
+@@ -653,6 +653,7 @@
+ 						schema,
+ 						arguments: normalized.dispatched,
+ 						...exec.agent ? { agent: exec.agent } : {},
++						...exec.phoneCaller !== void 0 ? { phoneCaller: exec.phoneCaller } : {},
+ 						...exec.toolStep !== void 0 ? { toolStep: exec.toolStep } : {},
+ 						parent: {
+ 							token: exec.token,
+--- a/node_modules/@deepseek-ai/dsh-tools/lib/shared-DQyaYz78.js
++++ b/node_modules/@deepseek-ai/dsh-tools/lib/shared-DQyaYz78.js
+@@ -1,3 +1,5 @@
++import { randomUUID } from "node:crypto";
++import { emitAgentEvent } from "@deepseek-ai/dsh-agent";
+ import { AnonymousEntries, NamedEntries, scopeTarget } from "@deepseek-ai/dsh-scope";
+ import { HarnessError, createToolResultMessage } from "@deepseek-ai/dsh-llm";
+ import { assertNever, deepFreeze, isJsonValue, snapshotJsonValue } from "@deepseek-ai/dsh-util-values";
+@@ -905,10 +907,31 @@
+ * @returns model-ordered outcomes after every started body has settled.
+ * @throws RangeError when the explicit concurrency override is not a positive integer.
+ */
++// An Agent incarnation owns its epoch; restoring the same session creates a different run identity.
++const phoneAgentEpochs = new WeakMap();
+ async function executeToolBatch(input, pipeline) {
+ 	const { calls: toolCalls, signal, agent, toolStep, maxParallelToolCalls } = input;
++	let phoneCaller;
++	if (agent !== void 0 && input.log !== void 0) {
++		let epoch = phoneAgentEpochs.get(agent);
++		if (epoch === void 0) {
++			phoneAgentEpochs.set(agent, epoch = randomUUID());
++			const session = agent.session;
++			const sessionId = session.id;
++			const capturedEpoch = epoch;
++			agent.ctx.on("session/event", (subject, event) => {
++				if (subject !== session || event.type !== "turn/end") return;
++				emitAgentEvent(agent.ctx, agent, "dsh-go/phone-run-end", {
++					sessionId, runId: `${capturedEpoch}:${event.data.turn}`,
++					completion: event.data.reason?.kind === "completed" ? "completed"
++						: ["aborted", "error", "blocked", "max-tokens"].includes(event.data.reason?.kind) ? "other" : "unknown"
++				});
++			});
++		}
++		phoneCaller = Object.freeze({ sessionId: agent.session.id, runId: `${epoch}:${input.log.turn}` });
++	}
+ 	if (maxParallelToolCalls !== void 0 && (!Number.isInteger(maxParallelToolCalls) || maxParallelToolCalls < 1)) throw new RangeError("maxParallelToolCalls must be a positive integer");
+-	const settlement = new BatchSettlement(input);
++	const settlement = new BatchSettlement(input, phoneCaller?.runId);
+ 	try {
+ 		const planned = toolCalls.map((block) => ({
+ 			block,
+@@ -917,6 +940,7 @@
+ 				name: block.name,
+ 				arguments: parseArguments(block.arguments),
+ 				...agent === void 0 ? {} : { agent },
++				...phoneCaller === void 0 ? {} : { phoneCaller },
+ 				...toolStep === void 0 ? {} : { toolStep },
+ 				signal
+ 			}
+@@ -985,6 +1009,9 @@
+ 		const call = group[index];
+ 		callSeqs[index] = settlement.start(call.block);
+ 		started++;
++		if (call.exec.name === "mcp__phone__task" && call.exec.phoneCaller !== void 0) {
++			call.exec = { ...call.exec, phoneCaller: Object.freeze({ ...call.exec.phoneCaller, dispatchSeq: callSeqs[index] }) };
++		}
+ 		const prepared = await pipeline.prepare(call.exec);
+ 		throwSchedulerFailure();
+ 		switch (prepared.kind) {
+@@ -1059,13 +1086,15 @@
+ 	input;
+ 	results = [];
+ 	contexts = [];
+-	constructor(input) {
++	constructor(input, phoneRunId) {
+ 		this.input = input;
+-	}
+-	start(block) {
++		this.phoneRunId = phoneRunId;
++	}
++	start(block, skipped = false) {
+ 		if (this.input.log === void 0) return void 0;
+ 		const { agent, log: { turn, step } } = this.input;
+ 		return agent.session.append("tool/call", {
++			...!skipped && block.name === "mcp__phone__task" && this.phoneRunId !== void 0 ? { phoneRunId: this.phoneRunId } : {},
+ 			turn,
+ 			step,
+ 			callId: block.id,
+@@ -1111,7 +1140,7 @@
+ 					code: TOOL_ABORTED_BEFORE_DISPATCH
+ 				}
+ 			}
+-		}, this.start(block));
++		}, this.start(block, true));
+ 	}
+ 	result(concluded = this.results.some(({ result }) => result.concludesTurn === true)) {
+ 		return {
+@@ -1325,6 +1354,7 @@
+ 		const rootCallId = exec.rootCallId ?? callId;
+ 		const name = exec.name;
+ 		const agent = exec.agent;
++		const phoneCaller = exec.phoneCaller;
+ 		const parent = exec.parent;
+ 		const signal = exec.signal;
+ 		let visible;
+@@ -1377,6 +1407,7 @@
+ 			name,
+ 			signal,
+ 			...agent !== void 0 ? { agent } : {},
++			...phoneCaller !== void 0 ? { phoneCaller } : {},
+ 			...exec.toolStep !== void 0 ? { toolStep: exec.toolStep } : {},
+ 			...visible !== void 0 ? { definition: visible } : {},
+ 			...parent !== void 0 ? { parent } : {},

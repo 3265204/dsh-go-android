@@ -96,7 +96,8 @@ class NativeBundleTest(unittest.TestCase):
             policy = (dsh / "android.patch.yml").read_text()
             for row in ("modules", "plugin-manager"):
                 self.assertNotIn(f"- id: {row}\n  disabled: true", policy)
-            for name in ("test_native_model_listing.mjs", "test_native_session_paths.mjs"):
+            for name in ("test_native_model_listing.mjs", "test_native_session_paths.mjs",
+                         "test_native_phone.mjs"):
                 with self.subTest(script=name):
                     script = Path(__file__).with_name(name)
                     subprocess.run(["node", "--expose-internals", script, tmp], check=True)

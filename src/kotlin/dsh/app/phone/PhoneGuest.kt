@@ -162,7 +162,9 @@ export function apply(ctx) {
 
     internal fun patchYaml(rootfs: File): String {
         val info = runCatching { Json.parse(guestFile(rootfs, "/etc/dsh-app/runtime.json").readText()) as? Map<*, *> }.getOrNull()
-        val supported = (info?.get("dshPatches") as? List<*>)?.any {
+        val nativeCaller = dsh.app.BuildConfig.NATIVE_ENGINE &&
+            guestFile(rootfs, "/opt/dsh/node_modules/@deepseek-ai/dsh-mcp-client/lib/phone-runs.js").isFile
+        val supported = nativeCaller || (info?.get("dshPatches") as? List<*>)?.any {
             it == CALLER_PATCH || it == "dsh-mcp-client.diff"
         } == true
         return PATCH_YAML + (if (supported) "        dshGoPhoneCaller: true\n" +
