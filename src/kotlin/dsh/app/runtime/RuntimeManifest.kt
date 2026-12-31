@@ -9,6 +9,7 @@ data class RuntimeArchive(
     val sha256: String,
     val uncompressedBytes: Long,
     val installBytes: Long,
+    val officeKit: Boolean = false,
 )
 
 internal class RuntimeUpgradeBlocked(reason: String) : IllegalStateException("runtime_upgrade_blocked:$reason")
@@ -60,7 +61,7 @@ data class RuntimeManifest(
                 val unpacked = layer.size("uncompressedBytes")
                 val estimate = if (layer.has("installBytes")) layer.size("installBytes") else unpacked
                 require(estimate >= unpacked)
-                RuntimeArchive(asset, bytes, digest, unpacked, estimate)
+                RuntimeArchive(asset, bytes, digest, unpacked, estimate, name == "dsh" && layer.optBoolean("officeKit"))
             }
             RuntimeManifest(version, abi, archives, dsh, node, json.hasPromptMemory())
         } catch (_: Exception) {

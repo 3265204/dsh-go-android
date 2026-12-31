@@ -3,6 +3,7 @@
   "private": true,
   "dependencies": {
     "@deepseek-ai/dsh": "0.4.0-rc.2",
+    "@deepseek-ai/libreoffice-kit-wasm": "0.2.4",
     "@img/sharp-wasm32": "0.35.5",
     "debug": "4.4.3",
     "ms": "2.1.3",

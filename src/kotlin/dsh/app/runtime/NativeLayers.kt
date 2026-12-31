@@ -32,7 +32,15 @@ internal class NativeLayers(private val base: File) {
             File(dir, "node-addon-require-builtin/lib/index.js").isFile &&
                 File(dir, NativeLaunch.TOOLS.removePrefix("opt/node_modules/")).isFile &&
                 File(dir, "@dsh-go/tools/python.json").isFile && File(dir, "pnpm/bin/pnpm.mjs").isFile
-        } else File(dir, NativeLaunch.ENTRY).isFile && File(dir, "android.patch.yml").isFile
+        } else {
+            val kit = File(dir, "node_modules/@deepseek-ai/libreoffice-kit")
+            val wasm = File(dir, "node_modules/@deepseek-ai/libreoffice-kit-wasm")
+            File(dir, NativeLaunch.ENTRY).isFile && File(dir, "android.patch.yml").isFile &&
+                (!archive.officeKit || (
+                    File(kit, "lib/index.js").isFile && File(kit, "lib/cli.js").isFile &&
+                        File(wasm, "assets/dsoffice.wasm").isFile && File(wasm, "assets/dsoffice.data").isFile
+                ))
+        }
 
     fun requireStaged(archive: RuntimeArchive) {
         check(valid(directory(archive, installed = false), archive)) { "incomplete native JS layer" }

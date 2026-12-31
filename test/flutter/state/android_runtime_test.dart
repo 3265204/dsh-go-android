@@ -47,6 +47,23 @@ void main() {
     ],
   );
 
+  test('local Office previews require a matching full build in normal mode', () {
+    RuntimeStatus status({bool packaged = true, String installed = 'a', String mode = 'normal'}) =>
+        RuntimeStatus.fromMap({
+          'phase': 'running',
+          'installedVersion': installed,
+          'bundledVersion': 'a',
+          'mode': mode,
+          'bundledOfficeKit': packaged,
+        });
+
+    expect(status().supportsOfficeKit, isTrue);
+    expect(status(mode: 'safe').supportsOfficeKit, isFalse);
+    expect(status(packaged: false).supportsOfficeKit, isFalse);
+    expect(status(installed: 'b').supportsOfficeKit, isFalse);
+    expect(const RuntimeStatus.unknown().supportsOfficeKit, isFalse);
+  });
+
   test('start keeps the selected mode, forwards Android settings and propagates failure', () async {
     final calls = <MethodCall>[];
     messenger.setMockMethodCallHandler(runtime, (call) async {

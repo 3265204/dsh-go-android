@@ -81,6 +81,25 @@ class NativeEngineTest {
         write("node_modules/pnpm/bin/pnpm.mjs")
     }
 
+    @Test fun officeIsRequiredOnlyInBuildsThatDeclareIt() {
+        val json = manifest()
+        val layers = NativeLayers(tmp.newFolder())
+        val small = RuntimeManifest.fromJson(json).archives.last()
+        val staging = layers.staging(small)
+        staging.write(NativeLaunch.ENTRY)
+        staging.write("android.patch.yml")
+        layers.requireStaged(small)
+        json.getJSONObject("layers").getJSONObject("dsh").put("officeKit", true)
+        val full = RuntimeManifest.fromJson(json).archives.last()
+        val kit = "node_modules/@deepseek-ai/libreoffice-kit"
+        staging.write("$kit/lib/cli.js")
+        staging.write("$kit/lib/index.js")
+        staging.write("$kit-wasm/assets/dsoffice.wasm")
+        assertThrows(IllegalStateException::class.java) { layers.requireStaged(full) }
+        staging.write("$kit-wasm/assets/dsoffice.data")
+        layers.requireStaged(full)
+    }
+
     @Test fun incompleteToolsCannotReplaceWorkingDependencies() {
         val base = tmp.newFolder()
         val layers = NativeLayers(base)

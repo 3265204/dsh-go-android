@@ -39,11 +39,14 @@ flowchart LR
 - [旧版迁移](../src/kotlin/dsh/app/runtime/LegacyRuntimeMigration.kt)把旧文件链接转换为 Android 能读取的文件，保留用户主目录和救援数据。其他旧系统文件移至 `files/runtime/previous-system`，不会被启动。中断后可重试，确认数据无误后可从本机引擎页单独删除备份。
 - 本机提供聊天、文件、内置网页和插件管理。Flutter 终端通过 DSH 的双向通道驱动 node-pty，启动 APK 中的 Bash。Git、Python 和终端都继承应用 UID。手机工具的 Android sh 由用户单独授权。
 
+完整版的 Office 预览由本机 DSH 的 `officeKit/render` 提供，使用 LibreOffice Kit 的 WASM 发行包和 Android 系统字体。引擎资产、构建材料和许可随 DSH 层安装。插件管理使用应用私有目录中的 pnpm 配置和缓存，保留脚本审批。
+
 ## RuntimeStatus
 
 `RuntimeStatus` 是 Kotlin 向 Dart 提供的运行时快照，不是聊天连接状态。[RuntimeBridge](../src/flutter/lib/runtime/runtime_bridge.dart) 通过 `dsh/runtime` 调用生命周期方法，通过 `dsh/runtime/events` 接收事件；[RuntimeController](../src/kotlin/dsh/app/runtime/RuntimeController.kt) 负责安装、进程和故障状态。
 
 - 首次安装将随包运行时解包到应用私有目录。
+- `bundledOfficeKit` 由 DSH 层的 `officeKit` 标记决定。本机预览同时要求当前安装版本匹配、处于正常模式，且连接允许渲染接口。远程预览只使用该连接的能力。
 - 进入 `running` 且已有本机地址与启动令牌后，Dart 才连接 `dsh web`。引擎进程存活不等于会话已连通；RPC 错误或事件重连应在客户端层处理。
 - 通道字段调整时同时修改原生生产者、Dart 解码与测试。不要把启动令牌、凭据或完整私有路径写进用户可分享的日志。
 

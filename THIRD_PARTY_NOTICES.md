@@ -512,6 +512,10 @@ PY_APK
 
 DeepSeek Harness 主包（`@deepseek-ai/dsh`，0.4.0-rc.2）按 MIT 许可分发。实际补丁见 APK 中 `assets/runtime/manifest.json` 的 `dshPatches`。
 
+### Android 文档转换
+
+完整版使用 [LibreOffice Kit 0.2.5](https://www.npmjs.com/package/@deepseek-ai/libreoffice-kit/v/0.2.5) 和 [官方 WASM 引擎 0.2.4](https://www.npmjs.com/package/@deepseek-ai/libreoffice-kit-wasm/v/0.2.4)，由 [DeepSeek LibreOffice Kit](https://github.com/deepseek-ai/dsh-libreoffice-kit) 按 MPL-2.0 发布。引擎基于 [LibreOffice Core](https://github.com/LibreOffice/core/tree/bce0998afefdbc355585ca324285661a2170ba77)。`dsh.tgz` 中 `node_modules/@deepseek-ai/libreoffice-kit` 保留 LICENSE 和 NOTICE，`libreoffice-kit-wasm` 保留引擎完整性清单、`sources/` 构建材料和对应修改、`licenses/` 各组件声明。轻量版不含这两个包。
+
 ### Android 本机命令与终端
 
 [源码和发行包校验值](runtime/native/tools.lock.json)及[交叉编译配方](runtime/native/android_tools.py)记录了输入。Bash 和 Git 是独立进程。发布二进制前，须随版本准备对应源码、全部上游补丁、本项目的修改和可执行构建步骤。

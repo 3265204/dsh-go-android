@@ -1,14 +1,20 @@
 # The rescue profile must stay usable even when local tools are damaged.
 - id: office-kit
-  disabled: true
+  disabled: !!js process.env.DSH_APP_SAFE_MODE === '1' || process.env.DSH_GO_OFFICE !== '1'
+  config:
+    fontDirectories: [/system/fonts]
+    maxConcurrentConversions: 1
+    maxBackgroundConversions: 1
+    maxLoadedFontBytes: 134217728
+    timeoutMs: 120000
 - id: skill-office
-  disabled: true
+  disabled: !!js process.env.DSH_APP_SAFE_MODE === '1' || process.env.DSH_GO_OFFICE !== '1'
 - id: terminal-controller
   disabled: !!js process.env.DSH_APP_SAFE_MODE === '1'
 - id: ui-sidebar-terminal
   disabled: !!js process.env.DSH_APP_SAFE_MODE === '1'
 - id: ui-sidebar-documentpreview
-  disabled: true
+  disabled: !!js process.env.DSH_APP_SAFE_MODE === '1' || process.env.DSH_GO_OFFICE !== '1'
 - id: preset-minimal
   disabled: true
 # Serve the packaged frontend to the Android WebView without live reload.

@@ -150,6 +150,7 @@ class RuntimeStatus {
     this.installedVersion,
     this.dshVersion,
     this.nodeVersion,
+    this.bundledOfficeKit = false,
     this.bundledPromptMemory = false,
     this.hasLegacyBackup = false,
     this.baseUrl,
@@ -186,8 +187,13 @@ class RuntimeStatus {
   final String? installedVersion;
   final String? dshVersion;
   final String? nodeVersion;
+  final bool bundledOfficeKit;
   final bool bundledPromptMemory;
   final bool hasLegacyBackup;
+
+  /// Lightweight builds and recovery sessions do not load the local Office engine.
+  bool get supportsOfficeKit =>
+      bundledOfficeKit && !inSafeMode && installedVersion != null && installedVersion == bundledVersion;
 
   /// Only an installed, matching build can accept ephemeral prompt metadata.
   bool get supportsPromptMemory =>
@@ -279,6 +285,7 @@ class RuntimeStatus {
     installedVersion: map['installedVersion'] as String?,
     dshVersion: map['dshVersion'] as String?,
     nodeVersion: map['nodeVersion'] as String?,
+    bundledOfficeKit: map['bundledOfficeKit'] == true,
     bundledPromptMemory: map['bundledPromptMemory'] == true,
     hasLegacyBackup: map['hasLegacyBackup'] == true,
     baseUrl: map['baseUrl'] as String?,

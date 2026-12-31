@@ -58,12 +58,25 @@ def verify_apk(path, abi):
             verify_entry(apk, name, meta)
             with apk.open(name) as stream, tarfile.open(fileobj=stream, mode="r|gz") as tar:
                 size = 0
+                kit = "node_modules/@deepseek-ai/libreoffice-kit"
+                required = set()
+                if layer == "dsh" and meta.get("officeKit"):
+                    required.update(kit + "/" + part for part in ("lib/index.js", "lib/cli.js", "lib/worker.js", "LICENSE"))
+                    required.update(kit + "-wasm/" + part for part in (
+                        "assets/dsoffice.wasm", "assets/dsoffice.data", "assets/dsoffice.cjs", "prebuilds.json",
+                        "licenses/LICENSE", "sources/core-source.json",
+                    ))
                 for entry in tar:
                     allowed = entry.name.startswith("node_modules/") or (
                         layer == "dsh" and entry.name == "android.patch.yml")
                     require(entry.isfile() and allowed and
                             not entry.name.endswith((".node", ".so", ".tar.xz")), f"Unexpected JS file: {entry.name}")
+                    if entry.name.startswith(kit):
+                        require(layer == "dsh" and meta.get("officeKit"), "Office files in the wrong layer or build")
+                    if entry.size:
+                        required.discard(entry.name)
                     size += entry.size
+                require(not required, f"Missing Office assets: {sorted(required)}")
             require(size == meta["uncompressedBytes"], f"Wrong layer size: {name}")
         return manifest["runtimeVersion"]
 

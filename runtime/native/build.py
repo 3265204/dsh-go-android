@@ -113,9 +113,15 @@ def android_modules(root):
     shutil.copyfile(HERE / "android.patch.yml", root / "android.patch.yml")
 
 
+OFFICE_PACKAGES = {"libreoffice-kit", "libreoffice-kit-wasm"}
+
+
 def include(path, dsh):
     if path.name == ".package-lock.json" or path.name.endswith((".map", ".ts", ".mts", ".cts", ".node", ".so", ".a", ".o")):
         return False
+    if dsh and path.parts[1] == "libreoffice-kit-wasm":
+        # Keep the upstream engine manifest, rebuild inputs and notices intact.
+        return True
     # This package carries the license table for the libraries linked into its WASM build here.
     if path == Path("@img/sharp-wasm32/README.md"):
         return True
@@ -125,7 +131,9 @@ def include(path, dsh):
         return False
     if dsh:
         package = path.parts[1]
-        if package.startswith(("dsh-experimental-", "dsh-cua", "libreoffice-kit")) or "src" in path.parts:
+        if package == "libreoffice-kit":
+            return "frame-forwarding" not in path.parts
+        if package.startswith(("dsh-experimental-", "dsh-cua", "libreoffice-kit-")) or "src" in path.parts:
             return False
         if "locale" in path.parts and path.suffix == ".json" and path.name not in ("en.json", "zh.json"):
             return False
@@ -195,7 +203,7 @@ def install_tools(root, data):
     }""")
 
 
-def layer(kind, modules, assets, overlay, tools=None):
+def layer(kind, modules, assets, overlay, tools=None, *, office=True):
     dsh = kind == "dsh"
     inputs = [Path(__file__)]
     if dsh:
@@ -204,6 +212,8 @@ def layer(kind, modules, assets, overlay, tools=None):
     # npm_tree publishes an immutable directory keyed by both npm inputs. A JS
     # edit should never walk every file in the third-party dependency tree.
     digest = hashlib.sha256(modules.parent.name.encode())
+    if dsh and not office:
+        digest.update(b"without-office")
     if not dsh and tools:
         inputs += [HERE / "tools.mjs", tools.parent / "files.json"]
         digest.update(tools.parent.name.encode())
@@ -228,6 +238,8 @@ def layer(kind, modules, assets, overlay, tools=None):
             files = dict(layer_files(modules, dsh))
             files.update(overrides)
             for path, source in files.items():
+                if dsh and not office and path.parts[1] in OFFICE_PACKAGES:
+                    continue
                 dest = root / "node_modules" / path
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(source, dest)
@@ -256,6 +268,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("abi", choices=TARGETS)
     parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--without-office", action="store_true", help="Omit the LibreOffice Kit engine and previews")
     parser.add_argument("--overlay", type=Path, help="Local @deepseek-ai/<package>/lib overrides before Android patches")
     args = parser.parse_args()
     if args.overlay and not (args.overlay / "@deepseek-ai").is_dir():
@@ -273,7 +286,9 @@ def main():
     commands, tools = build_tools(args.abi, output_libs, args.offline)
     libs.update(commands)
     libs.update(build_pty(args.abi, output_libs, modules, args.offline))
-    layers = {name: layer(name, modules, assets, args.overlay, tools) for name in ("deps", "dsh")}
+    layers = {name: layer(name, modules, assets, args.overlay, tools, office=not args.without_office)
+              for name in ("deps", "dsh")}
+    layers["dsh"]["officeKit"] = not args.without_office
     data = dict(schema=3, abi=args.abi, nodeVersion=SPEC["nodeVersion"], dshVersion=version,
                 dshPatches=SPEC["requiredPatches"], layers=layers, jniLibs=libs)
     key = hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()

@@ -16,7 +16,9 @@ root=files/runtime/rootfs
 scratch=$("${device[@]}" shell run-as "$package" mktemp -d cache/dsh-native-check-XXXXXX | tr -d '\r')
 [[ $scratch =~ ^cache/dsh-native-check-[a-zA-Z0-9]+$ ]] || exit 1
 trap '"${device[@]}" shell run-as "$package" rm -rf "$scratch"' EXIT
-"${device[@]}" shell -T run-as "$package" tee "$scratch/test_native_plugins.mjs" < "$here/test_native_plugins.mjs" >/dev/null
+for helper in test_native_plugins.mjs test_native_office.mjs; do
+    "${device[@]}" shell -T run-as "$package" tee "$scratch/$helper" < "$here/$helper" >/dev/null
+done
 for script in test_native_model_listing.mjs test_native_session_paths.mjs test_native_phone.mjs test_native_commands.mjs test_native_device.mjs test_native_phone_bridge.mjs; do
     "${device[@]}" shell -T run-as "$package" tee "$scratch/$script" < "$here/$script" >/dev/null
     "${device[@]}" shell run-as "$package" "$node" --expose-internals "$scratch/$script" "$root"

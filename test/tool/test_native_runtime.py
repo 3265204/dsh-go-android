@@ -1,6 +1,8 @@
 """Exercise local JS rebuilds without downloading Node or running npm."""
 
+import hashlib
 import importlib.util
+import json
 from pathlib import Path
 import sys
 import subprocess
@@ -51,6 +53,25 @@ class NativeRuntimeTest(unittest.TestCase):
         self.assertEqual((self.modules / self.entry).read_text(), "original")
         self.assertEqual(original, self.layer("dsh"))
 
+    def test_office_is_optional_and_limited_to_portable_modules(self):
+        kit = Path("@deepseek-ai/libreoffice-kit")
+        worker = kit / "lib/worker.js"
+        data = Path("@deepseek-ai/libreoffice-kit-wasm/assets/dsoffice.data")
+        notices = Path("@deepseek-ai/libreoffice-kit-wasm/sources/docs/ui-resources.md")
+        for rel in (worker, data, notices, kit / "frame-forwarding/electron/index.js"):
+            path = self.modules / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"fixture")
+        def shipped():
+            with tarfile.open(self.assets / "dsh.tgz") as tar:
+                return {name for name in tar.getnames() if "libreoffice-kit" in name}
+        original = self.layer("dsh")
+        self.assertEqual(shipped(), {"node_modules/" + path.as_posix() for path in (worker, data, notices)})
+        slim = build.layer("dsh", self.modules, self.assets, None, office=False)
+        self.assertNotEqual(original["sha256"], slim["sha256"])
+        self.assertEqual(shipped(), set())
+        self.assertEqual(original, self.layer("dsh"))
+
     def test_modified_archive_is_repaired(self):
         original = self.layer("deps")
         (self.assets.parent / "deps.tgz").write_bytes(b"partial")
@@ -97,6 +118,15 @@ class NativeBundleTest(unittest.TestCase):
                          "dsh-client-ui-settings/lib/client.js"):
                 with self.subTest(asset=name):
                     self.assertGreater((scope / name).stat().st_size, 0)
+            engine = scope / "libreoffice-kit-wasm"
+            office = json.loads(assets.read_text())["layers"]["dsh"].get("officeKit", False)
+            self.assertEqual(engine.is_dir(), office)
+            self.assertEqual((scope / "libreoffice-kit/lib/cli.js").is_file(), office)
+            if office:
+                for rel, expected in json.loads((engine / "prebuilds.json").read_text())["files"].items():
+                    with self.subTest(office=rel), (engine / rel).open("rb") as source:
+                        self.assertEqual(hashlib.file_digest(source, "sha256").hexdigest(), expected)
+                self.assertFalse((scope / "libreoffice-kit/frame-forwarding").exists())
             policy = (dsh / "android.patch.yml").read_text()
             for row in ("modules", "plugin-manager"):
                 self.assertNotIn(f"- id: {row}\n  disabled: true", policy)

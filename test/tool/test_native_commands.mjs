@@ -37,6 +37,11 @@ try {
     'assert subprocess.check_output(["bash", "-c", "printf ok"]) == b"ok"',
     'assert pathlib.Path(sys.argv[1]).read_text(encoding="utf-8") == "甲乙\\n"',
   ].join('\n'), filename])
+  if (process.env.DSH_GO_OFFICE === '1') {
+    assert.ok(JSON.parse(run('dsoffice', ['capabilities'])).conversions)
+  } else {
+    run('bash', ['-c', 'command -v dsoffice'], 1)
+  }
   assert.match(run('pnpm', ['--version']), /^11\./)
   assert.match(run('pip3', ['--version']), /^pip \d+/)
   run('python', ['-c', 'raise ValueError("bad input")'], 1)
