@@ -5,7 +5,7 @@
 }
 [data-slot="root"] > [class*="_frame"] > :is([class*="_sidebarCol"], [class*="_rightbarCol"], [class*="_handle"]),
 [data-sidebar-opener],
-[data-plugin-body] > [class*="_pageBar"]:has([data-plugin-header-part="tabs"]) {
+[data-plugin-body] > [data-plugin-bar] {
   display: none !important;
 }
 [data-slot="root"] > [class*="_frame"] > [class*="_centerCol"] {
