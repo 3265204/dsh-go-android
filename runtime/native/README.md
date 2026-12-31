@@ -38,4 +38,8 @@ python3 runtime/native/build.py x86_64 --offline --overlay /path/to/overrides
 
 - `DshService` 从 Android 原生库目录直接启动 Node 子进程。Flutter 仍通过回环地址访问 DSH 的本地接口。原生文件辅助库提供文件锁和同一文件系统内的排他发布。
 - `deps.tgz` 存放第三方依赖，`dsh.tgz` 存放 DSH 包和补丁。应用私有目录沿用 `rootfs` 名称以复用路径约定，运行时没有 Ubuntu、PRoot 或 glibc。引擎代码与工作区、会话目录分开。
-- 当前覆盖本地聊天、会话持久化和文件工具。未随包提供 Bash、Git、Python、Office、pnpm、桌面操控或浏览器前端。旧版额外补丁和工具没有全部移植，包括跨会话自动记忆。手机控制、登录和安全模式仍需分设备验证。
+- 当前覆盖本地聊天、会话持久化和文件工具。未随包提供 Bash、Git、Python、Office、pnpm或桌面操控。应用内网页使用 DSH 自带的前端，支持浏览和启停内置插件。需要 pnpm 的安装、更新和卸载操作不可用。旧版额外补丁和工具没有全部移植，包括跨会话自动记忆。手机控制、登录和安全模式仍需分设备验证。
+
+## ARM64 设备测试
+
+在隔离测试包 `dsh.go.android.test` 完成一次普通启动后，运行 `bash test/tool/run_native_device.sh -s <设备序列号>`。可用环境变量 `ADB` 指定 adb 路径。脚本校验安装 ABI 并使用 APK 自带的 ARM64 Node，测试模型列表、旧会话读写、内置网页、插件清单、文件、搜索、归档和重启。对话使用临时目录和回环地址上的模拟模型，不需要真实账号或密钥。
