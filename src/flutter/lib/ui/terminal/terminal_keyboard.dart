@@ -42,11 +42,13 @@ class TerminalKeyboard extends StatefulWidget {
   State<TerminalKeyboard> createState() => TerminalKeyboardState();
 }
 
-class TerminalKeyboardState extends State<TerminalKeyboard> with TextInputClient, WidgetsBindingObserver {
+class TerminalKeyboardState extends State<TerminalKeyboard>
+    with TextInputClient, DeltaTextInputClient, WidgetsBindingObserver {
   static const _sentinel = TextEditingValue(text: '  ', selection: TextSelection.collapsed(offset: 2));
 
   TextInputConnection? _connection;
   TextEditingValue _value = _sentinel;
+  String _beforeComposition = _sentinel.text;
   double _imeInset = 0;
   bool _deferAutomaticShow = false;
 
@@ -124,10 +126,7 @@ class TerminalKeyboardState extends State<TerminalKeyboard> with TextInputClient
   /// composition, so a key from the key row lands after it (`git ch` + Tab).
   void flushComposing() {
     if (!composing) return;
-    final text = _value.composing.textInside(_value.text);
-    widget.onComposing(null);
-    if (text.isNotEmpty) _emit(text);
-    _reset();
+    updateEditingValue(_value.copyWith(composing: TextRange.empty));
   }
 
   void _sync() {
@@ -148,6 +147,7 @@ class TerminalKeyboardState extends State<TerminalKeyboard> with TextInputClient
       this,
       const TextInputConfiguration(
         inputAction: TextInputAction.newline,
+        enableDeltaModel: true,
         keyboardAppearance: Brightness.dark,
         autocorrect: false,
         // Disabling suggestions sets Android's visible-password input type.
@@ -188,21 +188,36 @@ class TerminalKeyboardState extends State<TerminalKeyboard> with TextInputClient
   AutofillScope? get currentAutofillScope => null;
 
   @override
-  void updateEditingValue(TextEditingValue value) {
+  void updateEditingValueWithDeltas(List<TextEditingDelta> deltas) {
+    if (deltas.isEmpty) return;
+    // A second Android edit may arrive before setEditingState reaches the
+    // keyboard. Its oldText includes the prefix already sent to the PTY.
+    final last = deltas.last;
+    final value = last.apply(TextEditingValue(text: last.oldText));
+    _accept(value, deltas.first.oldText);
+  }
+
+  @override
+  void updateEditingValue(TextEditingValue value) => _accept(value, _sentinel.text);
+
+  void _accept(TextEditingValue value, String base) {
+    if (composing) base = _beforeComposition;
     _value = value;
     if (composing) {
+      _beforeComposition = base;
       widget.onComposing(value.composing.textInside(value.text));
       return;
     }
     widget.onComposing(null);
     final text = value.text;
-    if (text == _sentinel.text) return;
-    final base = _sentinel.text;
+    if (text == base) return;
     var common = 0;
-    while (common < text.length && common < base.length && text.codeUnitAt(common) == base.codeUnitAt(common)) {
-      common++;
+    final left = base.characters.iterator;
+    final right = text.characters.iterator;
+    while (left.moveNext() && right.moveNext() && left.current == right.current) {
+      common += left.current.length;
     }
-    for (var i = common; i < base.length; i++) {
+    for (final _ in base.substring(common).characters) {
       widget.onBackspace();
     }
     final inserted = text.substring(common);
