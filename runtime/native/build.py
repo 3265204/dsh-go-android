@@ -58,6 +58,15 @@ def android_modules(root):
         subprocess.run(["git", "apply", "--exclude=*/src/*", RUNTIME / "patches" / patch],
                        cwd=root, check=True, env={**os.environ, "GIT_CEILING_DIRECTORIES": str(CACHE)})
     scope = root / "node_modules/@deepseek-ai"
+    # listBundles reads the launcher's dependencies as the list of shipped
+    # packages. Filter only that copy, leaving user profiles and npm inputs intact.
+    launcher = scope / "dsh/package.json"
+    package = json.loads(launcher.read_text())
+    package["dependencies"] = {
+        name: version for name, version in package["dependencies"].items()
+        if not name.startswith("@deepseek-ai/") or include(Path(name) / "package.json", True)
+    }
+    launcher.write_text(json.dumps(package, ensure_ascii=False, indent=2) + "\n")
     patch_graphemes(scope)
     # Android packages native code in nativeLibraryDir. Never search for a Linux addon.
     replace_once(scope / "node-addon-system/lib/flock.js", "    const { platform, arch } = process;",
@@ -133,7 +142,9 @@ def include(path, dsh):
         package = path.parts[1]
         if package == "libreoffice-kit":
             return "frame-forwarding" not in path.parts
-        if package.startswith(("dsh-experimental-", "dsh-cua", "libreoffice-kit-")) or "src" in path.parts:
+        if package.startswith("dsh-experimental-") and package != "dsh-experimental-plugin-market-bundle":
+            return False
+        if package.startswith(("dsh-cua", "libreoffice-kit-")) or "src" in path.parts:
             return False
         if "locale" in path.parts and path.suffix == ".json" and path.name not in ("en.json", "zh.json"):
             return False
