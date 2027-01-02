@@ -8,6 +8,7 @@ import '../../state/chat/automatic_memory_store.dart';
 import '../../state/settings/ai_personalization_prefs.dart';
 import '../common/app_dialog.dart';
 import '../common/brief_notice.dart';
+import 'assistant_voice_model_tile.dart';
 import 'settings_widgets.dart';
 
 /// These choices can be changed after setup without running onboarding again.
@@ -121,6 +122,7 @@ class _AiPersonalizationSectionState extends ConsumerState<AiPersonalizationSect
             subtitle: l10n.sensitiveMemoryCloudHint,
             value: prefs.allowSensitiveMemoryForCloud,
           ),
+        AssistantVoiceModelTile(onboarding: widget.onboarding),
         if (!widget.onboarding)
           SettingsTile(
             title: l10n.crossChatMemoryClear,

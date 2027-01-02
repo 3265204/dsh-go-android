@@ -186,6 +186,8 @@ android {
                 "**/libpython3.14.so", "**/lib*_python.so",
             )
         }
+        // The CommonMark parser and its GFM extensions each ship their licence at the same path.
+        resources.merges += "META-INF/LICENSE.txt"
         // BouncyCastle's Picnic signature tables (1.2 MB compressed): nothing here registers the PQC provider.
         resources.excludes += listOf(
             "org/bouncycastle/pqc/crypto/picnic/lowmcL1.bin.properties",
@@ -270,6 +272,10 @@ dependencies {
     // pulls in (bcprov-jdk15to18:1.81); adding jdk18on next to it duplicates every class.
     implementation("org.bouncycastle:bcpkix-jdk15to18:1.81")
     implementation("androidx.webkit:webkit:1.15.0") // Apache-2.0: web islands' force dark (webview_flutter's own version)
+    // Text-only Markdown for the system assistant's native reply preview.
+    implementation("io.noties.markwon:core:4.6.2")
+    implementation("io.noties.markwon:ext-strikethrough:4.6.2")
+    implementation("io.noties.markwon:ext-tables:4.6.2")
     // Apache-2.0: the app's clips (launch/LaunchClipPlugin.kt). Its one-item repeat buffers the
     // next round before the seam, so a video wallpaper loops without a pause; MediaPlayer's didn't.
     implementation("androidx.media3:media3-exoplayer:1.8.0")

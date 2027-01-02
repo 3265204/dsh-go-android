@@ -686,6 +686,12 @@ class PhoneCore(
             }
             if (!current(owner)) return stoppedOut(name)
             routeRefusal(name, owner, call.screens)?.let { return it }
+            // Background opens borrow MAIN without controlling it. System launches need their
+            // foreground caller until dispatch, and a handoff may continue on either screen.
+            if (call.screens.singleOrNull() == PhoneScreen.MAIN && name != PhoneToolCatalog.ANDROID_SHELL &&
+                name != PhoneToolCatalog.OPEN && name != PhoneToolCatalog.INTENT && name != PhoneToolCatalog.HANDOFF) {
+                mainScreenRefusal(owner, name)?.let { return it }
+            }
             if (call.replay != null) return replay(call, scope, owner)
             return when (name) {
                 PhoneToolCatalog.ANDROID_SHELL -> androidShell(a, scope, owner)
@@ -716,6 +722,19 @@ class PhoneCore(
 
     private fun current(owner: PhoneTasks.Owner): Boolean =
         tasks.isCurrent(owner) && !Thread.currentThread().isInterrupted
+
+    /** Waiting for a window to disappear can outlive the permission to use this screen. */
+    private fun mainScreenRefusal(owner: PhoneTasks.Owner, summary: String): Out? {
+        val ready = env.beforeMainScreen()
+        return when {
+            !current(owner) || !env.enabled() -> stoppedOut(summary)
+            tasks.isPaused -> Out("用户已暂停本任务，没有继续执行。", error = true, summary = summary, decision = "paused") // l10n:keep agent pause result
+            env.isLocked() -> locked(summary)
+            !ready -> Out("助手窗口尚未收起，请先关闭窗口再操作主屏。", // l10n:keep agent tool result
+                error = true, summary = summary, decision = "unavailable")
+            else -> null
+        }
+    }
 
     private fun literalParameter(name: String) = if (name == PhoneToolCatalog.TYPE) "target_text" else "text"
 
@@ -1993,7 +2012,7 @@ class PhoneCore(
             if (r.ok) {
                 if (!current(owner)) return stoppedAfterSystem(r, summary)
                 say(owner, ui.get("phone_reading_screen", "DSH 正在看屏幕")) // l10n:keep test default
-                mainScreenAfter(owner, waitForStable = true)
+                if (mainScreenRefusal(owner, summary) == null) mainScreenAfter(owner, waitForStable = true) else null
             } else null
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
@@ -3122,7 +3141,7 @@ class PhoneCore(
         val note = if (userTakeover != null) userTakeover() else env.beforeHandoff(screen, owner)
         if (!tasks.isCurrent(owner)) return stoppedOut("handoff")
         if (userTakeover != null && safety.unrestricted()) {
-            val fresh = mainScreenAfter(owner)
+            val fresh = if (mainScreenRefusal(owner, "handoff") == null) mainScreenAfter(owner) else null
             val verified = fresh != null && !fresh.hidden && !fresh.secure && !env.isLocked() && env.enabled() &&
                 PhoneScreen.ofScreenId(fresh.id) == PhoneScreen.MAIN &&
                 safety.checkReadSources(env.policies(), fresh.readPackages + listOfNotNull(fresh.packageName)) == null
@@ -3156,6 +3175,10 @@ class PhoneCore(
                     val fresh = screen(Args(mapOf("background" to true, "image" to false)), owner)
                     if (!fresh.error) skillTrace.handoffContinued(owner)
                     return fresh.copy(summary = ui.get("phone_log_handoff", "交还用户")) // l10n:keep test default
+                }
+                mainScreenRefusal(owner, "handoff")?.let {
+                    if (explicit) tasks.setPausedIfCurrent(owner, true)
+                    return it
                 }
                 val screen = mainScreenAfter(owner)
                 if (!current(owner)) return stoppedOut("handoff")

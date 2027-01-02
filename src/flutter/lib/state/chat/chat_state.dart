@@ -985,9 +985,14 @@ class ChatController extends Notifier<ChatState> {
   /// an unsettled send keeps the old one) and before anything goes out, for a
   /// side channel keyed by that id. Its failure fails the
   /// send like any other; false drops the send quietly.
+  /// Disable [allowImageFileFallback] when the user needs the model to see the
+  /// pixels. [onImageUnsupported] reports an explicit image refusal that left
+  /// this message unsent.
   Future<bool> send(
     String text, {
     List<DraftAttachment> attachments = const [],
+    bool allowImageFileFallback = true,
+    void Function()? onImageUnsupported,
     SendMode mode = SendMode.now,
     bool verbatim = false,
     bool allowCrossChatMemory = false,
@@ -1119,6 +1124,7 @@ class ChatController extends Notifier<ChatState> {
         receipts,
         requestId: requestId,
         mode: promptMode,
+        allowImageFileFallback: allowImageFileFallback,
         deliveryAllowed: deliveryAllowed,
         memory: handoff,
       );
@@ -1150,6 +1156,7 @@ class ChatController extends Notifier<ChatState> {
       _pending = List.unmodifiable(_pending.where((p) => p.requestId != requestId));
       final failure = _sendFailure(e);
       state = state.copyWith(pending: _placePending(), error: failure.text, errorDetail: failure.detail);
+      if (_imagesRefused(e) && attachments.any((a) => a.isImage)) onImageUnsupported?.call();
       return false;
     } finally {
       memory?.settle?.call(accepted);
@@ -1225,6 +1232,7 @@ class ChatController extends Notifier<ChatState> {
     List<String> staged, {
     required String requestId,
     required PromptMode mode,
+    bool allowImageFileFallback = true,
     bool Function()? deliveryAllowed,
     MemoryHandoff? memory,
   }) async {
@@ -1255,7 +1263,7 @@ class ChatController extends Notifier<ChatState> {
       await prompt(images, staged);
       return null;
     } on DshRemoteException catch (e) {
-      if (images.isEmpty || !_imagesRefused(e) || !client.supportsFileUpload) {
+      if (!allowImageFileFallback || images.isEmpty || !_imagesRefused(e) || !client.supportsFileUpload) {
         rethrow;
       }
       _requireCurrent(operation);

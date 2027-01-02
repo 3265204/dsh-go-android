@@ -540,6 +540,13 @@ final _pages = <SettingsPageMeta>[
 /// Rows by name, for the pages that draw them.
 abstract final class Spots {
   // 设置 (the hub).
+  static final assistant = SettingSpot(
+    'default-assistant',
+    page: SettingsPageId.hub,
+    group: _general,
+    title: (l) => l.hubSettingsAssistant,
+    keywords: (l) => l.searchKwAssistant,
+  );
   static final foldTurns = SettingSpot(
     'fold-turns',
     page: SettingsPageId.hub,
@@ -612,6 +619,13 @@ abstract final class Spots {
     'context-optimization',
     page: SettingsPageId.personalization,
     title: (l) => l.contextOptimizationTitle,
+    condition: SpotCondition.localHost,
+  );
+  static final assistantVoice = SettingSpot(
+    'assistant-voice',
+    page: SettingsPageId.personalization,
+    title: (l) => l.assistantVoiceModelTitle,
+    keywords: (l) => l.searchKwAssistantVoice,
     condition: SpotCondition.localHost,
   );
   static final visualReplies = SettingSpot(
@@ -1050,6 +1064,7 @@ abstract final class Spots {
 }
 
 final _rows = <SettingSpot>[
+  Spots.assistant,
   Spots.foldTurns,
   Spots.language,
   Spots.askAi,
@@ -1060,6 +1075,7 @@ final _rows = <SettingSpot>[
   Spots.homeAiSuggestions,
   Spots.contextOptimization,
   Spots.crossChatMemory,
+  Spots.assistantVoice,
   Spots.visualReplies,
   Spots.phoneLocalOcr,
   Spots.phoneA11yRestore,

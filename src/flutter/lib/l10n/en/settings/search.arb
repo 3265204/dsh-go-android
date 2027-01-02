@@ -18,6 +18,8 @@
   "searchKwEngine": "engine,runtime,start,stop,restart,DSH",
   "searchKwBackground": "keep alive,background activity,battery optimization,autostart,killed",
   "searchKwSystemAccess": "permissions,grant,overlay,display over other apps,accessibility,background pop-ups,file access,notification permission,restricted settings,app permissions",
+  "searchKwAssistant": "default assistant,phone assistant,power button,side button,side key,long press,default apps",
+  "searchKwAssistantVoice": "voice mode,speech recognition,voice model,dictation,speech to text,microphone,download model,SenseVoice,SenseVoiceSmall",
   "searchKwDiagnostics": "logs,troubleshoot,report,bug,errors",
   "searchKwModels": "model providers,providers,provider,switch model,OpenRouter,ChatGPT,Claude",
   "searchKwEngineParams": "engine settings,advanced,parameters,subagent,commands",

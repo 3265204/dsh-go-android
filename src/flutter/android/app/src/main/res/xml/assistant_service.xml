@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Since API 31 the recognizer attribute is required but ignored. Earlier devices use ACTION_ASSIST. -->
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:sessionService="dsh.app.shortcuts.AssistantSessionService"
+    android:recognitionService="unused"
+    android:supportsAssist="true"
+    android:supportsLaunchVoiceAssistFromKeyguard="false"
+    android:supportsLocalInteraction="false" />

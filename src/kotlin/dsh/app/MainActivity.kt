@@ -29,6 +29,7 @@ import dsh.app.launch.LaunchThemeSync
 import dsh.app.phone.PhoneControl
 import dsh.app.runtime.AndroidBackgroundProtection
 import dsh.app.runtime.LaunchStart
+import dsh.app.shortcuts.AssistantSettings
 import dsh.app.text.CachedTextActions
 import java.lang.ref.WeakReference
 import java.util.TimeZone
@@ -208,6 +209,9 @@ class MainActivity : FlutterActivity() {
         appChannel!!.setMethodCallHandler { call, result ->
             when (call.method) {
                 "getTimeZoneId" -> result.success(TimeZone.getDefault().id)
+                "isDefaultAssistant" -> result.success(AssistantSettings.isDefault(this))
+                "supportsAssistantScreenContext" -> result.success(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+                "openAssistantSettings" -> result.success(AssistantSettings.open(this))
                 // A browser sign-in finished (a Custom Tab on top of this task): clearing down
                 // to this activity closes the tab and shows the app again.
                 // 设置 → 性能 → 刷新率: auto | max | system, and whether Flutter is drawing.

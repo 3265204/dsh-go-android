@@ -891,6 +891,7 @@ class PhoneFinish {
     this.opened = false,
     this.launched = false,
     this.notified = false,
+    this.assistant = false,
     this.current = true,
   });
 
@@ -900,6 +901,7 @@ class PhoneFinish {
     opened: _flag(m['opened']),
     launched: _flag(m['launched']),
     notified: _flag(m['notified']),
+    assistant: _flag(m['assistant']),
     current: m['current'] != false,
   );
 
@@ -918,14 +920,31 @@ class PhoneFinish {
   /// A result notification was posted when automatic return did not succeed.
   final bool notified;
 
+  /// Assistant tasks skip automatic return and use only the regular chat alert.
+  final bool assistant;
+
   /// The same task still owns this completion; false retires later UI actions.
   final bool current;
 
-  PhoneFinish withNotice() =>
-      PhoneFinish(closed: closed, busy: busy, opened: opened, launched: launched, notified: true, current: current);
+  PhoneFinish withNotice() => PhoneFinish(
+    closed: closed,
+    busy: busy,
+    opened: opened,
+    launched: launched,
+    notified: true,
+    assistant: assistant,
+    current: current,
+  );
 
-  PhoneFinish retired() =>
-      PhoneFinish(closed: closed, busy: busy, opened: opened, launched: launched, notified: notified, current: false);
+  PhoneFinish retired() => PhoneFinish(
+    closed: closed,
+    busy: busy,
+    opened: opened,
+    launched: launched,
+    notified: notified,
+    assistant: assistant,
+    current: false,
+  );
 }
 
 /// `{ok, reason?}` replies.
@@ -1871,6 +1890,7 @@ class PhoneChannel {
   /// The turn that drove the phone ended: closes the overlay and ends the
   /// task; with [reopen], brings the app forward on [sessionId] (just the app
   /// when null) if it is in the background, and says whether it came up.
+  /// Android ignores [reopen] for [PhoneFinish.assistant] tasks.
   Future<PhoneFinish> finishTask({
     required int taskId,
     String? sessionId,

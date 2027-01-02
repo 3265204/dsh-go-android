@@ -23,7 +23,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <!-- Optional native plugin microphone activity detection only, not speech recognition. -->
+    <!-- Optional plugin activity detection and user-initiated assistant dictation. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Phone control `intent kind=alarm/timer` (normal permission; some clock apps require it). -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
@@ -80,7 +80,7 @@
         </activity>
 
         <!-- 桌面图标 (icons/LauncherIcons.kt): one launcher entry per icon, all opening MainActivity;
-             exactly one is enabled. Each carries the long-press shortcuts (新对话, 语音输入;
+             exactly one is enabled. Each carries the long-press shortcuts (新对话;
              recent conversations are moved over by shortcuts/ShortcutsPlugin.rebind).
              LauncherMist is every install's entry; the others start disabled, and switching one
              off puts it back to that default rather than disabling it, which would close a task
@@ -201,6 +201,42 @@
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- The system supplies foreground content to the selected assistant's session only. -->
+        <service
+            android:name=".shortcuts.AssistantService"
+            android:enabled="@bool/assistant_session_enabled"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionService" />
+            </intent-filter>
+            <meta-data android:name="android.voice_interaction" android:resource="@xml/assistant_service" />
+        </service>
+        <service
+            android:name=".shortcuts.AssistantSessionService"
+            android:enabled="@bool/assistant_session_enabled"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION" />
+
+        <!-- Only a system assistant dispatcher should launch this. An ordinary app must not start
+             a microphone session by sending an explicit ASSIST intent. -->
+        <activity
+            android:name=".shortcuts.AssistantActivity"
+            android:exported="true"
+            android:permission="android.permission.ACCESS_VOICE_INTERACTION_SERVICE"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.assistant"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize"
+            android:windowSoftInputMode="adjustResize|stateAlwaysVisible"
+            android:theme="@style/AssistantTheme">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 

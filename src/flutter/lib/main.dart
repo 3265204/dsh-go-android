@@ -11,13 +11,19 @@ import './links/page_links.dart';
 import './ui/app_navigation.dart' show pageForId;
 import './ui/plugins/plugin_app_policy.dart';
 import './ui/chat/render/markdown_rich_fences.dart';
+import './ui/chat/render/stream_repair.dart' show repairStreamingMarkdown;
 import './ui/share/share_navigation.dart';
 import './ui/share/share_panel.dart' show showSharePanel;
 
 import './diagnostics/app_error_log.dart';
 import './feel/feel.dart';
 import './launch/launch_state.dart';
+import './runtime/android_background_turns.dart';
 import './runtime/local_paths.dart';
+import './state/account/notify_state.dart' show appForegroundProvider, chatAlertsProvider;
+import './state/chat/assistant_chat.dart';
+import './state/chat/assistant_dictation.dart';
+import './state/phone/phone_operator_state.dart';
 import './state/settings/locale_state.dart';
 import './ui/common/third_party_licenses.dart';
 import './ui/settings/font_licenses.dart';
@@ -41,17 +47,48 @@ Future<void> _startApp() async {
   // through AnnotatedRegion(dshSystemOverlay(...)).
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(dshSystemOverlay(PlatformDispatcher.instance.platformBrightness));
+  // The system assistant can start the process without attaching a Flutter view.
+  // Its turns and the app must share the same engine, settings and phone task owners.
+  final container = ProviderContainer(
+    overrides: [
+      ...appPluginOverrides,
+      appPageResolverProvider.overrideWithValue(pageForId),
+      sharePanelOpenerProvider.overrideWithValue(showSharePanel),
+    ],
+  );
+  _attachAssistant(container);
   runApp(
-    ProviderScope(
-      overrides: [
-        ...appPluginOverrides,
-        appPageResolverProvider.overrideWithValue(pageForId),
-        sharePanelOpenerProvider.overrideWithValue(showSharePanel),
-      ],
+    UncontrolledProviderScope(
+      container: container,
       child: const MarkdownRichFences(child: DshApp()),
     ),
   );
   _scheduleDeferredWarmup();
+}
+
+void _attachAssistant(ProviderContainer container) {
+  const channel = MethodChannel('dsh/assistant');
+  final chat = AssistantChat(container, channel, repairStreaming: repairStreamingMarkdown);
+  var listening = false;
+  channel.setMethodCallHandler((call) async {
+    if (call.method == 'transcribe') {
+      final pcm = call.arguments;
+      return pcm is Uint8List ? transcribeAssistant(pcm) : null;
+    }
+    if (call.method == 'send' && !listening) {
+      final state = WidgetsBinding.instance.lifecycleState;
+      if (state != AppLifecycleState.resumed && state != AppLifecycleState.inactive) {
+        container.read(appForegroundProvider.notifier).set(false);
+      }
+      container.listen(phoneOperatorBridgeProvider, (_, _) {});
+      // ChatAlertHost may never mount. The shared tracker also owns the phone turn-end listener.
+      container.listen(chatAlertsProvider, (_, _) {});
+      container.listen(androidBackgroundTurnsProvider, (_, _) {});
+      listening = true;
+    }
+    return chat.handle(call);
+  });
+  unawaited(channel.invokeMethod<void>('ready').onError<MissingPluginException>((_, _) {}));
 }
 
 void _scheduleDeferredWarmup() {

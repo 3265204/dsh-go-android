@@ -11,6 +11,20 @@ import android.os.SystemClock
 import dsh.app.MainActivity
 import dsh.app.R
 import dsh.app.i18n.AppStrings
+import dsh.app.shortcuts.AssistantBridge
+
+/** A background assistant may request attention, but only the user can open the app for it. */
+internal inline fun routePhonePrompt(
+    ticket: PromptTicket,
+    backgroundAssistant: Boolean,
+    notification: () -> Boolean,
+    overlay: () -> Boolean,
+    app: () -> Unit,
+) {
+    if (backgroundAssistant) {
+        if (!notification() && !overlay() && ticket.live) ticket.unavailable()
+    } else if (!overlay() && !notification()) app()
+}
 
 /** One asynchronous UI coordinator for native SafetyGate and structured engine requests. */
 class PhonePrompts(
@@ -207,13 +221,20 @@ class PhonePrompts(
             if (!ticket.live) return@onMain
             tick.run()
             val overlay = PhoneRegistry.overlayGate as? PhonePromptPresenter
-            if (overlay != null && show(ticket, PromptSurface.OVERLAY, overlay::showPrompt)) return@onMain
-            if (show(ticket, PromptSurface.NOTIFICATION, notifications::showPrompt)) return@onMain
-            showApp(ticket)
+            val backgroundAssistant = AssistantBridge.isAssistantSession(ticket.content.sessionId) && !appResumed()
+            routePhonePrompt(
+                ticket, backgroundAssistant,
+                notification = { show(ticket, PromptSurface.NOTIFICATION, presenter = notifications::showPrompt) },
+                overlay = {
+                    overlay != null && show(ticket, PromptSurface.OVERLAY, !backgroundAssistant, overlay::showPrompt)
+                },
+                app = { showApp(ticket) },
+            )
         }
     }
 
-    private fun show(ticket: PromptTicket, surface: PromptSurface, presenter: (PromptPresentation) -> (() -> Unit)?): Boolean {
+    private fun show(ticket: PromptTicket, surface: PromptSurface, announce: Boolean = true,
+                     presenter: (PromptPresentation) -> (() -> Unit)?): Boolean {
         if (!ticket.live) return false
         clearDisplay()
         val p = ticket.attempt(surface) ?: return false
@@ -221,7 +242,7 @@ class PhonePrompts(
         if (handle == null) { p.retire(); return false }
         if (!p.live) { handle(); return false }
         display = ticket to handle
-        notifications.showWaiting(p)
+        if (announce) notifications.showWaiting(p)
         return true
     }
 
