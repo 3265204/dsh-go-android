@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
+import '../../diagnostics/ansi.dart';
 import '../../diagnostics/redact.dart';
 import '../../l10n/l10n.dart' show AppLocale;
 import '../../runtime/runtime_bridge.dart';
@@ -20,7 +21,10 @@ import './chat_state.dart';
 
 /// One local conversation per assistant window, independent of the main chat's selection and drafts.
 class AssistantChat {
-  AssistantChat(this._container, this._channel);
+  AssistantChat(this._container, this._channel, {this.repairStreaming});
+
+  /// Repairs unfinished Markdown after masking, without changing the committed reply.
+  final String Function(String)? repairStreaming;
 
   final ProviderContainer _container;
   final MethodChannel _channel;
@@ -49,7 +53,14 @@ class AssistantChat {
           image = DraftAttachment(name: 'screen.jpg', bytes: bytes, mediaType: 'image/jpeg');
         }
         previous?.detach();
-        final turn = _window = _AssistantTurn(_container, _channel, id, sameWindow, () => _inFlight.remove(id));
+        final turn = _window = _AssistantTurn(
+          _container,
+          _channel,
+          id,
+          sameWindow,
+          repairStreaming,
+          () => _inFlight.remove(id),
+        );
         _inFlight[id] = turn;
         unawaited(turn.run(text.trim(), image, screenMarked: args['screenMarked'] == true));
         return true;
@@ -86,7 +97,7 @@ String _screenNote(bool marked) {
 }
 
 class _AssistantTurn {
-  _AssistantTurn(this.container, this.channel, this.id, _AssistantTurn? previous, this.onFinished)
+  _AssistantTurn(this.container, this.channel, this.id, _AssistantTurn? previous, this.repairStreaming, this.onFinished)
     : sessionId = previous?.sessionId,
       _hasSent = previous?._hasSent ?? false,
       _modelReady = previous?._modelReady ?? false;
@@ -94,6 +105,7 @@ class _AssistantTurn {
   final ProviderContainer container;
   final MethodChannel channel;
   final String id;
+  final String Function(String)? repairStreaming;
   final void Function() onFinished;
   String? sessionId;
   bool _hasSent;
@@ -278,7 +290,10 @@ class _AssistantTurn {
           return item.text.trim().isNotEmpty &&
               (seq == null ? turn.running : seq > prompt.seq && (end == null || seq <= end));
         }).firstOrNull;
-        if (message != null) _reply = _visibleReply(message.text);
+        if (message != null) {
+          final visible = _visibleReply(message.text);
+          _reply = message.streaming && turn.running ? repairStreaming?.call(visible) ?? visible : visible;
+        }
       }
       if (!turn.running) {
         return _finish(switch (turn.endReason?.kind) {
@@ -343,11 +358,40 @@ class _AssistantTurn {
   }
 }
 
-// Unfinished code fences and credential prefixes can span many streaming updates.
-final _code = RegExp(r'(```|~~~)[\s\S]*?(?:\1|$)|<script\b[\s\S]*?(?:</script>|$)', caseSensitive: false);
+final _hiddenTag = RegExp(
+  r'<(script|think|reasoning|tool(?:[_-]?call)?)\b[\s\S]*?(?:</\1\s*>|$)',
+  caseSensitive: false,
+);
+final _fence = RegExp(r'^([ \t>]*)(?:([-+*]|\d{1,9}[.)])[ \t]+)?(`{3,}|~{3,})[ \t]*(.*)$', multiLine: true);
+final _hiddenFence = RegExp(
+  r'^(?:dsh-ui|dsh-app|html?|script|think|reasoning|tool(?:[_-]?call)?)(?:\s|$)',
+  caseSensitive: false,
+);
 final _partialKey = RegExp(r'\b(?:' + diagnosticCredentialPrefixes.join('|') + r')[A-Za-z0-9_-]+$');
 
-String _visibleReply(String text) => redactDiagnostics(
-  text.replaceAll(_code, '').replaceAll(_partialKey, redactionMark).trim(),
-  truncateLongLines: false,
-);
+// Keep Markdown and indentation intact. A fence can span updates, so withhold it until a matching
+// closer arrives. Rich cards and app previews belong in the main chat and never expose their source.
+String _visibleReply(String text) {
+  final source = stripAnsi(text).replaceAll(_hiddenTag, '');
+  final out = StringBuffer();
+  var copied = 0;
+  RegExpMatch? open;
+  for (final match in _fence.allMatches(source)) {
+    final marker = match[3]!;
+    final info = match[4]!;
+    if (open == null) {
+      if (marker.startsWith('`') && info.contains('`') && !_hiddenFence.hasMatch(info)) continue;
+      open = match;
+      continue;
+    }
+    if (match[2] != null || !marker.startsWith(open[3]!) || info.isNotEmpty) continue;
+    if ('>'.allMatches(match[1]!).length != '>'.allMatches(open[1]!).length) continue;
+    if (_hiddenFence.hasMatch(open[4]!)) {
+      out.write(source.substring(copied, open.start));
+      copied = match.end;
+    }
+    open = null;
+  }
+  out.write(source.substring(copied, open?.start));
+  return redactDiagnostics(out.toString().trimRight().replaceAll(_partialKey, redactionMark), truncateLongLines: false);
+}

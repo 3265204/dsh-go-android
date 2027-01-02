@@ -25,7 +25,10 @@
     <string name="assistant_notify_failed">未能确认助理请求是否送达，请打开 DSH 查看对话</string>
     <string name="assistant_notify_setup">助理未能发送请求，请打开 DSH 完成本机设置</string>
     <string name="assistant_no_text">已完成，点展开查看完整结果</string>
-    <string name="assistant_setup">请点右上角的展开按钮，先完成本机 DSH 设置</string>
+    <string name="assistant_setup">点此完成本机 DSH 设置</string>
+    <string name="assistant_choose_model">当前模型无法看图，点此选择支持图片的模型</string>
+    <string name="assistant_check_engine">未能确认请求是否送达，点此检查本机引擎</string>
+    <string name="assistant_open_failed">无法打开此页面，请在 DSH 或手机设置中重试</string>
     <string name="assistant_confirm">需要你确认，请点右上角的展开按钮查看请求</string>
     <string name="assistant_failed">未能完成请求，请展开 DSH 查看本机引擎和对话状态</string>
     <string name="assistant_stopped">已停止</string>
@@ -33,6 +36,6 @@
     <string name="assistant_end_voice">结束语音输入</string>
     <string name="assistant_listening">正在听… 停顿或点停止，文字会填入草稿</string>
     <string name="assistant_decoding">正在本机转写…</string>
-    <string name="assistant_mic_denied">可在应用设置中允许使用麦克风，也可以继续打字</string>
+    <string name="assistant_mic_denied">点此在应用设置中允许使用麦克风，也可以继续打字</string>
     <string name="assistant_mic_error">没有识别到语音，请重试或直接打字</string>
 </resources>

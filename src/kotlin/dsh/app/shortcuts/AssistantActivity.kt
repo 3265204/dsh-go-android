@@ -6,18 +6,22 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.os.PowerManager
+import android.provider.Settings
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
+import android.widget.Toast
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import dsh.app.R
 import dsh.app.i18n.AppStrings
+import dsh.app.links.LinkTrampolineActivity
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
@@ -58,7 +62,9 @@ class AssistantActivity : Activity() {
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
                 WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
         }
-        panel = AssistantPanel(this, ::dismissPanel, ::expand, ::send, dictate) { AssistantBridge.stop(this) }
+        panel = AssistantPanel(this, ::dismissPanel, ::expand, ::send, dictate, onPage = ::openPage) {
+            AssistantBridge.stop(this)
+        }
         capture = AssistantCapture.from(intent)?.also {
             val automatic = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
                 .getBoolean("flutter.assistant_attach_screen", false)
@@ -139,7 +145,9 @@ class AssistantActivity : Activity() {
         if (requestCode != MIC_REQUEST || !awaitingMic || closing) return
         if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) {
             awaitingMic = false
-            panel.voiceStatus(AppStrings.get(this, R.string.assistant_mic_denied))
+            panel.voiceStatus(AppStrings.get(this, R.string.assistant_mic_denied), onNotice = {
+                openTarget(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+            })
             panel.focusInput()
         } else maybeStartVoice()
     }
@@ -226,6 +234,24 @@ class AssistantActivity : Activity() {
         dismissPanel()
     }
 
+    private fun openPage(url: String) {
+        val id = assistantPageId(url) ?: return
+        // The normal page router waits for Home (including first-run onboarding).
+        val uri = Uri.parse("dshgo://open/$id")
+        openTarget(Intent(Intent.ACTION_VIEW, uri, this, LinkTrampolineActivity::class.java))
+    }
+
+    private fun openTarget(target: Intent) {
+        if (!resumed || closing || editor != null) return
+        try {
+            startActivity(target)
+        } catch (_: RuntimeException) {
+            Toast.makeText(this, AppStrings.get(this, R.string.assistant_open_failed), Toast.LENGTH_SHORT).show()
+            return
+        }
+        dismissPanel()
+    }
+
     internal fun render(
         phase: String,
         session: String? = null,
@@ -235,7 +261,9 @@ class AssistantActivity : Activity() {
     ) {
         if (closing) return
         if (!session.isNullOrBlank()) sessionId = session
-        if (accepted && pendingDraft != null) {
+        // Only an acknowledged send starts a row. Two consecutive questions can be identical.
+        val newQuestion = submitted.takeIf { accepted && pendingDraft != null }
+        if (newQuestion != null) {
             capture?.discard()
             panel.clearScreen()
             if (panel.draft == pendingDraft) panel.clearInput()
@@ -252,12 +280,20 @@ class AssistantActivity : Activity() {
             "imageUnsupported" -> {
                 capture?.discard()
                 panel.clearScreen()
-                R.string.assistant_screen_need_vision
+                R.string.assistant_choose_model
             }
+            "error" -> if (accepted) R.string.assistant_failed else R.string.assistant_check_engine
             else -> R.string.assistant_failed
         }
+        val page = when (status) {
+            R.string.assistant_setup -> "dshgo://open/settings"
+            R.string.assistant_choose_model -> "dshgo://open/models"
+            R.string.assistant_check_engine -> "dshgo://open/engine"
+            else -> null
+        }
         val busy = phase == "starting" || phase == "sending" || phase == "running" || phase == "confirm"
-        panel.render(if (accepted) submitted else "", reply, status?.let { AppStrings.get(this, it) }.orEmpty(), busy, canStop)
+        panel.render(newQuestion, reply.takeIf { accepted }, status?.let { AppStrings.get(this, it) }.orEmpty(),
+            busy, canStop, onNotice = page?.let { url -> { openPage(url) } })
     }
 
     internal val closing get() = isFinishing || !::panel.isInitialized || panel.motion.closing

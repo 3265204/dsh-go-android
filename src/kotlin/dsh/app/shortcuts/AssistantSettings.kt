@@ -7,6 +7,12 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 
+private val assistantPage = Regex("""(?i:dshgo://open)/([a-z][a-z0-9]*(?:-[a-z0-9]+)*)/?""")
+
+/** Only an unescaped page slug can reach the app. Flutter's pageLinkId owns the page allowlist. */
+internal fun assistantPageId(url: String): String? =
+    if (url.length > 256) null else assistantPage.matchEntire(url)?.groupValues?.get(1)
+
 /** Android owns both the assistant choice and the assignment of the power button. */
 internal object AssistantSettings {
     /** Null means the platform cannot report this role. */

@@ -1,17 +1,19 @@
 package dsh.app.shortcuts
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
 import android.text.InputType
-import android.text.TextUtils
 import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.animation.PathInterpolator
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
@@ -20,7 +22,6 @@ import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.core.widget.doAfterTextChanged
@@ -36,6 +37,7 @@ internal class AssistantPanel(
     onExpand: () -> Unit,
     private val onSend: (String) -> Unit,
     onDictate: (() -> Unit)?,
+    onPage: (String) -> Unit,
     onStop: () -> Unit,
 ) : FrameLayout(context) {
     private val palette = NativePopupPalette.read(context)
@@ -88,38 +90,7 @@ internal class AssistantPanel(
         addView(actions)
     }
 
-    private val question = TextView(context).apply {
-        textSize = 15f
-        setTextColor(palette.ink)
-        background = rounded(ColorUtils.blendARGB(palette.surface, palette.accent, 0.13f), 18)
-        setPadding(dp(14), dp(8), dp(14), dp(8))
-        visibility = GONE
-    }
-    private val answer = TextView(context).apply {
-        textSize = 16f
-        setTextColor(palette.ink)
-        setTextIsSelectable(true)
-        setLineSpacing(0f, 1.2f)
-        setPadding(0, dp(10), 0, dp(6))
-        visibility = GONE
-    }
-    private val notice = TextView(context).apply {
-        textSize = 14f
-        setTextColor(muted)
-        setPadding(0, dp(6), 0, dp(4))
-        accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
-        visibility = GONE
-    }
-    private val transcript = ScrollView(context).apply {
-        addView(LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), dp(4), dp(10), dp(8))
-            addView(question, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { gravity = Gravity.END })
-            addView(answer)
-            addView(notice)
-        })
-        visibility = GONE
-    }
+    private val transcript = AssistantTranscript(context, palette, muted, onPage)
 
     private val input = object : EditText(context) {
         override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
@@ -194,6 +165,10 @@ internal class AssistantPanel(
     }
 
     val motion = AssistantMotion(this, card)
+    private val revealCurve = PathInterpolator(.32f, .72f, 0f, 1f)
+    private val revealClip = Rect()
+    private var resize: ValueAnimator? = null
+    private var targetHeight = 0
 
     init {
         setOnClickListener { onDismiss() }
@@ -227,6 +202,50 @@ internal class AssistantPanel(
         }
         if (input.maxLines != lines) input.maxLines = lines
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        val from = card.height
+        super.onLayout(changed, left, top, right, bottom)
+        val target = card.measuredHeight
+        val reflow = targetHeight != target
+        targetHeight = target
+        // The IME owns viewport changes. Only animate rows added or removed inside a stable panel.
+        if (changed || motion.closing || !isShown || !ValueAnimator.areAnimatorsEnabled()) {
+            resize?.cancel()
+            reveal(target)
+        } else if (reflow) {
+            resize?.cancel()
+            val start = maxOf(from, target - if (transcript.visibility == VISIBLE) transcript.height else 0)
+            reveal(start)
+            if (start == target) return
+            resize = ValueAnimator.ofInt(start, target).apply {
+                duration = 240
+                interpolator = revealCurve
+                addUpdateListener { reveal(it.animatedValue as Int) }
+                start()
+            }
+        } else if (resize?.isRunning == true) {
+            // Text can reflow without adding a line. Continue from the actual displayed bounds.
+            reveal(from)
+        }
+    }
+
+    // Pin the composer while revealing the measured text. No scaling or per-frame text layout.
+    private fun reveal(height: Int) {
+        val offset = targetHeight - height
+        card.top = card.bottom - height
+        screenRow.translationY = -offset.toFloat()
+        composer.translationY = -offset.toFloat()
+        transcript.clipBounds = if (offset > 0) {
+            revealClip.set(0, 0, transcript.width, (transcript.height - offset).coerceAtLeast(0))
+            revealClip
+        } else null
+    }
+
+    override fun onDetachedFromWindow() {
+        resize?.cancel()
+        super.onDetachedFromWindow()
     }
 
     /** The editable draft is independent of streamed replies. */
@@ -280,7 +299,12 @@ internal class AssistantPanel(
     fun voiceLevel(value: Float) = meter.level(value)
 
     /** Voice results go into the editable text. They never trigger the send action. */
-    fun voiceStatus(status: String = "", listening: Boolean = false, decoding: Boolean = false) {
+    fun voiceStatus(
+        status: String = "",
+        listening: Boolean = false,
+        decoding: Boolean = false,
+        onNotice: (() -> Unit)? = null,
+    ) {
         dictating = listening || decoding
         meter.setListening(listening)
         mic?.apply {
@@ -289,9 +313,7 @@ internal class AssistantPanel(
             contentDescription = AppStrings.get(context, if (listening) R.string.assistant_end_voice else R.string.assistant_mic)
             imageTintList = ColorStateList.valueOf(if (listening) palette.accent else muted)
         }
-        notice.showText(status)
-        transcript.visibility = if (question.text.isEmpty() && answer.text.isEmpty() && status.isEmpty()) GONE else VISIBLE
-        if (status.isNotEmpty()) transcript.post { transcript.scrollTo(0, transcript.getChildAt(0).height) }
+        transcript.update(null, null, status, onNotice)
         syncSubmit()
     }
 
@@ -302,18 +324,16 @@ internal class AssistantPanel(
         if (isShown) focusInput()
     }
 
-    /** Show the latest turn and keep following it unless the reader has scrolled back. */
-    fun render(prompt: String, reply: String, status: String, busy: Boolean, canStop: Boolean) {
-        if (question.text.isEmpty() != prompt.isEmpty()) {
-            val hint = if (prompt.isEmpty()) R.string.assistant_ask else R.string.assistant_follow_up
-            input.hint = AppStrings.get(context, hint)
-        }
-        val follow = !transcript.canScrollVertically(1) || !TextUtils.equals(question.text, prompt)
-        question.showText(prompt)
-        answer.showText(reply)
-        notice.showText(status)
-        transcript.visibility = if (prompt.isEmpty() && reply.isEmpty() && status.isEmpty()) GONE else VISIBLE
-        if (follow) transcript.post { transcript.scrollTo(0, transcript.getChildAt(0).height) }
+    fun render(
+        newQuestion: String?,
+        reply: String?,
+        status: String,
+        busy: Boolean,
+        canStop: Boolean,
+        onNotice: (() -> Unit)? = null,
+    ) {
+        if (newQuestion != null) input.hint = AppStrings.get(context, R.string.assistant_follow_up)
+        transcript.update(newQuestion, reply, status, onNotice)
         if (this.busy != busy || this.canStop != canStop) {
             val (icon, label) = when {
                 !busy -> R.drawable.ic_assist_send to R.string.overlay_send
@@ -326,10 +346,5 @@ internal class AssistantPanel(
         this.busy = busy
         this.canStop = canStop
         syncSubmit()
-    }
-
-    private fun TextView.showText(value: String) {
-        if (!TextUtils.equals(text, value)) text = value
-        visibility = if (value.isEmpty()) GONE else VISIBLE
     }
 }

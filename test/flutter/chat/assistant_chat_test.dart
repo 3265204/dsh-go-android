@@ -12,6 +12,7 @@ import 'package:dsh_app/state/session/read_list_identity.dart';
 import 'package:dsh_app/state/session/session_detail_state.dart';
 import 'package:dsh_app/state/session/sessions_state.dart';
 import 'package:dsh_app/state/settings/settings_state.dart';
+import 'package:dsh_app/ui/chat/render/stream_repair.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -106,9 +107,10 @@ void main() {
     starting = null;
     sending = null;
     runtime = _Runtime(status);
+    var created = 0;
     host = ProtocolHost('0.4.0-rc.2')
       ..respond = (method, args) {
-        if (method == 'session/create') return const RpcOk({'sessionId': _session});
+        if (method == 'session/create') return RpcOk({'sessionId': created++ == 0 ? _session : _second});
         if (method == 'session/prompt') prompts.add(args['request'] as Map);
         return const RpcOk(null);
       };
@@ -136,7 +138,7 @@ void main() {
         sessionPanelsProvider(_second).overrideWithBuild((_, _) => SessionPanels.empty),
       ],
     );
-    chat = AssistantChat(scope, _channel);
+    chat = AssistantChat(scope, _channel, repairStreaming: repairStreamingMarkdown);
     messenger.setMockMethodCallHandler(_channel, (call) async {
       expectSync(call.method, 'update');
       final update = call.arguments as Map;
@@ -158,20 +160,21 @@ void main() {
     });
   }
 
-  void echo([String session = _session]) {
-    final id = prompts.lastWhere((p) => p['sessionId'] == session)['requestId'] as String;
+  void echo([String session = _session, int turn = 1]) {
+    final prompt = prompts.lastWhere((p) => p['sessionId'] == session);
+    final startSeq = (turn - 1) * 4;
     client.eventsFor(session)
-      ..add(TurnStartedEvent(0, now, const {}, turn: 1))
+      ..add(TurnStartedEvent(startSeq, now, const {}, turn: turn))
       ..add(
         UserMessageEvent(
-          1,
+          startSeq + 1,
           now,
           const {},
           message: Message(
-            id: 'user',
+            id: 'user-$turn',
             role: MessageRole.user,
-            parts: const [TextPart('Question')],
-            source: MessageSource('user', {'rpcId': id}),
+            parts: [TextPart((prompt['content'] as List).first['text'] as String)],
+            source: MessageSource('user', {'rpcId': prompt['requestId']}),
           ),
         ),
       );
@@ -253,6 +256,114 @@ void main() {
       expect(host.calls.where((c) => c.endpoint == 'session/cancel'), isEmpty);
     },
   );
+
+  test('Markdown keeps its indentation, links and complete code while an open fence waits for its closer', () async {
+    start();
+    expect(await command('send'), isTrue);
+    await pumpEventQueue();
+    echo();
+    const intro = '    indented\n\n## Details\n\n- **bold**, `inline`, [设置](10-settings.md)\n\n> Quote';
+    const code = '````dart\n  print("hello");\n```\n';
+    client.events
+      ..add(const AssistantStreamStarted('stream', 1, turn: 1, step: 1, startedAfterSeq: 1))
+      ..add(AssistantChunkEvent('stream', 2, index: 0, time: now, chunk: const TextDeltaChunk(0, '$intro\n\n$code')));
+    await publish();
+    expect(updates.last['reply'], intro);
+
+    const rest = '````\n\n~~~text\n  token=private\n~~~\n\n**more';
+    client.events.add(AssistantChunkEvent('stream', 3, index: 1, time: now, chunk: const TextDeltaChunk(0, rest)));
+    await publish();
+    const visible = '$intro\n\n$code````\n\n~~~text\n  token=•••\n~~~\n\n**more';
+    expect(updates.last['reply'], '$visible**');
+    client.events
+      ..add(
+        AssistantMessageEvent(
+          2,
+          now,
+          const {},
+          turn: 1,
+          step: 1,
+          message: const Message(
+            id: 'answer',
+            role: MessageRole.assistant,
+            source: MessageSource('model', {}),
+            parts: [TextPart('$intro\n\n$code$rest')],
+          ),
+        ),
+      )
+      ..add(TurnEndedEvent(3, now, const {}, turn: 1, reason: const TurnEndReason('completed')));
+    await publish();
+    expect(updates.last['phase'], 'done');
+    expect(updates.last['reply'], visible);
+    expect(updates.toString(), isNot(contains('private')));
+  });
+
+  test('the preview keeps rich app, script and tool payloads out of the reply channel', () async {
+    start();
+    expect(await command('send'), isTrue);
+    await pumpEventQueue();
+    echo();
+    const text =
+        'Before\n'
+        '```dsh-ui\nprivate card\n```\n'
+        '> ~~~dsh-app title\n> - ~~~\n> private app\n> ~~~\n'
+        '```html\nprivate html\n```\n'
+        '```tool_call\nprivate tool\n```\n'
+        '<SCRIPT type="text/javascript">private script</SCRIPT>\n'
+        '<think>private thought</think>\n'
+        'After\n'
+        '<script>private unfinished';
+    client.events
+      ..add(const AssistantStreamStarted('stream', 1, turn: 1, step: 1, startedAfterSeq: 1))
+      ..add(AssistantChunkEvent('stream', 2, index: 0, time: now, chunk: const TextDeltaChunk(0, text)));
+    await publish();
+    expect(updates.last['reply'], matches(r'^Before\s+After$'));
+    expect(updates.toString(), isNot(contains('private')));
+  });
+
+  test('a follow-up keeps the session but only shows its own answer, then reopening starts fresh', () async {
+    start();
+    for (final turn in [1, 2]) {
+      final before = updates.length;
+      expect(await command('send', text: 'Question $turn'), isTrue);
+      await pumpEventQueue();
+      expect(updates.last['accepted'], isTrue);
+      expect(prompts.last['sessionId'], _session);
+      echo(_session, turn);
+      await publish();
+      // The first answer remains in history while the second prompt has no answer yet.
+      expect(updates.skip(before).every((u) => u['reply'] == '' && u['finished'] == false), isTrue);
+      expect(updates.last['canStop'], isTrue);
+      client.events
+        ..add(
+          AssistantMessageEvent(
+            turn * 4 - 2,
+            now,
+            const {},
+            turn: turn,
+            step: 1,
+            message: Message(
+              id: 'answer-$turn',
+              role: MessageRole.assistant,
+              source: const MessageSource('model', {}),
+              parts: [TextPart('Answer $turn')],
+            ),
+          ),
+        )
+        ..add(TurnEndedEvent(turn * 4 - 1, now, const {}, turn: turn, reason: const TurnEndReason('completed')));
+      await publish();
+      expect(updates.last['phase'], 'done');
+      expect(updates.last['reply'], 'Answer $turn');
+    }
+    expect(prompts, hasLength(2));
+    expect(prompts.last['requestId'], isNot(prompts.first['requestId']));
+    expect(await command('close'), isTrue);
+    expect(await command('send', id: 'reopened'), isTrue);
+    await pumpEventQueue();
+    expect(prompts.map((p) => p['sessionId']), [_session, _session, _second]);
+    expect(host.calls.where((c) => c.endpoint == 'session/create'), hasLength(2));
+    expect(updates.last['reply'], isEmpty);
+  });
 
   final jpeg = Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0, 0xff, 0xd9]);
 
@@ -460,10 +571,6 @@ void main() {
 
   test('a newer window cannot stop or absorb an older pending send', () async {
     start();
-    final respond = host.respond!;
-    var created = 0;
-    host.respond = (method, args) =>
-        method == 'session/create' ? RpcOk({'sessionId': created++ == 0 ? _session : _second}) : respond(method, args);
     sending = Completer<bool>();
     await command('send', text: 'First');
     await pumpEventQueue();

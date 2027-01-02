@@ -41,6 +41,8 @@ const _inTheApk = <LicenseEntry>[
   LicenseEntryWithLineBreaks(<String>['Bouncy Castle'], _bouncyCastle),
   LicenseEntryWithLineBreaks(<String>['AndroidX WebKit'], _androidxWebkitNotice + _apache2),
   LicenseEntryWithLineBreaks(<String>['AndroidX Media3'], _androidxMedia3Notice + _apache2),
+  LicenseEntryWithLineBreaks(<String>['Markwon'], _markwonNotice + _apache2),
+  LicenseEntryWithLineBreaks(<String>['commonmark-java'], _commonmarkBsd2),
   LicenseEntryWithLineBreaks(<String>['ONNX Runtime'], _onnxRuntimeMit),
   // Speech models bundled as assets (app/android/app/src/main/assets/speech).
   LicenseEntryWithLineBreaks(<String>['Silero VAD'], _sileroMit),
@@ -277,6 +279,51 @@ Copyright The Android Open Source Project
 
 Licensed under the Apache License 2.0:
 
+''';
+
+/// Native Markdown rendering in the system assistant.
+const _markwonNotice = '''
+Markwon 4.6.2 (https://github.com/noties/Markwon/tree/v4.6.2)
+io.noties.markwon:core
+io.noties.markwon:ext-strikethrough
+io.noties.markwon:ext-tables
+Copyright 2019 Dimitry Ivanov (legal@noties.io)
+
+Licensed under the Apache License, Version 2.0.
+
+''';
+
+/// All three commonmark-java JARs include the same META-INF/LICENSE.txt.
+const _commonmarkBsd2 = '''
+commonmark-java 0.13.0
+com.atlassian.commonmark:commonmark
+com.atlassian.commonmark:commonmark-ext-gfm-strikethrough
+com.atlassian.commonmark:commonmark-ext-gfm-tables
+BSD 2-Clause License
+
+Copyright (c) 2015-2016, Atlassian Pty Ltd
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ''';
 
 /// Material Icons: the launcher shortcut and quick settings tile glyphs.

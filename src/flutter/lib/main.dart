@@ -11,6 +11,7 @@ import './links/page_links.dart';
 import './ui/app_navigation.dart' show pageForId;
 import './ui/plugins/plugin_app_policy.dart';
 import './ui/chat/render/markdown_rich_fences.dart';
+import './ui/chat/render/stream_repair.dart' show repairStreamingMarkdown;
 import './ui/share/share_navigation.dart';
 import './ui/share/share_panel.dart' show showSharePanel;
 
@@ -67,7 +68,7 @@ Future<void> _startApp() async {
 
 void _attachAssistant(ProviderContainer container) {
   const channel = MethodChannel('dsh/assistant');
-  final chat = AssistantChat(container, channel);
+  final chat = AssistantChat(container, channel, repairStreaming: repairStreamingMarkdown);
   var listening = false;
   channel.setMethodCallHandler((call) async {
     if (call.method == 'transcribe') {

@@ -26,7 +26,10 @@
     <string name="assistant_notify_failed">Couldn’t confirm delivery of your request. Open DSH to check the conversation.</string>
     <string name="assistant_notify_setup">Request not sent. Open DSH to finish setup on this phone.</string>
     <string name="assistant_no_text">Done. Open in DSH to see the full result.</string>
-    <string name="assistant_setup">Tap the expand button to finish setting up DSH on this phone.</string>
+    <string name="assistant_setup">Tap here to finish setting up DSH on this phone.</string>
+    <string name="assistant_choose_model">This model can’t read images. Tap here to choose one that can.</string>
+    <string name="assistant_check_engine">Couldn’t confirm delivery. Tap here to check the local engine.</string>
+    <string name="assistant_open_failed">Couldn’t open this page. Try again in DSH or your phone’s settings.</string>
     <string name="assistant_confirm">DSH needs your input. Tap the expand button to review the request.</string>
     <string name="assistant_failed">Couldn’t finish the request. Open DSH to check the local engine and conversation.</string>
     <string name="assistant_stopped">Stopped</string>
@@ -34,6 +37,6 @@
     <string name="assistant_end_voice">Finish dictation</string>
     <string name="assistant_listening">Listening… Pause or tap stop to put text in the draft.</string>
     <string name="assistant_decoding">Transcribing on this phone…</string>
-    <string name="assistant_mic_denied">Allow microphone access in app settings to dictate. You can still type.</string>
+    <string name="assistant_mic_denied">Tap here to allow microphone access in app settings, or keep typing.</string>
     <string name="assistant_mic_error">No speech recognized. Try again or type your message.</string>
 </resources>
