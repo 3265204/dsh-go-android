@@ -1,6 +1,6 @@
 # 小鱼同学
 
-[English](README.en.md) · [下载安装包](https://github.com/DSH-Android-Community/dsh-android/releases) · [开发文档](docs/README.md) · [参与贡献](CONTRIBUTING.md)
+[English](README.en.md) · [下载小鱼同学](https://dsh-android-community.github.io/) · [全部版本](https://github.com/DSH-Android-Community/dsh-android/releases) · [开发文档](docs/README.md) · [参与贡献](CONTRIBUTING.md)
 
 这是 [DeepSeek Harness（DSH）](https://github.com/deepseek-ai/deepseek-harness) 的非官方 Android 客户端。你可以在手机上管理对话和工作区、切换模型、使用 DSH 插件，也可以按需授权 AI 操作手机。
 
@@ -15,9 +15,11 @@
 
 ## 从 DSH 迁移
 
-两个版本将分步提供，请以 [Releases](https://github.com/DSH-Android-Community/dsh-android/releases) 中实际可下载的文件为准。**先备份重要数据，保留原应用，不要清除数据。**
+首次使用可直接[下载小鱼同学](https://dsh-android-community.github.io/)。GitHub Latest 保留给 DSH 1.1.4，方便旧版检测到覆盖更新。
 
-1. 将原来的 DSH（`dsh.go.android`）覆盖升级到 `v1.1.4`，等 `minnow-v1.0.0` 上架后并排安装小鱼同学。**先别安装小鱼同学的本机引擎。**
+[从 DSH 一键迁移](https://dsh-android-community.github.io/start.html#upgrade)前，**先备份重要数据，保留原应用，不要清除数据。**
+
+1. 将原来的 DSH（`dsh.go.android`）覆盖升级到 [DSH 1.1.4](https://github.com/DSH-Android-Community/dsh-android/releases/tag/v1.1.4)，再并排安装[小鱼同学 1.0.0](https://github.com/DSH-Android-Community/dsh-android/releases/tag/minnow-v1.0.0)。**先别安装小鱼同学的本机引擎。**
 2. 停止编辑文件，在 DSH 的「设置」首页点**一键迁移到小鱼同学**。DSH 会暂停正在运行的引擎，完成快照后恢复引擎，自动打开小鱼同学并导入数据。全程无需选文件或打开维护模式。
 3. 小鱼同学显示「已导入」和文件数后，按首次使用引导安装引擎，检查会话、附件和工作区。直传要求两款应用签名一致，临时副本 30 分钟内有效，首次打开即移除。若启动失败可在小鱼同学首次安装引擎前点「导入 DSH 数据 → 接收并导入」。已过期或导入失败可从 DSH 重新迁移。
 
@@ -27,7 +29,7 @@
 
 ## 安装与使用
 
-1. 在 [Releases](https://github.com/DSH-Android-Community/dsh-android/releases) 选择与设备匹配的 APK。最低系统版本为 Android 8.0（API 26），大多数手机选 `arm64`。只下载发布页实际提供的架构。
+1. 从[官网](https://dsh-android-community.github.io/)下载小鱼同学，支持 Android 8.0（API 26）及以上的 ARM64 设备。在 [Releases](https://github.com/DSH-Android-Community/dsh-android/releases) 下载时，请选择文件名以 `minnow-` 开头的 APK。
 2. 首次打开时按引导初始化引擎，配置[模型与渠道](src/flutter/assets/skills/dsh-go-guide/zh-02-models.md)。需要跨应用操作时，再查看[手机操控与权限](src/flutter/assets/skills/dsh-go-guide/zh-04-phone-control.md)。
 3. 包名和签名相同的后续版本可以覆盖安装。若系统提示签名冲突，先核对来源和签名，不要卸载清数据。其他问题见[常见问题](src/flutter/assets/skills/dsh-go-guide/zh-11-faq.md)。
 
