@@ -215,18 +215,20 @@ String _hourText(List<int> values) {
 
 ({bool interval, String text}) _timeText(ParsedCron p) {
   final step = p.minutes.unrestricted ? null : _fullRangeStep(p.minutes.values, 0, 59);
+  // Cron restarts each field at its boundary. A step of 45 gives gaps of 45 and 15 minutes.
+  final regularMinutes = step != null && step >= 2 && 60 % step == 0;
   final minutes = p.minutes.values;
   if (p.hours.unrestricted) {
     if (p.minutes.unrestricted) return (interval: true, text: appL10n.featuresEveryMinute);
-    if (step != null && step >= 2) return (interval: true, text: appL10n.featuresCronEveryMinutes(step));
+    if (regularMinutes) return (interval: true, text: appL10n.featuresCronEveryMinutes(step));
     if (minutes.length == 1 && minutes.first == 0) return (interval: true, text: appL10n.featuresEveryHour);
     return (interval: false, text: appL10n.featuresCronHourlyMinutes(minutes.join(_join)));
   }
   final hours = _hourText(p.hours.values);
   if (p.minutes.unrestricted) return (interval: false, text: appL10n.featuresCronHoursEveryMinute(hours));
-  if (step != null && step >= 2) return (interval: false, text: appL10n.featuresCronHoursEveryMinutes(hours, step));
+  if (regularMinutes) return (interval: false, text: appL10n.featuresCronHoursEveryMinutes(hours, step));
   final hourStep = _fullRangeStep(p.hours.values, 0, 23);
-  if (minutes.length == 1 && minutes.first == 0 && hourStep != null && hourStep >= 2) {
+  if (minutes.length == 1 && minutes.first == 0 && hourStep != null && hourStep >= 2 && 24 % hourStep == 0) {
     return (interval: true, text: appL10n.featuresCronEveryHours(hourStep));
   }
   final times = [
