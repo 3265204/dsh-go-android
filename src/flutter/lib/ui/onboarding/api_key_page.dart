@@ -171,14 +171,8 @@ class _ApiKeyPageState extends ConsumerState<ApiKeyPage> with FieldPaste<ApiKeyP
         leading: widget.onBack == null
             ? null
             : DshIconButton(icon: AppIcons.back, tooltip: l10n.commonBack, onPressed: _saving ? null : widget.onBack),
-        children: [
-          const Spacer(),
-          OnboardingHeader(icon: AppIcons.apiKey, title: l10n.shellEnterApiKey, message: l10n.shellApiKeyBilling),
-          const SizedBox(height: 28),
-          ..._fields(context),
-          const Spacer(flex: 2),
-          const SizedBox(height: 24),
-          onboardingButton(
+        actions: OnboardingActions(
+          primary: onboardingButton(
             label: l10n.shellSaveContinue,
             onPressed: ready ? _save : null,
             child: _saving
@@ -188,12 +182,18 @@ class _ApiKeyPageState extends ConsumerState<ApiKeyPage> with FieldPaste<ApiKeyP
                   )
                 : null,
           ),
-          const SizedBox(height: 6),
-          TextButton(
+          secondary: TextButton(
             onPressed: _saving ? null : _skip,
             style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
             child: Text(l10n.shellSetUpLater, textAlign: TextAlign.center),
           ),
+        ),
+        children: [
+          const Spacer(),
+          OnboardingHeader(icon: AppIcons.apiKey, title: l10n.shellEnterApiKey, message: l10n.shellApiKeyBilling),
+          const SizedBox(height: 28),
+          ..._fields(context),
+          const Spacer(flex: 2),
         ],
       ),
     );

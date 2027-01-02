@@ -170,10 +170,13 @@ void main() {
 
   testWidgets('permission review, Shizuku grant and background mode are separate choices', (tester) async {
     await render(tester);
+    final primary = key('access-primary').hitTestable();
+    final reviewCenter = tester.getCenter(primary);
     await approve(tester);
     expect(finished, isFalse);
     expect(key('access-step-dnd'), findsOneWidget);
     expect(find.byType(PhoneDndPage), findsNothing);
+    expect(tester.getCenter(primary), offsetMoreOrLessEquals(reviewCenter));
     await back(tester);
     expect(key('access-summary-card'), findsOneWidget);
     await tap(tester, key('access-summary-done'));
@@ -190,6 +193,8 @@ void main() {
     expect(phone.calls.last, 'use:shizuku');
     await back(tester);
     expect(finished, isFalse);
+    expect(find.text(appL10n.accessNextItem), findsOneWidget);
+    expect(tester.getCenter(primary), offsetMoreOrLessEquals(reviewCenter));
     await tap(tester, key('access-primary'));
     expect(finished, isTrue);
   });

@@ -75,6 +75,7 @@ void main() {
   });
 
   Finder key(String name) => find.byKey(ValueKey(name));
+  Offset primaryCenter(WidgetTester tester) => tester.getCenter(key('access-primary').hitTestable());
 
   Future<void> render(
     WidgetTester tester, {
@@ -158,6 +159,7 @@ void main() {
     driver.readings = const AccessReadings(accessibility: false, sdk: 36, manufacturer: 'samsung');
     await render(tester);
     expectGuide(tester, advanced: false);
+    final beforeScroll = primaryCenter(tester);
     final position = Scrollable.of(tester.element(find.byType(RestrictedSettingsGuide))).position;
     final content = {
       tester.renderObject(find.text(RomFamily.xiaomi.label)),
@@ -176,6 +178,7 @@ void main() {
       }
       expect(position.pixels, greaterThan(0));
       expect(paints, 0);
+      expect(primaryCenter(tester), offsetMoreOrLessEquals(beforeScroll));
       await tap(tester, find.text(RomFamily.xiaomi.label));
       expectGuide(tester);
       expect(paints, greaterThan(0));
@@ -209,12 +212,15 @@ void main() {
     driver.readings = reading(RestrictedSettingsState.guarded);
     await render(tester);
     expectGuide(tester, advanced: false);
+    final recommendedCenter = primaryCenter(tester);
     await tap(tester, key('access-primary'));
     await resume(tester, reading(RestrictedSettingsState.acknowledged));
     expectGuide(tester, advanced: false);
+    expect(primaryCenter(tester), offsetMoreOrLessEquals(recommendedCenter));
     await tap(tester, key('access-primary'));
     await resume(tester, reading(RestrictedSettingsState.clear));
     expectGuide(tester, advanced: false);
+    expect(primaryCenter(tester), offsetMoreOrLessEquals(recommendedCenter));
     expect(find.text(appL10n.accessNextItem), findsNothing);
     await tap(tester, key('access-primary'));
     await resume(tester, reading(RestrictedSettingsState.clear, enabled: true));
@@ -226,6 +232,7 @@ void main() {
     expect(reviews, 1);
     expect(key('access-restricted'), findsNothing);
     expect(finished, isFalse);
+    expect(primaryCenter(tester), offsetMoreOrLessEquals(recommendedCenter));
     await tap(tester, find.text(appL10n.accessNextItem));
     expect(finished, isTrue);
   });

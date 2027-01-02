@@ -49,6 +49,7 @@ Future<List<String>> _show(
   WidgetTester tester, {
   bool canSend = true,
   bool restartFails = false,
+  TransitionBuilder? builder,
   RuntimeStatus initial = const RuntimeStatus(phase: RuntimePhase.running),
   Map<String, Future<Object?> Function()> handlers = const {},
 }) async {
@@ -72,7 +73,8 @@ Future<List<String>> _show(
       overrides: [localRuntimeProvider.overrideWith(() => _Runtime(calls, initial, restartFails))],
       child: MaterialApp(
         theme: buildLightTheme(),
-        home: const Scaffold(body: MigrationGuideTile(primary: true)),
+        builder: builder,
+        home: const Scaffold(body: SingleChildScrollView(child: MigrationGuideTile(primary: true))),
       ),
     ),
   );
@@ -81,6 +83,45 @@ Future<List<String>> _show(
 }
 
 void main() {
+  for (final size in [const Size(320, 600), const Size(640, 320)]) {
+    testWidgets('ZIP actions remain aligned and clear of system insets at $size', (tester) async {
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      const padding = EdgeInsets.only(top: 28, bottom: 24);
+      final packing = Completer<int>();
+      await _show(
+        tester,
+        canSend: false,
+        handlers: {'export': () => packing.future},
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(padding: padding, viewPadding: padding, textScaler: const TextScaler.linear(1.8)),
+          child: child!,
+        ),
+      );
+      await _tap(tester, _zipOptions);
+      final initial = tester.getRect(_zip);
+      expect(initial.center.dx, closeTo(size.width / 2, 0.1));
+      expect(initial.bottom, closeTo(size.height - padding.bottom - (size.height < 340 ? 24 : 74), 0.1));
+      expect(initial.width, greaterThanOrEqualTo(256));
+      await tester.ensureVisible(find.text(appL10n.dshExportDownload));
+      await tester.pumpAndSettle();
+      expect(find.text(appL10n.dshExportDownload).hitTestable(), findsOneWidget);
+      expect(tester.getRect(_zip), initial);
+      await tester.tap(_zip);
+      await tester.pump();
+      final cancel = find.widgetWithText(OutlinedButton, appL10n.commonCancel);
+      expect(cancel.hitTestable(), findsOneWidget);
+      expect(tester.getRect(cancel).bottomCenter, initial.bottomCenter);
+      packing.complete(3);
+      await tester.pumpAndSettle();
+      final close = find.widgetWithText(FilledButton, appL10n.commonClose);
+      expect(close.hitTestable(), findsOneWidget);
+      expect(tester.getRect(close).bottomCenter, initial.bottomCenter);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final portrait in [true, false]) {
     testWidgets('both export actions stay reachable with large text, portrait=$portrait', (tester) async {
       await tester.binding.setSurfaceSize(portrait ? const Size(320, 640) : const Size(640, 320));

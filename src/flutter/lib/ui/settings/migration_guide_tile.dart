@@ -9,6 +9,8 @@ import '../../l10n/l10n.dart';
 import '../../state/engine/engine_control.dart';
 import '../../update/update_config.dart' show githubReleasesPage;
 import '../common/app_dialog.dart';
+import '../onboarding/legacy_transfer_dialog.dart';
+import '../onboarding/onboarding_button.dart';
 import '../theme/app_icons.dart';
 import './settings_widgets.dart';
 
@@ -220,69 +222,72 @@ class _ExportDialogState extends State<_ExportDialog> {
     final canCancel = !_cancelled && (progress == _Progress.stopping || progress == _Progress.packing);
     final canRetry = files == null && error != null && _error != 'browser' && (!_send || _canSend == true);
     final warning = TextStyle(color: Theme.of(context).colorScheme.error);
+    void close() => Navigator.pop(context);
+    final canOpen = files != null && _canSend == true;
+    final canTransfer = files == null && _canSend == true && widget.direct;
+    final canSave = files == null || _send;
+    final showDownload = _canSend == false;
+    final downloadFirst = showDownload && widget.direct && files == null;
+    Widget zip({bool secondary = false}) => onboardingButton(
+      key: const ValueKey('export-to-zip'),
+      label: canRetry && !_send ? l.commonRetry : l.dshExportSave,
+      outlined: secondary,
+      onPressed: () => _export(send: false),
+    );
+    final Widget? action;
+    if (progress != null || _canSend == null) {
+      action = canCancel || _canSend == null
+          ? onboardingButton(label: l.commonCancel, outlined: true, onPressed: progress == null ? close : _cancel)
+          : null;
+    } else if (canOpen) {
+      action = onboardingButton(label: l.dshExportOpen, onPressed: _openMinnow);
+    } else if (canTransfer) {
+      action = onboardingButton(
+        key: const ValueKey('export-to-minnow'),
+        label: canRetry && _send ? l.commonRetry : l.dshExportSend,
+        onPressed: () => _export(send: true),
+      );
+    } else if (downloadFirst) {
+      action = onboardingButton(label: l.dshExportDownload, onPressed: _openReleases);
+    } else if (canSave) {
+      action = zip();
+    } else {
+      action = onboardingButton(label: l.commonClose, onPressed: close);
+    }
     return PopScope(
       canPop: progress == null,
-      child: AlertDialog(
-        scrollable: true,
-        title: Text(l.dshExportTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_canSend == null)
-              const LinearProgressIndicator()
-            else if (progress != null) ...[
-              Text(
-                _cancelled
-                    ? l.dshExportCancelling
-                    : switch (progress) {
-                        _Progress.stopping => l.dshExportStopping,
-                        _Progress.packing => l.dshExportPacking,
-                        _Progress.publishing => l.dshExportPublishing,
-                        _Progress.saving => l.dshExportSaving,
-                      },
-              ),
-              const SizedBox(height: 16),
-              const LinearProgressIndicator(),
-            ] else ...[
-              if (files != null) Text(_send ? l.dshExportSent(files) : l.dshExportSaved(files)),
-              if (files == null || _send) ...[
-                if (files == null) Text(l.dshExportScope),
-                const SizedBox(height: 8),
-                Text(l.dshExportPrivacy, style: const TextStyle(fontWeight: FontWeight.w600)),
-              ],
-              if (error != null) ...[const SizedBox(height: 12), Text(error, style: warning)],
-              if (_restartFailed) ...[const SizedBox(height: 12), Text(l.dshExportRestartFailed, style: warning)],
-              const SizedBox(height: 16),
-              if (files != null && _canSend!)
-                FilledButton(onPressed: _openMinnow, child: Text(l.dshExportOpen))
-              else if (files == null && _canSend! && widget.direct)
-                FilledButton(
-                  key: const ValueKey('export-to-minnow'),
-                  onPressed: () => _export(send: true),
-                  child: Text(canRetry && _send ? l.commonRetry : l.dshExportSend),
-                ),
-              if (files == null || _send)
-                OutlinedButton(
-                  key: const ValueKey('export-to-zip'),
-                  onPressed: () => _export(send: false),
-                  child: Text(canRetry && !_send ? l.commonRetry : l.dshExportSave),
-                ),
-              if (_canSend == false) ...[
-                const SizedBox(height: 8),
-                Text(l.dshExportMissing),
-                TextButton(onPressed: _openReleases, child: Text(l.dshExportDownload)),
-              ],
+      child: LegacyTransferDialog(
+        title: l.dshExportTitle,
+        busy: progress != null || _canSend == null,
+        action: action,
+        dismiss: progress == null && _canSend != null && (canOpen || canSave)
+            ? TextButton(onPressed: close, child: Text(files == null ? l.commonCancel : l.commonClose))
+            : null,
+        children: [
+          if (progress != null)
+            Text(
+              _cancelled
+                  ? l.dshExportCancelling
+                  : switch (progress) {
+                      _Progress.stopping => l.dshExportStopping,
+                      _Progress.packing => l.dshExportPacking,
+                      _Progress.publishing => l.dshExportPublishing,
+                      _Progress.saving => l.dshExportSaving,
+                    },
+            )
+          else if (_canSend != null) ...[
+            if (error != null) ...[Text(error, style: warning), const SizedBox(height: 12)],
+            if (_restartFailed) ...[Text(l.dshExportRestartFailed, style: warning), const SizedBox(height: 12)],
+            if (showDownload) ...[Text(l.dshExportMissing), const SizedBox(height: 12)],
+            if (files != null) Text(_send ? l.dshExportSent(files) : l.dshExportSaved(files)),
+            if (canSave) ...[
+              if (files == null) Text(l.dshExportScope),
+              const SizedBox(height: 8),
+              Text(l.dshExportPrivacy, style: const TextStyle(fontWeight: FontWeight.w600)),
+              if (canOpen || canTransfer || downloadFirst) ...[const SizedBox(height: 12), zip(secondary: true)],
             ],
+            if (showDownload && !downloadFirst) TextButton(onPressed: _openReleases, child: Text(l.dshExportDownload)),
           ],
-        ),
-        actions: [
-          if (progress == null)
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(files == null ? l.commonCancel : l.commonClose),
-            ),
-          if (canCancel) TextButton(onPressed: _cancel, child: Text(l.commonCancel)),
         ],
       ),
     );

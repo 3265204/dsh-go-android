@@ -15,6 +15,9 @@ class AiPersonalizationStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return OnboardingScaffold(
+      actions: OnboardingActions(
+        primary: onboardingButton(label: l10n.commonContinue, onPressed: onDone),
+      ),
       fillHeight: false,
       children: [
         OnboardingHeader(
@@ -24,8 +27,6 @@ class AiPersonalizationStep extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         const AiPersonalizationSection(onboarding: true),
-        const SizedBox(height: 24),
-        onboardingButton(label: l10n.commonContinue, onPressed: onDone),
       ],
     );
   }

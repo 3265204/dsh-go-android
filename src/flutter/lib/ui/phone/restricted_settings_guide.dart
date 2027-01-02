@@ -83,11 +83,30 @@ enum RestrictedDestination { appInfo, accessibility }
 /// All entry points use the same illustration and actions. The permission
 /// walk owns consent, opening Settings and re-reading the service on return.
 class RestrictedSettingsGuide extends StatefulWidget {
-  const RestrictedSettingsGuide({super.key, required this.rom, required this.suggestAppInfo, required this.onOpen});
+  const RestrictedSettingsGuide({
+    super.key,
+    required this.rom,
+    required this.suggestAppInfo,
+    required this.onOpen,
+    this.inlineActions = true,
+  });
 
   final RomFamily rom;
   final bool suggestAppInfo;
   final ValueChanged<RestrictedDestination>? onOpen;
+  final bool inlineActions;
+
+  /// The first-run walk pins these actions outside the scrolling illustration.
+  Widget action(BuildContext context, {required bool primary}) {
+    final info = primary == suggestAppInfo;
+    final destination = info ? RestrictedDestination.appInfo : RestrictedDestination.accessibility;
+    return onboardingButton(
+      key: ValueKey(primary ? 'access-primary' : 'access-restricted-alternate'),
+      label: info ? context.l10n.phoneRestrictedOpenInfo : context.l10n.phoneRestrictedOpenAccessibility,
+      onPressed: onOpen == null ? null : () => onOpen?.call(destination),
+      outlined: !primary,
+    );
+  }
 
   @override
   State<RestrictedSettingsGuide> createState() => _RestrictedSettingsGuideState();
@@ -102,15 +121,8 @@ class _RestrictedSettingsGuideState extends State<RestrictedSettingsGuide> {
     final theme = Theme.of(context);
     final rom = _picked ?? widget.rom;
     final guide = RomGuide.of(rom);
-    Widget action(RestrictedDestination destination, String label) {
-      final primary = (destination == RestrictedDestination.appInfo) == widget.suggestAppInfo;
-      final key = ValueKey(primary ? 'access-primary' : 'access-restricted-alternate');
-      final onPressed = widget.onOpen == null ? null : () => widget.onOpen?.call(destination);
-      return onboardingButton(key: key, label: label, onPressed: onPressed, outlined: !primary);
-    }
-
-    final info = action(RestrictedDestination.appInfo, l10n.phoneRestrictedOpenInfo);
-    final accessibility = action(RestrictedDestination.accessibility, l10n.phoneRestrictedOpenAccessibility);
+    final info = widget.action(context, primary: widget.suggestAppInfo);
+    final accessibility = widget.action(context, primary: !widget.suggestAppInfo);
     final stacked = MediaQuery.textScalerOf(context).scale(16) > 20 || MediaQuery.sizeOf(context).width < 360;
     final steps = ListPageCard(
       margin: EdgeInsets.zero,
@@ -165,19 +177,21 @@ class _RestrictedSettingsGuideState extends State<RestrictedSettingsGuide> {
         ),
         if (guide.note case final note?)
           PhoneNote(text: note, tone: guide.noteTone, margin: const EdgeInsets.only(bottom: 12)),
-        if (stacked) ...[
-          info,
-          const SizedBox(height: 8),
-          accessibility,
-        ] else
-          Row(
-            children: [
-              Expanded(child: info),
-              const SizedBox(width: 12),
-              Expanded(child: accessibility),
-            ],
-          ),
-        const SizedBox(height: 12),
+        if (widget.inlineActions) ...[
+          if (stacked) ...[
+            info,
+            const SizedBox(height: 8),
+            accessibility,
+          ] else
+            Row(
+              children: [
+                Expanded(child: info),
+                const SizedBox(width: 12),
+                Expanded(child: accessibility),
+              ],
+            ),
+          const SizedBox(height: 12),
+        ],
         Text(
           l10n.phoneRestrictedFootnote,
           style: theme.textTheme.bodySmall?.copyWith(color: DshColors.of(context).textTertiary),

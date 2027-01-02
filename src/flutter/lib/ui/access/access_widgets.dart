@@ -133,26 +133,21 @@ class AccessActions extends StatelessWidget {
       child: AnimatedOpacity(
         opacity: hidden ? 0 : 1,
         duration: AppMotion.of(context, AppMotion.quick),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            onboardingButton(key: const ValueKey('access-primary'), label: primary, onPressed: onPrimary),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                for (final (i, (label, onTap)) in secondary.indexed)
-                  Expanded(
-                    child: TextButton(
-                      key: ValueKey('access-secondary-$i'),
-                      onPressed: onTap,
-                      style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
-                      child: Text(label, textAlign: TextAlign.center),
-                    ),
+        child: OnboardingActions(
+          primary: onboardingButton(key: const ValueKey('access-primary'), label: primary, onPressed: onPrimary),
+          secondary: Row(
+            children: [
+              for (final (i, (label, onTap)) in secondary.indexed)
+                Expanded(
+                  child: TextButton(
+                    key: ValueKey('access-secondary-$i'),
+                    onPressed: onTap,
+                    style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
+                    child: Text(label, textAlign: TextAlign.center),
                   ),
-              ],
-            ),
-          ],
+                ),
+            ],
+          ),
         ),
       ),
     );

@@ -7,6 +7,7 @@ import '../../l10n/l10n.dart';
 import '../../state/phone/access_state.dart';
 import '../../state/phone/phone_state.dart';
 import '../common/step_transition.dart';
+import '../onboarding/onboarding_button.dart';
 import '../onboarding/onboarding_scaffold.dart';
 import '../phone/phone_disclosure_sheet.dart';
 import '../phone/restricted_settings_guide.dart';
@@ -398,11 +399,46 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
       skip,
     ];
 
+    final guide = showGuide
+        ? RestrictedSettingsGuide(
+            key: const ValueKey('access-restricted'),
+            inlineActions: false,
+            rom: RomFamily.of(readings.manufacturer ?? readings.vendor ?? widget.vendor),
+            suggestAppInfo: suggestAppInfo,
+            onOpen: _away || _asking || snapshot.isLoading
+                ? null
+                : (destination) => unawaited(_go(item, appInfo: destination == RestrictedDestination.appInfo)),
+          )
+        : null;
     final textScaler = MediaQuery.textScalerOf(context);
     final page = OnboardingScaffold(
       key: ValueKey(item),
       leading: widget.leading,
       fillHeight: !showGuide,
+      actions: guide == null
+          ? AccessActions(
+              primary: done && widget.waitForNext ? l10n.accessNextItem : primary,
+              onPrimary: _away || _asking || snapshot.isLoading
+                  ? null
+                  : (done && widget.waitForNext ? _advance : onPrimary),
+              secondary: done && widget.waitForNext ? const [] : secondary,
+              hidden: done && !widget.waitForNext,
+            )
+          : OnboardingActions(
+              primary: guide.action(context, primary: true),
+              secondary: Row(
+                children: [
+                  Expanded(child: guide.action(context, primary: false)),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: TextButton(
+                      onPressed: _asking ? null : skip.$2,
+                      child: Text(skip.$1, textAlign: TextAlign.center),
+                    ),
+                  ),
+                ],
+              ),
+            ),
       children: [
         if (!showGuide) const Spacer(),
         KeyedSubtree(
@@ -431,30 +467,12 @@ class _AccessWalkState extends ConsumerState<AccessWalk> {
               ? const SizedBox.shrink()
               : Text(status, style: theme.textTheme.bodyMedium?.copyWith(color: statusColor)),
         ),
-        if (showGuide) ...[
-          RestrictedSettingsGuide(
-            key: const ValueKey('access-restricted'),
-            rom: RomFamily.of(readings.manufacturer ?? readings.vendor ?? widget.vendor),
-            suggestAppInfo: suggestAppInfo,
-            onOpen: _away || _asking || snapshot.isLoading
-                ? null
-                : (destination) => unawaited(_go(item, appInfo: destination == RestrictedDestination.appInfo)),
-          ),
+        if (guide != null) ...[
+          guide,
           if (state == AccessState.unreadable || _away)
             TextButton(onPressed: () => unawaited(_onResume()), child: Text(l10n.accessPoll)),
-          TextButton(onPressed: _asking ? null : skip.$2, child: Text(skip.$1)),
-        ] else ...[
+        ] else
           const Spacer(flex: 2),
-          const SizedBox(height: 24),
-          AccessActions(
-            primary: done && widget.waitForNext ? l10n.accessNextItem : primary,
-            onPrimary: _away || _asking || snapshot.isLoading
-                ? null
-                : (done && widget.waitForNext ? _advance : onPrimary),
-            secondary: done && widget.waitForNext ? const [] : secondary,
-            hidden: done && !widget.waitForNext,
-          ),
-        ],
       ],
     );
     return _withBack(AppStepTransition(step: item.index, child: page));

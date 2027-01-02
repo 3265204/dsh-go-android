@@ -6,6 +6,7 @@ import '../shell/adaptive/adaptive_layout.dart' show WindowClass;
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import 'onboarding_button.dart';
 
 /// Where a first-run page sits in the flow; [OnboardingScaffold] draws it as a
 /// thin step bar in the top row. Provided by `OnboardingFlow`; absent when a
@@ -35,10 +36,13 @@ class OnboardingProgress extends InheritedWidget {
 /// the backdrop and step bar alive across step changes. On its
 /// own (settings, install, standalone pages) it draws the whole frame.
 class OnboardingScaffold extends StatelessWidget {
-  const OnboardingScaffold({super.key, required this.children, this.leading, this.fillHeight = true});
+  const OnboardingScaffold({super.key, required this.children, this.leading, this.actions, this.fillHeight = true});
 
   /// Laid out in a full-height column; use [Spacer]s to distribute space.
   final List<Widget> children;
+
+  /// Kept below the scrolling content so the next tap lands in the same place.
+  final Widget? actions;
 
   /// Reading pages don't need flex spacing or an extra intrinsic layout pass.
   final bool fillHeight;
@@ -48,7 +52,7 @@ class OnboardingScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final body = _OnboardingBody(fillHeight: fillHeight, children: children);
+    final body = _OnboardingBody(fillHeight: fillHeight, actions: actions, children: children);
     if (_OnboardingChromeScope.maybeOf(context) != null) return body;
     return _OnboardingFrame(leading: leading, showProgress: true, child: body);
   }
@@ -155,16 +159,46 @@ class _OnboardingFrame extends StatelessWidget {
 }
 
 class _OnboardingBody extends StatelessWidget {
-  const _OnboardingBody({required this.children, required this.fillHeight});
+  const _OnboardingBody({required this.children, required this.fillHeight, required this.actions});
+
+  final Widget? actions;
 
   final List<Widget> children;
   final bool fillHeight;
 
   @override
   Widget build(BuildContext context) {
+    final footer = actions;
+    if (footer == null) return _scrollingBody(children);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // A keyboard or a very short window can leave too little space for
+        // both a pinned footer and the form. Keep them in one scroll then.
+        if (constraints.maxHeight < 240) {
+          return _scrollingBody([...children, const SizedBox(height: 16), footer]);
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: _scrollingBody(children)),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: constraints.maxHeight * 0.6),
+              child: SingleChildScrollView(
+                primary: false,
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, OnboardingActions.bottomInset),
+                child: footer,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _scrollingBody(List<Widget> items) {
     final content = Padding(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: items),
     );
     if (!fillHeight) return SingleChildScrollView(child: content);
     return LayoutBuilder(

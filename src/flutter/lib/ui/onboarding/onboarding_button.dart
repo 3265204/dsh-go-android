@@ -25,3 +25,31 @@ Widget onboardingButton({
           child: content,
         );
 }
+
+/// All first-run primary actions share a baseline, including steps without a skip link.
+class OnboardingActions extends StatelessWidget {
+  const OnboardingActions({super.key, required this.primary, this.secondary});
+
+  static const bottomInset = 20.0;
+  static const gap = 6.0;
+  static const primaryInset = bottomInset + gap + kMinInteractiveDimension;
+
+  final Widget primary;
+  final Widget? secondary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        primary,
+        const SizedBox(height: gap),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+          child: secondary ?? const SizedBox.shrink(),
+        ),
+      ],
+    );
+  }
+}

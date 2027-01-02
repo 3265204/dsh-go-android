@@ -140,6 +140,15 @@ class LocalInstallConfirmation extends ConsumerWidget {
     final unpacked = footprint?.unpackedMb;
     return OnboardingScaffold(
       leading: leading,
+      actions: review
+          ? OnboardingActions(
+              primary: onboardingButton(
+                key: const ValueKey('install-local-runtime'),
+                onPressed: onInstall,
+                label: l10n.commonContinue,
+              ),
+            )
+          : LegacyImport(onInstall: onInstall, installLabel: firstRun ? l10n.setupLocalInstall : l10n.commonInstall),
       children: [
         const Spacer(),
         OnboardingHeader(
@@ -158,21 +167,12 @@ class LocalInstallConfirmation extends ConsumerWidget {
           OnboardingFact(icon: AppIcons.artifacts, text: l10n.localEnvFactStorage(LocalFootprint.round(unpacked))),
         OnboardingFact(icon: AppIcons.engine, text: l10n.localEnvFactMemory(LocalFootprint.engineMemoryMb)),
         OnboardingFact(icon: AppIcons.localOnly, text: l10n.shellRuntimeLocalOnly),
-        const Spacer(flex: 2),
-        const SizedBox(height: 24),
-        if (review)
-          onboardingButton(
-            key: const ValueKey('install-local-runtime'),
-            onPressed: onInstall,
-            label: l10n.commonContinue,
-          )
-        else
-          LegacyImport(onInstall: onInstall, installLabel: firstRun ? l10n.setupLocalInstall : l10n.commonInstall),
         if (firstRun)
           TextButton(
             onPressed: () => showUsagePrivacyNotice(context),
             child: Text(l10n.shellUsagePrivacyNotice, textAlign: TextAlign.center),
           ),
+        const Spacer(flex: 2),
       ],
     );
   }

@@ -29,6 +29,16 @@ class OfficialChannelsPage extends StatelessWidget {
     final l10n = context.l10n;
     final colors = DshColors.of(context);
     return OnboardingScaffold(
+      actions: OnboardingActions(
+        primary: FadeSlideIn(
+          index: 2,
+          child: onboardingButton(
+            key: const ValueKey('official-channels-continue'),
+            label: l10n.shellOfficialChannelsContinue,
+            onPressed: onContinue,
+          ),
+        ),
+      ),
       children: [
         const Spacer(),
         FadeSlideIn(
@@ -59,15 +69,6 @@ class OfficialChannelsPage extends StatelessWidget {
           ),
         ),
         const Spacer(flex: 2),
-        const SizedBox(height: 20),
-        FadeSlideIn(
-          index: 2,
-          child: onboardingButton(
-            key: const ValueKey('official-channels-continue'),
-            label: l10n.shellOfficialChannelsContinue,
-            onPressed: onContinue,
-          ),
-        ),
       ],
     );
   }

@@ -148,6 +148,26 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
     final ready = available && mode != PhonePrivilegedMode.off && connected;
     return OnboardingScaffold(
       key: const ValueKey('access-step-dnd'),
+      actions: AccessActions(
+        primary: repair
+            ? l10n.phoneRestrictedOpenAccessibility
+            : ready
+            ? l10n.accessNextItem
+            : available
+            ? l10n.accessDndSetUp
+            : l10n.commonRetry,
+        onPrimary: repair
+            ? () => unawaited(openPhoneAccessibilityRepair(context, ref, a11y))
+            : ready
+            ? _completeDnd
+            : available
+            ? _configureDnd
+            : () {
+                ref.invalidate(phoneAccessibilityReadingProvider);
+                unawaited(ref.read(phoneProvider.notifier).refreshStatus());
+              },
+        secondary: ready ? const [] : [(l10n.accessSkipItem, _completeDnd)],
+      ),
       children: [
         const Spacer(),
         AccessHeader(
@@ -163,27 +183,6 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
           done: ready,
         ),
         const Spacer(flex: 2),
-        const SizedBox(height: 24),
-        AccessActions(
-          primary: repair
-              ? l10n.phoneRestrictedOpenAccessibility
-              : ready
-              ? l10n.accessNextItem
-              : available
-              ? l10n.accessDndSetUp
-              : l10n.commonRetry,
-          onPrimary: repair
-              ? () => unawaited(openPhoneAccessibilityRepair(context, ref, a11y))
-              : ready
-              ? _completeDnd
-              : available
-              ? _configureDnd
-              : () {
-                  ref.invalidate(phoneAccessibilityReadingProvider);
-                  unawaited(ref.read(phoneProvider.notifier).refreshStatus());
-                },
-          secondary: ready ? const [] : [(l10n.accessSkipItem, _completeDnd)],
-        ),
       ],
     );
   }
@@ -269,19 +268,18 @@ class _AccessStepPageState extends ConsumerState<AccessStepPage> {
       final l10n = context.l10n;
       page = OnboardingScaffold(
         key: const ValueKey('review-intro'),
+        actions: AccessActions(
+          primary: l10n.accessReviewStart,
+          onPrimary: () {
+            if (setup.features == null) unawaited(ref.read(accessSetupProvider.notifier).startReview());
+            setState(() => _intro = false);
+          },
+          secondary: [(l10n.accessSkip, () => unawaited(_skipReview()))],
+        ),
         children: [
           const Spacer(),
           OnboardingHeader(icon: AppIcons.systemAccess, title: l10n.accessPickTitle, message: l10n.accessReviewIntro),
           const Spacer(flex: 2),
-          const SizedBox(height: 24),
-          AccessActions(
-            primary: l10n.accessReviewStart,
-            onPrimary: () {
-              if (setup.features == null) unawaited(ref.read(accessSetupProvider.notifier).startReview());
-              setState(() => _intro = false);
-            },
-            secondary: [(l10n.accessSkip, () => unawaited(_skipReview()))],
-          ),
         ],
       );
       return AppStepTransition(step: 0, child: _withBack(page, widget.onBack));

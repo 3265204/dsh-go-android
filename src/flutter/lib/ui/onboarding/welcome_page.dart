@@ -26,6 +26,20 @@ class WelcomePage extends StatelessWidget {
     // arrives with the splash instead of finishing unseen behind it.
     final revealed = !LaunchUnder.covers(context);
     return OnboardingScaffold(
+      actions: OnboardingActions(
+        primary: FadeSlideIn(
+          enabled: revealed,
+          delay: const Duration(milliseconds: 230),
+          child: onboardingButton(label: l10n.shellGetStarted, onPressed: onStart),
+        ),
+        secondary: Center(
+          child: Text(
+            AppInfo.slogan,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelSmall?.copyWith(color: colors.textTertiary),
+          ),
+        ),
+      ),
       children: [
         const Spacer(flex: 5),
         Center(child: _BrandArrival(enabled: revealed)),
@@ -56,17 +70,6 @@ class WelcomePage extends StatelessWidget {
           ),
         ),
         const Spacer(flex: 6),
-        FadeSlideIn(
-          enabled: revealed,
-          delay: const Duration(milliseconds: 230),
-          child: onboardingButton(label: l10n.shellGetStarted, onPressed: onStart),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          AppInfo.slogan,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.labelSmall?.copyWith(color: colors.textTertiary),
-        ),
       ],
     );
   }

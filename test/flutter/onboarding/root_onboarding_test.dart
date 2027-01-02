@@ -98,10 +98,11 @@ void main() {
     RuntimeStatus initial = const RuntimeStatus(phase: RuntimePhase.notInstalled, bundledVersion: '1'),
     bool rejectInstall = false,
     bool configured = false,
+    String migration = 'missing',
   }) async {
     const legacy = MethodChannel('dsh/legacy-import');
     final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(legacy, (_) async => 'missing');
+    messenger.setMockMethodCallHandler(legacy, (call) async => call.method == 'receive' ? 8 : migration);
     addTearDown(() => messenger.setMockMethodCallHandler(legacy, null));
     runtime = _Runtime(initial, rejectInstall);
     account = _Account();
@@ -162,6 +163,42 @@ void main() {
     expect(find.byType(RuntimeSetupPage), findsOneWidget);
     expect(tester.widget<OnboardingStepBar>(find.byType(OnboardingStepBar)).step, 5);
     expect(account.logins, 0);
+  }
+
+  for (final size in [const Size(390, 844), const Size(844, 390)]) {
+    testWidgets('first-run primary actions share a safe position across steps and import at $size', (tester) async {
+      await render(tester, migration: 'prepared');
+      tester.view.physicalSize = size;
+      final landscape = size.width > size.height;
+      tester.view.padding = FakeViewPadding(left: landscape ? 36 : 0, top: 24, bottom: 20);
+      tester.view.viewPadding = tester.view.padding;
+      await tester.pumpAndSettle();
+      final start = find.widgetWithText(FilledButton, appL10n.shellGetStarted);
+      final anchor = tester.getRect(start);
+      expect(anchor.bottom, size.height - 20 - 74);
+      expect(anchor.center.dx, (size.width + tester.view.padding.left) / 2);
+      Future<void> advance(Finder button) async {
+        expect(button.hitTestable(), findsOneWidget);
+        expect(tester.getRect(button).center, anchor.center);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+      }
+
+      await advance(start);
+      await advance(notice);
+      await advance(find.byKey(const ValueKey('import-legacy-home')));
+      await advance(find.byKey(const ValueKey('receive-legacy-backup')));
+      await advance(find.widgetWithText(FilledButton, appL10n.commonClose));
+      prefs.saved.complete();
+      await advance(install);
+      await advance(find.widgetWithText(FilledButton, appL10n.commonContinue));
+      await advance(find.widgetWithText(FilledButton, appL10n.commonContinue));
+      expect(tester.getRect(find.byKey(const ValueKey('access-primary'))), anchor);
+      await finish(tester);
+      await tap(tester, skip);
+      expect(tester.getRect(find.widgetWithText(FilledButton, appL10n.shellSignInDeepSeek)), anchor);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets('first run saves consent before unpacking alongside appearance and access; Back never reinstalls', (

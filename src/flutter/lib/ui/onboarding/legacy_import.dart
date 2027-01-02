@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../common/app_dialog.dart';
+import 'legacy_transfer_dialog.dart';
 import 'onboarding_button.dart';
 
 const _channel = MethodChannel('dsh/legacy-import');
@@ -151,14 +152,11 @@ class _LegacyImportState extends State<LegacyImport> with WidgetsBindingObserver
       final l = context.l10n;
       final skip = await showAppDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-          scrollable: true,
-          title: Text(l.moveSkip),
-          content: Text(l.moveSkipHint),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: Text(l.commonBack)),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.commonContinue)),
-          ],
+        builder: (context) => LegacyTransferDialog(
+          title: l.moveSkip,
+          action: onboardingButton(label: l.commonContinue, onPressed: () => Navigator.pop(context, true)),
+          dismiss: TextButton(onPressed: () => Navigator.pop(context), child: Text(l.commonBack)),
+          children: [Text(l.moveSkipHint)],
         ),
       );
       if (!mounted || skip != true) return;
@@ -168,34 +166,21 @@ class _LegacyImportState extends State<LegacyImport> with WidgetsBindingObserver
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (_available) ...[
-          onboardingButton(
-            key: const ValueKey('import-legacy-home'),
-            label: context.l10n.moveFromDsh,
-            onPressed: _show,
-          ),
-          const SizedBox(height: 12),
-        ],
-        onboardingButton(
-          key: const ValueKey('install-local-runtime'),
-          outlined: _available,
-          label: widget.installLabel,
-          onPressed: _status == null ? null : _install,
-        ),
-        if (_status == 'file') ...[
-          const SizedBox(height: 12),
-          onboardingButton(
-            key: const ValueKey('import-legacy-home'),
-            outlined: true,
-            label: context.l10n.moveFromDsh,
-            onPressed: _show,
-          ),
-        ],
-      ],
+    final install = onboardingButton(
+      key: const ValueKey('install-local-runtime'),
+      outlined: _available,
+      label: widget.installLabel,
+      onPressed: _status == null ? null : _install,
+    );
+    final move = onboardingButton(
+      key: const ValueKey('import-legacy-home'),
+      outlined: !_available,
+      label: context.l10n.moveFromDsh,
+      onPressed: _show,
+    );
+    return OnboardingActions(
+      primary: _available ? move : install,
+      secondary: _available ? install : _status == 'file' ? move : null,
     );
   }
 }
@@ -333,69 +318,71 @@ class _ImportDialogState extends State<_ImportDialog> with WidgetsBindingObserve
         : _folder
         ? l.movePick
         : l.movePickZip;
+    void close() => Navigator.pop(context, _files != null);
+    final Widget? action;
+    if (_busy) {
+      action = _copying ? onboardingButton(label: l.commonCancel, outlined: true, onPressed: _cancel) : null;
+    } else if (finished) {
+      action = onboardingButton(label: l.commonClose, onPressed: close);
+    } else if (_folder) {
+      action = onboardingButton(
+        key: const ValueKey('choose-legacy-home'),
+        label: error == null ? l.movePick : l.commonRetry,
+        onPressed: () => _pick('pick'),
+      );
+    } else if (direct) {
+      action = onboardingButton(
+        key: const ValueKey('receive-legacy-backup'),
+        label: l.moveReceive,
+        onPressed: () => _pick('receive'),
+      );
+    } else {
+      action = onboardingButton(
+        key: const ValueKey('choose-legacy-zip'),
+        label: l.moveChooseZip,
+        onPressed: () => _pick('importZip'),
+      );
+    }
     return PopScope(
       canPop: !_busy && _files == null,
-      child: AlertDialog(
-        scrollable: true,
-        title: Text(direct && _files == null ? l.moveReady : l.moveFromDsh),
-        content: _busy
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [Text(waiting), const SizedBox(height: 16), const LinearProgressIndicator()],
-              )
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    _files == null
-                        ? message
-                        : _folder
-                        ? l.moveDone(_files!)
-                        : l.moveArchiveDone(_files!),
-                  ),
-                  if (!finished && !_folder) ...[
-                    const SizedBox(height: 12),
-                    Text(l.moveTrusted, style: Theme.of(context).textTheme.bodySmall),
-                    const SizedBox(height: 20),
-                    if (direct) ...[
-                      FilledButton(
-                        key: const ValueKey('receive-legacy-backup'),
-                        onPressed: () => _pick('receive'),
-                        child: Text(l.moveReceive),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    FilledButton.tonal(
-                      key: const ValueKey('choose-legacy-zip'),
-                      onPressed: () => _pick('importZip'),
-                      child: Text(l.moveChooseZip),
-                    ),
-                    if (_source == 'ready')
-                      TextButton(
-                        key: const ValueKey('import-legacy-folder'),
-                        onPressed: () => setState(() {
-                          _folder = true;
-                          _error = null;
-                        }),
-                        child: Text(l.moveFromFolder),
-                      ),
-                  ],
-                ],
-              ),
-        actions: [
-          if (!_busy)
-            TextButton(
-              onPressed: () => Navigator.pop(context, _files != null),
-              child: Text(finished ? l.commonClose : l.commonCancel),
+      child: LegacyTransferDialog(
+        title: direct && _files == null ? l.moveReady : l.moveFromDsh,
+        action: action,
+        busy: _busy,
+        dismiss: !_busy && !finished ? TextButton(onPressed: close, child: Text(l.commonCancel)) : null,
+        children: [
+          if (_busy)
+            Text(waiting)
+          else ...[
+            Text(
+              _files == null
+                  ? message
+                  : _folder
+                  ? l.moveDone(_files!)
+                  : l.moveArchiveDone(_files!),
             ),
-          if (_busy && _copying) TextButton(onPressed: _cancel, child: Text(l.commonCancel)),
-          if (!_busy && !finished && _folder)
-            FilledButton(
-              key: const ValueKey('choose-legacy-home'),
-              onPressed: () => _pick('pick'),
-              child: Text(error == null ? l.movePick : l.commonRetry),
-            ),
+            if (!finished && !_folder) ...[
+              const SizedBox(height: 12),
+              Text(l.moveTrusted, style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 12),
+              if (direct)
+                onboardingButton(
+                  key: const ValueKey('choose-legacy-zip'),
+                  label: l.moveChooseZip,
+                  outlined: true,
+                  onPressed: () => _pick('importZip'),
+                ),
+              if (_source == 'ready')
+                TextButton(
+                  key: const ValueKey('import-legacy-folder'),
+                  onPressed: () => setState(() {
+                    _folder = true;
+                    _error = null;
+                  }),
+                  child: Text(l.moveFromFolder),
+                ),
+            ],
+          ],
         ],
       ),
     );

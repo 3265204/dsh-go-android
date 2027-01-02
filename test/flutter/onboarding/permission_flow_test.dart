@@ -102,6 +102,9 @@ void main() {
     await skipItem(tester);
     expect(key('access-step-notifications'), findsOneWidget);
     expect(driver.calls, isEmpty);
+    final primary = key('access-primary').hitTestable();
+    final grantCenter = tester.getCenter(primary);
+    expect(grantCenter.dx, closeTo(tester.view.physicalSize.width / 2, 0.5));
     await tap(tester, 'access-primary');
     expect(driver.calls, [(AccessItem.notifications, false)]);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -112,6 +115,7 @@ void main() {
     expect(tester.getTopLeft(find.byKey(const ValueKey(AccessItem.notifications))).dx, 0);
     await tester.pumpAndSettle();
     expect(find.text(appL10n.accessNotOnYet), findsOneWidget);
+    expect(tester.getCenter(primary), offsetMoreOrLessEquals(grantCenter));
     await tap(tester, 'access-primary');
     expect(driver.calls.last, (AccessItem.notifications, true));
     driver.readings = const AccessReadings(vendor: 'samsung', notifications: true, battery: false);
@@ -120,8 +124,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(key('access-step-battery'), findsNothing);
     expect(find.text(appL10n.accessNextItem), findsOneWidget);
+    expect(tester.getCenter(primary), offsetMoreOrLessEquals(grantCenter));
     await tap(tester, 'access-primary');
     expect(key('access-step-battery'), findsOneWidget);
+    expect(tester.getCenter(primary), offsetMoreOrLessEquals(grantCenter));
     await skipItem(tester);
     expect(key('access-step-accessibility'), findsOneWidget);
     await skipItem(tester);

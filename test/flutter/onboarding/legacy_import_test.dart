@@ -17,6 +17,7 @@ Future<void> showImport(
   Future<Object?> Function(MethodCall) handle, {
   VoidCallback? onInstall,
   bool handoff = false,
+  TransitionBuilder? builder,
 }) async {
   if (handoff) tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   final messenger = tester.binding.defaultBinaryMessenger;
@@ -28,6 +29,7 @@ Future<void> showImport(
   await tester.pumpWidget(
     MaterialApp(
       theme: buildLightTheme(),
+      builder: builder,
       home: handoff ? LegacyHandoff(child: page) : page,
     ),
   );
@@ -48,6 +50,55 @@ Future<void> openFolder(WidgetTester tester) async {
 void main() {
   final receive = find.byKey(const ValueKey('receive-legacy-backup'));
   final zip = find.byKey(const ValueKey('choose-legacy-zip'));
+
+  for (final size in [const Size(320, 600), const Size(640, 320)]) {
+    testWidgets('receive, progress and completion share the same safe button line at $size', (tester) async {
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final copy = Completer<int>();
+      final compact = size.width > size.height;
+      final padding = EdgeInsets.fromLTRB(compact ? 36 : 0, 28, 0, 24);
+      await showImport(
+        tester,
+        (call) async {
+          if (call.method == 'status') return 'prepared';
+          expect(call.method, 'receive');
+          return copy.future;
+        },
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(padding: padding, viewPadding: padding, textScaler: const TextScaler.linear(1.8)),
+          child: child!,
+        ),
+      );
+      await tap(tester, start);
+      final initial = tester.getRect(receive);
+      expect(initial.center.dx, closeTo((size.width + padding.left) / 2, 0.1));
+      expect(initial.bottom, closeTo(size.height - padding.bottom - (compact ? 24 : 74), 0.1));
+      expect(initial.width, greaterThanOrEqualTo(256));
+      await tester.ensureVisible(zip);
+      await tester.pumpAndSettle();
+      expect(zip.hitTestable(), findsOneWidget);
+      expect(tester.getRect(receive), initial);
+      await tester.tap(receive);
+      await tester.pump();
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        channel.name,
+        const StandardMethodCodec().encodeMethodCall(const MethodCall('copying')),
+        (_) {},
+      );
+      await tester.pump();
+      final cancel = find.widgetWithText(OutlinedButton, appL10n.commonCancel);
+      expect(cancel.hitTestable(), findsOneWidget);
+      expect(tester.getRect(cancel).bottomCenter, initial.bottomCenter);
+      copy.complete(3);
+      await tester.pumpAndSettle();
+      final close = find.widgetWithText(FilledButton, appL10n.commonClose);
+      expect(close.hitTestable(), findsOneWidget);
+      expect(tester.getRect(close).bottomCenter, initial.bottomCenter);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('one tap in DSH starts one import without a picker or a skip prompt', (tester) async {
     var imports = 0;

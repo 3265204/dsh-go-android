@@ -27,6 +27,9 @@ class AppearanceStepPage extends ConsumerWidget {
     final lowEnd = ref.watch(performanceProvider.select((s) => s.available && s.loaded && s.tier == DeviceTier.low));
     final mode = ref.watch(performancePrefsProvider.select((p) => p.mode));
     return OnboardingScaffold(
+      actions: OnboardingActions(
+        primary: onboardingButton(label: l10n.commonContinue, onPressed: onDone),
+      ),
       children: [
         const Spacer(),
         OnboardingHeader(
@@ -76,8 +79,6 @@ class AppearanceStepPage extends ConsumerWidget {
           ],
         ),
         const Spacer(flex: 2),
-        const SizedBox(height: 24),
-        onboardingButton(label: l10n.commonContinue, onPressed: onDone),
       ],
     );
   }

@@ -34,6 +34,13 @@ class AccessSummaryPage extends ConsumerWidget {
     final left = rows.where((r) => !r.$2.settled || skippedForAgent(r.$1)).length;
     void open(AccessItem item) => openAccessItem(context, item, beforeReview: beforeReview, onReviewed: onReviewed);
     return OnboardingScaffold(
+      actions: OnboardingActions(
+        primary: onboardingButton(
+          key: const ValueKey('access-summary-done'),
+          label: l10n.commonContinue,
+          onPressed: onDone,
+        ),
+      ),
       children: [
         const Spacer(),
         OnboardingHeader(
@@ -62,8 +69,6 @@ class AccessSummaryPage extends ConsumerWidget {
           ],
         ),
         const Spacer(flex: 2),
-        const SizedBox(height: 24),
-        onboardingButton(key: const ValueKey('access-summary-done'), label: l10n.commonContinue, onPressed: onDone),
       ],
     );
   }

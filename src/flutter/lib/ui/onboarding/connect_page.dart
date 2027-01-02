@@ -201,6 +201,23 @@ class _Choose extends StatelessWidget {
     final colors = DshColors.of(context);
     final unsupported = state.phase == AccountPhase.unsupported;
     return OnboardingScaffold(
+      actions: OnboardingActions(
+        primary: unsupported
+            ? onboardingButton(onPressed: onApiKey, label: l10n.shellUseApiKey)
+            : onboardingButton(onPressed: onSignIn, label: l10n.shellSignInDeepSeek),
+        secondary: Row(
+          children: [
+            for (final (label, onTap) in [(l10n.shellOtherProviders, onOther), (l10n.shellSetUpLater, onSkip)])
+              Expanded(
+                child: TextButton(
+                  onPressed: onTap,
+                  style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
+                  child: Text(label, textAlign: TextAlign.center),
+                ),
+              ),
+          ],
+        ),
+      ),
       children: [
         const Spacer(),
         OnboardingHeader(
@@ -222,25 +239,8 @@ class _Choose extends StatelessWidget {
               style: theme.textTheme.bodySmall?.copyWith(color: colors.warning),
             ),
           )
-        else ...[
-          onboardingButton(onPressed: onSignIn, label: l10n.shellSignInDeepSeek),
-          const SizedBox(height: 10),
-        ],
-        onboardingButton(outlined: true, onPressed: onApiKey, label: l10n.shellUseApiKey),
-        const SizedBox(height: 6),
-        // Two equal halves: the quieter ways on.
-        Row(
-          children: [
-            for (final (label, onTap) in [(l10n.shellOtherProviders, onOther), (l10n.shellSetUpLater, onSkip)])
-              Expanded(
-                child: TextButton(
-                  onPressed: onTap,
-                  style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
-                  child: Text(label, textAlign: TextAlign.center),
-                ),
-              ),
-          ],
-        ),
+        else
+          onboardingButton(outlined: true, onPressed: onApiKey, label: l10n.shellUseApiKey),
       ],
     );
   }
