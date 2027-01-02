@@ -11,7 +11,7 @@ MACHINES = {"arm64-v8a": 183, "x86_64": 62}
 SPEC = json.loads((Path(__file__).resolve().parents[2] / "runtime/native/engine.json").read_text())
 LIBS = {
     "libnode.so", "libc++_shared.so", "libdshnode.so", "libdshfs.so", "libdshpty.so",
-    "libdshbash.so", "libdshgit.so", "libdshgitremote.so", "libdshpython.so",
+    "libdshbash.so", "libdshcmd.so", "libdshgit.so", "libdshgitremote.so", "libdshpython.so",
     "libpython3.14.so", "libcrypto_python.so", "libssl_python.so", "libsqlite3_python.so",
     *(f"libdshpy_{name}.so" for name in SPEC["pythonExtensions"]),
 }
@@ -73,7 +73,8 @@ def verify_apk(path, abi):
                 kit = "node_modules/@deepseek-ai/libreoffice-kit"
                 required = set()
                 if layer == "deps":
-                    required.add("node_modules/@dsh-go/tools/phone-bridge.mjs")
+                    required.update("node_modules/@dsh-go/tools/" + f for f in ("phone-bridge.mjs", "tools.mjs", "python.json"))
+                    required.add("node_modules/pnpm/bin/pnpm.mjs")
                 if layer == "dsh" and meta.get("officeKit"):
                     required.update(kit + "/" + part for part in ("lib/index.js", "lib/cli.js", "lib/worker.js", "LICENSE"))
                     required.update(kit + "-wasm/" + part for part in (

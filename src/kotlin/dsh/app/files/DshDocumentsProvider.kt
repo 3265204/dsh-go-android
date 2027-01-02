@@ -228,6 +228,7 @@ class DshDocumentsProvider : DocumentsProvider() {
         if (info.canCopy) flags = flags or Document.FLAG_SUPPORTS_COPY
         addRow(columnNames.map { column ->
             when (column) {
+                SafDocumentInfo.IMPORT_COLUMN -> if (info.regularOrDirectory) 1 else 0
                 Document.COLUMN_DOCUMENT_ID -> info.id
                 Document.COLUMN_DISPLAY_NAME -> info.name
                 Document.COLUMN_MIME_TYPE -> info.mimeType

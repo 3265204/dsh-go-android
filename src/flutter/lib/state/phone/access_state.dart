@@ -40,8 +40,8 @@ enum AccessItem {
     _ => null,
   };
 
-  /// These permission calls finish when the system dialog closes. Others return on launch.
-  bool get opensDialog => this == storage || this == calendar;
+  /// Refresh after permission prompts even when Android never pauses the activity.
+  bool get opensDialog => this == storage || this == calendar || this == notifications;
 }
 
 /// Where an item stands.
@@ -243,8 +243,7 @@ class SystemAccessDriver implements AccessDriver {
         case AccessItem.storage:
           final access = await bridge.requestStorage();
           if (access.granted) return true;
-          // The device ignores legacy storage: 「所有文件访问」 is the way.
-          if (access.permission && !access.legacy) return bridge.openAllFilesAccess();
+          if (access.requiresAllFilesAccess) return bridge.openAllFilesAccess();
           // Denied again: the dialog won't come back, the app's page will.
           if (again) return ref.read(phoneProvider.notifier).openAppDetails();
           return true;

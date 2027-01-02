@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
+import '../../state/account/app_info.dart';
 import '../../state/engine/engine_control.dart';
+import '../settings/migration_guide_tile.dart';
 import '../settings/settings_widgets.dart';
 import './file_sharing_actions.dart';
 
@@ -79,6 +81,7 @@ class _FileSharingSettingsState extends ConsumerState<FileSharingSettings> {
     return SettingsSection(
       title: l10n.fileSharingTitle,
       children: [
+        if (AppInfo.legacy) const MigrationGuideTile(),
         SettingsSwitchTile(
           key: const ValueKey('saf-workspace-share'),
           spot: Spots.workspaceShare,

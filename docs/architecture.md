@@ -50,7 +50,11 @@ flowchart LR
 - 进入 `running` 且已有本机地址与启动令牌后，Dart 才连接 `dsh web`。引擎进程存活不等于会话已连通；RPC 错误或事件重连应在客户端层处理。
 - 通道字段调整时同时修改原生生产者、Dart 解码与测试。不要把启动令牌、凭据或完整私有路径写进用户可分享的日志。
 
-Android `namespace` 为 `dsh.app`，正式安装的 `applicationId` 为 `app.littlefish.android`。当前 `targetSdk` 保持 28。测试包 `app.littlefish.android.test` 使用独立的数据目录，验证覆盖升级时须保持应用 ID 和签名一致。
+Android `namespace` 为 `dsh.app`，`minSdk` 为 26，`targetSdk` 为 36。小鱼同学正式包为 `app.littlefish.android`，测试包为 `app.littlefish.android.test`，DSH 过渡版保留 `dsh.go.android`。三个包分别拥有自己的数据目录和权限。
+
+[跨包导入](../src/kotlin/dsh/app/runtime/LegacyImportPlugin.kt)由用户在小鱼同学首次安装引擎前发起。校验旧包、签名和文档提供程序的导入能力后，系统选择器临时授权旧应用的 `rootfs:/root`。导入端只读，不持久化授权。[复制过程](../src/kotlin/dsh/app/runtime/LegacyHomeImport.kt)与安装共用工作线程和维护锁，只处理选定目录及文件。完成校验后在同一文件系统内将暂存目录重命名为新主目录，遇到已有主目录、保留数据、取消、空间不足或检测到文件变化时中止。安装与重试会清理未完成的暂存目录。
+
+历史对话保留原始项目标识和日志。在[运行时补丁](../runtime/patches/android-native-paths.diff)和[附件读取](../src/kotlin/dsh/app/files/GuestFiles.kt)中兼容旧包私有主目录路径。外部工作区、恢复索引开关、手机操控技能确认记录、登录与系统授权不在导入范围内。
 
 ## 诊断包
 

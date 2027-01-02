@@ -1,4 +1,4 @@
-"""Pinned Android Node distribution and the two small NDK targets."""
+"""Pinned Android Node distribution and the NDK targets."""
 
 import hashlib
 import json
@@ -48,7 +48,7 @@ def build(abi, output, offline):
     if not toolchain.is_dir():
         raise SystemExit("Set ANDROID_NDK_HOME to a Linux Android NDK (tested with r28c)")
     stamp = CACHE / f"libs-{abi}.json"
-    inputs = [sha(f) for f in (Path(__file__), HERE / "main.cc", HERE / "files.c", ndk / "source.properties")]
+    inputs = [sha(f) for f in (Path(__file__), HERE / "main.cc", HERE / "files.c", HERE / "command.c", ndk / "source.properties")]
     inputs.append(SPEC["archiveSha256"])
     if stamp.exists():
         saved = json.loads(stamp.read_text())
@@ -75,6 +75,8 @@ def build(abi, output, offline):
         ]:
             subprocess.run([tools / f"{triple}26-{compiler}", *flags, *options, HERE / source,
                             "-lnode", "-o", target], cwd=work, check=True)
+        subprocess.run([tools / f"{triple}26-clang", "-Os", "-fPIE", "-pie", "-Wl,-z,max-page-size=16384",
+                        HERE / "command.c", "-o", "libdshcmd.so"], cwd=work, check=True)
         output.mkdir(parents=True, exist_ok=True)
         files = {}
         for lib in sorted(work.glob("*.so")):

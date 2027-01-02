@@ -8,6 +8,7 @@ import '../shell/brand_mark.dart';
 import '../shell/page_frame.dart';
 import '../theme/theme.dart';
 import '../update/update_tiles.dart';
+import './migration_guide_tile.dart';
 import './settings_widgets.dart';
 
 // About Minnow: app information, updates, licenses and the unofficial-app disclaimer.
@@ -35,6 +36,7 @@ class AboutPage extends ConsumerWidget {
           children: [
             SettingsTile(spot: Spots.version, subtitle: version),
             const AppUpdateTiles(),
+            if (AppInfo.legacy) const MigrationGuideTile(),
             SettingsTile(
               spot: Spots.licenses,
               onTap: () => showLicensePage(

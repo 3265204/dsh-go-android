@@ -49,6 +49,7 @@ class AssistantActivityTest {
         assertEquals("true", assistant.getAttribute("android:exported"))
         assertEquals("android.permission.ACCESS_VOICE_INTERACTION_SERVICE", assistant.getAttribute("android:permission"))
         assertEquals("true", assistant.getAttribute("android:excludeFromRecents"))
+        assertEquals(false, assistant.getAttribute("android:noHistory").toBoolean())
         assertEquals("singleTask", assistant.getAttribute("android:launchMode"))
         assertEquals("\${applicationId}.assistant", assistant.getAttribute("android:taskAffinity"))
         assertEquals("@style/AssistantTheme", assistant.getAttribute("android:theme"))

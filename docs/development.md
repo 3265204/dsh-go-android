@@ -99,6 +99,7 @@ python3 test/tool/verify_native_apk.py src/flutter/build/app/outputs/apk/arm64/d
 
 | 构建 | 中文名称 | 英文名称 | 应用 ID | 选择方式 |
 | --- | --- | --- | --- | --- |
+| DSH 过渡版 | DSH | DSH | `dsh.go.android` | `DSH_LEGACY_BUILD=1 DSH_SIDE_BUILD=0`，不与 Run 共用 |
 | 正式版 | 小鱼同学 | Minnow | `app.littlefish.android` | `main` 分支默认，或设置 `DSH_SIDE_BUILD=0` |
 | 开发测试版 | 小鱼同学 Dev | Minnow Dev | `app.littlefish.android.test` | `dev` 分支默认，或设置 `DSH_SIDE_BUILD=1` |
 | 预览版 | 小鱼同学 Run | Minnow Run | `app.littlefish.android.run` | 设置 `DSH_RUN_BUILD=1`，不能同时设置 `DSH_SIDE_BUILD=1` |
@@ -107,14 +108,27 @@ python3 test/tool/verify_native_apk.py src/flutter/build/app/outputs/apk/arm64/d
 
 完整的测试包在 `src/flutter/build/app/outputs/apk/arm64/debug/app-arm64-debug.apk`。在隔离设备安装并完成首次启动后，可用 `bash test/tool/run_native_device.sh -s <设备序列号>` 运行 ARM64 设备测试。
 
-Gradle 从 `runtime/out-native/<abi>/` 读取 `assets/runtime/{manifest.json,deps.tgz,dsh.tgz}` 和 `jniLibs/<abi>/` 中的 `libdshnode.so`、`libnode.so`、`libc++_shared.so`、`libdshfs.so`。它检查 ABI、ELF 架构、版本、补丁、层名、长度和 SHA-256。校验只确认文件与清单一致，构建输入仍须来自可信来源。x64 目标对应 `x86_64`、`android-x64` 和 `:app:assembleX64Debug`。
+Gradle 从 `runtime/out-native/<abi>/` 读取 `assets/runtime/{manifest.json,deps.tgz,dsh.tgz}` 和 `jniLibs/<abi>/` 中的 `libdshnode.so`、`libnode.so`、`libc++_shared.so`、`libdshfs.so`、`libdshcmd.so` 等库。它检查 ABI、ELF 架构、版本、补丁、层名、长度和 SHA-256。校验只确认文件与清单一致，构建输入仍须来自可信来源。x64 目标对应 `x86_64`、`android-x64` 和 `:app:assembleX64Debug`。
 
 已缓存构建输入时，可给 Python 构建脚本加 `--offline`。直接调用 Gradle 的 Flutter 编译任务会重新合并本地化分片，不重新解析 Pub 依赖。
+
+## 同仓库分两次发布
+
+两套正式构建共用 `main` 的代码，均保留 `minSdk=26`，目标为 Android 16（`targetSdk=36`）。Gradle 按包名将版本名同步到 Manifest 和 Flutter。DSH 固定为 1.1.4，小鱼同学读取 `src/flutter/pubspec.yaml`。不要通过 `--build-name` 切换包名或发布线。两包使用同一正式签名，分别维护递增的 Android `versionCode`。
+
+| 顺序 | 应用 | GitHub 标签 | ARM64 附件 | GitHub Latest |
+| --- | --- | --- | --- | --- |
+| 1 | DSH 1.1.4 | `v1.1.4` | `dsh-android-1.1.4-arm64.apk` | 是，供旧版发现覆盖更新 |
+| 2 | 小鱼同学 1.0.0 | `minnow-v1.0.0` | `minnow-1.0.0-arm64.apk` | 否，保留 DSH 的升级入口 |
+
+小鱼同学按 `minnow-vX.Y.Z` 在 GitHub 正式发布列表中查找匹配的附件。后续小鱼同学版本也不设为 Latest。若附加 `update.json`，版本、标签、构建号和附件须对应当次发布。旧版 `v1.0.0` 保留原样。合并代码和 CI 测试均不会发布正式 APK。
+
+在测试设备上先用旧版创建会话和附件，覆盖至 1.1.4，检查旧数据与图标。按[迁移步骤](../README.md#从-dsh-迁移)在新包测试取消、重试、空间不足、错误目录、已有数据保护和成功导入。分别验证两包的更新检查、关闭维护模式后旧包可用、新包重启后可继续旧会话并打开附件。另测新旧系统的通知授权、锁屏、存储、助理返回和终端命令。
 
 ## 发布前检查
 
 1. **签名**：Debug 使用调试签名。Release 在 `src/flutter/android/key.properties` 配置 `storeFile`、`storePassword`、`keyAlias`、`keyPassword`，密钥库路径为绝对路径或相对于 `src/flutter/android/app/`。`(cd src/flutter/android && ./gradlew :app:verifyReleaseSigning)` 仅预检配置，签名仍需构建工具验证。不要提交密钥与密码。
-2. **版本**：版本名来自 `pubspec.yaml` 或 `--build-name`，发布时用递增的 `--build-number`。发布标签、APK 版本和更新清单一致，文件名按[更新器规则](../src/flutter/lib/update/release.dart)命名，例如 `dsh-android-1.1.2-arm64.apk`。源码提交不会更新已发布的 APK。
+2. **版本**：按上表核对版本、标签和资产，发布时用递增的 `--build-number`。核对[更新器规则](../src/flutter/lib/update/release.dart)，确认旧版能看到过渡包，小鱼同学只能收到对应新包。
 3. **安装与升级**：分别测首次启动和覆盖安装。在旧版先选择 Frost 图标并保留桌面入口，再用相同 `applicationId` 和签名、较高版本号的 APK 覆盖安装。确认原入口仍能打开应用、会话仍在。保留 [Manifest](../src/flutter/android/app/src/main/AndroidManifest.xml) 里的 `LauncherFrost` 等别名，换图标资源不等于可以改组件名。
 4. **功能回归**：修改插件或更新逻辑时，分别确认[插件页](../src/flutter/lib/ui/plugins/plugins_screen.dart)打开 DSH Discover、已安装插件能进入主页，以及标准版[更新源](../src/flutter/lib/update/update_config.dart)指向本仓库 Releases。记录设备系统、ABI 和未验证项。
 

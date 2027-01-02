@@ -5,6 +5,8 @@ import './release.dart';
 import './update_config.dart';
 import './update_http.dart';
 
+typedef _Page = ({Object? json, String? links});
+
 /// Why no endpoint could say what the latest release is. All of them read
 /// "暂时检查不了更新" to the person; the kind is for logs and tests.
 enum CheckFailure {
@@ -79,11 +81,11 @@ class UpdateChecker {
     for (var i = 0; i < official.length; i++) {
       collect(official[i], results[i]);
     }
-    // The API and the direct GitHub manifest point to the same release. Only
-    // spend API quota when GitHub's manifest was unavailable.
+    // Only the original package has a Latest manifest. Minnow discovers
+    // its versioned manifest from the matching public release instead.
     final githubAnswered = official.indexWhere((e) => e.mirrorId == UpdateMirror.github.id);
     if (githubAnswered < 0 || results[githubAnswered] is! ReleaseInfo) {
-      for (final endpoint in endpoints.where((e) => e.kind == EndpointKind.githubApi)) {
+      for (final endpoint in endpoints.where((e) => e.kind == EndpointKind.githubApi && !e.isAccelerator)) {
         collect(endpoint, await _try(endpoint));
       }
     }
@@ -112,10 +114,59 @@ class UpdateChecker {
   }
 
   Future<Object> _try(UpdateEndpoint endpoint) async {
+    try {
+      final page = await _read(endpoint, endpoint.url);
+      if (page is! _Page) return page;
+      if (endpoint.kind == EndpointKind.manifest) {
+        return parseUpdateManifest(page.json, base: endpoint.url, legacy: sources.legacy);
+      }
+      if (sources.legacy) {
+        final json = page.json;
+        if (json is Map && json['prerelease'] == true) return CheckFailure.noRelease;
+        return parseGithubRelease(json, legacy: true);
+      }
+      return await _minnow(endpoint, page);
+    } on Object {
+      // FormatException, or a TypeError from a field of the wrong type.
+      return CheckFailure.badResponse;
+    }
+  }
+
+  Future<Object> _minnow(UpdateEndpoint endpoint, _Page page) async {
+    ReleaseInfo? latest;
+    for (var number = 1; ; number++) {
+      final candidate = newestMinnowRelease(page.json);
+      if (candidate != null && (latest == null || candidate.version.isNewerThan(latest.version))) latest = candidate;
+      final link = RegExp(r'<([^>]+)>;\s*rel="next"').firstMatch(page.links ?? '')?.group(1);
+      if (link == null || Uri.tryParse(link)?.queryParameters['page'] != '${number + 1}') break;
+      // Keep pagination on the configured origin, including an opt-in proxy.
+      final next = await _read(endpoint, Uri.parse('${endpoint.url}&page=${number + 1}'));
+      if (next is! _Page) return next;
+      page = next;
+    }
+    if (latest == null) return CheckFailure.noRelease;
+    final manifest = latest.manifestUrl;
+    if (manifest == null) return latest;
+    final url = sources.mirrors.where((m) => m.id == endpoint.mirrorId).firstOrNull?.rewrite(manifest);
+    final detail = await _read(
+      UpdateEndpoint(id: endpoint.id, kind: EndpointKind.manifest, url: manifest, mirrorId: endpoint.mirrorId),
+      url ?? manifest,
+    );
+    if (detail is! _Page) return latest;
+    try {
+      final extra = parseUpdateManifest(detail.json, base: manifest, legacy: false);
+      return latest.withManifest(extra);
+    } on Object {
+      // An optional manifest cannot replace a valid release with broken metadata.
+      return latest;
+    }
+  }
+
+  Future<Object> _read(UpdateEndpoint endpoint, Uri url) async {
     final UpdateHttpResponse response;
     try {
       response = await http.get(
-        endpoint.url,
+        url,
         headers: {
           ...endpoint.kind == EndpointKind.githubApi
               ? const {'accept': 'application/vnd.github+json', 'x-github-api-version': '2022-11-28'}
@@ -142,23 +193,14 @@ class UpdateChecker {
     }
     final String body;
     try {
-      body = await response.text(timeout: _timeout);
+      final listing = endpoint.kind == EndpointKind.githubApi && !sources.legacy;
+      body = await response.text(timeout: _timeout, maxBytes: (listing ? 8 : 2) * 1024 * 1024);
     } on Object {
       return CheckFailure.network;
     }
     try {
-      final json = jsonDecode(body);
-      // A preview can have a regular version tag. GitHub's flag is authoritative.
-      if (endpoint.kind == EndpointKind.githubApi && json is Map && json['prerelease'] == true) {
-        return CheckFailure.noRelease;
-      }
-      return switch (endpoint.kind) {
-        EndpointKind.githubApi => parseGithubRelease(json),
-        EndpointKind.manifest => parseUpdateManifest(json, base: endpoint.url),
-      };
-    } on Object {
-      // FormatException, or a TypeError from a field of the wrong type. Some
-      // mirrors answer 200 with an HTML error page.
+      return (json: jsonDecode(body), links: response.headers['link']);
+    } on FormatException {
       return CheckFailure.badResponse;
     }
   }

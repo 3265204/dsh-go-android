@@ -1,9 +1,9 @@
 // Run using the installed ARM64 APK, with no inherited account or workspace.
 import assert from 'node:assert/strict'
 import { execFile, spawnSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { once } from 'node:events'
 import { promisify } from 'node:util'
 import { pathToFileURL } from 'node:url'
@@ -23,7 +23,13 @@ const run = (name, args, status = 0) => {
 try {
   await mkdir(repo, { recursive: true })
   Object.assign(process.env, { HOME: home, TMPDIR: tmp, DSH_GO_RUNTIME_ROOT: tmp, PATH: '/system/bin' })
+  const tools = join(tmp, 'tmp/dsh-tools')
+  await mkdir(join(tools, 'bin'), { recursive: true })
+  await writeFile(join(tools, 'bin/bash'), 'old shell wrapper', { mode: 0o700 })
   await import(entry)
+  for (const name of ['bash', 'python', 'python3', 'git', 'git-remote-https', 'node', 'pnpm', 'pip3', 'pip']) {
+    assert.equal(dirname(await realpath(join(tools, 'bin', name))), dirname(process.execPath), name)
+  }
   assert.equal(run('bash', ['-c', 'a=(甲 乙); printf "%s" "$1" ":" "$BASH_VERSINFO" ":" "${a[1]}"', '_', 'a b']), 'a b:5:乙')
   assert.equal(run('bash', ['-c', 'echo partial; exit 13'], 13), 'partial\n')
   // Include the final newline when exercising the pipe and temporary-file paths.
@@ -78,9 +84,8 @@ try {
   }
   console.log('Git commit, clone, fetch, unknown branch and HTTP transport passed')
 
-  const tools = join(tmp, 'tmp/dsh-tools')
-  await rm(join(tools, 'commands/bash'))
-  await symlink('/old/location', join(tools, 'commands/bash'))
+  await rm(join(tools, 'bin/bash'))
+  await symlink('/old/location', join(tools, 'bin/bash'))
   await import(entry + '?upgrade')
   assert.equal(run('bash', ['-c', 'echo updated']), 'updated\n')
   await rm(join(tools, 'bin'), { recursive: true })

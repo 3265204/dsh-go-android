@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { createServer as createSocket } from 'node:net'
 import { join, resolve } from 'node:path'
@@ -315,9 +315,9 @@ async function verifyPhoneChat() {
   console.log('PASS phone skills, permission switch, prompt, streaming reply and durable history')
 }
 
-// Present a real conversation to a fresh profile using the pre-Node project key.
+// Present a real conversation to a fresh profile using its original project key.
 // The header needs its own Zstandard frame. Do not rewrite message text or paths in it.
-async function verifyLegacyChat(sessionId, title) {
+async function verifyLegacyChat(sessionId, title, oldCwd, image) {
   const sessions = join(home, '.dsh/sessions')
   const match = (await readdir(sessions, { recursive: true })).filter(
     p => p.endsWith('/' + sessionId + '/session.v4.jsonl.zstd'),
@@ -328,16 +328,18 @@ async function verifyLegacyChat(sessionId, title) {
   const header = JSON.parse(first)
   assert.equal(header.cwd, cwd)
   assert.ok(events.length > 1)
-  header.cwd = '/root/workspace'
+  header.cwd = oldCwd
   const oldBytes = Buffer.concat([
     zstdCompressSync(JSON.stringify(header) + '\n'),
     zstdCompressSync(events.join('\n') + '\n'),
   ])
-  const dshHome = join(tmp, 'legacy')
-  const dir = join(dshHome, 'sessions/--root-workspace--', sessionId)
+  const dshHome = await mkdtemp(join(tmp, 'legacy-'))
+  const project = '--' + oldCwd.slice(1).replaceAll('/', '-') + '--'
+  const dir = join(dshHome, 'sessions', project, sessionId)
   const log = join(dir, 'session.v4.jsonl.zstd')
   await mkdir(dir, { recursive: true })
   await writeFile(log, oldBytes)
+  if (image) await cp(join(home, '.dsh/attachments'), join(dshHome, 'attachments'), { recursive: true })
   const rpc = await start({ dshHome })
   assert.equal(await rpc('workspace/initializeDefault'), undefined)
   const [row] = (await rpc('session/list', { _request: {} })).items
@@ -346,6 +348,11 @@ async function verifyLegacyChat(sessionId, title) {
   assert.equal(row.cwd, cwd)
   const projections = await rpc('session/projections', { request: { sessionId } })
   assert.equal(projections.values.title, title)
+  assert.equal(projections.values.workingDirectory, cwd)
+  if (image) {
+    const stored = await rpc('session/attachment', { request: { sessionId, attachment: image } })
+    assert.equal('sha256:' + createHash('sha256').update(Buffer.from(stored.data, 'base64')).digest('hex'), image.attachmentId)
+  }
   const page = await rpc('session/events', {
     request: { address: { kind: 'session', sessionId }, throughSeq: projections.asOfSeq },
   })
@@ -649,7 +656,8 @@ async function verify() {
   assert.ok((await restored('session/list', { _request: {} })).items.some(row => row.sessionId === sessionId))
   console.log('Workspace recovery and return to the main index passed')
   await stop()
-  await verifyLegacyChat(sessionId, title)
+  await verifyLegacyChat(sessionId, title, '/root/workspace')
+  await verifyLegacyChat(sessionId, title, '/data/user/0/dsh.go.android/files/runtime/rootfs/root/workspace', image)
   const { verifyPlugins } = await import('./test_native_plugins.mjs')
   await verifyPlugins({ root, tmp, home, start, stop })
   if (!existsSync(safeOverlay)) {

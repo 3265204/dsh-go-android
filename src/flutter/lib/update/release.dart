@@ -22,11 +22,13 @@ enum ApkFlavor {
   };
 }
 
-/// File name of the APK for [version] and [flavor]: `dsh-android-1.2.0-arm64.apk`.
+/// File name of the APK for [version] and [flavor] on the selected package line.
 /// No build number: GitHub rewrites `+` in asset names.
-String apkAssetName(AppVersion version, ApkFlavor flavor) => 'dsh-android-${version.name}-${flavor.name}.apk';
+String apkAssetName(AppVersion version, ApkFlavor flavor, {bool legacy = legacyBuild}) =>
+    '${legacy ? 'dsh-android' : 'minnow'}-${version.name}-${flavor.name}.apk';
 
-final _apkAssetPattern = RegExp(r'^dsh-(?:android|go-android|go)-(.+)-(arm64|x64)\.apk$');
+final _legacyApk = RegExp(r'^dsh-(?:android|go-android|go)-(.+)-(arm64|x64)\.apk$');
+final _minnowApk = RegExp(r'^minnow-(.+)-(arm64|x64)\.apk$');
 
 /// What a manifest may name a file: it becomes a path in the download
 /// directory, so nothing that climbs out of it.
@@ -109,6 +111,7 @@ class ReleaseInfo {
     this.publishedAt,
     this.pageUrl,
     this.checksumsUrl,
+    this.manifestUrl,
     this.patches = const {},
   });
 
@@ -129,6 +132,9 @@ class ReleaseInfo {
   /// `SHA256SUMS` of this release, used when an asset carries no digest.
   final Uri? checksumsUrl;
 
+  /// Optional metadata attached directly to a versioned GitHub release.
+  final Uri? manifestUrl;
+
   /// Deltas to each flavor's APK, by the installed APK they start from.
   final Map<ApkFlavor, List<ReleasePatch>> patches;
 
@@ -137,6 +143,36 @@ class ReleaseInfo {
   /// [flavor]'s patch from the installed APK hashing to [installed].
   ReleasePatch? patchFor(ApkFlavor? flavor, String? installed) =>
       installed == null ? null : patches[flavor]?.where((p) => p.from == installed).firstOrNull;
+
+  /// Enrich this release with build numbers, notes and deltas for the same published APKs only.
+  ReleaseInfo withManifest(ReleaseInfo extra) {
+    if (extra.tag != tag || extra.version.name != version.name || extra.apks.length != apks.length) return this;
+    final merged = <ApkFlavor, ReleaseAsset>{};
+    for (final MapEntry(key: flavor, value: apk) in apks.entries) {
+      final other = extra.apks[flavor];
+      if (other == null || other.name != apk.name) return this;
+      if (other.sha256 != null && apk.sha256 != null && other.sha256 != apk.sha256) return this;
+      if (other.size != null && apk.size != null && other.size != apk.size) return this;
+      merged[flavor] = ReleaseAsset(
+        name: apk.name,
+        url: apk.url,
+        size: apk.size ?? other.size,
+        sha256: apk.sha256 ?? other.sha256,
+      );
+    }
+    return ReleaseInfo(
+      version: extra.version,
+      tag: tag,
+      apks: merged,
+      notes: extra.notes.isEmpty ? notes : extra.notes,
+      notesByLocale: extra.notesByLocale,
+      title: extra.title ?? title,
+      publishedAt: publishedAt,
+      pageUrl: pageUrl,
+      checksumsUrl: checksumsUrl,
+      patches: extra.patches,
+    );
+  }
 
   /// This release with [flavor]'s APK under [sha256] (one taken from
   /// `SHA256SUMS`, or kept from an earlier answer). Unchanged without that APK.
@@ -153,6 +189,7 @@ class ReleaseInfo {
       publishedAt: publishedAt,
       pageUrl: pageUrl,
       checksumsUrl: checksumsUrl,
+      manifestUrl: manifestUrl,
       patches: patches,
     );
   }
@@ -189,30 +226,42 @@ String? normalizeSha256(Object? value) {
   return RegExp(r'^[0-9a-f]{64}$').hasMatch(hex) ? hex : null;
 }
 
-/// Parses a GitHub `releases/latest` body. Throws [FormatException] when it
-/// isn't a usable release (draft, unparsable tag).
-ReleaseInfo parseGithubRelease(Object? json) {
+/// Parses one GitHub release without crossing Android package lines.
+ReleaseInfo parseGithubRelease(Object? json, {bool legacy = legacyBuild}) {
   if (json is! Map) throw const FormatException('release is not an object');
   if (json['draft'] == true) throw const FormatException('draft release');
   final tag = json['tag_name'];
-  final version = tag is String ? AppVersion.tryParse(tag) : null;
-  if (version == null) throw FormatException('unrecognised tag: $tag');
+  if (tag is! String) throw const FormatException('missing release tag');
+  final version = AppVersion.tryParse(legacy ? tag : tag.replaceFirst(minnowTagPrefix, ''));
+  if (version == null || !legacy && (version.isPreRelease || tag != '$minnowTagPrefix${version.name}')) {
+    throw FormatException('unrecognised tag: $tag');
+  }
   final apks = <ApkFlavor, ReleaseAsset>{};
   Uri? checksums;
+  Uri? manifest;
   for (final asset in (json['assets'] as List?)?.whereType<Map>() ?? const <Map>[]) {
     final name = asset['name'];
     final url = Uri.tryParse(asset['browser_download_url'] as String? ?? '');
     if (name is! String || url == null || !url.hasScheme) continue;
+    if (!legacy && (asset['state'] != null && asset['state'] != 'uploaded' || url != githubReleaseAsset(tag, name))) {
+      continue;
+    }
+    if (name == updateManifestName) {
+      manifest = url;
+      continue;
+    }
     if (name == checksumsName) {
       checksums = url;
       continue;
     }
-    final match = _apkAssetPattern.firstMatch(name);
+    final match = (legacy ? _legacyApk : _minnowApk).firstMatch(name);
     final flavor = ApkFlavor.fromName(match?.group(2));
     if (flavor == null || AppVersion.tryParse(match?.group(1))?.name != version.name) continue;
+    final canonical = apkAssetName(version, flavor, legacy: legacy);
+    if (!legacy && name != canonical) continue;
     // Prefer the current name, then the previous Android name, regardless of asset order.
     final existing = apks[flavor]?.name;
-    if (existing == apkAssetName(version, flavor)) continue;
+    if (existing == canonical) continue;
     if (existing != null && existing.startsWith('dsh-go-android-') && name.startsWith('dsh-go-')) continue;
     apks[flavor] = ReleaseAsset(
       name: name,
@@ -224,7 +273,7 @@ ReleaseInfo parseGithubRelease(Object? json) {
   final title = json['name'];
   return ReleaseInfo(
     version: version,
-    tag: tag as String,
+    tag: tag,
     apks: apks,
     // Release bodies edited on github.com come with CRLF line ends.
     notes: (json['body'] as String? ?? '').replaceAll('\r\n', '\n'),
@@ -232,30 +281,58 @@ ReleaseInfo parseGithubRelease(Object? json) {
     publishedAt: DateTime.tryParse(json['published_at'] as String? ?? ''),
     pageUrl: Uri.tryParse(json['html_url'] as String? ?? ''),
     checksumsUrl: checksums,
+    manifestUrl: manifest,
   );
+}
+
+/// GitHub lists both apps together, in publication order rather than version order.
+ReleaseInfo? newestMinnowRelease(Object? json) {
+  if (json is! List) throw const FormatException('expected a release list');
+  ReleaseInfo? best;
+  for (final entry in json.whereType<Map>()) {
+    if (entry['draft'] == true || entry['prerelease'] == true) continue;
+    final tag = entry['tag_name'];
+    if (tag is! String || !tag.startsWith(minnowTagPrefix)) continue;
+    try {
+      final release = parseGithubRelease(entry, legacy: false);
+      if (release.apks.isNotEmpty && (best == null || release.version.isNewerThan(best.version))) best = release;
+    } on FormatException {
+      // An unrelated or malformed release cannot hide the last complete one.
+    } on TypeError {
+      // Ignore a malformed list entry without discarding the rest of the page.
+    }
+  }
+  return best;
 }
 
 /// Parses an `update.json` manifest ([ReleaseInfo.toManifestJson]). Relative
 /// asset URLs resolve against [base] (the manifest's own URL); a missing URL
 /// means the GitHub release asset for the tag. Files named anything but a
 /// plain file name, and incomplete patch entries, are left out.
-ReleaseInfo parseUpdateManifest(Object? json, {Uri? base}) {
+ReleaseInfo parseUpdateManifest(Object? json, {Uri? base, bool legacy = legacyBuild}) {
   if (json is! Map) throw const FormatException('manifest is not an object');
   final schema = json['schema'];
   if (schema is num && schema.toInt() > 1) throw FormatException('unsupported manifest schema $schema');
   final version = AppVersion.tryParse(json['version'] as String?);
   if (version == null) throw FormatException('unrecognised version: ${json['version']}');
-  final tag = json['tag'] as String? ?? 'v${version.name}';
+  final tag = json['tag'] as String? ?? '${legacy ? 'v' : minnowTagPrefix}${version.name}';
+  if (legacy ? tag.startsWith(minnowTagPrefix) : tag.startsWith('v') && AppVersion.tryParse(tag) != null) {
+    throw const FormatException('wrong release line');
+  }
+  final foreignApk = legacy ? _minnowApk : _legacyApk;
   final apks = <ApkFlavor, ReleaseAsset>{};
   final assets = json['assets'];
   if (assets is Map) {
     for (final MapEntry(:key, :value) in assets.entries) {
       final flavor = ApkFlavor.fromName(key as String?);
       if (flavor == null || value is! Map) continue;
-      final name = value['name'] as String? ?? apkAssetName(version, flavor);
+      final name = value['name'] as String? ?? apkAssetName(version, flavor, legacy: legacy);
       final raw = value['url'] as String?;
       final url = raw == null ? githubReleaseAsset(tag, name) : (base?.resolve(raw) ?? Uri.tryParse(raw));
       if (url == null || !url.hasScheme || !_fileName.hasMatch(name)) continue;
+      if (foreignApk.hasMatch(name) || foreignApk.hasMatch(url.pathSegments.lastOrNull ?? '')) {
+        throw const FormatException('wrong APK line');
+      }
       apks[flavor] = ReleaseAsset(
         name: name,
         url: url,

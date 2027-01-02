@@ -13,6 +13,7 @@ import java.nio.file.LinkOption
  */
 object GuestFiles {
     private const val MAX_LINKS = 16
+    private val oldRoot = Regex("""^/data/(?:data|user/[0-9]+)/dsh\.go\.android/files/runtime/rootfs(?=/root(?:/|$))""")
 
     fun rootfs(context: Context): File = File(context.filesDir, "runtime/rootfs")
 
@@ -25,7 +26,10 @@ object GuestFiles {
         val rootPaths = listOf(rootfs.absolutePath, rootfs.canonicalPath)
         // Native media results already name the physical directory before any symlink is followed.
         val initialRoot = rootPaths.firstOrNull { path == it || path.startsWith("$it/") }
-        val pending = ArrayDeque(segments(if (initialRoot == null) path else path.removePrefix(initialRoot)))
+        // Imported messages keep their original text. Resolve their old home against this installation only.
+        val guest = if (initialRoot == null) oldRoot.replaceFirst(path, "") else path.removePrefix(initialRoot)
+        val pending = ArrayDeque(segments(guest))
+        if (initialRoot == null && guest != path && ".." in pending) return null
         val resolved = ArrayList<String>()
         var links = 0
         while (pending.isNotEmpty()) {

@@ -13,7 +13,15 @@ Minnow now uses a new Android application ID. You can install the default builds
 | `main` | Minnow | 小鱼同学 | `app.littlefish.android` |
 | `dev` | Minnow Dev | 小鱼同学 Dev | `app.littlefish.android.test` |
 
-**Keep the old app installed when switching package IDs.** Android installs the new package as a separate app. Chats, workspaces, settings and permissions do not transfer automatically. Export important conversations and back up your [workspace files](src/flutter/assets/skills/dsh-go-guide/en-03-engine-hosts.md) from the old app. Verify the backups before removing it.
+## Moving from DSH
+
+The releases will roll out in two stages. Check [Releases](https://github.com/DSH-Android-Community/dsh-android/releases) for available downloads. **Back up important data and keep DSH installed with its data intact.**
+
+1. Update the existing DSH installation (`dsh.go.android`) to `v1.1.4`. Once `minnow-v1.0.0` is available, install Minnow alongside DSH. Import requires matching signing certificates.
+2. In DSH, enable **DSH data directory (maintenance mode)** under **Settings → Local engine** and stop editing files. **Before installing the Minnow engine**, choose **Import from DSH** and select the `root` folder in DSH data.
+3. Turn off maintenance mode in DSH, finish engine setup in Minnow and check your chats, attachments and workspace before removing DSH. You can retry a cancelled or failed import. Existing Minnow data stays intact.
+
+Import copies local chats, attachments, the default workspace, regular skills, personal instructions and some UI settings visible through the DSH document provider. External directories, symbolic links, certain filenames and phone skill records need separate attention. Sign in again, configure model keys and plugins, and grant permissions as needed.
 
 ## Install and use
 

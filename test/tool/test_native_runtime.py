@@ -5,6 +5,7 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -89,6 +90,55 @@ class NativeRuntimeTest(unittest.TestCase):
         self.assertEqual(archive["uncompressedBytes"], 4098)
         # Three data blocks, two file inodes, one directory with its inode.
         self.assertEqual(archive["installBytes"], 7 * 4096)
+
+    @unittest.skipUnless(sys.platform == "linux", "The APK command launcher uses the Linux auxiliary vector")
+    def test_apk_command_aliases(self):
+        root = self.assets.parent / "中文 workspace"
+        libs = root / "apk"
+        libs.mkdir(parents=True)
+        subprocess.run(["cc", "-Wall", "-Werror", NATIVE / "command.c", "-o", libs / "libdshcmd.so"], check=True)
+        for name, program in (("bash", "bash"), ("node", "node"), ("python", sys.executable),
+                              ("git", "git"), ("gitremote", "git")):
+            (libs / f"libdsh{name}.so").symlink_to(shutil.which(program))
+
+        tools = root / "tmp/dsh-tools"
+        bin_dir = tools / "bin"
+        bin_dir.mkdir(parents=True)
+        (bin_dir / "bash").write_text("old shell wrapper")
+        (bin_dir / "pip").symlink_to("/previous/apk/libdshcmd.so")
+        entry = self.modules / "@dsh-go/tools/tools.mjs"
+        entry.parent.mkdir(parents=True)
+        shutil.copyfile(NATIVE / "tools.mjs", entry)
+        (entry.parent / "python.json").write_text('{"extensions": [], "pip": "pip.whl"}')
+        pnpm = self.modules / "pnpm/bin/pnpm.mjs"
+        pnpm.parent.mkdir(parents=True)
+        pnpm.write_text("console.log(JSON.stringify(process.argv.slice(2)))")
+        office = self.modules.parent / "dsh/node_modules/@deepseek-ai/libreoffice-kit/lib/cli.js"
+        office.parent.mkdir(parents=True)
+        office.write_text("console.log(JSON.stringify([process.env.XDG_DATA_DIRS, ...process.argv.slice(2)]))")
+        (root / "pip.py").write_text("import json, sys; print(json.dumps(sys.argv[1:]))")
+
+        def refresh():
+            subprocess.run([shutil.which("node"), "--input-type=module", "-e",
+                            "process.execPath = process.argv[1]; await import(process.argv[2])",
+                            libs / "libdshnode.so", entry.as_uri()], env={"DSH_GO_RUNTIME_ROOT": str(root)}, check=True)
+
+        refresh()
+        for alias in bin_dir.iterdir():
+            self.assertTrue(alias.is_symlink(), alias.name)
+            self.assertEqual(alias.readlink().parent, libs)
+        # Subprocesses have no DSH_* environment and can launch by bare name from a different cwd.
+        args = ["中文 text", "", "$HOME", "a;b", "-v"]
+        for command, prefix in [("pip", []), ("pip3", []), ("pnpm", ["--config.package-import-method=copy"]),
+                                ("dsoffice", ["/system"])]:
+            with self.subTest(command=command):
+                stdout = subprocess.check_output([command, *args], cwd=self.assets,
+                                                 env={"PATH": str(bin_dir), "PYTHONPATH": str(root)})
+                self.assertEqual(json.loads(stdout), prefix + args)
+        office.unlink()
+        refresh()
+        self.assertFalse((bin_dir / "dsoffice").is_symlink())
+        self.assertFalse((tools / "commands/office.js").is_symlink())
 
     def test_overlay_rejects_symlinks_and_empty_input(self):
         with self.assertRaisesRegex(ValueError, "No runtime files"):

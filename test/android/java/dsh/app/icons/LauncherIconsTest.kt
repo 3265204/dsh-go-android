@@ -66,15 +66,22 @@ class LauncherIconsTest {
     @Test fun staticShortcutAndNativeActionsBelongToTheSelectedPackage() {
         val base = BuildConfig.BASE_APPLICATION_ID
         val pkg = BuildConfig.APPLICATION_ID
-        assertEquals("app.littlefish.android", base)
+        assertEquals(if (BuildConfig.LEGACY_BUILD) "dsh.go.android" else "app.littlefish.android", base)
+        if (BuildConfig.LEGACY_BUILD) {
+            assertEquals(base, pkg)
+            assertEquals("1.1.4", BuildConfig.VERSION_NAME)
+        } else {
+            val version = File("../../pubspec.yaml").readLines().single { it.startsWith("version:") }
+            assertEquals(version.substringAfter(':').substringBefore('+').trim(), BuildConfig.VERSION_NAME)
+        }
         assertTrue(pkg in setOf(base, "$base.test", "$base.run"))
         assertEquals(pkg != "$base.test", BuildConfig.SELF_UPDATE_ENABLED)
         assertEquals("$pkg.action.NEW_CHAT", EntryActivity.ACTION_NEW_CHAT)
         val shortcuts = DocumentBuilderFactory.newInstance().newDocumentBuilder()
             .parse(File("src/main/res/xml/shortcuts.xml"))
         val intent = shortcuts.getElementsByTagName("intent").item(0) as Element
-        assertEquals(base, intent.getAttribute("android:targetPackage"))
-        assertEquals("$base.action.NEW_CHAT", intent.getAttribute("android:action"))
+        assertEquals("app.littlefish.android", intent.getAttribute("android:targetPackage"))
+        assertEquals("app.littlefish.android.action.NEW_CHAT", intent.getAttribute("android:action"))
     }
 
     @Test fun bothRefreshStatesKeepTheCommonTargetEnabled() {

@@ -28,9 +28,9 @@ void main() {
       _ => '',
     };
     AppLocale.use(AppLocale.zhCN);
-    expect(AppInfo.name, '小鱼同学$suffix');
+    expect(AppInfo.name, legacyBuild ? 'DSH' : '小鱼同学$suffix');
     AppLocale.use(AppLocale.en);
-    expect(AppInfo.name, 'Minnow$suffix');
+    expect(AppInfo.name, legacyBuild ? 'DSH' : 'Minnow$suffix');
     expect(appBuildName, isNotNull);
     expect(AppInfo.version, [appBuildName, ?appBuildNumber].join('+'));
   });
@@ -42,7 +42,7 @@ void main() {
     expect(phoneOutputDir, '/sdcard/Download/DSH-Android');
   });
 
-  test('the current APK wins over both older names in any order', () {
+  test('on the original package line, the current APK wins over both older names in any order', () {
     const current = 'dsh-android-1.1.2-arm64.apk';
     const previous = 'dsh-go-android-1.1.2-arm64.apk';
     const legacy = 'dsh-go-1.1.2-arm64.apk';
@@ -57,7 +57,7 @@ void main() {
           for (final name in [...names, 'dsh-android-1.1.1-x64.apk', 'dsh-android-1.1.2-arm64.apk.tmp'])
             {'name': name, 'browser_download_url': githubReleaseAsset('v1.1.2', name).toString()},
         ],
-      });
+      }, legacy: true);
       expect(release.apkFor(ApkFlavor.arm64)?.name, current);
       expect(release.apkFor(ApkFlavor.x64), isNull);
     }
@@ -68,7 +68,7 @@ void main() {
       final http = _PreviewOnly(status);
       final result = await UpdateChecker(
         http: http,
-        sources: buildUpdateSources(mirror: ''),
+        sources: buildUpdateSources(mirror: '', legacy: true),
       ).check();
       expect((result as CheckFailed).failure, CheckFailure.noRelease);
       expect(http.requests, [githubLatestAsset('update.json'), githubLatestApi]);
@@ -118,17 +118,17 @@ void main() {
           for (final name in names)
             {'name': name, 'browser_download_url': githubReleaseAsset('v1.0.1', name).toString()},
         ],
-      });
+      }, legacy: true);
       expect(release.apkFor(ApkFlavor.arm64)?.name, fork);
       expect(release.apkFor(ApkFlavor.x64), isNull);
     }
   });
 
-  test('unnamed update manifest assets resolve to the Android release', () {
+  test('unnamed update manifest assets resolve to the original Android release for the transition APK', () {
     final release = parseUpdateManifest({
       'version': '1.1.2',
       'assets': {'arm64': <String, dynamic>{}},
-    });
+    }, legacy: true);
     expect(release.apkFor(ApkFlavor.arm64)?.url, githubReleaseAsset('v1.1.2', 'dsh-android-1.1.2-arm64.apk'));
   });
 

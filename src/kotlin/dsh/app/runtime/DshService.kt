@@ -100,17 +100,6 @@ class DshService : Service() {
                 val taskId = intent.data?.takeIf { it.scheme == PHONE_TASK_SCHEME }?.schemeSpecificPart?.toLongOrNull()
                 if (taskId != null) PhoneControl.get(this).pauseTask(taskId, intent.getBooleanExtra(EXTRA_PAUSE, true))
             }
-            ACTION_PHONE_BACK -> {
-                // A tap on the live activity: back to the chat, as the floating bar's 返回小鱼同学 — a task on
-                // the person's own screen pauses first, or it would go on tapping in the app itself.
-                val taskId = intent.data?.takeIf { it.scheme == PHONE_TASK_SCHEME }?.schemeSpecificPart?.toLongOrNull()
-                if (taskId != null) {
-                    val control = PhoneControl.get(this)
-                    val live = control.liveTask()?.takeIf { it.id == taskId }
-                    if (live != null && !live.paused && control.background.previewTarget(taskId) == null) control.pauseTask(taskId, true)
-                    control.reopen(control.taskSession(taskId), null)
-                }
-            }
             ACTION_STOP -> {
                 if (controller.phase != RuntimeController.Phase.INSTALLING) {
                     val expected = if (intent.hasExtra(EXTRA_STOP_GENERATION))
@@ -264,7 +253,6 @@ class DshService : Service() {
         const val ACTION_STOP = "${BuildConfig.APPLICATION_ID}.STOP"
         const val ACTION_PHONE_STOP = "${BuildConfig.APPLICATION_ID}.PHONE_STOP"
         const val ACTION_PHONE_PAUSE = "${BuildConfig.APPLICATION_ID}.PHONE_PAUSE"
-        const val ACTION_PHONE_BACK = "${BuildConfig.APPLICATION_ID}.PHONE_BACK"
         private const val PHONE_TASK_SCHEME = "dsh-phone-task"
         private const val EXTRA_PAUSE = "pause"
         private const val EXTRA_STOP_GENERATION = "stopGeneration"
@@ -278,10 +266,6 @@ class DshService : Service() {
         /** 暂停 ([pause]) or 继续 for exactly [taskId], from the live activity. */
         fun phonePauseIntent(context: Context, taskId: Long, pause: Boolean): Intent = Intent(context, DshService::class.java)
             .setAction(ACTION_PHONE_PAUSE).setData(Uri.fromParts(PHONE_TASK_SCHEME, taskId.toString(), null)).putExtra(EXTRA_PAUSE, pause)
-
-        /** A tap on the live activity for [taskId]: back to its chat, the task paused first when it is on the person's screen. */
-        fun phoneBackIntent(context: Context, taskId: Long): Intent = Intent(context, DshService::class.java)
-            .setAction(ACTION_PHONE_BACK).setData(Uri.fromParts(PHONE_TASK_SCHEME, taskId.toString(), null))
 
         /** With [ACTION_INSTALL_DONE]: the unpack finished (true) or stopped. */
         const val EXTRA_INSTALL_OK = "ok"

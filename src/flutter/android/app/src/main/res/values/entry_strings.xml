@@ -2,6 +2,8 @@
 <!-- Launcher shortcuts and the Quick Settings tile (shortcuts/, tile/). Own file so other
      modules' string edits never collide with it. English here, Chinese in values-zh/. -->
 <resources>
+    <string name="legacy_app_name">DSH</string>
+    <string name="legacy_phone_a11y_label">DSH Phone Control</string>
     <string name="app_name">Minnow</string>
     <string name="test_app_name">Minnow Dev</string>
     <string name="run_app_name">Minnow Run</string>

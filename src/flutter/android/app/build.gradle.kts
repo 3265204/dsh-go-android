@@ -33,7 +33,13 @@ val hasWholeReleaseKey = listOf("storeFile", "keyAlias").all { !keyProps.getProp
     listOf("storePassword", "keyPassword").all { !keyProps.getProperty(it).isNullOrEmpty() } &&
     file(keyProps.getProperty("storeFile")).isFile
 
-val baseApplicationId = "app.littlefish.android"
+val minnowId = "app.littlefish.android"
+val legacyBuild = when (providers.environmentVariable("DSH_LEGACY_BUILD").orNull) {
+    null, "", "0" -> false
+    "1" -> true
+    else -> error("DSH_LEGACY_BUILD must be 0 or 1")
+}
+val baseApplicationId = if (legacyBuild) "dsh.go.android" else minnowId
 
 // Keep the branch default in gradle.properties so IDE and source archive builds agree.
 val runBuild = providers.environmentVariable("DSH_RUN_BUILD").orNull == "1"
@@ -43,25 +49,22 @@ val sideBuild = when (providers.environmentVariable("DSH_SIDE_BUILD").orNull) {
     "0" -> false
     else -> error("DSH_SIDE_BUILD must be 0 or 1")
 }
+check(!legacyBuild || (!runBuild && !sideBuild)) { "The DSH transition build must use its original package" }
 check(!sideBuild || !runBuild) { "Choose only one DSH build track" }
 val variantSuffix = when {
     runBuild -> ".run"
     sideBuild -> ".test"
     else -> ""
 }
-// Pass the same track to Flutter without discarding the caller's other --dart-define flags.
+// Choose both identities together. local.properties may still contain the other package's version.
+val packageVersion = if (legacyBuild) "1.1.4" else rootProject.file("../pubspec.yaml").readLines()
+    .single { it.startsWith("version:") }.substringAfter(':').substringBefore('+').trim()
 val track = variantSuffix.removePrefix(".").ifEmpty { "main" }
-val trackDefine = Base64.getEncoder().encodeToString("DSH_APP_TRACK=$track".toByteArray())
-extra["dart-defines"] = listOfNotNull(findProperty("dart-defines")?.toString()?.takeIf { it.isNotEmpty() }, trackDefine)
-    .joinToString(",")
 
-// Static shortcuts name their target package literally; side/run
-// resources get a copy naming their own, and run builds also get a distinct
-// warm amber adaptive-icon background (registered further down).
 abstract class VariantResources : DefaultTask() {
     @get:InputFile abstract val sourceShortcuts: RegularFileProperty
     @get:Input abstract val baseId: Property<String>
-    @get:Input abstract val suffix: Property<String>
+    @get:Input abstract val targetPackage: Property<String>
     @get:Input abstract val generateRunIconBackground: Property<Boolean>
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
 
@@ -75,7 +78,7 @@ abstract class VariantResources : DefaultTask() {
         val root = outputDir.get().asFile
         val xmlDir = root.resolve("xml")
         xmlDir.mkdirs()
-        xmlDir.resolve("shortcuts.xml").writeText(text.replace(main, main + suffix.get()))
+        xmlDir.resolve("shortcuts.xml").writeText(text.replace(main, targetPackage.get()))
         if (generateRunIconBackground.get()) {
             val drawableDir = root.resolve("drawable")
             drawableDir.mkdirs()
@@ -120,6 +123,20 @@ fun buildMinuteVersionCode(): Int {
     return (t.year - 2026) * 100_000_000 + t.monthValue * 1_000_000 + t.dayOfMonth * 10_000 + t.hour * 100 + t.minute
 }
 
+val packageBuild = flutter.versionCode.takeIf { it > 1 } ?: buildMinuteVersionCode()
+val fixedDefines = mapOf(
+    "DSH_APP_TRACK" to track,
+    "DSH_LEGACY_BUILD" to legacyBuild.toString(),
+    "FLUTTER_BUILD_NAME" to packageVersion,
+    "FLUTTER_BUILD_NUMBER" to packageBuild.toString(),
+)
+val userDefines = findProperty("dart-defines")?.toString().orEmpty().split(",").filter {
+    it.isNotEmpty() && String(Base64.getDecoder().decode(it)).substringBefore('=') !in fixedDefines
+}
+extra["dart-defines"] = (userDefines + fixedDefines.map { (name, value) ->
+    Base64.getEncoder().encodeToString("$name=$value".toByteArray())
+}).joinToString(",")
+
 android {
     namespace = "dsh.app"
     sourceSets["main"].java.srcDirs("../../../kotlin")
@@ -146,6 +163,7 @@ android {
 
     defaultConfig {
         applicationId = baseApplicationId
+        buildConfigField("boolean", "LEGACY_BUILD", legacyBuild.toString())
         buildConfigField("String", "BASE_APPLICATION_ID", "\"$baseApplicationId\"")
         testInstrumentationRunner = "android.test.InstrumentationTestRunner"
         // Android's default test APK ID for main would collide with the Dev app.
@@ -154,6 +172,7 @@ android {
         // The release feed has no APK compatible with the isolated test package.
         buildConfigField("boolean", "SELF_UPDATE_ENABLED", (!sideBuild).toString())
         val label = when {
+            legacyBuild -> "@string/legacy_app_name"
             runBuild -> "@string/run_app_name"
             sideBuild -> "@string/test_app_name"
             else -> "@string/app_name"
@@ -162,19 +181,21 @@ android {
         manifestPlaceholders["launcherLabel"] = label
         // Keep the same media directory when the user switches UI languages.
         val albumName = when {
+            legacyBuild -> "DSH for Android"
             runBuild -> "Minnow Run"
             sideBuild -> "Minnow Dev"
             else -> "Minnow"
         }
         buildConfigField("String", "ALBUM_NAME", "\"$albumName\"")
-        manifestPlaceholders["phoneA11yLabel"] =
-            if (sideBuild) "@string/test_phone_a11y_label" else "@string/phone_a11y_label"
+        manifestPlaceholders["phoneA11yLabel"] = when {
+            legacyBuild -> "@string/legacy_phone_a11y_label"
+            sideBuild -> "@string/test_phone_a11y_label"
+            else -> "@string/phone_a11y_label"
+        }
         minSdk = 26
-        // Preserve the existing shared-storage permission model during the engine migration.
-        targetSdk = 28
-        versionCode = flutter.versionCode.takeIf { it > 1 } ?: buildMinuteVersionCode()
-        // The updater compares the downloaded APK's own name to its release tag.
-        versionName = flutter.versionName
+        targetSdk = 36
+        versionCode = packageBuild
+        versionName = packageVersion
     }
 
     flavorDimensions += "abi"
@@ -220,11 +241,6 @@ android {
             "META-INF/*.version",
             "kotlin-tooling-metadata.json",
         )
-    }
-
-    lint {
-        // targetSdk 28 is deliberate (see docs/architecture.md); not a Play build.
-        disable += "ExpiredTargetSdkVersion"
     }
 
     androidResources {
@@ -305,15 +321,15 @@ dependencies {
 
 }
 
-if (variantSuffix.isNotEmpty()) {
+if (legacyBuild || variantSuffix.isNotEmpty()) {
     val variantResources = tasks.register<VariantResources>("variantResources") {
         sourceShortcuts.set(file("src/main/res/xml/shortcuts.xml"))
-        baseId.set(baseApplicationId)
-        suffix.set(variantSuffix)
+        baseId.set(minnowId)
+        targetPackage.set(baseApplicationId + variantSuffix)
         generateRunIconBackground.set(runBuild)
-        outputDir.set(layout.buildDirectory.dir(if (runBuild) "generated/run-res" else "generated/side-res"))
+        outputDir.set(layout.buildDirectory.dir("generated/$baseApplicationId-$track-res"))
     }
-    // Generated resources sit above main's for every side/run variant.
+    // Keep the shortcut action and target aligned for both package families.
     androidComponents.onVariants(androidComponents.selector().all()) { variant ->
         variant.sources.res?.addGeneratedSourceDirectory(variantResources, VariantResources::outputDir)
     }
@@ -405,7 +421,7 @@ abstract class VerifyRuntimeBundle : DefaultTask() {
         val extensions = engine["pythonExtensions"] as List<*>
         val libs = setOf(
             "libnode.so", "libc++_shared.so", "libdshnode.so", "libdshfs.so", "libdshpty.so",
-            "libdshbash.so", "libdshgit.so", "libdshgitremote.so", "libdshpython.so",
+            "libdshbash.so", "libdshcmd.so", "libdshgit.so", "libdshgitremote.so", "libdshpython.so",
             "libpython3.14.so", "libcrypto_python.so", "libssl_python.so", "libsqlite3_python.so",
         ) + extensions.map { "libdshpy_$it.so" }
         val dir = root.resolve("jniLibs/$target")

@@ -1,13 +1,16 @@
 --- /dev/null
 +++ b/node_modules/@deepseek-ai/android-native-paths.mjs
-@@ -0,0 +1,13 @@
-+// Map only the old app home. Shared storage and native absolute paths already
-+// name their real locations. Never rewrite messages, arbitrary strings or log IDs.
+@@ -0,0 +1,16 @@
++// Pre-Node sessions use /root. Later versions recorded the old package's
++// physical home. Translate directory fields only, preserving the log's identity.
 +const root = process.env.DSH_GO_RUNTIME_ROOT;
++const oldRoot = /^\/data\/(?:data|user\/[0-9]+)\/dsh\.go\.android\/files\/runtime\/rootfs/;
 +export function localDirectory(path) {
-+	if (!root || !path || !(path === "/root" || path.startsWith("/root/"))) return path;
-+	if (path.split("/").includes("..")) return path;
-+	return root + path;
++	if (!root || !path) return path;
++	const guest = path.replace(oldRoot, "");
++	if (guest !== "/root" && !guest.startsWith("/root/")) return path;
++	if (guest.split("/").includes("..")) return path;
++	return root + guest;
 +}
 +
 +export function localHeader(header) {

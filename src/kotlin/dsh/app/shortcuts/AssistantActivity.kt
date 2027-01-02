@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
@@ -76,6 +77,11 @@ class AssistantActivity : Activity() {
         root.addView(panel, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         panel.motion.install(root)
         setContentView(root)
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) {
+                handleBack()
+            }
+        }
         AssistantBridge.attach(this)
         if (!voiceAtLaunch) panel.focusInput()
     }
@@ -300,8 +306,10 @@ class AssistantActivity : Activity() {
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean = closing || super.dispatchTouchEvent(ev)
 
-    @Deprecated("Legacy back dispatch for the application's target SDK")
-    override fun onBackPressed() = if (editor != null) closeEditor() else dismissPanel()
+    @Deprecated("Legacy back dispatch through Android 12")
+    override fun onBackPressed() = handleBack()
+
+    private fun handleBack() = if (editor != null) closeEditor() else dismissPanel()
 
     internal fun dismissPanel() {
         if (closing) return
@@ -316,6 +324,8 @@ class AssistantActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
+        // A permission screen can temporarily cover the entire activity.
+        if (awaitingMic && !isFinishing) return
         capture?.close()
         capture = null
         if (!isFinishing) finish()

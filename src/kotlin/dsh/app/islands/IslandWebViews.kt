@@ -21,18 +21,17 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 
 /**
- * What the islands need from a WebView that webview_flutter doesn't do: `prefers-color-scheme`
- * that follows the app, text zoom from the app's text scale, and surviving a renderer crash.
+ * Keep author-provided themes, apply text zoom from the app's text scale and survive renderer crashes.
  */
 object IslandWebViews {
-    /**
-     * The page reports `prefers-color-scheme` as the app's mode and draws its own dark theme;
-     * nothing is darkened by the WebView itself. The app targets SDK 28, where force dark is the
-     * switch for that media query (algorithmic darkening is the API 33+ one).
-     */
+    /** Current WebViews derive prefers-color-scheme from the Android theme. Older ones need force dark. */
     @Suppress("DEPRECATION")
     fun setDark(webView: WebView, dark: Boolean) {
         val settings = webView.settings
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, false)
+            return
+        }
         if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK_STRATEGY)) {
             WebSettingsCompat.setForceDarkStrategy(settings, WebSettingsCompat.DARK_STRATEGY_WEB_THEME_DARKENING_ONLY)
         }

@@ -29,6 +29,7 @@ class RuntimePlugin :
     ActivityAware,
     MethodChannel.MethodCallHandler,
     EventChannel.StreamHandler,
+    PluginRegistry.ActivityResultListener,
     PluginRegistry.RequestPermissionsResultListener {
 
     private lateinit var methods: MethodChannel
@@ -41,6 +42,7 @@ class RuntimePlugin :
     private var activity: ActivityPluginBinding? = null
     private var pendingCalendarResult: MethodChannel.Result? = null
     private var pendingStorageResult: MethodChannel.Result? = null
+    private var pendingAllFilesResult: MethodChannel.Result? = null
     private var pendingLocationResult: (() -> Unit)? = null
     private val protection get() = AndroidBackgroundProtection.get(appContext)
     private var managedSkillOwner: ManagedSkillOwner? = null
@@ -89,18 +91,25 @@ class RuntimePlugin :
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         activity = binding
+        binding.addActivityResultListener(this)
         binding.addRequestPermissionsResultListener(this)
     }
 
-    override fun onDetachedFromActivityForConfigChanges() = onDetachedFromActivity()
-
-    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) = onAttachedToActivity(binding)
-
-    override fun onDetachedFromActivity() {
+    override fun onDetachedFromActivityForConfigChanges() {
+        activity?.removeActivityResultListener(this)
         activity?.removeRequestPermissionsResultListener(this)
         activity = null
         finishLocationRequest()
         finishCalendarRequest()
+    }
+
+    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) = onAttachedToActivity(binding)
+
+    override fun onDetachedFromActivity() {
+        onDetachedFromActivityForConfigChanges()
+        // Only a permanent detach cancels storage requests. Rotation transfers their callbacks.
+        finishStorageRequest()
+        finishAllFilesRequest(opened = false)
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -267,10 +276,7 @@ class RuntimePlugin :
             "requestStorage" -> requestStorage(result)
             "calendarGranted" -> result.success(calendarGranted())
             "requestCalendar" -> requestCalendar(result)
-            "openAllFilesAccess" -> {
-                val intent = PhoneStorage.allFilesAccessIntent(appContext)
-                result.success(intent != null && runCatching { appContext.startActivity(intent) }.isSuccess)
-            }
+            "openAllFilesAccess" -> openAllFilesAccess(result)
             else -> result.notImplemented()
         }
     }
@@ -336,16 +342,55 @@ class RuntimePlugin :
         if (cm.activeNetwork == null) null else cm.isActiveNetworkMetered
     }.getOrNull()
 
-    /** Asks for READ/WRITE_EXTERNAL_STORAGE; answers with the resulting status map. */
+    /** Android 11+ uses a separate settings screen, never the legacy permission prompt. */
     private fun requestStorage(result: MethodChannel.Result) {
-        if (PhoneStorage.isGranted(appContext)) return result.success(PhoneStorage.status(appContext))
+        if (!PhoneStorage.access(appContext).canRequestWrite) return result.success(PhoneStorage.status(appContext))
         val host: Activity = activity?.activity ?: return result.error("no_activity", "no foreground activity", null)
-        pendingStorageResult?.success(PhoneStorage.status(appContext))
+        if (pendingStorageResult != null) return result.error("permission_pending", null, null)
         pendingStorageResult = result
-        host.requestPermissions(
-            arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE),
-            STORAGE_REQUEST,
-        )
+        try {
+            host.requestPermissions(
+                arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE),
+                STORAGE_REQUEST,
+            )
+        } catch (_: RuntimeException) {
+            pendingStorageResult = null
+            result.error("permission_request_failed", null, null)
+        }
+    }
+
+    private fun finishStorageRequest() {
+        val result = pendingStorageResult ?: return
+        pendingStorageResult = null
+        result.success(PhoneStorage.status(appContext))
+    }
+
+    private fun openAllFilesAccess(result: MethodChannel.Result) {
+        val host = activity?.activity ?: return result.success(false)
+        if (pendingAllFilesResult != null) return result.success(false)
+        pendingAllFilesResult = result
+        for (intent in PhoneStorage.allFilesAccessIntents(appContext)) {
+            try {
+                host.startActivityForResult(intent, ALL_FILES_REQUEST)
+                return
+            } catch (_: RuntimeException) {
+                // Settings pages can be missing or restricted by the device manufacturer.
+            }
+        }
+        finishAllFilesRequest(opened = false)
+    }
+
+    private fun finishAllFilesRequest(opened: Boolean) {
+        val result = pendingAllFilesResult ?: return
+        pendingAllFilesResult = null
+        result.success(opened)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+        if (requestCode != ALL_FILES_REQUEST) return false
+        // Settings returns no grant result. Flutter re-reads storageStatus after this callback.
+        finishAllFilesRequest(opened = true)
+        return true
     }
 
     private fun calendarGranted(): Boolean =
@@ -382,8 +427,8 @@ class RuntimePlugin :
     }
 
     private fun requestCoarseLocation(host: Activity, onFinished: () -> Unit, onError: (String) -> Unit) {
-        // With target 28, the system may offer background access as part of the coarse request.
-        // Otherwise the user can grant it separately in the app's system settings.
+        // Request approximate foreground location first. The guide offers app settings
+        // for the separate "Allow all the time" grant on Android 10+.
         if (pendingLocationResult != null) return onError("location_request_pending")
         pendingLocationResult = onFinished
         try {
@@ -423,8 +468,7 @@ class RuntimePlugin :
             return true
         }
         if (requestCode != STORAGE_REQUEST) return false
-        pendingStorageResult?.success(PhoneStorage.status(appContext))
-        pendingStorageResult = null
+        finishStorageRequest()
         return true
     }
 
@@ -463,5 +507,6 @@ class RuntimePlugin :
         private const val STORAGE_REQUEST = 0x5d5
         private const val LOCATION_REQUEST = 0x5d9
         private const val CALENDAR_REQUEST = 0x5da
+        private const val ALL_FILES_REQUEST = 0x5db
     }
 }

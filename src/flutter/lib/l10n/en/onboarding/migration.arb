@@ -1,0 +1,20 @@
+{
+  "moveToMinnow": "Move to Minnow",
+  "moveToMinnowHint": "Tap for releases. Update DSH to 1.1.4 first. When minnow-v1.0.0 is available, install it alongside DSH. Turn on maintenance mode in DSH under Settings → Local engine. Import before installing the Minnow engine.",
+  "moveFromDsh": "Import from DSH",
+  "moveSkip": "Skip import from DSH?",
+  "moveSkipHint": "Import is only available before engine setup. DSH and its files will stay on your device.",
+  "moveFromDshHint": "In DSH, go to Settings → Local engine → DSH data directory (maintenance mode) and turn it on. Come back and choose the root folder inside DSH data.\n\nCopies visible local chats, attachments, the default workspace, regular skills, personal instructions and UI configuration. Excludes phone skill records, symbolic links and external directories. Files may contain private information. Set up your account, model keys, plugins and permissions again. The original app and files stay in place.",
+  "movePick": "Choose root folder",
+  "moveCopying": "Copying files. Keep both apps open.",
+  "moveDone": "Copied {count} files. Turn off maintenance mode in DSH and continue installing the Minnow engine. Keep DSH until you have checked your chats and files.",
+  "@moveDone": { "placeholders": { "count": { "type": "int" } } },
+  "moveUpgrade": "Update the existing DSH app to 1.1.4 without removing it or its data, then return here and try again.",
+  "moveSignature": "The app signatures differ. Keep DSH installed and check where both apps came from.",
+  "moveFolder": "Choose the root folder inside the old DSH data directory. The workspace folder alone does not include chats.",
+  "moveOccupied": "The local engine is already set up or busy. Import stopped to protect existing data.",
+  "moveStorage": "Free up space and try again.",
+  "moveChanged": "Files changed during import. Stop editing and try again.",
+  "moveEmpty": "No matching data found. Check chats and workspace files in DSH.",
+  "moveFailed": "Could not finish copying. Check maintenance mode in DSH, file access and available storage, then try again."
+}

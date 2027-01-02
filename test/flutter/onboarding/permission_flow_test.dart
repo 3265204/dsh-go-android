@@ -8,6 +8,7 @@ import 'package:dsh_app/ui/onboarding/access_step.dart';
 import 'package:dsh_app/ui/onboarding/onboarding_flow.dart';
 import 'package:dsh_app/ui/onboarding/onboarding_scaffold.dart';
 import 'package:dsh_app/ui/theme/app_theme.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -72,6 +73,10 @@ void main() {
   }
 
   testWidgets('first local installation has a real start action without a remote option', (tester) async {
+    const legacy = MethodChannel('dsh/legacy-import');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(legacy, (_) async => 'missing');
+    addTearDown(() => messenger.setMockMethodCallHandler(legacy, null));
     var starts = 0;
     await render(tester, OnboardingFlow(step: OnboardingStep.runtime, firstRun: true, onNext: () => starts++));
     expect(find.byType(OnboardingStepBar), findsOneWidget);

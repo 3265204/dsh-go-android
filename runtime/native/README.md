@@ -28,8 +28,8 @@ x64 目标使用 `x86_64`、`:app:verifyX64DebugRuntime`、`:app:assembleX64Debu
 
 [构建脚本](android_tools.py)按 [SHA-256 清单](tools.lock.json)下载 GNU Bash 5.3 和 20 个修订、Git 2.98.0、curl 8.24.0 和 CPython 3.14.11 的 Android 发行包。NDK 交叉编译 Bash、Git、HTTP 助手、Python 启动器和 node-pty。首次构建后可以用 `--offline` 重用本地缓存。
 
-- 可执行程序和 Python 扩展由 APK 在 `nativeLibraryDir` 安装。标准库和许可在 `deps.tgz`。正常启动会更新私有命令别名、扩展链接和 Node 信任的 CA 证书。安全模式跳过工具初始化。
-- 在会话终端中运行 `bash`、`git`、`python3`、`pip`、`node` 或 `pnpm`。Git 支持本地仓库与 HTTP(S)，没有内置 SSH 客户端。pip 默认放入用户目录，优先使用纯 Python 包，依赖桌面二进制扩展的包需要 Android 版本。
+- 可执行程序和 Python 扩展由 APK 在 `nativeLibraryDir` 安装。标准库和许可在 `deps.tgz`。正常启动会更新私有命令别名、扩展链接和 Node 信任的 CA 证书。命令别名直接指向 APK 的可执行程序，其中 `pip`、`pip3`、`pnpm` 和 `dsoffice` 通过 [libdshcmd.so](command.c) 为解释器传参。安全模式跳过工具初始化。
+- 在会话终端中运行 `bash`、`git`、`python3`、`pip`、`node` 或 `pnpm`。Git 支持本地仓库与 HTTP(S)，没有内置 SSH 客户端。pip 默认放入用户目录，优先使用纯 Python 包，依赖桌面二进制扩展的包需要 Android 版本。Android 10 及以上系统限制直接执行应用数据目录中的文件，安装在用户目录的命令行脚本需交给对应解释器运行。
 - 终端使用普通应用 UID，Android Shell 工具另行授权。模型发起的 Bash 调用保留 DSH 权限检查。系统不提供桌面沙箱时，越出当前策略的命令需要明确批准。
 
 ## Office 预览和转换

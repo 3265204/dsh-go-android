@@ -1,9 +1,9 @@
 import 'package:flutter/services.dart' show appBuildName, appBuildNumber;
 
 import '../../l10n/l10n.dart';
-import '../../update/update_config.dart' show updateRepo;
+import '../../update/update_config.dart' show legacyBuild, updateRepo;
 
-/// Use the same pubspec / --build-name input as the Android manifest.
+/// Android supplies the selected package's version to both the manifest and Flutter.
 abstract final class AppInfo {
   static const version = appBuildName == null
       ? String.fromEnvironment('DSH_APP_VERSION', defaultValue: '0.0.0')
@@ -17,17 +17,25 @@ abstract final class AppInfo {
     return parts.length == 2 ? '${parts[0]} (${parts[1]})' : version;
   }
 
+  /// The last in-place update for dsh.go.android. Its version is independent of Minnow.
+  static const legacy = legacyBuild;
   static const _track = String.fromEnvironment('DSH_APP_TRACK', defaultValue: 'main');
 
   /// The current track's name in the app language, matching Android's localized label.
-  static String get name => switch (_track) {
-    'test' => appL10n.appBrandDev,
-    'run' => appL10n.appBrandRun,
-    _ => appL10n.appBrandName,
-  };
+  static String get name => legacy
+      ? 'DSH'
+      : switch (_track) {
+          'test' => appL10n.appBrandDev,
+          'run' => appL10n.appBrandRun,
+          _ => appL10n.appBrandName,
+        };
 
   /// MediaStore paths are independent of the app language.
-  static const albumName = _track == 'test' ? 'Minnow Dev' : (_track == 'run' ? 'Minnow Run' : 'Minnow');
+  static const albumName = legacy
+      ? 'DSH for Android'
+      : _track == 'test'
+      ? 'Minnow Dev'
+      : (_track == 'run' ? 'Minnow Run' : 'Minnow');
 
   /// The in-app wordmark: the drawer's lockup, the welcome page and the brand mark's
   /// spoken label.

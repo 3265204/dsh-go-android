@@ -244,6 +244,34 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         }
     }
 
+    /** Hold the normal maintenance barrier across the copy, before install can create a home. */
+    internal fun importLegacyHome(source: LegacyHomeSource, cancelled: () -> Boolean, done: (String?, Int) -> Unit) {
+        worker.execute {
+            val admitted = synchronized(this) {
+                if (phase != Phase.NOT_INSTALLED || resetting || process != null || safShare.state.runtimeBlocked ||
+                    safShare.state.workspaceEnabled) false
+                else {
+                    safShare.state.beginRootChange()
+                    true
+                }
+            }
+            if (!admitted) {
+                main.post { done("occupied", 0) }
+                return@execute
+            }
+            val count = try {
+                safShare.withRootMutation { LegacyHomeImport(installer.baseDir, source, cancelled).run() }
+            } catch (failure: Exception) {
+                val reason = (failure as? ImportFailure)?.reason ?: "unreadable"
+                main.post { done(reason, 0) }
+                return@execute
+            } finally {
+                safShare.state.endRootChange()
+            }
+            main.post { done(null, count) }
+        }
+    }
+
     fun setWorkspaceShare(enabled: Boolean, onDone: (Throwable?) -> Unit) {
         val closing = if (enabled) null else safShare.state.requestClose("workspace")
         try {

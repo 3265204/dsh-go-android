@@ -8,6 +8,7 @@ import dsh.app.files.FilesPlugin
 import dsh.app.links.LinksPlugin
 import dsh.app.notify.NotifyPlugin
 import dsh.app.phone.PhonePlugin
+import dsh.app.runtime.LegacyImportPlugin
 import dsh.app.runtime.RuntimePlugin
 import dsh.app.share.SharePlugin
 import dsh.app.shortcuts.AssistantBridge
@@ -26,6 +27,7 @@ object DshFlutterEngine {
         return FlutterEngine(appContext).also { engine ->
             val runtime = RuntimePlugin()
             engine.plugins.add(runtime)
+            engine.plugins.add(LegacyImportPlugin())
             engine.plugins.add(PhonePlugin())
             engine.plugins.add(NotifyPlugin())
             engine.plugins.add(FilesPlugin())

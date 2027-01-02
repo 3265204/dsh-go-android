@@ -2,8 +2,10 @@ package dsh.app.notify
 
 import dsh.app.i18n.AppStrings
 import dsh.app.R
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -29,7 +31,9 @@ class NotifyPlugin :
     ActivityAware,
     MethodChannel.MethodCallHandler,
     EventChannel.StreamHandler,
-    PluginRegistry.NewIntentListener {
+    PluginRegistry.NewIntentListener,
+    PluginRegistry.RequestPermissionsResultListener,
+    PluginRegistry.ActivityResultListener {
 
     private lateinit var appContext: Context
     private val notifier by lazy { ChatNotifier(appContext) }
@@ -40,6 +44,7 @@ class NotifyPlugin :
     private var actionSink: EventChannel.EventSink? = null
     private var activity: ActivityPluginBinding? = null
     private var sink: EventChannel.EventSink? = null
+    private var pendingSettings: MethodChannel.Result? = null
     private var pendingTap: Map<String, Any?>? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -58,6 +63,7 @@ class NotifyPlugin :
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        onDetachedFromActivity()
         methods.setMethodCallHandler(null)
         events.setStreamHandler(null)
         actions.setStreamHandler(null)
@@ -71,18 +77,25 @@ class NotifyPlugin :
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         activity = binding
         binding.addOnNewIntentListener(this)
+        binding.addRequestPermissionsResultListener(this)
+        binding.addActivityResultListener(this)
         if (binding.activity.intent?.action == ChatNotifier.ACTION_OPEN) {
             notifier.takeTap(binding.activity.intent)?.let(::deliver)
         }
     }
 
-    override fun onDetachedFromActivityForConfigChanges() = onDetachedFromActivity()
+    override fun onDetachedFromActivityForConfigChanges() {
+        activity?.removeOnNewIntentListener(this)
+        activity?.removeRequestPermissionsResultListener(this)
+        activity?.removeActivityResultListener(this)
+        activity = null
+    }
 
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) = onAttachedToActivity(binding)
 
     override fun onDetachedFromActivity() {
-        activity?.removeOnNewIntentListener(this)
-        activity = null
+        onDetachedFromActivityForConfigChanges()
+        finishSettings(opened = false)
     }
 
     override fun onNewIntent(intent: Intent): Boolean {
@@ -147,7 +160,7 @@ class NotifyPlugin :
                 notifier.cancelAll()
                 result.success(null)
             }
-            "openSettings" -> result.success(openSettings(call.argument<String>("channel")))
+            "openSettings" -> openSettings(call.argument<String>("channel"), result)
             "live" -> {
                 LiveActivity.update(
                     appContext,
@@ -178,8 +191,54 @@ class NotifyPlugin :
         }
     }
 
-    /** Opens the system notification settings (or the app info page on ROMs without one). */
-    private fun openSettings(channel: String?): Boolean = start(listOf(notifier.settingsIntent(channel), notifier.detailsIntent()))
+    // Only an explicit app-level tap can prompt. A second tap after denial goes to Settings.
+    private fun openSettings(channel: String?, result: MethodChannel.Result) {
+        val host = activity?.activity ?: return result.success(false)
+        if (pendingSettings != null || host.isFinishing || host.isDestroyed) return result.success(false)
+        val prefs = appContext.getSharedPreferences(ChatNotifier.PREFS, Context.MODE_PRIVATE)
+        val asked = prefs.getBoolean(POST_ASKED, false)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && notifier.access().shouldRequest(channel, asked)) {
+            pendingSettings = result
+            try {
+                host.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), POST_REQUEST)
+            } catch (_: RuntimeException) {
+                return finishSettings(opened = false)
+            }
+            prefs.edit().putBoolean(POST_ASKED, true).apply()
+            return
+        }
+        val intents = listOf(notifier.settingsIntent(channel), notifier.detailsIntent())
+        pendingSettings = result
+        for (intent in intents) {
+            try {
+                host.startActivityForResult(intent, SETTINGS_REQUEST)
+                return
+            } catch (_: RuntimeException) {
+                // Some devices only offer the app info page.
+            }
+        }
+        finishSettings(opened = false)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray): Boolean {
+        if (requestCode != POST_REQUEST || pendingSettings == null) return false
+        finishSettings(opened = true)
+        return true
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+        if (requestCode != SETTINGS_REQUEST || pendingSettings == null) return false
+        finishSettings(opened = true)
+        return true
+    }
+
+    private fun finishSettings(opened: Boolean) {
+        val result = pendingSettings ?: return
+        pendingSettings = null
+        // The bool only reports opening the UI. Flutter re-reads status even after denial or dismissal.
+        result.success(opened)
+        if (opened) LiveActivity.refresh(appContext)
+    }
 
     /** This app's 「实时活动」 switch where the system has one, else its notification settings. */
     private fun openLiveSettings(): Boolean =
@@ -212,6 +271,9 @@ class NotifyPlugin :
     }
 
     companion object {
+        private const val POST_REQUEST = 0x5dc
+        private const val SETTINGS_REQUEST = 0x5dd
+        private const val POST_ASKED = "post_notifications_asked"
         @Volatile private var instance: NotifyPlugin? = null
 
         /** Sends a tapped approval button to Flutter; false when nothing listens (no engine yet). */

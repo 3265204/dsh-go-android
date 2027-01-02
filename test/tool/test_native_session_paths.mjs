@@ -12,13 +12,12 @@ const { Context } = await import(modulePath('cordis'))
 const { JsonlSessionPersistence } = await import(modulePath('dsh-session-persistence-jsonl'))
 const { sessionFormatCatalog } = await import(modulePath('dsh-session-format-catalog'))
 const { workspaceDomainSpec: { tables } } = await import(modulePath('dsh-workspace'))
-const temp = await mkdtemp(join(root, 'session-fixture-'))
-try {
+const oldRoot = '/data/user/10/dsh.go.android/files/runtime/rootfs'
+async function checkSession(temp, cwd, project) {
   const id = 'legacy-session'
-  const dir = join(temp, '--root-workspace--', id)
+  const dir = join(temp, project, id)
   await mkdir(dir, { recursive: true })
-  const cwd = '/root/workspace'
-  const native = join(root, cwd)
+  const native = join(root, 'root/workspace')
   const version = sessionFormatCatalog.currentVersion
   const header = sessionFormatCatalog.encodeCurrentHeader({
     id, version, createdAt: 1700000000000, isSeeded: false, delegationDepth: 0, cwd,
@@ -45,6 +44,11 @@ try {
     [cwd, native], ['/root', join(root, 'root')], ['/root/a 空格', join(root, 'root/a 空格')],
     [native, native], ['/sdcard/Download', '/sdcard/Download'], ['/rooted', '/rooted'],
     ['/root/../data', '/root/../data'],
+    [oldRoot + '/root', join(root, 'root')],
+    ['/data/data/dsh.go.android/files/runtime/rootfs/root/有 空格', join(root, 'root/有 空格')],
+    ...[oldRoot + '/root/../other', oldRoot + '/rooted', oldRoot + '/tmp',
+      '/data/user/10/dsh.go.android.test/files/runtime/rootfs/root',
+      '/data/user/0/example.app/files/runtime/rootfs/root'].map(path => [path, path]),
   ]) {
     const parsed = tables.workspaces.valueSchema.parse({
       path, title: cwd, sessionIds: [id], createdAt: '2026-01-01', updatedAt: '2026-01-01',
@@ -80,7 +84,14 @@ try {
   // Converting the public cwd must not relax the backend's file identity check.
   await writeFile(file, zstdCompressSync(JSON.stringify({ ...header, cwd: '/root/elsewhere' }) + '\n'))
   await assert.rejects(store.stat(id), /corrupt session log/)
-  console.log('Native session and workspace upgrade passed')
+}
+
+const temp = await mkdtemp(join(root, 'session-fixture-'))
+try {
+  await checkSession(join(temp, 'pre-node'), '/root/workspace', '--root-workspace--')
+  await checkSession(join(temp, 'old-app'), oldRoot + '/root/workspace',
+    '--data-user-10-dsh.go.android-files-runtime-rootfs-root-workspace--')
+  console.log('Native session and workspace upgrades from pre-Node and the old Android package passed')
 } finally {
   await rm(temp, { recursive: true, force: true })
 }

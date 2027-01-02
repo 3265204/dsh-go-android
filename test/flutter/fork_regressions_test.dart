@@ -6,14 +6,22 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('standard release checks target only the Android fork', () {
+  test('the compiled track selects its own update endpoints', () {
     const repo = 'DSH-Android-Community/dsh-android';
     expect(updateRepo, repo);
     final endpoints = defaultUpdateSources().metadataEndpoints();
-    expect(endpoints.map((e) => e.url.toString()), [
-      'https://github.com/$repo/releases/latest/download/update.json',
-      'https://api.github.com/repos/$repo/releases/latest',
-    ]);
+    if (const String.fromEnvironment('DSH_APP_TRACK') == 'run' ||
+        const String.fromEnvironment('DSH_UPDATE_CHANNEL') == 'run') {
+      expect(endpoints.where((e) => e.id != 'feed'), isEmpty);
+    } else {
+      expect(endpoints.map((e) => e.url.toString()), [
+        if (legacyBuild) ...[
+          'https://github.com/$repo/releases/latest/download/update.json',
+          'https://api.github.com/repos/$repo/releases/latest',
+        ] else
+          'https://api.github.com/repos/$repo/releases?per_page=100',
+      ]);
+    }
     expect(endpoints.every((e) => e.headers.isEmpty), isTrue);
     expect(githubReleasesPage.toString(), 'https://github.com/$repo/releases');
   });
@@ -28,6 +36,11 @@ void main() {
     expect(mirror.rewrite(asset('other/dsh-android')), isNull);
     expect(mirror.rewrite(asset('DSH-Android-Community/other')), isNull);
     expect(mirror.rewrite(githubLatestAsset(name)), isNull);
+    const minnow = 'minnow-1.0.0-arm64.apk';
+    expect(
+      mirror.rewrite(githubReleaseAsset('minnow-v1.0.0', minnow)),
+      Uri.parse('https://updates.example.org/download/1.0.0/$minnow'),
+    );
   });
 
   test('update proxies are opt-in for both metadata and downloads', () {
@@ -46,6 +59,10 @@ void main() {
     final sources = buildUpdateSources(mirror: 'https://example.org/', updateChannel: 'run');
     expect(sources.metadataEndpoints().single.url.toString(), 'https://example.org/run/update.json');
     expect(buildUpdateSources(mirror: '', updateChannel: 'run').metadataEndpoints(), isEmpty);
+    final track = buildUpdateSources(mirror: 'https://example.org/', appTrack: 'run', updateChannel: 'main');
+    expect(track.metadataEndpoints().single.url, sources.metadataEndpoints().single.url);
+    expect(track.downloadUrls([githubReleaseAsset('v1.0.1', 'app.apk')]), isEmpty);
+    expect(buildUpdateSources(mirror: '', appTrack: 'run').metadataEndpoints(), isEmpty);
   });
 
   test('voice shortcut is no longer consumed; regular text works', () {

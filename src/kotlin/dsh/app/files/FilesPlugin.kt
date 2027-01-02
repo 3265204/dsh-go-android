@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -169,14 +170,10 @@ class FilesPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
         saveOrAsk(file, name, mime, result, asked = false)
     }
 
-    /**
-     * Saves on a worker thread. Android 8–9 need the storage permission for the
-     * public Downloads directory, so it is asked for first; on 10+ it is asked
-     * for only if MediaStore turns this (targetSdk 28) app away. Asked once per save.
-     */
+    /** Ask before direct writes on Android 8–9 and after MediaStore refusal in Android 10 legacy mode. */
     private fun saveOrAsk(file: File, name: String, mime: String, result: MethodChannel.Result, asked: Boolean) {
         val retry = { saveOrAsk(file, name, mime, result, asked = true) }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && !canWriteShared()) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && !PhoneStorage.isGranted(context)) {
             return if (asked) result.error("permission", "storage permission denied", null) else ask(result, retry)
         }
         thread(name = "dsh-files", isDaemon = true) {
@@ -186,7 +183,7 @@ class FilesPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
                 val refused = error is SecurityException || (error is FilesError && error.code == "permission")
                 when {
                     error == null -> result.success(outcome.getOrNull())
-                    refused && !asked && activity != null -> ask(result, retry)
+                    refused && !asked && activity != null && PhoneStorage.access(context).canRequestWrite -> ask(result, retry)
                     else -> fail(result, error)
                 }
             }
@@ -230,12 +227,12 @@ class FilesPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
             try {
                 return saveToMediaStore(file, name, mime)
             } catch (e: SecurityException) {
-                if (!canWriteShared()) throw FilesError("permission", e.message)
+                if (!PhoneStorage.isGranted(context)) throw FilesError("permission", e.message)
             } catch (e: IOException) {
-                if (!canWriteShared()) throw e
+                if (!PhoneStorage.isGranted(context)) throw e
             }
         }
-        if (!canWriteShared()) throw FilesError("permission", "storage permission denied")
+        if (!PhoneStorage.isGranted(context)) throw FilesError("permission", "storage permission denied")
         val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
         val dir = File(downloads, SUBDIR).apply { mkdirs() }
         val target = file.inputStream().use { LegacyDownloads.copy(it, dir, name) }
@@ -260,21 +257,11 @@ class FilesPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
                 throw IOException("cannot publish file")
             }
         } catch (e: Exception) {
-            resolver.delete(uri, null, null)
+            runCatching { resolver.delete(uri, null, null) }
             throw e
         }
-        // MediaStore renames on collision ("report (1).pdf"): report the name it kept.
-        val shown = resolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use {
-            if (it.moveToFirst()) it.getString(0) else null
-        } ?: name
+        val shown = publishedName(resolver, uri, name)
         return "${Environment.DIRECTORY_DOWNLOADS}/$SUBDIR/$shown"
-    }
-
-    private fun canWriteShared(): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()) return true
-        val granted = context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
-        if (!granted) return false
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || Environment.isExternalStorageLegacy()
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -345,6 +332,15 @@ class FilesPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
         internal val OUTPUT_FOLDERS = listOf(SUBDIR, "DSH-Go", "DSH")
         private const val STORAGE_REQUEST = 0x5d6
         private const val MAX_OUTPUTS = 500
+
+        /** MediaStore can rename on collision. A failed name lookup must not trigger a second write. */
+        internal fun publishedName(resolver: ContentResolver, uri: Uri, name: String): String = try {
+            resolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use {
+                if (it.moveToFirst()) it.getString(0) else null
+            } ?: name
+        } catch (_: RuntimeException) {
+            name
+        }
 
         /** [given] unless it is missing or generic, else the platform's guess from [name]'s extension. */
         fun mimeOf(given: String?, name: String): String {

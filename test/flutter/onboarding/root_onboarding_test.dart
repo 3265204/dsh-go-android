@@ -21,6 +21,7 @@ import 'package:dsh_app/ui/onboarding/welcome_page.dart';
 import 'package:dsh_app/ui/shell/root_gate.dart';
 import 'package:dsh_app/ui/theme/app_theme.dart';
 import 'package:dsh_app/ui_config/ui_skill.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -98,6 +99,10 @@ void main() {
     bool rejectInstall = false,
     bool configured = false,
   }) async {
+    const legacy = MethodChannel('dsh/legacy-import');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(legacy, (_) async => 'missing');
+    addTearDown(() => messenger.setMockMethodCallHandler(legacy, null));
     runtime = _Runtime(initial, rejectInstall);
     account = _Account();
     prefs = _Prefs();

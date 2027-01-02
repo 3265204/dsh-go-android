@@ -290,11 +290,12 @@ class NotifyChannel {
   Future<NotifySystemStatus> status() async {
     try {
       final raw = await _methods.invokeMethod<Object?>('status');
-      return raw is Map ? NotifySystemStatus.fromMap(raw) : const NotifySystemStatus();
+      if (raw is Map && raw['enabled'] is bool) return NotifySystemStatus.fromMap(raw);
+      return const NotifySystemStatus.unavailable();
     } on MissingPluginException {
       return const NotifySystemStatus.unavailable();
     } on PlatformException {
-      return const NotifySystemStatus();
+      return const NotifySystemStatus.unavailable();
     }
   }
 
@@ -325,8 +326,9 @@ class NotifyChannel {
 
   Future<void> cancelAll() => _call('cancelAll');
 
-  /// Opens the system notification settings; [channel] (`done` / `attention`)
-  /// goes straight to that channel when the app-level switch is on.
+  /// Whether Android opened the permission prompt or notification settings.
+  /// A denial still opens the prompt. Read [status] for the actual grant.
+  /// [channel] (`done` / `attention`) opens the corresponding system settings.
   Future<bool> openSettings({String? channel}) async {
     try {
       return await _methods.invokeMethod<bool>('openSettings', {'channel': ?channel}) ?? false;

@@ -407,6 +407,7 @@ class StorageAccess {
     required this.granted,
     required this.permission,
     required this.legacy,
+    this.requiresAllFilesAccess = false,
     this.guestPath = '/sdcard',
   });
 
@@ -414,14 +415,19 @@ class StorageAccess {
     granted: map['granted'] == true,
     permission: map['permission'] == true,
     legacy: map['legacy'] == true,
+    requiresAllFilesAccess:
+        map['requiresAllFilesAccess'] as bool? ?? (map['permission'] == true && map['legacy'] != true),
     guestPath: map['guestPath'] as String? ?? '/sdcard',
   );
 
   final bool granted;
 
-  /// The runtime permission is granted (may still need "All files access" when not [legacy]).
+  /// The legacy write permission, applicable only through Android 10.
   final bool permission;
   final bool legacy;
+
+  /// Android 11+ requires a settings grant for direct paths regardless of [permission].
+  final bool requiresAllFilesAccess;
   final String guestPath;
 }
 
@@ -679,7 +685,7 @@ class RuntimeBridge {
   Future<StorageAccess> storageStatus() async =>
       StorageAccess.fromMap(await _methods.invokeMapMethod<Object?, Object?>('storageStatus') ?? const {});
 
-  /// Shows the system storage permission prompt; resolves with the resulting access.
+  /// Requests legacy write permission where supported, otherwise reports the required grant.
   Future<StorageAccess> requestStorage() async =>
       StorageAccess.fromMap(await _methods.invokeMapMethod<Object?, Object?>('requestStorage') ?? const {});
 
@@ -687,7 +693,7 @@ class RuntimeBridge {
 
   Future<bool?> requestCalendar() => _methods.invokeMethod<bool>('requestCalendar');
 
-  /// Opens Android's "All files access" page for this app (fallback when legacy access is off).
+  /// Resolves on return from Settings. True means it opened, check [storageStatus] for the grant.
   Future<bool> openAllFilesAccess() async => await _methods.invokeMethod<bool>('openAllFilesAccess') ?? false;
 
   /// Optional native background protection; old hosts expose no switches.

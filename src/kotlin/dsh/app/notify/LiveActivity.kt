@@ -28,6 +28,7 @@ import dsh.app.phone.a11y.IconPainter
 import dsh.app.phone.a11y.StatusLines
 import dsh.app.runtime.DshService
 import dsh.app.runtime.VendorSettings
+import dsh.app.shortcuts.EntryActivity
 import dsh.app.theme.ThemeAccent
 
 /**
@@ -42,9 +43,8 @@ import dsh.app.theme.ThemeAccent
  * (`canPostPromotedNotifications`, Android 16 QPR1+), or HyperOS taking the focus template.
  * Elsewhere — OriginOS 6's QPR0 framework compiles promotion out — nothing is posted.
  *
- * Promotion checks the notification and the `POST_PROMOTED_NOTIFICATIONS` permission, not the
- * target SDK, so targetSdk 28 is no obstacle; [EXTRA_REQUEST_PROMOTED_ONGOING] is spelled out
- * because it is public only from SDK 36.1. Updates run on one background thread, at most one post
+ * [EXTRA_REQUEST_PROMOTED_ONGOING] is spelled out because it is public only from SDK 36.1.
+ * Updates run on one background thread, at most one post
  * per [MIN_GAP_MS] (NotificationManager drops bursts); the post is refreshed while it lasts and
  * times out otherwise, so a process that died doesn't leave 「工作中」 behind.
  *
@@ -171,8 +171,8 @@ object LiveActivity {
 
     private fun islandVendor(): Boolean = VendorSettings.vendorOf(Build.MANUFACTURER, Build.BRAND) in ISLAND_VENDORS
 
-    private fun checkIsland(ctx: Context): Boolean {
-        val shows = enabled(ctx) && posts(ctx) && (XiaomiFocus.allowed(ctx) || (islandVendor() && canPromote(ctx)))
+    private fun checkIsland(ctx: Context, canPost: Boolean = enabled(ctx) && posts(ctx)): Boolean {
+        val shows = canPost && (XiaomiFocus.allowed(ctx) || (islandVendor() && canPromote(ctx)))
         islandAt = SystemClock.elapsedRealtime()
         islandChecking = false
         if (island != shows) {
@@ -222,8 +222,10 @@ object LiveActivity {
 
     private fun apply() {
         val ctx = app ?: return
-        checkIsland(ctx)
-        val content = if (enabled(ctx) && (canPromote(ctx) || XiaomiFocus.allowed(ctx))) {
+        // A denied post can silently disappear. Keep it out of the cache so a later grant reposts it.
+        val canPost = enabled(ctx) && posts(ctx)
+        checkIsland(ctx, canPost)
+        val content = if (canPost && (canPromote(ctx) || XiaomiFocus.allowed(ctx))) {
             LiveContent.pick(phoneContent(ctx), agent)
         } else {
             null
@@ -339,7 +341,10 @@ object LiveActivity {
     private fun openIntent(ctx: Context, c: LiveContent): PendingIntent {
         // Phone control: 返回小鱼同学, pausing a task on the person's own screen first.
         if (c.kind == LiveContent.Kind.PHONE && c.phoneTaskId != null) {
-            return PendingIntent.getService(ctx, ID + 2, DshService.phoneBackIntent(ctx, c.phoneTaskId), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            return PendingIntent.getActivity(
+                ctx, ID + 2, EntryActivity.phoneBack(ctx, c.phoneTaskId),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
         }
         val session = c.sessionId
         val host = c.host

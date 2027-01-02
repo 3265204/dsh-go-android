@@ -49,6 +49,8 @@ class RuntimeInstaller(
         // A reset killed halfway finishes first, so what it keeps is in runtime-keep for the restore.
         settleReset(baseDir, retiredDir, keepDir, dropKept, sync)
         baseDir.mkdirs()
+        // A killed picker import can leave a partial copy when setup resumes without a retry.
+        LegacyHomeImport.pending(baseDir).deleteRecursivelySafely()
         staging.deleteRecursivelySafely()
         val archives = if (legacy.needsImport()) manifest.archives else native.forInstall(manifest, installedVersion())
         checkFreeSpace(archives)

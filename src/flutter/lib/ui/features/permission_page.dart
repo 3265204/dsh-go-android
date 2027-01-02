@@ -118,20 +118,25 @@ class _PermissionPageState extends ConsumerState<PermissionPage> {
       final ok = await confirmRisk(context, RiskNotices.phoneFiles);
       if (!ok || !mounted) return;
       final bridge = ref.read(runtimeBridgeProvider);
-      var access = await bridge.requestStorage();
-      if (!access.granted && access.permission && !access.legacy) {
-        // Device ignores legacy storage: fall back to the "All files access" page.
-        await bridge.openAllFilesAccess();
-        access = await bridge.storageStatus();
-      }
-      if (!access.granted) {
+      try {
+        var access = await bridge.requestStorage();
+        if (!mounted) return;
+        if (!access.granted && access.requiresAllFilesAccess && await bridge.openAllFilesAccess()) {
+          access = await bridge.storageStatus();
+        }
+        if (!mounted) return;
+        if (!access.granted) {
+          _toast(l10n.hubSettingsStorageDenied);
+          return;
+        }
+      } catch (_) {
         if (mounted) _toast(l10n.hubSettingsStorageDenied);
         return;
       }
     }
     await notifier.setPhoneStorage(next);
     // Binds are fixed at launch: restart a running engine so the change applies.
-    if (ref.read(localRuntimeProvider).status.phase == RuntimePhase.running && mounted) {
+    if (mounted && ref.read(localRuntimeProvider).status.phase == RuntimePhase.running) {
       unawaited(EngineControl.restart(ProviderScope.containerOf(context, listen: false)));
     }
   }

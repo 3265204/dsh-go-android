@@ -185,6 +185,7 @@ class SafDocuments(
                 mimeTypeFromExtension(name.substringAfterLast('.', "").lowercase(Locale.ROOT))
                     ?.takeIf { it.isNotBlank() } ?: BINARY_MIME,
             directory = directory, size = if (directory) 0 else shown.size, modifiedAtMs = shown.modifiedAtMs,
+            regularOrDirectory = stat.kind == SafNodeKind.REGULAR || stat.kind == SafNodeKind.DIRECTORY,
             readable = readable, writable = targetWritable && target?.stat?.kind == SafNodeKind.REGULAR,
             canDelete = mutable && entryWritable, canRename = mutable && entryWritable, canMove = mutable && entryWritable,
             canCopy = mutable && readable && (target?.stat?.kind == SafNodeKind.REGULAR || stat.kind == SafNodeKind.DIRECTORY),

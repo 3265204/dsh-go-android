@@ -20,9 +20,8 @@ import '../plugins/islands/island_platform.dart';
 // 「网页已关闭，重新打开」 and builds a new WebView on demand. The dead one is destroyed
 // once no WebViewWidget shows it.
 //
-// The same attach also gives the page `prefers-color-scheme` from the app's own
-// light or dark (per WebView, the switch that works at targetSdk 28) and the
-// app's text size, as the islands have.
+// The same attachment applies text size and allows pages to draw their own
+// light and dark themes, as the islands do.
 
 class WebViewGuard {
   WebViewGuard({required this.onGone});

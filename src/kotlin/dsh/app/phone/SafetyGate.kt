@@ -115,11 +115,10 @@ enum class ConfirmMode(val wire: String) {
 object SafetyRules {
     const val OWN_PACKAGE = BuildConfig.BASE_APPLICATION_ID
     // Keep previous installations protected when the new package is installed alongside them.
-    private val legacyPackage = Regex("""dsh\.go\.android(?:\.test|\.run)?""")
+    private val appFamily = Regex("""(?:dsh\.go\.android|app\.littlefish\.android)(?:\.test|\.run)?""")
     internal const val OWN_APP_NO_PAGING = "这是 DSH 自己的界面，只读当前这一页，不翻页。" // l10n:keep agent result
     internal fun isOwnPackage(pkg: String?, installedPackage: String): Boolean =
-        pkg == installedPackage || pkg == OWN_PACKAGE || pkg == "$OWN_PACKAGE.test" || pkg == "$OWN_PACKAGE.run" ||
-            (pkg != null && legacyPackage.matches(pkg))
+        pkg == installedPackage || (pkg != null && appFamily.matches(pkg))
 
     /**
      * The word that makes tapping [label] sensitive, or null. Delegates to [SensitiveWords] (shared

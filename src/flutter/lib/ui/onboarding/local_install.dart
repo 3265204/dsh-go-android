@@ -19,6 +19,7 @@ import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import './connect_page.dart';
+import './legacy_import.dart';
 import './onboarding_button.dart';
 import './onboarding_scaffold.dart';
 import './runtime_setup_page.dart';
@@ -159,15 +160,14 @@ class LocalInstallConfirmation extends ConsumerWidget {
         OnboardingFact(icon: AppIcons.localOnly, text: l10n.shellRuntimeLocalOnly),
         const Spacer(flex: 2),
         const SizedBox(height: 24),
-        onboardingButton(
-          key: const ValueKey('install-local-runtime'),
-          onPressed: onInstall,
-          label: review
-              ? l10n.commonContinue
-              : firstRun
-              ? l10n.setupLocalInstall
-              : l10n.commonInstall,
-        ),
+        if (review)
+          onboardingButton(
+            key: const ValueKey('install-local-runtime'),
+            onPressed: onInstall,
+            label: l10n.commonContinue,
+          )
+        else
+          LegacyImport(onInstall: onInstall, installLabel: firstRun ? l10n.setupLocalInstall : l10n.commonInstall),
         if (firstRun)
           TextButton(
             onPressed: () => showUsagePrivacyNotice(context),

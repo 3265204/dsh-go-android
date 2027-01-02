@@ -8,12 +8,21 @@ library;
 /// and never falls back to the standard APK. A beta build must supply both
 /// DSH_BETA_CHANNEL_ORIGIN and DSH_BETA_CHANNEL_TOKEN.
 
+/// The transition APK updates the original dsh.go.android installation.
+const legacyBuild = bool.fromEnvironment('DSH_LEGACY_BUILD');
+
+/// Latest belongs to the original Android package. Minnow has its own tag namespace.
+const minnowTagPrefix = 'minnow-v';
+
 /// GitHub repository the releases live in.
 const updateRepo = 'DSH-Android-Community/dsh-android';
 
 /// `releases/latest` of the REST API: tag, notes, assets with sizes and
 /// SHA-256 digests. Unauthenticated: 60 requests per hour per IP.
 final githubLatestApi = Uri.parse('https://api.github.com/repos/$updateRepo/releases/latest');
+
+/// Published releases across both package lines, including non-Latest releases.
+final githubReleasesApi = Uri.parse('https://api.github.com/repos/$updateRepo/releases?per_page=100');
 
 /// The release list stays available even when only previews are published.
 final githubReleasesPage = Uri.parse('https://github.com/$updateRepo/releases');
@@ -111,11 +120,12 @@ class UpdateMirror {
           // A cached release can still contain the pre-rename asset URL.
           (segments[1] == repo[1] || segments[1] == 'dsh-go-android') &&
           segments[2] == 'releases' &&
-          segments[3] == 'download' &&
-          segments[4].startsWith('v') &&
-          segments[4].length > 1;
+          segments[3] == 'download';
       if (!tagged) return null;
-      return Uri.parse('$base${Uri.encodeComponent(segments[4].substring(1))}/${Uri.encodeComponent(segments[5])}');
+      final tag = segments[4];
+      final prefix = tag.startsWith(minnowTagPrefix) ? minnowTagPrefix : 'v';
+      if (!tag.startsWith(prefix) || tag.length <= prefix.length) return null;
+      return Uri.parse('$base${Uri.encodeComponent(tag.substring(prefix.length))}/${Uri.encodeComponent(segments[5])}');
     }
     if (prefix == null) return url;
     return Uri.parse('$prefix$url');
@@ -128,6 +138,7 @@ const _channelDefine = String.fromEnvironment('DSH_UPDATE_CHANNEL');
 UpdateSources defaultUpdateSources() => buildUpdateSources(
   feed: const bool.hasEnvironment('DSH_UPDATE_FEED') ? const String.fromEnvironment('DSH_UPDATE_FEED') : null,
   accelerators: const String.fromEnvironment('DSH_UPDATE_MIRRORS'),
+  appTrack: const String.fromEnvironment('DSH_APP_TRACK'),
   updateChannel: _channelDefine,
   channelToken: const String.fromEnvironment('DSH_BETA_CHANNEL_TOKEN'),
 );
@@ -135,21 +146,24 @@ UpdateSources defaultUpdateSources() => buildUpdateSources(
 /// [defaultUpdateSources] from the defines' values: [mirror] is the origin of
 /// a copy of the release files ('' = none); [feed] another manifest to ask
 /// (null = the mirror's, '' = none); [accelerators] is a comma-separated
-/// list of explicitly enabled proxies. [updateChannel] 'run' pins updates
+/// list of explicitly enabled proxies. [appTrack] or [updateChannel] 'run' pins updates
 /// strictly to `<mirror>/run/update.json` (no GitHub, no mirrors, no beta
 /// token); [channelToken] turns on the beta channel at [channelOrigin] ('' = off).
 UpdateSources buildUpdateSources({
+  bool legacy = legacyBuild,
   String mirror = updateDownloadOrigin,
   String? feed,
   String accelerators = '',
+  String appTrack = '',
   String updateChannel = '',
   String channelToken = '',
   String channelOrigin = updateMirrorOrigin,
 }) {
   final origin = mirror.trim().replaceFirst(RegExp(r'/+$'), '');
-  if (updateChannel.trim().toLowerCase() == runUpdateChannel) {
+  if (appTrack == runUpdateChannel || updateChannel.trim().toLowerCase() == runUpdateChannel) {
     final runFeedUrl = feed ?? (origin.isEmpty ? '' : '$origin$runUpdateFeedPath');
     return UpdateSources(
+      legacy: legacy,
       channel: null,
       feed: runFeedUrl.isEmpty ? null : Uri.tryParse(runFeedUrl),
       useGithubApi: false,
@@ -163,6 +177,7 @@ UpdateSources buildUpdateSources({
   ];
   final feedUrl = feed ?? (origin.isEmpty ? '' : '$origin/$updateManifestName');
   return UpdateSources(
+    legacy: legacy,
     channel: UpdateChannel.tryCreate(token: channelToken, origin: channelOrigin),
     feed: feedUrl.isEmpty ? null : Uri.tryParse(feedUrl),
     mirrors: [?own, UpdateMirror.github, ...custom],
@@ -171,7 +186,7 @@ UpdateSources buildUpdateSources({
 
 /// How a metadata endpoint answers.
 enum EndpointKind {
-  /// GitHub REST `releases/latest` JSON.
+  /// GitHub REST release list for Minnow, `releases/latest` for the transition APK.
   githubApi,
 
   /// An `update.json` manifest (release asset or self-hosted feed).
@@ -211,19 +226,42 @@ class UpdateEndpoint {
 /// accelerators. A previously selected accelerator wins ties among accelerators.
 /// Downloads use the asset URL and its configured mirrors as before.
 class UpdateSources {
-  const UpdateSources({this.channel, this.feed, this.useGithubApi = true, this.mirrors = const [UpdateMirror.github]});
+  const UpdateSources({
+    this.legacy = legacyBuild,
+    this.channel,
+    this.feed,
+    this.useGithubApi = true,
+    this.mirrors = const [UpdateMirror.github],
+  });
 
+  final bool legacy;
   final UpdateChannel? channel;
   final Uri? feed;
   final bool useGithubApi;
   final List<UpdateMirror> mirrors;
 
   List<UpdateEndpoint> metadataEndpoints({String? preferred}) {
-    final manifests = [
-      if (feed case final feed?) UpdateEndpoint(id: 'feed', kind: EndpointKind.manifest, url: feed, mirrorId: null),
-      for (final mirror in mirrors)
-        if (mirror.rewrite(githubLatestAsset(updateManifestName)) case final url?)
-          UpdateEndpoint(id: 'manifest:${mirror.id}', kind: EndpointKind.manifest, url: url, mirrorId: mirror.id),
+    final github = [
+      if (legacy)
+        for (final mirror in mirrors)
+          if (mirror.rewrite(githubLatestAsset(updateManifestName)) case final url?)
+            UpdateEndpoint(id: 'manifest:${mirror.id}', kind: EndpointKind.manifest, url: url, mirrorId: mirror.id),
+      if (useGithubApi)
+        UpdateEndpoint(
+          id: 'api',
+          kind: EndpointKind.githubApi,
+          url: legacy ? githubLatestApi : githubReleasesApi,
+          mirrorId: UpdateMirror.github.id,
+        ),
+      if (useGithubApi && !legacy)
+        for (final mirror in mirrors)
+          if (mirror.prefix case final prefix?)
+            UpdateEndpoint(
+              id: 'api:${mirror.id}',
+              kind: EndpointKind.githubApi,
+              url: Uri.parse('$prefix$githubReleasesApi'),
+              mirrorId: mirror.id,
+            ),
     ];
     return [
       if (channel case final channel?)
@@ -234,10 +272,9 @@ class UpdateSources {
           mirrorId: null,
           headers: channel.headers,
         ),
-      ...manifests.where((e) => !e.isAccelerator),
-      if (useGithubApi)
-        UpdateEndpoint(id: 'api', kind: EndpointKind.githubApi, url: githubLatestApi, mirrorId: UpdateMirror.github.id),
-      ..._preferFirst(manifests.where((e) => e.isAccelerator).toList(), (e) => e.id == preferred),
+      if (feed case final feed?) UpdateEndpoint(id: 'feed', kind: EndpointKind.manifest, url: feed, mirrorId: null),
+      ...github.where((e) => !e.isAccelerator),
+      ..._preferFirst(github.where((e) => e.isAccelerator).toList(), (e) => e.id == preferred),
     ];
   }
 

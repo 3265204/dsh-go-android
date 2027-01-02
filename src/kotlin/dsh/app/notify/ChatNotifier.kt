@@ -2,6 +2,7 @@ package dsh.app.notify
 
 import dsh.app.BuildConfig
 import dsh.app.i18n.AppStrings
+import android.Manifest
 import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -12,6 +13,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -24,6 +26,14 @@ import dsh.app.phone.PhoneNotificationMarker
 import dsh.app.shortcuts.EntryActivity
 import dsh.app.theme.ThemeAccent
 import java.security.SecureRandom
+
+/** Channel settings and the app-wide runtime permission are independent. */
+internal data class NotificationAccess(val sdk: Int, val granted: Boolean, val appEnabled: Boolean) {
+    val enabled: Boolean get() = appEnabled && (sdk < Build.VERSION_CODES.TIRAMISU || granted)
+
+    fun shouldRequest(channel: String?, asked: Boolean): Boolean =
+        sdk >= Build.VERSION_CODES.TIRAMISU && channel == null && !granted && !asked
+}
 
 /**
  * Chat notifications: a turn ended, or the agent waits for an approval or an
@@ -68,8 +78,14 @@ class ChatNotifier(private val app: Context) {
     private val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private val keyguard = app.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
 
-    /** Read permissions without creating channels: on Android 13 with a legacy target,
-     * creating the first channel can trigger the system prompt during onboarding. */
+    internal fun access() = NotificationAccess(
+        sdk = Build.VERSION.SDK_INT,
+        granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
+        appEnabled = nm.areNotificationsEnabled(),
+    )
+
+    /** Read the system switches without asking for permission or creating the first channels. */
     fun status(): Map<String, Any> {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             nm.getNotificationChannel(CHANNEL_DONE) != null &&
@@ -80,7 +96,7 @@ class ChatNotifier(private val app: Context) {
             (nm.getNotificationChannel(id)?.importance ?: NotificationManager.IMPORTANCE_DEFAULT) !=
             NotificationManager.IMPORTANCE_NONE
         return mapOf(
-            "enabled" to nm.areNotificationsEnabled(),
+            "enabled" to access().enabled,
             "done" to open(CHANNEL_DONE),
             "attention" to open(CHANNEL_ATTENTION),
         )
@@ -430,7 +446,7 @@ class ChatNotifier(private val app: Context) {
         private const val EXTRA_HOST = "dsh.notify.host"
         private const val EXTRA_KIND = "dsh.notify.kind"
         private const val EXTRA_EVENT = "dsh.notify.event"
-        private const val PREFS = "dsh_notify"
+        internal const val PREFS = "dsh_notify"
         private const val PREF_TOKEN = "tap_token"
         // The UI notifier and dsh-live worker create different ChatNotifier instances.
         private val tokenLock = Any()
