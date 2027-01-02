@@ -2,6 +2,7 @@ package dsh.app.runtime
 
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.nio.file.Files
 import java.util.zip.GZIPOutputStream
 import org.junit.Assert.*
 import org.junit.Rule
@@ -79,13 +80,42 @@ class NativeArchiveTest {
         }
     }
 
+    @Test fun appDataAliasAllowsExtractionWithoutChangingTheExistingHome() {
+        val data = tmp.newFolder("data").canonicalFile
+        val alias = tmp.newFolder("user").resolve("0")
+        Files.createSymbolicLink(alias.toPath(), data.toPath())
+        val files = alias.resolve("dsh.go.android/files")
+        val home = files.resolve("runtime/rootfs/root/workspace")
+        assertTrue(home.mkdirs())
+        home.resolve("saved").writeText("kept")
+        val base = runtimeBaseDir(files)
+        assertEquals(data.resolve("dsh.go.android/files/runtime"), base)
+        val stage = base.resolve("staging/deps")
+        assertTrue(stage.mkdirs())
+        TarExtractor(stage) {}.extract(gzip(entry("modules/example", "test") + trailer).inputStream(), 4)
+        assertEquals("test", stage.resolve("modules/example").readText())
+        assertEquals("kept", home.resolve("saved").readText())
+    }
+
+    @Test fun extractionNeverFollowsAReplacedStagingDirectory() {
+        val actual = tmp.newFolder()
+        val stage = tmp.newFolder().resolve("stage")
+        Files.createSymbolicLink(stage.toPath(), actual.toPath())
+        val error = assertThrows(IllegalStateException::class.java) {
+            TarExtractor(stage) {}.extract(gzip(entry("file", "data") + trailer).inputStream(), 4)
+        }
+        assertEquals("stage_path_changed", error.message)
+        assertTrue(actual.list()!!.isEmpty())
+    }
+
     @Test fun onlyPublishesRegularFilesOnceIntoAnEmptyDirectory() {
         val entry = entry("mod.js", "xx")
         val root = tmp.newFolder()
         root.resolve("existing").writeText("kept")
-        assertThrows(IllegalStateException::class.java) {
+        val occupied = assertThrows(IllegalStateException::class.java) {
             TarExtractor(root) {}.extract(gzip(entry + trailer).inputStream(), 2)
         }
+        assertEquals("stage_not_empty", occupied.message)
         assertEquals("kept", root.resolve("existing").readText())
         assertThrows(IllegalStateException::class.java) { extract(gzip(entry + entry + trailer), 4) }
         for (kind in listOf('1', '2', '5')) {

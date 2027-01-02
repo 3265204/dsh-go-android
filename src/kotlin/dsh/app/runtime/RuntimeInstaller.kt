@@ -14,6 +14,10 @@ import java.io.FileOutputStream
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 
+// Android may alias /data/user/0 to /data/data in the app's mount namespace.
+// Resolve only the framework directory so guards still see links inside it.
+internal fun runtimeBaseDir(filesDir: File): File = File(filesDir.canonicalFile, "runtime")
+
 /**
  * Installs the two JS layers in app-private storage. Keep rootfs/root as the permanent data
  * path so upgrades preserve sessions, workspace files and the published document IDs.
@@ -24,12 +28,12 @@ class RuntimeInstaller(
     private val onLog: (String) -> Unit,
     private val sync: () -> Unit = ::syncFilesystems,
 ) {
-    val baseDir = File(context.filesDir, "runtime")
+    val baseDir = runtimeBaseDir(context.filesDir)
     val rootfs = File(baseDir, "rootfs")
     private val versionFile = File(baseDir, "rootfs.version")
     private val staging = File(baseDir, "staging")
-    private val retiredDir = File(context.filesDir, "runtime.reset")
-    private val keepDir = File(context.filesDir, "runtime-keep")
+    private val retiredDir = File(baseDir.parentFile, "runtime.reset")
+    private val keepDir = File(baseDir.parentFile, "runtime-keep")
 
     private val native = NativeLayers(baseDir)
     internal val legacy = LegacyRuntimeMigration(baseDir, sync)
@@ -46,6 +50,7 @@ class RuntimeInstaller(
      * whatever cannot and installs anyway.
      */
     fun install(dropKept: Boolean = false, onProgress: (Long, Long) -> Unit) {
+        if (baseDir.canonicalFile != baseDir.absoluteFile) throw RuntimeUpgradeBlocked("layout")
         // A reset killed halfway finishes first, so what it keeps is in runtime-keep for the restore.
         settleReset(baseDir, retiredDir, keepDir, dropKept, sync)
         baseDir.mkdirs()
@@ -81,7 +86,7 @@ class RuntimeInstaller(
             }
             timed("extract") {
                 val target = native.staging(archive)
-                check(target.mkdir())
+                check(target.mkdir()) { "stage_create_failed" }
                 context.assets.open(assetPath, AssetManager.ACCESS_STREAMING).use { raw ->
                     TarExtractor(target, progress).extract(raw, archive.uncompressedBytes)
                 }

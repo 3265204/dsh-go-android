@@ -16,7 +16,9 @@ internal class TarExtractor(
     private val directories = HashSet<File>()
 
     fun extract(raw: InputStream, expectedBytes: Long) {
-        check(root.canonicalFile == root.absoluteFile && root.list()?.isEmpty() == true)
+        check(root.canonicalFile == root.absoluteFile) { "stage_path_changed" }
+        val contents = root.list() ?: throw IOException("stage_unreadable")
+        check(contents.isEmpty()) { "stage_not_empty" }
         val counted = object : FilterInputStream(raw.buffered(buffer.size)) {
             var count = 0L
             override fun read(): Int = super.read().also { if (it >= 0) onProgress(++count) }
@@ -71,7 +73,7 @@ internal class TarExtractor(
                 require(name.split('/').none { it.isEmpty() || it == "." || it == ".." }) { "invalid layer path" }
                 val file = File(root, name)
                 val parent = checkNotNull(file.parentFile)
-                if (directories.add(parent)) check(parent.isDirectory || parent.mkdirs())
+                if (directories.add(parent)) check(parent.isDirectory || parent.mkdirs()) { "stage_mkdir_failed" }
                 check(file.createNewFile()) { "duplicate layer entry" }
                 FileOutputStream(file).use { out ->
                     var left = size
