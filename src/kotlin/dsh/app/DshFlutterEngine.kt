@@ -10,6 +10,7 @@ import dsh.app.notify.NotifyPlugin
 import dsh.app.phone.PhonePlugin
 import dsh.app.runtime.RuntimePlugin
 import dsh.app.share.SharePlugin
+import dsh.app.shortcuts.AssistantBridge
 import dsh.app.shortcuts.ShortcutsPlugin
 import dsh.app.update.UpdatePlugin
 
@@ -32,6 +33,7 @@ object DshFlutterEngine {
             engine.plugins.add(UpdatePlugin())
             engine.plugins.add(SharePlugin())
             engine.plugins.add(ShortcutsPlugin())
+            engine.plugins.add(AssistantBridge)
             engine.plugins.add(dsh.app.diagnostics.DiagnosticsPlugin())
             engine.plugins.add(dsh.app.media.MediaPlugin())
             engine.plugins.add(dsh.app.media.MediaVideoPlugin())

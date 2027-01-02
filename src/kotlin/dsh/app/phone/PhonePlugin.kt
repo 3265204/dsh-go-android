@@ -22,6 +22,7 @@ import dsh.app.phone.a11y.PhoneA11yService
 import dsh.app.notify.LiveActivity
 import dsh.app.phone.background.PrivilegedActionGate
 import dsh.app.phone.trace.PhoneTraceChannel
+import dsh.app.shortcuts.AssistantBridge
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -787,6 +788,7 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
      * overlay; with [reopen] and the app in the background, brings it forward on that conversation
      * and waits up to 3 seconds to see its real host resumed. Answers also include `notified`
      * and `current`: closed remains a fact if a successor retires delayed return permission.
+     * An `assistant` task leaves the user in place and uses only the regular chat alert.
      * `busy` — not closed while a phone call runs (not proof of ownership); `opened` — the app
      * is on screen now; `launched` — the start adapter returned true, not proof of visibility.
      */
@@ -825,7 +827,7 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
                     notify = { taskId != null && control.notificationGate.notifyFinished(taskId, returnSession, host) },
                     schedule = { delay, block -> main.postDelayed(block, delay) },
                     clock = SystemClock::elapsedRealtime,
-                ).start(closed, busy, reopen, result::success)
+                ).finishForCaller(closed, busy, reopen, AssistantBridge.isAssistantTask(session, taskId), result::success)
             }
         }
     }
@@ -868,4 +870,17 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
             "calls_truncated", "waits_truncated", "persisted", "storage_error")
     }
 
+}
+
+/** Suppress both return actions for assistant tasks without reporting a notification as posted. */
+internal fun PhoneTaskReturn.finishForCaller(
+    closed: Boolean,
+    busy: Boolean,
+    reopen: Boolean,
+    assistant: Boolean,
+    reply: (Map<String, Any?>) -> Unit,
+) {
+    start(closed, busy, reopen && !assistant) { status ->
+        reply(if (assistant) status + ("assistant" to true) else status)
+    }
 }

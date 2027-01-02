@@ -15,6 +15,8 @@ interface PhoneEnv {
     /** Only an already running, unsealed task display. Never connect or create on this check. */
     fun canContinueBackground(owner: PhoneTasks.Owner): Boolean = false
     fun gate(): UserGate?
+    /** On the screen worker, wait for the calling session's assistant window to leave the display. */
+    fun beforeMainScreen(): Boolean = true
     fun driver(screen: PhoneScreen): PhoneDriver?
     fun driver(screen: PhoneScreen, owner: PhoneTasks.Owner): PhoneDriver? = driver(screen)
     /** Original managed task resource only; must not connect, create or open. */

@@ -4,7 +4,7 @@ publish_to: 'none'
 
 # Keep +1 as a placeholder; supply the release build number at build time.
 # Flutter and Android both use this version name unless --build-name is supplied.
-version: 1.1.3+1
+version: 1.1.4+1
 
 environment:
   sdk: ^3.13.4
@@ -34,6 +34,8 @@ dependencies:
   val_latex_flutter: ^0.1.3
   re_highlight: ^0.0.3
   path_provider: ^2.1.6
+  # Native inference only. DSH's SenseVoice weights and vocabulary are an optional download.
+  sherpa_onnx: 1.13.4
   url_launcher: ^6.3.3
   dsh_client:
     path: ../packages/dsh_client

@@ -54,6 +54,7 @@ import dsh.app.phone.trace.PhoneTraceStore
 import dsh.app.phone.trace.PhoneTraceSelfCheck
 import dsh.app.runtime.RuntimeController
 import dsh.app.runtime.DshService
+import dsh.app.shortcuts.AssistantBridge
 import dsh.app.shortcuts.EntryActivity
 import java.io.File
 import java.time.ZoneId
@@ -391,6 +392,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             override fun gate(): UserGate = gate
             override fun policies(): PhonePolicies = policiesCache.copy(confirmMode = task.confirmMode)
             override fun onTaskStarted(owner: PhoneTasks.Owner) {} // Registry owns managed trace start.
+            override fun beforeMainScreen() = AssistantBridge.beforeMainScreen(sessionId)
             override fun driver(screen: PhoneScreen, owner: PhoneTasks.Owner): PhoneDriver? =
                 driverForTask(screen, task, owner)?.let { observations.bind(it, owner) }
             override fun existingReplayDriver(owner: PhoneTasks.Owner, app: PhoneAppIdentity): PhoneDriver? =
@@ -398,7 +400,10 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
                     ?.let { observations.bind(it, owner) }
             override fun notifyFix(kind: String) = notifyFixFor(task, kind)
         }
-        task.addListener { state -> onSessionTask(task, state) }
+        task.addListener { state ->
+            if (state.active) AssistantBridge.onPhoneTask(sessionId, state.id)
+            onSessionTask(task, state)
+        }
         return PhoneCore(env, task, log, core.worker, skillTrace = skillTrace,
             onExecution = { owner -> selectExecution(task, owner) })
     }

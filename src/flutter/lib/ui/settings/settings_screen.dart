@@ -23,6 +23,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import './about_page.dart';
 import './appearance/appearance_page.dart';
+import './assistant_settings_tile.dart';
 import './background_guide_page.dart';
 import './diagnostics_page.dart';
 import './interface_page.dart';
@@ -143,6 +144,7 @@ class SettingsScreen extends ConsumerWidget {
               subtitle: l10n.hubSettingsSystemAccessHint,
               onTap: () => _push(context, const SystemAccessPage()),
             ),
+            const AssistantSettingsTile(tint: SettingsHues.general),
             const NotificationSettingsTile(tint: SettingsHues.general),
             SettingsTile(
               icon: AppIcons.privacy,

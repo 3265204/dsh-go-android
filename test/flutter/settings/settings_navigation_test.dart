@@ -17,6 +17,7 @@ import 'package:dsh_app/ui/settings/settings_screen.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:dsh_app/ui/settings/system_access_page.dart';
 import 'package:dsh_app/ui/theme/app_theme.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -107,6 +108,52 @@ void main() {
     expect(find.text(appL10n.hubSettingsHelpHint), findsOneWidget);
   });
 
+  testWidgets('The assistant row reads the system choice at launch and on resume', (tester) async {
+    const channel = MethodChannel('dsh/app');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    bool? selected = true;
+    var canOpen = true;
+    var opens = 0;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'isDefaultAssistant') return selected;
+      if (call.method == 'openAssistantSettings') {
+        opens++;
+        return canOpen;
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    Future<void> resume() async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+    }
+
+    await _show(tester, spotPage(Spots.assistant), size: const Size(320, 640), scale: 1.8);
+    final row = find.byKey(SpotKey(Spots.assistant.id));
+    expect(find.text(appL10n.hubSettingsAssistantActive), findsOneWidget);
+    selected = false;
+    await resume();
+    expect(find.text(appL10n.hubSettingsAssistantHint), findsOneWidget);
+    await tester.tap(row);
+    await resume();
+    expect(opens, 1);
+    expect(find.text(appL10n.hubSettingsAssistantActive), findsNothing);
+
+    selected = true;
+    await resume();
+    expect(find.text(appL10n.hubSettingsAssistantActive), findsOneWidget);
+    selected = null;
+    await resume();
+    expect(find.text(appL10n.hubSettingsAssistantHint), findsOneWidget);
+
+    canOpen = false;
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.text(appL10n.hubSettingsAssistantFailed), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Diagnostics only shows the two ZIP actions', (tester) async {
     await _show(tester, const DiagnosticsPage(), size: const Size(320, 640), scale: 1.8);
     expect(find.text(appL10n.phoneDiagnosticsSave), findsOneWidget);
@@ -143,6 +190,12 @@ void main() {
     expect(first('联网搜索 API Key'), Spots.webSearchKey);
     expect(first('Web search API key'), Spots.webSearchKey);
     expect(first('无障碍').opens, SettingsPageId.systemAccess);
+    expect(first('手机助手'), Spots.assistant);
+    expect(first('长按电源键'), Spots.assistant);
+    expect(first('side button'), Spots.assistant);
+    expect(first('语音输入'), Spots.assistantVoice);
+    expect(first('语音模式'), Spots.assistantVoice);
+    expect(first('SenseVoice'), Spots.assistantVoice);
     expect(first('完全权限').opens, SettingsPageId.permission);
     expect(first('个性化').opens, SettingsPageId.personalization);
     expect(first('问 AI'), Spots.askAi);

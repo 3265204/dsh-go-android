@@ -20,6 +20,7 @@ import android.provider.Settings
 import dsh.app.MainActivity
 import dsh.app.R
 import dsh.app.phone.PhoneNotificationMarker
+import dsh.app.shortcuts.EntryActivity
 import dsh.app.theme.ThemeAccent
 import java.security.SecureRandom
 
@@ -53,6 +54,7 @@ class ChatNotifier(private val app: Context) {
         val text: String,
         /** Lock-screen text ("有一轮完成了"): no session title, no content. */
         val publicText: String,
+        /** Empty only if the local assistant failed before it could create a conversation. */
         val sessionId: String,
         /** `HostRef.encode()` of the host the conversation lives on. */
         val host: String,
@@ -291,8 +293,14 @@ class ChatNotifier(private val app: Context) {
         nm.notify(tag, SUMMARY_ID, summary)
     }
 
-    private fun openIntent(post: Post, tag: String, id: Int): PendingIntent =
-        sessionIntent(post.sessionId, post.host, post.kind, post.eventId, 31 * tag.hashCode() + id)
+    private fun openIntent(post: Post, tag: String, id: Int): PendingIntent {
+        val code = 31 * tag.hashCode() + id
+        if (post.sessionId.isEmpty()) {
+            return PendingIntent.getActivity(app, code, EntryActivity.openApp(app),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        }
+        return sessionIntent(post.sessionId, post.host, post.kind, post.eventId, code)
+    }
 
     /**
      * A tap that opens [sessionId] on [host], the way a chat notification's does (it carries the

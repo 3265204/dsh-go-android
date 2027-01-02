@@ -18,6 +18,8 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
     private var policy = PhonePolicies()
     @Volatile private var locked = false
     private var onRead: () -> Unit = {}
+    private var beforeMain: (String?) -> Boolean = { true }
+    private var onMainLaunch: () -> Unit = { error("unexpected MAIN launch") }
     private val modes = mutableMapOf<String, ConfirmMode>()
     private var shellExecutor: PhoneShellExecutor? = null
     private var answer = Decision.DENY
@@ -39,9 +41,10 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
     private fun worker() = SerialWorker("test-screen").also { workers += it }
     private fun core(tasks: PhoneTasks) = PhoneCore(this, tasks, ActionLog(), main)
     private val legacy = core(PhoneTasks())
-    private val sessions = PhoneTaskSessions(SerialWorker::now, { nextId++ }, { tasks, _ ->
+    private val sessions = PhoneTaskSessions(SerialWorker::now, { nextId++ }, { tasks, session ->
         PhoneCore(object : PhoneEnv by this@PhoneTaskRouteTest {
             override fun policies() = policy.copy(confirmMode = tasks.confirmMode)
+            override fun beforeMainScreen() = beforeMain(session)
         }, tasks, ActionLog(), main)
     }, legacy.tasks, legacy, conversationMode = { modes[it] ?: ConfirmMode.ASK }, settleResources = { onRelease(it) }, createBackgroundWorker = ::worker, parkScreen = { true })
     private val handoffArgs = mapOf("reason" to "Review the page")
@@ -74,7 +77,11 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
             })
             override fun prepareUrl(url: String): Nothing = error("unexpected URL")
             override fun prepareIntent(spec: IntentSpec, selectedApp: AppEntry?): Nothing = error("unexpected intent")
-            override fun launch(plan: SystemLaunch, dispatch: PhoneTasks.SystemDispatch): Nothing = error("unexpected MAIN launch")
+            override fun launch(plan: SystemLaunch, dispatch: PhoneTasks.SystemDispatch): SysResult {
+                check(dispatch.commitStart())
+                onMainLaunch()
+                return SysResult(true, "launched", plan.target)
+            }
             override fun notify(title: String, text: String): Nothing = error("unexpected notification")
             override fun clipboardSet(text: String): Nothing = error("unexpected clipboard write")
             override fun clipboardGet(): Nothing = error("unexpected clipboard read")
@@ -139,6 +146,67 @@ class PhoneTaskRouteTest : PhoneEnv, UserGate {
     }
 
     @After fun close() = workers.forEach { it.shutdown() }
+
+    @Test fun assistantWindowMustCloseBeforeTheFirstMainObservation() {
+        ready = false
+        val caller = PhoneCaller("assistant", "run", "call", 1)
+        val events = mutableListOf<String>()
+        beforeMain = { events += "hide:$it"; false }
+        onRead = { events += "read" }
+        assertTrue(sessions.run(sessions.admit(caller), "screen", emptyMap()).isError)
+        assertEquals(listOf("hide:assistant"), events)
+        beforeMain = { events += "hide:$it"; true }
+        val result = sessions.run(sessions.admit(caller), "run", mapOf("steps" to listOf(mapOf("do" to "read"))))
+        assertFalse(result.text, result.isError)
+        assertEquals(listOf("hide:assistant", "hide:assistant", "read"), events)
+    }
+
+    @Test fun assistantWaitCannotOutlivePauseLockOrTaskOwner() {
+        ready = false
+        val caller = PhoneCaller("assistant", "run", "call", 1)
+        fun read() = sessions.run(sessions.admit(caller), "screen", emptyMap())
+        beforeMain = { locked = true; true }
+        assertTrue(read().isError)
+        locked = false
+        val task = sessions.all().single { it.sessionId == caller.sessionId }.tasks
+        beforeMain = { task.setPaused(true); true }
+        assertTrue(read().isError)
+        assertTrue(task.isPaused)
+        task.setPaused(false)
+        beforeMain = { task.stop("stop"); true }
+        assertTrue(read().isError)
+        assertTrue(reads.isEmpty())
+    }
+
+    @Test fun borrowedMainLeaseDoesNotHideAssistantUntilExplicitTakeover() {
+        allowOpen = true
+        val caller = PhoneCaller("assistant", "run", "call", 1)
+        val events = mutableListOf<String>()
+        beforeMain = { events += "hide:$it"; false }
+        fun tool(name: String, args: Map<String, Any?>) = sessions.run(sessions.admit(caller), name, args)
+        assertFalse(tool("apps", emptyMap()).isError)
+        assertFalse(tool("open", mapOf("app" to "Notes", "background" to true)).isError)
+        assertFalse(tool("handoff", handoffArgs).isError)
+        assertTrue(events.isEmpty())
+        val record = sessions.all().single { it.sessionId == caller.sessionId }
+        onPrompt = { events += "continue" }
+        assertTrue(move(record).isError)
+        assertEquals(listOf("continue", "hide:assistant"), events)
+        assertTrue(record.tasks.isPaused)
+        assertTrue(reads.all { it == BACKGROUND })
+    }
+
+    @Test fun mainLaunchKeepsForegroundUntilDispatchThenHidesAssistantBeforeReading() {
+        allowOpen = true
+        val caller = PhoneCaller("assistant", "run", "call", 1)
+        val events = mutableListOf<String>()
+        onMainLaunch = { events += "launch" }
+        beforeMain = { events += "hide:$it"; true }
+        onRead = { events += "read" }
+        val result = sessions.run(sessions.admit(caller), "open", mapOf("app" to "Notes", "background" to false))
+        assertFalse(result.text, result.isError)
+        assertEquals(listOf("launch", "hide:assistant", "read"), events)
+    }
 
     @Test fun byAppUsesTheCurrentScreenPackageRatherThanTheToolArguments() {
         policy = PhonePolicies(confirmMode = ConfirmMode.BY_APP, denyPackages = listOf("example.bank"),

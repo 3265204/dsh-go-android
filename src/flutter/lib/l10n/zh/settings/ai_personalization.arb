@@ -1,6 +1,35 @@
 {
   "aiPersonalizationTitle": "AI 个性化",
-  "setupAiPersonalizationHint": "以下功能默认关闭，可在「设置 › 个性化」更改。",
+  "setupAiPersonalizationHint": "以下功能默认关闭，稍后可在「设置 › 回复偏好与预设」更改。",
+  "assistantVoiceModelTitle": "助理语音输入",
+  "assistantVoiceModelHint": "可选下载 SenseVoiceSmall，支持普通话、粤语、英语、日语和韩语。",
+  "assistantVoiceMode": "语音模式",
+  "assistantVoiceModeHint": "开启后，长按电源键唤起 DSH 助理时会直接听写，首次使用会询问麦克风权限。录音在本机转成草稿，由你手动发送。",
+  "assistantVoiceModeManual": "关闭后，仍可点助理中的麦克风输入。",
+  "assistantVoiceModeFailed": "无法保存语音模式设置，请重试。",
+  "assistantVoiceModelDownload": "下载并开启语音模式（约 {size} MB）",
+  "@assistantVoiceModelDownload": {
+    "placeholders": {
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantVoiceModelResume": "继续下载并开启语音模式",
+  "assistantVoiceModelRetry": "重试下载并开启语音模式",
+  "assistantVoiceModelPaused": "下载已暂停，已保留进度（{percent}%）。",
+  "@assistantVoiceModelPaused": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantVoiceModelReady": "SenseVoiceSmall 已就绪。",
+  "assistantVoiceModelInvalid": "语音模型校验失败，请重新下载。",
+  "assistantVoiceModelDelete": "删除语音模型？",
+  "assistantVoiceModelDeleteBody": "将关闭语音模式，删除本机的 SenseVoiceSmall 模型和下载进度。已有对话会保留，之后可以重新下载。",
+  "assistantVoiceModelDeleteFailed": "无法删除语音模型，请重试。",
   "homeAiSuggestionsTitle": "主页 AI 建议",
   "homeAiSuggestionsHint": "使用支持的 API 密钥模型分析最近的对话标题，推荐下一步。不读取聊天正文，会增加 token 消耗。",
   "aiPersonalizationSaveFailed": "未能保存更改，请重试。",

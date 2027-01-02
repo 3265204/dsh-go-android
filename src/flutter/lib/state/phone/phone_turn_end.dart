@@ -19,6 +19,7 @@ import './phone_state.dart';
 // Native session tasks finish from the exact host run-end receipt. Legacy engines retain
 // the original single-candidate association. Both paths retain return preference,
 // foreground/bot routing and the existing native return/notification fallback.
+// Assistant tasks leave completion alerts to ChatAlertsController in both paths.
 
 void _trace(String message) {
   if (!kReleaseMode && const bool.fromEnvironment('DSH_PHONE_TURN_TRACE')) {
@@ -308,6 +309,7 @@ class PhoneTurnEndController extends Notifier<void> {
         !identical(client?.mux.generation, generation)) {
       return;
     }
+    if (result.assistant) return;
     if (result.opened && result.launched && !bot) ref.read(chatRevealProvider.notifier).reveal(session);
     if (result.closed && reopen && !result.opened && !result.notified && !bot && !ref.read(appForegroundProvider)) {
       await ref
@@ -479,6 +481,7 @@ class PhoneTurnEndController extends Notifier<void> {
         return result.retired();
       }
       if (result.busy) link.refused(alert.sessionId, taskId);
+      if (result.assistant) return result;
       if (result.opened && result.launched && !bot && ref.mounted && link.taskId == taskId) {
         ref.read(chatRevealProvider.notifier).reveal(alert.sessionId);
       }
