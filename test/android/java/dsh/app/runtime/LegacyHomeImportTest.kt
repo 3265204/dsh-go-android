@@ -87,6 +87,7 @@ class LegacyHomeImportTest {
             "workspace-old/document", ".dsh/.env", ".dsh/profiles/default/settings.json",
             ".dsh/sessions-old/chat", ".dsh/storages/workspace.json.backup", ".dsh/dsh-go/state.json",
             ".dsh/skills/phone-weather/SKILL.md", ".agents/cache/item", ".ssh/config", ".cache/engine",
+            ".dsh/skills/phone-task-0123456789abcdef0123456789abcdef/SKILL.md",
         )
         val session = ".dsh/sessions/2026/01/session.zst"
         val payload = ByteArray(150_013) { (it * 19).toByte() }

@@ -177,6 +177,7 @@ android {
             sideBuild -> "@string/test_app_name"
             else -> "@string/app_name"
         }
+        manifestPlaceholders["legacyTransferEnabled"] = legacyBuild.toString()
         manifestPlaceholders["appLabel"] = label
         manifestPlaceholders["launcherLabel"] = label
         // Keep the same media directory when the user switches UI languages.

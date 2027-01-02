@@ -20,22 +20,42 @@ internal interface LegacyHomeSource {
 
 internal class ImportFailure(val reason: String) : IOException(reason)
 
+/** SAF and portable backups share exactly the same file selection. */
+internal object LegacyHomeSelection {
+    const val MAX_DEPTH = 96
+    private val trees = setOf("workspace", ".dsh/sessions", ".dsh/attachments", ".dsh/skills", ".agents/skills")
+    private val parents = setOf(".dsh", ".dsh/storages", ".dsh/dsh-go", ".agents")
+    private val files = setOf(
+        ".agents/AGENTS.md", ".dsh/storages/workspace.json", ".dsh/storages/dsh_go_workspace_recovery.json", ".dsh/dsh-go/ui.json",
+    )
+
+    fun selected(path: String, directory: Boolean, malformed: String = "unreadable"): Boolean {
+        // Phone skills need their separate confirmation records in the original app.
+        if (path.startsWith(".dsh/skills/")) {
+            val name = path.removePrefix(".dsh/skills/").substringBefore('/')
+            if (PhoneSkillDocument.validName(name) || PhoneSkillDocument.legacyName.matches(name)) return false
+        }
+        if (path in trees || path in parents) {
+            if (!directory) throw ImportFailure(malformed)
+            return true
+        }
+        if (path in files) {
+            if (directory) throw ImportFailure(malformed)
+            return true
+        }
+        return trees.any { path.startsWith("$it/") }
+    }
+}
+
 /** Only before the first install. The installer owns the same worker and never replaces an existing home. */
-internal class LegacyHomeImport(
+internal class LegacyHomeDestination(
     private val base: File,
-    private val source: LegacyHomeSource,
-    private val cancelled: () -> Boolean,
+    private val installSpace: Long,
     private val freeSpace: () -> Long = { base.usableSpace },
 ) {
     private val root = File(base, "rootfs")
     private val home = File(root, "root")
-    private val stage = pending(base)
-    private val buffer = ByteArray(64 * 1024)
-    private var count = 0
-    private val trees = setOf("workspace", ".dsh/sessions", ".dsh/attachments", ".dsh/skills", ".agents/skills")
-    private val files = setOf(
-        ".agents/AGENTS.md", ".dsh/storages/workspace.json", ".dsh/storages/dsh_go_workspace_recovery.json", ".dsh/dsh-go/ui.json",
-    )
+    private val stage = LegacyHomeImport.pending(base)
 
     private fun checkDestination() {
         if (base.absoluteFile != base.canonicalFile || root.absoluteFile != root.canonicalFile ||
@@ -44,23 +64,56 @@ internal class LegacyHomeImport(
                 .any { Files.exists(it.toPath(), NOFOLLOW_LINKS) }) throw ImportFailure("occupied")
     }
 
-    fun run(): Int {
-        count = 0
+    fun availableBytes(): Long {
+        val available = freeSpace() - installSpace
+        if (available < 0) throw ImportFailure("storage")
+        return available
+    }
+
+    private fun directoryFailure(): Nothing {
+        // File.mkdir(s) does not expose ENOSPC.
+        availableBytes()
+        throw IOException()
+    }
+
+    fun publish(cancelled: () -> Boolean, copy: (File, Long) -> Int): Int {
         checkDestination()
         stage.deleteRecursivelySafely()
-        if (!stage.mkdirs()) throw IOException()
+        if (!stage.mkdirs()) directoryFailure()
         try {
-            copy(HOME, stage, "", 0)
+            if (cancelled()) throw ImportFailure("cancelled")
+            val count = copy(stage, availableBytes())
             if (count == 0) throw ImportFailure("empty")
             checkDestination()
-            if (!root.isDirectory && !root.mkdir()) throw IOException()
-            checkCancelled()
+            if (!root.isDirectory && !root.mkdir()) directoryFailure()
+            if (cancelled()) throw ImportFailure("cancelled")
+            // Directory blocks, allocation rounding and other apps can consume more than the payload.
+            availableBytes()
             // Both directories are on the same private volume. An interrupted copy never becomes live.
             Files.move(stage.toPath(), home.toPath(), ATOMIC_MOVE)
             return count
         } finally {
             stage.deleteRecursivelySafely()
         }
+    }
+}
+
+/** Imports the selected home through its temporary SAF grant. */
+internal class LegacyHomeImport(
+    private val base: File,
+    private val source: LegacyHomeSource,
+    private val cancelled: () -> Boolean,
+    freeSpace: () -> Long = { base.usableSpace },
+    installSpace: Long = 0L,
+) {
+    private val destination = LegacyHomeDestination(base, installSpace, freeSpace)
+    private val buffer = ByteArray(64 * 1024)
+    private var count = 0
+
+    fun run(): Int = destination.publish(cancelled) { stage, _ ->
+        count = 0
+        copy(HOME, stage, "", 0)
+        count
     }
 
     private fun checkCancelled() {
@@ -69,28 +122,22 @@ internal class LegacyHomeImport(
 
     private fun copy(parent: SafDocumentId, dest: File, prefix: String, depth: Int) {
         checkCancelled()
-        if (depth > 96) throw ImportFailure("unreadable")
+        if (depth > LegacyHomeSelection.MAX_DEPTH) throw ImportFailure("unreadable")
         val entries = source.children(parent)
         val names = HashSet<String>()
         for (entry in entries) {
             checkCancelled()
             val id = parent.child(entry.name)
             if (!names.add(entry.name)) throw ImportFailure("unreadable")
-            // Phone skills need their separate confirmation records in the original app.
-            if (prefix == ".dsh/skills/" && PhoneSkillDocument.validName(entry.name)) continue
             val path = prefix + entry.name
-            val subtree = trees.any { path == it || path.startsWith("$it/") }
-            if (!subtree && path !in files && path !in PARENTS) continue
-            if ((path in trees || path in PARENTS) && !entry.directory || path in files && entry.directory) {
-                throw ImportFailure("unreadable")
-            }
+            if (!LegacyHomeSelection.selected(path, entry.directory)) continue
             val target = File(dest, entry.name)
             if (entry.directory) {
                 if (!target.mkdir()) throw IOException()
                 copy(id, target, "$path/", depth + 1)
             } else {
                 if (entry.bytes < 0) throw ImportFailure("unreadable")
-                if (entry.bytes > freeSpace()) throw ImportFailure("storage")
+                if (entry.bytes > destination.availableBytes()) throw ImportFailure("storage")
                 source.open(id).use { input ->
                     FileOutputStream(target).use { output ->
                         var remaining = entry.bytes
@@ -118,6 +165,5 @@ internal class LegacyHomeImport(
     companion object {
         fun pending(base: File) = File(base, "legacy-import.pending")
         val HOME = SafDocumentId.of(SafScope.ROOTFS, "root")
-        private val PARENTS = setOf(".dsh", ".dsh/storages", ".dsh/dsh-go", ".agents")
     }
 }

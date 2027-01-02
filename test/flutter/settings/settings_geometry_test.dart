@@ -1,6 +1,7 @@
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/account/account_state.dart';
+import 'package:dsh_app/state/account/app_info.dart';
 import 'package:dsh_app/state/account/balance_state.dart';
 import 'package:dsh_app/state/settings/settings_state.dart';
 import 'package:dsh_app/ui/common/overview_card.dart';
@@ -36,6 +37,9 @@ void main() {
     expect(tester.getTopLeft(account).dx, tester.getTopLeft(engine).dx);
     expect(find.byType(OverviewChevron), findsNWidgets(2));
     expect(find.byType(Divider), findsOneWidget);
+    final transfer = find.byKey(const ValueKey('export-dsh-data'));
+    expect(transfer, AppInfo.legacy ? findsOneWidget : findsNothing);
+    if (AppInfo.legacy) expect(tester.getBottomLeft(transfer).dy, lessThan(tester.getTopLeft(account).dy));
     expect(find.byKey(SpotKey(SettingsIndex.entry(SettingsPageId.account).id)), findsOneWidget);
   });
 

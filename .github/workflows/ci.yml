@@ -69,7 +69,8 @@ jobs:
           make test-android
           cd src/flutter
           flutter test --no-pub --reporter expanded --dart-define=DSH_LEGACY_BUILD=true \
-            ../../test/flutter/update ../../test/flutter/fork_regressions_test.dart
+            ../../test/flutter/update ../../test/flutter/fork_regressions_test.dart \
+            ../../test/flutter/onboarding/legacy_export_test.dart ../../test/flutter/settings/settings_geometry_test.dart
       - name: Build native Node runtime and test packaged modules
         run: |
           python3 -B runtime/native/build.py arm64-v8a

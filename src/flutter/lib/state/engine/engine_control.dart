@@ -37,6 +37,35 @@ abstract final class EngineControl {
   static Future<void> setWorkspaceShare(ProviderContainer container, {required bool enabled}) =>
       container.read(runtimeBridgeProvider).setWorkspaceShare(enabled);
 
+  /// Only the ZIP snapshot needs a quiet home. Resume before opening the
+  /// system picker, preserving an intentional stop or maintenance mode.
+  static Future<int> exportLegacyData(
+    ProviderContainer container,
+    Future<int> Function() writeArchive, {
+    required void Function() onRestartFailed,
+  }) async {
+    final runtime = container.read(localRuntimeProvider);
+    final status = runtime.status;
+    final phase = status.phase;
+    if (!runtime.loaded || phase == RuntimePhase.installing) throw PlatformException(code: 'runtime_not_stopped');
+    final resume = !status.rootMaintenanceEnabled && (phase == RuntimePhase.running || phase == RuntimePhase.starting);
+    try {
+      if ((resume || phase == RuntimePhase.stopping) && !await _stopAndWait(container)) {
+        throw PlatformException(code: 'runtime_not_stopped');
+      }
+      return await writeArchive();
+    } finally {
+      if (resume) {
+        try {
+          await ensureStarted(container);
+        } on Exception {
+          // Keep the archive result (or original error) visible to the user.
+          onRestartFailed();
+        }
+      }
+    }
+  }
+
   /// Toggles runtime directory maintenance mode.
   /// Enabling first stops the engine cleanly and waits for exit; disabling can
   /// optionally request a fresh start right after the lock clears.

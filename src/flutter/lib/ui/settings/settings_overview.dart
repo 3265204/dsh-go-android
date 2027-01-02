@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../runtime/runtime_state.dart';
 import '../../state/account/account_state.dart';
+import '../../state/account/app_info.dart';
 import '../../state/account/balance_state.dart';
 import '../../state/settings/settings_state.dart';
 import '../account/account_page.dart';
@@ -15,6 +16,7 @@ import '../engine/engine_status.dart';
 import '../onboarding/api_key_page.dart' show maskApiKey;
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import './migration_guide_tile.dart';
 import './settings_widgets.dart';
 
 /// Account and local engine have independent tap targets.
@@ -92,7 +94,7 @@ class _SettingsOverviewState extends ConsumerState<SettingsOverview> {
     }
     final dsh = engine.version;
     void openAccount() => _push(const AccountPage());
-    return SettingsSection(
+    final overview = SettingsSection(
       children: [
         Semantics(
           button: true,
@@ -122,6 +124,12 @@ class _SettingsOverviewState extends ConsumerState<SettingsOverview> {
           onTap: () => _push(const EngineScreen()),
         ),
       ],
+    );
+    if (!AppInfo.legacy) return overview;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [const MigrationGuideTile(primary: true), overview],
     );
   }
 }

@@ -39,6 +39,10 @@ class SafShareState(workspace: Boolean = false, rootMaintenance: Boolean = false
         else -> throw IllegalArgumentException("unknown document scope")
     })
 
+    /** Pause document writes while copying a stopped home, preserving grants and open handles. */
+    internal fun <T> withReadSnapshot(action: () -> T): T =
+        request(Request.NAMESPACE).use { synchronized(access) { action() } }
+
     /** The runtime worker calls this outside its controller monitor, around the complete installer action. */
     fun <T> withRootMutation(revoke: () -> Unit, changed: () -> Unit, action: () -> T): T {
         val mutation = request(Request.NAMESPACE)

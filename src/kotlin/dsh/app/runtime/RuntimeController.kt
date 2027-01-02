@@ -5,6 +5,7 @@ import dsh.app.R
 import android.content.Context
 import dsh.app.files.saf.RootMaintenanceActiveException
 import dsh.app.files.saf.SafSharePrefs
+import dsh.app.files.saf.SafShareState
 import dsh.app.performance.PerformancePolicy
 import android.content.Intent
 import android.os.Build
@@ -19,9 +20,12 @@ import dsh.app.phone.skills.PhoneSkillValidation
 import dsh.app.phone.skills.PhoneSkillProblem
 import dsh.app.phone.skills.PhoneSkillRoute
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 
 /**
  * Process-wide owner of the local runtime: install state, the DSH process, logs, and the
@@ -244,31 +248,63 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         }
     }
 
-    /** Hold the normal maintenance barrier across the copy, before install can create a home. */
-    internal fun importLegacyHome(source: LegacyHomeSource, cancelled: () -> Boolean, done: (String?, Int) -> Unit) {
-        worker.execute {
-            val admitted = synchronized(this) {
-                if (phase != Phase.NOT_INSTALLED || resetting || process != null || safShare.state.runtimeBlocked ||
-                    safShare.state.workspaceEnabled) false
-                else {
-                    safShare.state.beginRootChange()
-                    true
+    /** Import the selected legacy home before the first installation creates its own home. */
+    internal fun importLegacyHome(source: LegacyHomeSource, cancelled: () -> Boolean, done: (String?, Int) -> Unit) =
+        transferLegacyHome(exporting = false, cancelled, done) {
+            LegacyHomeImport(installer.baseDir, source, cancelled,
+                installSpace = requiredRuntimeInstallSpace(manifest.archives)).run()
+        }
+
+    /** Open the destination only after the old engine and its remaining writers have stopped. */
+    internal fun exportLegacyBackup(open: () -> OutputStream, cancelled: () -> Boolean, done: (String?, Int) -> Unit) =
+        transferLegacyHome(exporting = true, cancelled, done) {
+            open().use { output -> LegacyBackupArchive.export(installer.baseDir, output, cancelled) }
+        }
+
+    /** Restore an archive under the same admission rules as a selected document tree. */
+    internal fun importLegacyBackup(open: () -> InputStream, cancelled: () -> Boolean, done: (String?, Int) -> Unit) =
+        transferLegacyHome(exporting = false, cancelled, done) {
+            LegacyBackupArchive.importInto(installer.baseDir, requiredRuntimeInstallSpace(manifest.archives),
+                open, cancelled)
+        }
+
+    private fun transferLegacyHome(
+        exporting: Boolean,
+        cancelled: () -> Boolean,
+        done: (String?, Int) -> Unit,
+        transfer: () -> Int,
+    ) {
+        try {
+            worker.execute {
+                val outcome = runCatching {
+                    if (cancelled()) throw ImportFailure("cancelled")
+                    synchronized(this) {
+                        safShare.state.beginLegacyTransfer(exporting, phase, maintenanceStopped(), serviceRecovery)
+                    }
+                    try {
+                        // Never hold the controller monitor during process cleanup or document provider IO.
+                        if (exporting) {
+                            checkMaintenanceStopped()
+                            safShare.state.withReadSnapshot(transfer)
+                        } else {
+                            safShare.withRootMutation(transfer)
+                        }
+                    } finally {
+                        safShare.state.endRootChange()
+                        // The namespace change notification ran while a manually shared root was still hidden.
+                        if (safShare.state.rootMaintenanceEnabled) runCatching { SafSharePrefs.notifyRootsChanged(app) }
+                    }
                 }
+                val error = when (val failure = outcome.exceptionOrNull()) {
+                    null -> null
+                    is ImportFailure -> failure.reason
+                    is RuntimeNotStoppedException -> "runtime_not_stopped"
+                    else -> "unreadable"
+                }
+                main.post { done(error, outcome.getOrDefault(0)) }
             }
-            if (!admitted) {
-                main.post { done("occupied", 0) }
-                return@execute
-            }
-            val count = try {
-                safShare.withRootMutation { LegacyHomeImport(installer.baseDir, source, cancelled).run() }
-            } catch (failure: Exception) {
-                val reason = (failure as? ImportFailure)?.reason ?: "unreadable"
-                main.post { done(reason, 0) }
-                return@execute
-            } finally {
-                safShare.state.endRootChange()
-            }
-            main.post { done(null, count) }
+        } catch (_: RejectedExecutionException) {
+            main.post { done("unreadable", 0) }
         }
     }
 
@@ -1385,6 +1421,24 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 instance ?: RuntimeController(context.applicationContext).also { instance = it }
             }
     }
+}
+
+/** Caller holds the controller monitor. Pair successful admission with [SafShareState.endRootChange]. */
+internal fun SafShareState.beginLegacyTransfer(
+    exporting: Boolean,
+    phase: RuntimeController.Phase,
+    stopped: Boolean,
+    recovery: RuntimeServiceRecovery,
+) {
+    // START can be accepted before the service advances the phase. A persisted recovery hint alone
+    // is not a pending start and must not strand an older home after a process restart.
+    val pendingStart = recovery.stopOwner != recovery.runStopOwner && recovery.optionsForStart(recreated = false) != null
+    if (exporting) {
+        if (!stopped || pendingStart) throw ImportFailure("runtime_not_stopped")
+    } else if (!stopped || pendingStart || phase != RuntimeController.Phase.NOT_INSTALLED || runtimeBlocked || workspaceEnabled) {
+        throw ImportFailure("occupied")
+    }
+    beginRootChange()
 }
 
 /**

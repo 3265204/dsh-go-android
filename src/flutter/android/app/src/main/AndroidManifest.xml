@@ -353,6 +353,14 @@
         </receiver>
         <service android:name=".phone.background.PrivilegedKeepJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
 
+        <meta-data android:name="dsh.one_tap_v1" android:value="true" />
+        <provider
+            android:name=".runtime.LegacyTransferProvider"
+            android:authorities="${applicationId}.migration"
+            android:enabled="${legacyTransferEnabled}"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <provider
             android:name=".files.DshDocumentsProvider"
             android:authorities="${applicationId}.documents"
@@ -395,6 +403,7 @@
     <queries>
         <!-- The legacy app supplies the user-selected maintenance tree. -->
         <package android:name="dsh.go.android" />
+        <package android:name="app.littlefish.android" />
         <package android:name="moe.shizuku.privileged.api" />
         <!-- VendorSettings checks that a settings page is exported before launching it. -->
         <package android:name="com.vivo.abe" />

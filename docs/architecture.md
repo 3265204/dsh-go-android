@@ -52,7 +52,12 @@ flowchart LR
 
 Android `namespace` 为 `dsh.app`，`minSdk` 为 26，`targetSdk` 为 36。小鱼同学正式包为 `app.littlefish.android`，测试包为 `app.littlefish.android.test`，DSH 过渡版保留 `dsh.go.android`。三个包分别拥有自己的数据目录和权限。
 
-[跨包导入](../src/kotlin/dsh/app/runtime/LegacyImportPlugin.kt)由用户在小鱼同学首次安装引擎前发起。校验旧包、签名和文档提供程序的导入能力后，系统选择器临时授权旧应用的 `rootfs:/root`。导入端只读，不持久化授权。[复制过程](../src/kotlin/dsh/app/runtime/LegacyHomeImport.kt)与安装共用工作线程和维护锁，只处理选定目录及文件。完成校验后在同一文件系统内将暂存目录重命名为新主目录，遇到已有主目录、保留数据、取消、空间不足或检测到文件变化时中止。安装与重试会清理未完成的暂存目录。
+[跨包迁移](../src/kotlin/dsh/app/runtime/LegacyImportPlugin.kt)从 DSH 设置页导出。运行中的引擎先停机，[导出](../src/kotlin/dsh/app/runtime/LegacyBackupArchive.kt)与安装共用工作线程，在维护锁下生成私有 ZIP 快照。恢复引擎后再交付。两种交付方式共用格式。
+
+- 同机直传只向签名匹配的 `app.littlefish.android` 授予单个临时 URI 的读取权限。[提供程序](../src/kotlin/dsh/app/runtime/LegacyTransferProvider.kt)复核调用方 UID、签名和 30 分钟有效期，首次打开文件描述符后移除临时文件。迁移启动请求只负责唤起接收界面，不能指定文件或 URI。小鱼同学在首次启动或回到前台时核验授权并自动接收。
+- 另存 ZIP 和选择 ZIP 使用系统文件选择器。文件未加密，末尾的 SHA-256 和文件数用于检查传输完整性，不能证明来源。只应导入可信文件。
+
+小鱼同学在首次安装引擎前导入。兼容旧版目录时，校验旧包、签名和文档提供程序的能力后，由用户开启维护模式并临时授权 `rootfs:/root`。所有路径共用[文件清单和暂存目录](../src/kotlin/dsh/app/runtime/LegacyHomeImport.kt)。预留引擎安装空间，完成校验后在同一文件系统内将暂存目录重命名为新主目录，遇到已有主目录、保留数据、取消、空间不足或备份损坏时中止。安装与重试会清理未完成的暂存目录。
 
 历史对话保留原始项目标识和日志。在[运行时补丁](../runtime/patches/android-native-paths.diff)和[附件读取](../src/kotlin/dsh/app/files/GuestFiles.kt)中兼容旧包私有主目录路径。外部工作区、恢复索引开关、手机操控技能确认记录、登录与系统授权不在导入范围内。
 
