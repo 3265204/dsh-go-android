@@ -239,11 +239,14 @@ class ScheduleDraft {
     return copyWith(kind: next);
   }
 
+  // Five-field monthly cron runs on the minute. Keep the stored seconds for switching back.
+  int get _effectiveSecond => kind == RepeatKind.monthly ? 0 : second;
+
   /// `HH:mm:ss` of the wall-clock time.
-  String get clock => '${_two(hour)}:${_two(minute)}:${_two(second)}';
+  String get clock => '${_two(hour)}:${_two(minute)}:${_two(_effectiveSecond)}';
 
   /// `09:00`, or `09:00:30` when the stored rule had seconds.
-  String get clockLabel => second == 0 ? '${_two(hour)}:${_two(minute)}' : clock;
+  String get clockLabel => _effectiveSecond == 0 ? '${_two(hour)}:${_two(minute)}' : clock;
 
   int get intervalSeconds => interval * unit.seconds;
 
@@ -345,7 +348,7 @@ class ScheduleDraft {
         horizonDays = 366 * 8;
       default:
         cron = null;
-        times = [(hour, minute, second)];
+        times = [(hour, minute, _effectiveSecond)];
         horizonDays = kind == RepeatKind.monthly ? 366 * 2 : 15;
     }
     bool matches(DateTime day) => switch (kind) {
