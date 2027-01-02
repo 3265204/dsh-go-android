@@ -27,6 +27,8 @@ If a host restarted while chats were running, an **After the restart** banner ap
 
 ## Updates and data from previous versions
 
+Android installs a new package ID as a separate app. Chats, workspaces, settings and permissions do not transfer automatically. Keep the old app while you export important chats and back up workspace files. The upgrade steps below apply only when the package ID and signing key match.
+
 DSH runs in a native Android Node.js process. Routine updates replace changed engine components and keep workspaces, chats, settings and skills. The on-device terminal includes Bash, Git, Node.js and Python 3. Other commands depend on the device.
 
 The first upgrade keeps your home and Safe mode data, converts old linked files and parks the previous system directories in a backup. Tools installed in those directories no longer run. If the upgrade stops, check free space and retry. Leave recovery directories intact.

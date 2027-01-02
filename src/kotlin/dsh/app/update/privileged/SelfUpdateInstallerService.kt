@@ -16,6 +16,7 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.system.exitProcess
+import dsh.app.BuildConfig
 
 internal fun updateBundle(values: Map<String, Any?>): Bundle = Bundle().apply {
     values.forEach { (key, value) -> when (value) {
@@ -50,7 +51,7 @@ interface ISelfUpdateInstaller : IInterface {
     }
 
     companion object {
-        const val DESCRIPTOR = "dsh.go.android.update.privileged.ISelfUpdateInstaller"
+        const val DESCRIPTOR = "${BuildConfig.APPLICATION_ID}.update.privileged.ISelfUpdateInstaller"
         const val DESTROY = 16777115
         fun remote(binder: IBinder): ISelfUpdateInstaller = object : ISelfUpdateInstaller {
             override fun asBinder(): IBinder = binder

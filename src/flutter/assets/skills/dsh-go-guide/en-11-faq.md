@@ -81,4 +81,4 @@ This build does not collect or report DSH usage statistics or plugin install cou
 
 ## The guide doesn't match what I see
 
-This [guide](../README.md) covers the Android fork. Check your version under [About DSH for Android](dshgo://open/about). If navigation differs, follow your installed app.
+This [guide](../README.md) covers the Android fork. Check your version under [About Minnow](dshgo://open/about). If navigation differs, follow your installed app.

@@ -24,7 +24,7 @@ void main() {
 
   test('session paths use the app files directory for the current Android user', () async {
     addTearDown(() => LocalPaths.debugRoot = null);
-    for (final files in ['/data/user/0/dsh.go.android/files', '/data/user/10/app.test/files']) {
+    for (final files in ['/data/user/0/app.littlefish.android/files', '/data/user/10/app.test/files']) {
       await LocalPaths.load(supportDirectory: () async => Directory(files));
       expect(LocalPaths.workspace, '$files/runtime/rootfs/root/workspace');
     }

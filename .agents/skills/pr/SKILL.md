@@ -1,11 +1,11 @@
 ---
 name: pr
-description: "为 DSH-Android-Community/dsh-go-android 起草、检查或更新 Pull Request，适用于贡献者 fork 和仓库内分支。仅做代码审查时使用 review。"
+description: "为 DSH-Android-Community/dsh-android 起草、检查或更新 Pull Request，适用于贡献者 fork 和仓库内分支。仅做代码审查时使用 review。"
 ---
 
 # 准备 Pull Request
 
-1. 对照[贡献指南](../../../CONTRIBUTING.md)确认目标仓库、基准分支和来源分支。默认向 `DSH-Android-Community/dsh-go-android:main` 贡献，不要把个人 fork 的 `origin` 误认成目标仓库。已有 PR 先核对编号和最新提交。
+1. 对照[贡献指南](../../../CONTRIBUTING.md)确认目标仓库、基准分支和来源分支。默认向 `DSH-Android-Community/dsh-android:main` 贡献，不要把个人 fork 的 `origin` 误认成目标仓库。已有 PR 先核对编号和最新提交。
 2. 比较目标分支与来源分支的共同祖先到当前提交，另查暂存、未暂存和未跟踪文件。说明哪些改动尚未进入 PR；不要把工作树结果当作已推送提交的结果。
 3. 每个 PR 聚焦一个问题。按[检查表](../../../CONTRIBUTING.md#常用检查)核对行为、测试和未验证项。多人工作先按[并行协作](../../../docs/development.md#并行协作)整合，确认公共文件和生成物只有一份有效改动。
 4. 提供目标、标题和正文草稿。标题采用 `type: 中文摘要`。正文说明原问题与复现、改动和影响范围、实际验证及限制。界面变更附脱敏对比，关联 Issue 有则列出。

@@ -37,7 +37,7 @@
   "phoneActionResultContinued": "你点了「继续」——仅表示你已确认，不代表其他应用里的步骤已完成。",
   "phoneActionResultNotRun": "没有执行。",
   "phoneActionResultNotified": "通知已发出，不确定你有没有看到。",
-  "phoneActionResultOffScreen": "DSH 不在屏幕上，没有执行。",
+  "phoneActionResultOffScreen": "小鱼同学不在屏幕上，没有执行。",
   "phoneActionResultOpened": "已打开界面，但无法确认后续是否办完。",
   "phoneActionResultReminder": "已交给系统提醒，到点由系统触发，不会唤醒引擎。",
   "phoneActionResultStopped": "已停止。",

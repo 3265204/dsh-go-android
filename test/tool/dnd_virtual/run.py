@@ -15,7 +15,7 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 NOTES, EDITOR, SINGLE = APPS = ("dsh.fixture.notes", "dsh.fixture.editor", "dsh.fixture.single")
-DSH = "dsh.go.android"
+DSH = "app.littlefish.android"
 PAGE_APPS = tuple("dsh.fixture." + name for name in ("readable", "canvas", "mixed", "late"))
 
 

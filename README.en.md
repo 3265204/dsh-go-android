@@ -1,4 +1,4 @@
-# DSH for Android
+# Minnow
 
 [简体中文](README.md) · [Download APK](https://github.com/DSH-Android-Community/dsh-android/releases) · [Developer guides (Chinese)](docs/README.md) · [Contribute](CONTRIBUTING.en.md)
 
@@ -6,13 +6,20 @@ An unofficial Android client for [DeepSeek Harness (DSH)](https://github.com/dee
 
 **DSH runs in a native Android Node.js process.** Cloud model requests go to your chosen provider. You can chat without enabling phone control. Remote hosts may offer additional tools.
 
-An in-place upgrade keeps chats, skills, settings and workspace files. After checking your data, you can remove the previous system backup under Settings → Local engine. This also deletes files you added to the old system directories. See [Local engine](src/flutter/assets/skills/dsh-go-guide/en-03-engine-hosts.md).
+Minnow now uses a new Android application ID. You can install the default builds from both branches side by side. Each has its own data and permissions.
+
+| Branch | English name | Chinese name | Application ID |
+| --- | --- | --- | --- |
+| `main` | Minnow | 小鱼同学 | `app.littlefish.android` |
+| `dev` | Minnow Dev | 小鱼同学 Dev | `app.littlefish.android.test` |
+
+**Keep the old app installed when switching package IDs.** Android installs the new package as a separate app. Chats, workspaces, settings and permissions do not transfer automatically. Export important conversations and back up your [workspace files](src/flutter/assets/skills/dsh-go-guide/en-03-engine-hosts.md) from the old app. Verify the backups before removing it.
 
 ## Install and use
 
 1. On the [releases page](https://github.com/DSH-Android-Community/dsh-android/releases), look for an APK that matches your device, usually `arm64` on phones. Android 8.0 (API 26) or later is required. Not every release includes every architecture.
 2. Follow the first-run setup to initialize the engine and [configure a model provider](src/flutter/assets/skills/dsh-go-guide/en-02-models.md). See [phone control and permissions](src/flutter/assets/skills/dsh-go-guide/en-04-phone-control.md) if you want to use other apps.
-3. Install updates over the existing app. If Android reports a signature conflict, check the source and signer before uninstalling or clearing data. See [troubleshooting](src/flutter/assets/skills/dsh-go-guide/en-11-faq.md).
+3. You can update in place when the package ID and signing key match. If Android reports a signature conflict, check the source and signer before uninstalling or clearing data. See [troubleshooting](src/flutter/assets/skills/dsh-go-guide/en-11-faq.md).
 
 ## Develop from source
 

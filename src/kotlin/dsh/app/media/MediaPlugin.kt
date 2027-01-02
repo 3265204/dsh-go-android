@@ -23,7 +23,7 @@ import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
-import dsh.app.i18n.AppStrings
+import dsh.app.BuildConfig
 import dsh.app.files.FilesPlugin
 import dsh.app.share.ShareImages
 import java.io.ByteArrayOutputStream
@@ -39,13 +39,13 @@ import kotlin.concurrent.thread
  * Images from chats into the phone's gallery (「保存到相册」): MethodChannel `dsh/media`.
  *
  * - `saveImage {bytes, name, mime}` → where it landed, as the gallery shows it
- *   (`Pictures/DSH for Android/x.png`). Android 10+: MediaStore Images under `Pictures/DSH for Android`,
+ *   (`Pictures/Minnow/x.png`). Android 10+: MediaStore Images under `Pictures/Minnow`,
  *   which needs no permission for the app's own pictures. Android 8–9: the public
  *   Pictures directory plus a media scan, after asking for the storage permission
  *   (this app targets SDK 28, so it is a runtime grant). On 10+ the permission is
  *   asked for only if MediaStore turns the app away; asked once per save.
  * - `saveVideoFile {path, name}` streams a local file into MediaStore Video
- *   under Movies/DSH for Android, sharing the image permission queue and retry flow.
+ *   under Movies/Minnow, sharing the image permission queue and retry flow.
  * - `openSettings` → the app's system settings page (to grant storage after a
  *   "don't ask again").
  * - `recentPhotos {limit}` → the newest gallery pictures (id, name, taken_at_ms, album,
@@ -399,9 +399,8 @@ class MediaPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
     companion object {
         const val CHANNEL = "dsh/media"
 
-        /** The gallery album: `Pictures/DSH for Android`, the app's name as galleries show it (downloads go to
-         *  `Download/DSH-Android`, a path the agent types). */
-        private const val ALBUM = AppStrings.APP_NAME
+        // Keep the same gallery album when the user changes languages.
+        private const val ALBUM = BuildConfig.ALBUM_NAME
         private const val STORAGE_REQUEST = 0x5d7
         private const val READ_REQUEST = 0x5d8
 

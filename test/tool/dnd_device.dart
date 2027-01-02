@@ -14,7 +14,7 @@ import 'package:path_provider/path_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (!kDebugMode || (await RuntimeBridge().status()).documentsAuthority != 'dsh.go.android.test.documents') return;
+  if (!kDebugMode || (await RuntimeBridge().status()).documentsAuthority != 'app.littlefish.android.test.documents') return;
   final cache = await getTemporaryDirectory();
   final report = <String, Object>{'ok': false};
   final samples = <String, List<int>>{};

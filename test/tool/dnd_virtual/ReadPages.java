@@ -136,7 +136,7 @@ public final class ReadPages extends FixturePeer {
         Process peer = startPeer();
         Process sink = null;
         try {
-            sink = new ProcessBuilder("/system/bin/run-as", "dsh.go.android.test", "/system/bin/sh",
+            sink = new ProcessBuilder("/system/bin/run-as", "app.littlefish.android.test", "/system/bin/sh",
                     "-c", "umask 077; set -C; cat > dnd-pages-" + args[0] + ".bin").start();
             try (OutputStream stream = sink.getOutputStream()) {
                 new ReadPages(peer, stream).run(args);

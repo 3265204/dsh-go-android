@@ -2,6 +2,9 @@
 <!-- Launcher shortcuts and the Quick Settings tile (shortcuts/, tile/). Own file so other
      modules' string edits never collide with it. -->
 <resources>
+    <string name="app_name">小鱼同学</string>
+    <string name="test_app_name">小鱼同学 Dev</string>
+    <string name="run_app_name">小鱼同学 Run</string>
     <string name="shortcut_new_chat">新对话</string>
     <string name="tile_new_chat">新对话</string>
 </resources>

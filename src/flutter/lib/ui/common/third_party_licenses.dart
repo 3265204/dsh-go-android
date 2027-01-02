@@ -15,7 +15,7 @@ void registerThirdPartyLicenses() {
 }
 
 /// The app's own licence travels with the APK as well as in the repository LICENSE.
-const _appLicense = <LicenseEntry>[
+List<LicenseEntry> get _appLicense => <LicenseEntry>[
   LicenseEntryWithLineBreaks(<String>[AppInfo.name], agpl3LicenseText),
 ];
 

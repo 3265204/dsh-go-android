@@ -800,7 +800,7 @@ class BackgroundDisplay internal constructor(
             return ActionResult(false, Reasons.of("staleSnapshot"), staleSnapshot = true)
         }
         if (action is PhoneAction.Scroll && collecting.get() == true &&
-            SafetyRules.isOwnCollectPackage(target.packageName, installedPackage)) {
+            SafetyRules.isOwnPackage(target.packageName, installedPackage)) {
             return ActionResult(false, if (activeAllowed()) SafetyRules.OWN_APP_NO_PAGING else PhoneTasks.STOPPED_MESSAGE).beforeWrite()
         }
         val after = AfterRead(started, epoch, target, afterVisualSupported && epoch != null && localReadAllowed(target))

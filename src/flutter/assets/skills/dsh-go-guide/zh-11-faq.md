@@ -81,4 +81,4 @@
 
 ## 手册里的入口和屏幕上不一样
 
-这份[说明](../README.md)针对 Android 分支。先在[关于 DSH for Android](dshgo://open/about)核对版本，同一功能的入口可能随版本变化，以当前 App 为准。
+这份[说明](../README.md)针对 Android 分支。先在[关于小鱼同学](dshgo://open/about)核对版本，同一功能的入口可能随版本变化，以当前 App 为准。

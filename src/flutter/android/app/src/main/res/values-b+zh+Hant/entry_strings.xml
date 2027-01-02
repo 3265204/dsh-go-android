@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android does not fall back to values-zh for the Hant script. Keep the same brand as Flutter. -->
+<resources>
+    <string name="app_name">小鱼同学</string>
+    <string name="test_app_name">小鱼同学 Dev</string>
+    <string name="run_app_name">小鱼同学 Run</string>
+    <string name="phone_a11y_label">小鱼同学手机操控</string>
+    <string name="test_phone_a11y_label">小鱼同学 Dev 手机操控</string>
+</resources>

@@ -1,11 +1,11 @@
 ---
-# dsh-go:managed — DSH for Android keeps this skill up to date; delete this line to keep your own edits.
+# dsh-go:managed — Minnow keeps this skill up to date; delete this line to keep your own edits.
 name: dsh-go-support
-description: 用用户主动提供的 DSH for Android 日志 ZIP 排查问题并起草反馈。检查生成时间、版本以及证据限制，不主动采集或外发。Diagnose DSH for Android problems from a log ZIP the person supplies.
-whenToUse: The person reports a problem with DSH for Android (lag, heat, battery, connection, crash, update, plugin, phone control) or asks to file an issue. Not for changing the app's UI (dsh-go-ui) or writing a plugin (dsh-go-plugin).
+description: 用用户主动提供的小鱼同学日志 ZIP 排查问题并起草反馈。检查生成时间、版本以及证据限制，不主动采集或外发。Diagnose Minnow problems from a log ZIP the person supplies.
+whenToUse: The person reports a problem with Minnow (lag, heat, battery, connection, crash, update, plugin, phone control) or asks to file an issue. Not for changing the app's UI (dsh-go-ui) or writing a plugin (dsh-go-plugin).
 ---
 
-# DSH for Android 排障与反馈
+# 小鱼同学排障与反馈
 
 有证据才下结论。若用户没有提供报告，请按缺少的信息一次说明，不要自动读取旧报告、重跑工具或要求开启权限。
 

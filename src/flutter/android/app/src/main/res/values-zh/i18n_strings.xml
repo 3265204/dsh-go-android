@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 原生界面文字（通知、悬浮窗、前台服务、Toast），经 i18n/AppStrings.kt 跟随 App 语言。 -->
 <resources>
-    <string name="self_update_confirm_title">安装 DSH for Android 更新？</string>
+    <string name="self_update_confirm_title">安装小鱼同学更新？</string>
     <string name="self_update_confirm">安装方式：%1$s（UID %2$d）\n版本：%3$s（%4$d）\nSHA-256：%5$s\n\n本次授权仅限上方已校验的安装包。安装时应用会关闭，当前任务可能中断，应用数据会保留。系统仍会检查签名和安全策略，检查未通过时将拒绝安装。</string>
     <string name="self_update_allow_once">安装本次更新</string>
     <string name="self_update_wait_title">清除安装等待记录？</string>
@@ -11,9 +11,9 @@
     <!-- background -->
     <string name="background_shizuku_missing">未检测到 Shizuku 或 Sui，请确认所选服务已启动。</string>
     <string name="background_sui_stopped">Sui 暂不可用，请检查模块是否已启用。</string>
-    <string name="background_sui_permission">Sui 尚未授权 DSH for Android。</string>
+    <string name="background_sui_permission">Sui 尚未授权小鱼同学。</string>
     <string name="background_shizuku_stopped">Shizuku 未运行，请先启动服务。</string>
-    <string name="background_shizuku_permission">请在 Shizuku 的「应用管理」中允许 DSH for Android。</string>
+    <string name="background_shizuku_permission">请在 Shizuku 的「应用管理」中允许小鱼同学。</string>
     <string name="background_adb_not_paired">请先完成无线调试配对。</string>
     <string name="background_adb_disconnected">无线调试已断开，请确认已开启「无线调试」后重新连接。</string>
     <string name="background_adb_invalid_port">端口号应在 1 到 65535 之间。</string>
@@ -28,7 +28,7 @@
     <string name="notify_allow_once">允许一次</string>
     <string name="notify_group_chats">对话</string>
     <string name="notify_channel_done">对话进度</string>
-    <string name="notify_channel_done_description">DSH for Android 在后台时，回复完成、出错或停止都会通知你。</string>
+    <string name="notify_channel_done_description">小鱼同学在后台时，回复完成、出错或停止都会通知你。</string>
     <string name="notify_channel_attention">待确认事项</string>
     <string name="notify_channel_attention_description">AI 需要你确认操作或回答问题时通知你。</string>
     <string name="notify_action_failed">处理失败，请打开对话查看。</string>
@@ -53,18 +53,18 @@
     <string name="overlay_allow_once">允许一次</string>
     <string name="overlay_allow_round">本轮允许</string>
     <string name="overlay_this_app">当前应用</string>
-    <string name="overlay_confirm_title">请确认 DSH 的操作</string>
-    <string name="overlay_open_app">允许 DSH 操作「%1$s」？</string>
+    <string name="overlay_confirm_title">请确认小鱼同学的操作</string>
+    <string name="overlay_open_app">允许小鱼同学操作「%1$s」？</string>
     <string name="overlay_decline">取消</string>
     <string name="overlay_stop">停止</string>
     <string name="overlay_handoff_phone">请接手操作手机</string>
     <string name="overlay_continue">继续</string>
-    <string name="overlay_public_approval">DSH 正在等待确认</string>
+    <string name="overlay_public_approval">小鱼同学正在等待确认</string>
     <string name="overlay_channel">手机操作确认</string>
-    <string name="overlay_channel_description">DSH 需要你确认手机操作时，选择「允许一次」「本轮允许」或「取消」。</string>
+    <string name="overlay_channel_description">小鱼同学需要你确认手机操作时，选择「允许一次」「本轮允许」或「取消」。</string>
     <string name="overlay_stopped">已停止</string>
-    <string name="overlay_resume_description">恢复 DSH 的操作</string>
-    <string name="overlay_pause_description">暂停 DSH 的操作</string>
+    <string name="overlay_resume_description">恢复小鱼同学的操作</string>
+    <string name="overlay_pause_description">暂停小鱼同学的操作</string>
     <string name="overlay_steer_hint">补充或修改要求…</string>
     <string name="overlay_send">发送</string>
     <string name="overlay_steer_sent">已发送：%1$s</string>
@@ -72,7 +72,7 @@
     <string name="overlay_action_title">请确认以下操作</string>
     <string name="overlay_timeout_hint">倒计时结束前未确认，操作将自动取消。</string>
     <string name="overlay_handoff_title">请接手操作</string>
-    <string name="overlay_handoff_hint">完成后点「继续」，让 DSH 恢复操作。</string>
+    <string name="overlay_handoff_hint">完成后点「继续」，让小鱼同学恢复操作。</string>
     <string name="overlay_handoff_hint_background">应用仍在后台屏上。点「在主屏接手」即可操作，完成后点「继续」。</string>
     <string name="overlay_take_over">在主屏接手</string>
     <string name="overlay_taking_over">正在切换到主屏…</string>
@@ -81,11 +81,11 @@
     <string name="overlay_take_over_failed">无法切换到主屏，请重试。</string>
     <string name="overlay_handoff_secret">请自行输入密码或验证码</string>
     <string name="overlay_handoff_system">请在系统设置中自行操作</string>
-    <string name="overlay_handoff_deny_list">此应用已限制 DSH 操作，请自行处理</string>
+    <string name="overlay_handoff_deny_list">此应用已限制小鱼同学操作，请自行处理</string>
     <string name="overlay_unlocked">已解除限制</string>
     <string name="overlay_unlocked_description">点按查看已解除的限制</string>
     <string name="overlay_time_remaining">剩余 %1$s</string>
-    <string name="overlay_window_title">DSH 手机操控</string>
+    <string name="overlay_window_title">小鱼同学手机操控</string>
     <plurals name="overlay_seconds">
         <item quantity="other">%1$d 秒</item>
     </plurals>
@@ -107,39 +107,39 @@
     <string name="pairing_port_missing">未找到配对端口。请打开「使用配对码配对设备」，并保持该窗口开启。</string>
     <string name="pairing_failed">配对失败，请获取新的配对码后重试。</string>
     <string name="pairing_error">配对失败：%1$s</string>
-    <string name="pairing_complete">配对成功。请返回 DSH for Android，点「连接」。</string>
-    <string name="pairing_result_failure">%1$s\n请返回 DSH for Android，点「开始配对」重试，或选「手动填写」。</string>
+    <string name="pairing_complete">配对成功。请返回小鱼同学，点「连接」。</string>
+    <string name="pairing_result_failure">%1$s\n请返回小鱼同学，点「开始配对」重试，或选「手动填写」。</string>
     <!-- phone -->
-    <string name="phone_running">DSH 正在操作手机</string>
-    <string name="phone_a11y_connecting">正在连接无障碍服务，请稍后重试。若仍未连接，请在系统无障碍设置中关闭再开启「DSH 手机操控」。</string>
-    <string name="phone_a11y_off">请在系统无障碍设置中开启「DSH 手机操控」。</string>
-    <string name="phone_a11y_unavailable">无障碍服务暂不可用，请检查「DSH 手机操控」是否已开启。</string>
-    <string name="phone_busy">DSH 正在操作手机，请稍后重试。</string>
+    <string name="phone_running">小鱼同学正在操作手机</string>
+    <string name="phone_a11y_connecting">正在连接无障碍服务，请稍后重试。若仍未连接，请在系统无障碍设置中关闭再开启「小鱼同学手机操控」。</string>
+    <string name="phone_a11y_off">请在系统无障碍设置中开启「小鱼同学手机操控」。</string>
+    <string name="phone_a11y_unavailable">无障碍服务暂不可用，请检查「小鱼同学手机操控」是否已开启。</string>
+    <string name="phone_busy">小鱼同学正在操作手机，请稍后重试。</string>
     <string name="phone_read_timeout">读取屏幕超时，请重试。</string>
     <string name="phone_stopped">已停止。</string>
     <string name="phone_background_error">不打扰模式出现错误</string>
     <string name="phone_fix_channel">手机操控权限提醒</string>
-    <string name="phone_a11y_disconnected_notice">服务已开启但尚未连接。点按进入设置，关闭再开启「DSH 手机操控」。</string>
-    <string name="phone_a11y_enable_notice">点按查看无障碍服务设置指南。开启后，DSH 可在执行任务时读取屏幕并操作手机。</string>
+    <string name="phone_a11y_disconnected_notice">服务已开启但尚未连接。点按进入设置，关闭再开启「小鱼同学手机操控」。</string>
+    <string name="phone_a11y_enable_notice">点按查看无障碍服务设置指南。开启后，小鱼同学可在执行任务时读取屏幕并操作手机。</string>
     <string name="phone_a11y_title">手机操控需要无障碍服务</string>
     <string name="phone_waived_status">免确认：%1$s</string>
-    <string name="phone_move_background">「%1$s」将从主屏移到后台屏，DSH 会在那里操作此应用。</string>
-    <string name="phone_opening_background">DSH 正在后台屏上打开「%1$s」</string>
-    <string name="phone_reading_background">DSH 正在读取后台屏内容</string>
-    <string name="phone_reading_screen">DSH 正在读取屏幕内容</string>
-    <string name="phone_reading_list">DSH 正在滚动并读取列表</string>
+    <string name="phone_move_background">「%1$s」将从主屏移到后台屏，小鱼同学会在那里操作此应用。</string>
+    <string name="phone_opening_background">小鱼同学正在后台屏上打开「%1$s」</string>
+    <string name="phone_reading_background">小鱼同学正在读取后台屏内容</string>
+    <string name="phone_reading_screen">小鱼同学正在读取屏幕内容</string>
+    <string name="phone_reading_list">小鱼同学正在滚动并读取列表</string>
     <string name="phone_status_tap">点击「%1$s」</string>
     <string name="phone_status_long_tap">长按「%1$s」</string>
     <string name="phone_status_type">输入「%1$s」</string>
     <string name="phone_status_scroll">滚动</string>
     <string name="phone_status_tap_xy">点击截图中的指定位置</string>
     <string name="phone_status_key">按键</string>
-    <string name="phone_status_press">DSH 正在操作：按下「%1$s」</string>
+    <string name="phone_status_press">小鱼同学正在操作：按下「%1$s」</string>
     <string name="phone_key_back">返回</string>
     <string name="phone_key_home">桌面</string>
     <string name="phone_key_recents">最近任务</string>
     <string name="phone_key_notifications">通知栏</string>
-    <string name="phone_confirm_first_app">允许 DSH 在本次任务中操作「%1$s」？\n第一步：%2$s</string>
+    <string name="phone_confirm_first_app">允许小鱼同学在本次任务中操作「%1$s」？\n第一步：%2$s</string>
     <string name="phone_confirm_element">未命名控件</string>
     <string name="phone_confirm_tap">在「%1$s」中点击「%2$s」</string>
     <string name="phone_confirm_long_tap">在「%1$s」中长按「%2$s」</string>
@@ -150,7 +150,7 @@
     <string name="phone_confirm_scroll">在「%1$s」中滚动</string>
     <string name="phone_confirm_key">按系统键</string>
     <string name="phone_current_app">当前应用</string>
-    <string name="phone_acting">DSH 正在操作：%1$s</string>
+    <string name="phone_acting">小鱼同学正在操作：%1$s</string>
     <string name="phone_notice_open_app">打开「%1$s」</string>
     <string name="phone_notice_open_url">打开链接</string>
     <string name="phone_notice_alarm">设置闹钟</string>
@@ -163,7 +163,7 @@
     <string name="phone_notice_navigate">导航</string>
     <string name="phone_notice_settings">打开设置</string>
     <string name="phone_share_chooser">分享到</string>
-    <string name="phone_reminder_channel">DSH 的提醒</string>
+    <string name="phone_reminder_channel">小鱼同学的提醒</string>
     <string name="phone_log_apps">列出应用</string>
     <string name="phone_log_apps_filtered">列出应用（筛选）</string>
     <string name="phone_log_open_url">打开链接</string>
@@ -203,7 +203,7 @@
     <string name="phone_role_tab">标签</string>
     <string name="phone_role_image">图片</string>
     <string name="phone_role_text">文本</string>
-    <string name="phone_availability_disconnected">无障碍服务已断开。请在系统无障碍设置中重新开启「DSH 手机操控」。</string>
+    <string name="phone_availability_disconnected">无障碍服务已断开。请在系统无障碍设置中重新开启「小鱼同学手机操控」。</string>
     <string name="phone_availability_screen_off">主屏已关闭。请点亮并解锁手机，再继续操作主屏。</string>
     <string name="phone_availability_locked">手机已锁定，请解锁后继续。</string>
     <!-- safe -->
@@ -222,7 +222,7 @@
     <string name="service_preparing">正在准备运行环境</string>
     <string name="install_alert_channel">运行环境</string>
     <string name="install_ready_title">运行环境已就绪</string>
-    <string name="install_ready_text">点按返回 DSH for Android 继续</string>
+    <string name="install_ready_text">点按返回小鱼同学继续</string>
     <string name="install_failed_title">运行环境安装未完成</string>
     <string name="install_failed_text">点按查看详情</string>
     <string name="service_channel">本机引擎</string>
@@ -235,7 +235,7 @@
     <string name="service_title">本机引擎</string>
     <string name="service_stop_phone">停止手机操控</string>
     <string name="service_stop">停止引擎</string>
-    <string name="service_package_checksum_failed">运行环境安装包校验失败（SHA-256 不匹配），请重新安装 DSH for Android。</string>
+    <string name="service_package_checksum_failed">运行环境安装包校验失败（SHA-256 不匹配），请重新安装小鱼同学。</string>
     <string name="service_storage_insufficient">存储空间不足。需要约 %1$s MB，当前可用 %2$s MB。请清理空间后重试。</string>
     <!-- share -->
     <string name="share_file">文件</string>
@@ -259,10 +259,10 @@
     <string name="background_root_disconnected">root 连接已断开，请重新选择 root。</string>
     <string name="background_root_grant_failed">无法获得自动恢复无障碍服务所需的权限，请检查 root 授权后重试。</string>
     <string name="background_root_failed">root 服务启动失败，请检查 root 管理器和授权状态。</string>
-    <string name="background_sui_not_provider">当前服务并非由 Sui 提供，请检查 Sui 后重启 DSH for Android。</string>
+    <string name="background_sui_not_provider">当前服务并非由 Sui 提供，请检查 Sui 后重启小鱼同学。</string>
     <string name="background_selection_cancelled">已取消选择连接方式</string>
     <string name="background_keep_phone_disabled">请先开启手机操控，再设置保持连接。</string>
-    <string name="background_keep_save_failed">未能保存保持连接的设置，请在重启 DSH for Android 前核对。</string>
+    <string name="background_keep_save_failed">未能保存保持连接的设置，请在重启小鱼同学前核对。</string>
     <string name="background_viewport_invalid">无法识别后台屏尺寸，请重新选择。</string>
     <string name="background_viewport_save_failed">无法保存后台屏尺寸，请重试。</string>
 </resources>

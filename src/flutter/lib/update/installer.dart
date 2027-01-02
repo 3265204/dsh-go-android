@@ -5,6 +5,7 @@ class InstalledApp {
   const InstalledApp({
     this.versionName,
     this.versionCode,
+    this.selfUpdateEnabled = true,
     this.abi,
     this.canRequestInstalls = true,
     this.freeBytes,
@@ -15,6 +16,7 @@ class InstalledApp {
   factory InstalledApp.fromMap(Map<Object?, Object?> map) => InstalledApp(
     versionName: map['versionName'] as String?,
     versionCode: (map['versionCode'] as num?)?.toInt(),
+    selfUpdateEnabled: map['selfUpdateEnabled'] != false,
     abi: map['abi'] as String?,
     canRequestInstalls: map['canRequestInstalls'] != false,
     freeBytes: (map['freeBytes'] as num?)?.toInt(),
@@ -24,6 +26,9 @@ class InstalledApp {
 
   final String? versionName;
   final int? versionCode;
+
+  /// Whether this build can use the configured APK update channel.
+  final bool selfUpdateEnabled;
 
   /// Native library dir name of this APK (`arm64`, `x86_64`).
   final String? abi;

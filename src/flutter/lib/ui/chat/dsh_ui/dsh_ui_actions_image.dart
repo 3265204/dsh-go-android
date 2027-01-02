@@ -68,12 +68,12 @@ const _maxPixels = 4096.0;
 /// What a saved or shared picture shows: [child] under [title] on the card's
 /// own colour, with room round it and [footer] small at the foot.
 class DshUiPicture extends StatelessWidget {
-  const DshUiPicture({super.key, required this.child, this.title, this.footer = AppInfo.name});
+  const DshUiPicture({super.key, required this.child, this.title, this.footer});
 
   final Widget child;
   final String? title;
 
-  /// A quiet line at the foot (the app's name); null leaves it out.
+  /// Defaults to the app's name. Pass an empty string to omit the footer.
   final String? footer;
 
   /// Room round the content, each side.
@@ -82,7 +82,7 @@ class DshUiPicture extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final footer = this.footer;
+    final footer = this.footer ?? AppInfo.name;
     return ColoredBox(
       color: context.dshUiCardSurface,
       child: Padding(
@@ -96,7 +96,7 @@ class DshUiPicture extends StatelessWidget {
               const SizedBox(height: 12),
             ],
             child,
-            if (footer != null) ...[
+            if (footer.isNotEmpty) ...[
               const SizedBox(height: 16),
               Text(
                 footer,

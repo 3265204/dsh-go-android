@@ -450,7 +450,7 @@ class ConversationShare {
   /// The model of its last reply.
   final String? model;
 
-  /// `DSH for Android 1.1.2`.
+  /// `Minnow 1.1.2`.
   final String? app;
 
   /// When it was exported.

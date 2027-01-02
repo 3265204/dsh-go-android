@@ -41,6 +41,6 @@
   "phoneAppRuleDefault": "Default: {rule}",
   "phoneAppRulesLoosenTitle": "Unblock “{app}”?",
   "phoneAppRulesSkipStepsTitle": "Stop confirming each step in “{app}”?",
-  "phoneAppRulesLoosenBody": "DSH will be able to read and control this app. Automated actions may put your account or transactions at risk.",
+  "phoneAppRulesLoosenBody": "Minnow will be able to read and control this app. Automated actions may put your account or transactions at risk.",
   "phoneAppRulesSkipStepsBody": "This app will follow chat permissions. Auto review and Full Access may allow sending, deleting and paying without asking."
 }

@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.os.IBinder
 import android.os.IInterface
 import android.os.Parcel
+import dsh.app.BuildConfig
 
 // A hand-written Binder (not AIDL, so no `buildFeatures { aidl }` and so the whole
 // contract type-checks as plain Kotlin). One method: a request Bundle in, a response
@@ -62,7 +63,7 @@ interface IPrivilegedDisplay : IInterface {
     }
 
     companion object {
-        const val DESCRIPTOR = "dsh.go.android.phone.background.IPrivilegedDisplay"
+        const val DESCRIPTOR = "${BuildConfig.APPLICATION_ID}.phone.background.IPrivilegedDisplay"
         const val TXN_EXECUTE = IBinder.FIRST_CALL_TRANSACTION
     }
 }

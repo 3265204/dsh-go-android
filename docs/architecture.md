@@ -1,6 +1,6 @@
 # 项目架构
 
-DSH for Android 是 Android 客户端。Flutter 负责页面与状态，Kotlin 负责 Android 系统交互和本机引擎生命周期，纯 Dart 的 `dsh_client` 负责 DSH 协议。Android 原生 Node.js 子进程在回环地址提供本机接口，模型请求按配置发给所选服务。
+小鱼同学是 Android 客户端。Flutter 负责页面与状态，Kotlin 负责 Android 系统交互和本机引擎生命周期，纯 Dart 的 `dsh_client` 负责 DSH 协议。Android 原生 Node.js 子进程在回环地址提供本机接口，模型请求按配置发给所选服务。
 
 ```mermaid
 flowchart LR
@@ -50,7 +50,7 @@ flowchart LR
 - 进入 `running` 且已有本机地址与启动令牌后，Dart 才连接 `dsh web`。引擎进程存活不等于会话已连通；RPC 错误或事件重连应在客户端层处理。
 - 通道字段调整时同时修改原生生产者、Dart 解码与测试。不要把启动令牌、凭据或完整私有路径写进用户可分享的日志。
 
-Android `namespace` 为 `dsh.app`，正式安装的 `applicationId` 为 `dsh.go.android`。当前 `targetSdk` 保持 28。测试包 `dsh.go.android.test` 使用独立的数据目录，验证覆盖升级时须保持应用 ID 和签名一致。
+Android `namespace` 为 `dsh.app`，正式安装的 `applicationId` 为 `app.littlefish.android`。当前 `targetSdk` 保持 28。测试包 `app.littlefish.android.test` 使用独立的数据目录，验证覆盖升级时须保持应用 ID 和签名一致。
 
 ## 诊断包
 

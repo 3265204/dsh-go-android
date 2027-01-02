@@ -1,11 +1,12 @@
 package dsh.app.icons
 
+import dsh.app.BuildConfig
 import dsh.app.icons.LauncherIcons.MIST
 import dsh.app.icons.LauncherIcons.STATE_DEFAULT
 import dsh.app.icons.LauncherIcons.STATE_DISABLED
 import dsh.app.icons.LauncherIcons.STATE_ENABLED
 import dsh.app.icons.LauncherIcons.appearanceRefresh
-import dsh.app.i18n.AppStrings
+import dsh.app.shortcuts.EntryActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -35,11 +36,14 @@ class LauncherIconsTest {
         val xml = parser.parse(File("src/main/AndroidManifest.xml"))
         val app = xml.getElementsByTagName("application").item(0) as Element
         assertEquals("\${appLabel}", app.getAttribute("android:label"))
-        assertEquals("DSH for Android", AppStrings.APP_NAME)
-        val gradle = File("build.gradle.kts").readText()
-        assertTrue(gradle.contains("else -> \"${AppStrings.APP_NAME}\""))
-        assertTrue(gradle.contains("else -> \"DSH\""))
-        assertTrue(gradle.contains("applicationId = \"dsh.go.android\""))
+        for ((dir, name) in listOf("values" to "Minnow", "values-zh" to "小鱼同学")) {
+            val labels = parser.parse(File("src/main/res/$dir/entry_strings.xml")).getElementsByTagName("string")
+            val names = (0 until labels.length).map { labels.item(it) as Element }
+                .associate { it.getAttribute("name") to it.textContent }
+            assertEquals(name, names["app_name"])
+            assertEquals("$name Dev", names["test_app_name"])
+            assertEquals("$name Run", names["run_app_name"])
+        }
         val aliases = xml.getElementsByTagName("activity-alias")
         assertEquals(LauncherIcons.aliases.size, aliases.length)
         for (i in 0 until aliases.length) {
@@ -57,6 +61,20 @@ class LauncherIconsTest {
                 }
             }
         }
+    }
+
+    @Test fun staticShortcutAndNativeActionsBelongToTheSelectedPackage() {
+        val base = BuildConfig.BASE_APPLICATION_ID
+        val pkg = BuildConfig.APPLICATION_ID
+        assertEquals("app.littlefish.android", base)
+        assertTrue(pkg in setOf(base, "$base.test", "$base.run"))
+        assertEquals(pkg != "$base.test", BuildConfig.SELF_UPDATE_ENABLED)
+        assertEquals("$pkg.action.NEW_CHAT", EntryActivity.ACTION_NEW_CHAT)
+        val shortcuts = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(File("src/main/res/xml/shortcuts.xml"))
+        val intent = shortcuts.getElementsByTagName("intent").item(0) as Element
+        assertEquals(base, intent.getAttribute("android:targetPackage"))
+        assertEquals("$base.action.NEW_CHAT", intent.getAttribute("android:action"))
     }
 
     @Test fun bothRefreshStatesKeepTheCommonTargetEnabled() {

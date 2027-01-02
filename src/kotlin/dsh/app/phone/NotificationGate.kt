@@ -123,7 +123,7 @@ class NotificationGate(
         val id = ids.incrementAndGet()
         runCatching {
             nm.notify(TAG, id, builder(CHANNEL_STATUS).setSmallIcon(R.drawable.ic_stat_dsh)
-                .setContentTitle(PhoneNotificationMarker.label(AppStrings.APP_NAME))
+                .setContentTitle(PhoneNotificationMarker.label(AppStrings.appName(app)))
                 .setContentText(PhonePromptUi.heading(app, p.ticket.content))
                 .setCategory(Notification.CATEGORY_STATUS).setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setOngoing(true).setTimeoutAfter(p.ticket.remainingMs).build())

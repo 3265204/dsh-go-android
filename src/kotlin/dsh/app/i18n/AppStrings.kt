@@ -17,9 +17,8 @@ import java.util.Locale
  * English, the same rule as AppLocale.resolve in Dart.
  */
 object AppStrings {
-    /** The app's name as the phone shows it (`android:label` in AndroidManifest.xml), in every
-     *  language: notification titles and their fallbacks. */
-    const val APP_NAME = "DSH for Android"
+    /** Resolve this build's manifest label in the language selected in the app. */
+    fun appName(ctx: Context): String = get(ctx, ctx.applicationInfo.labelRes)
 
     private const val PREFS = "FlutterSharedPreferences"
     private const val KEY = "flutter.app_language"

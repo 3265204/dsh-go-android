@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import dsh.app.BuildConfig
 import java.io.File
 import java.security.MessageDigest
 
@@ -29,6 +30,7 @@ class ApkInstaller(private val context: Context) {
         return mapOf(
             "versionName" to pkg.versionName,
             "versionCode" to versionCodeOf(pkg),
+            "selfUpdateEnabled" to BuildConfig.SELF_UPDATE_ENABLED,
             // .../lib/arm64 or .../lib/x86_64: the ABI this APK was built for.
             "abi" to context.applicationInfo.nativeLibraryDir?.let { File(it).name },
             "sdkInt" to Build.VERSION.SDK_INT,

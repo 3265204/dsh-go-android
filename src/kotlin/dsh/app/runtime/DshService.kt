@@ -1,5 +1,6 @@
 package dsh.app.runtime
 
+import dsh.app.BuildConfig
 import dsh.app.i18n.AppStrings
 import android.app.Notification
 import android.app.NotificationChannel
@@ -100,8 +101,8 @@ class DshService : Service() {
                 if (taskId != null) PhoneControl.get(this).pauseTask(taskId, intent.getBooleanExtra(EXTRA_PAUSE, true))
             }
             ACTION_PHONE_BACK -> {
-                // A tap on the live activity: back to the chat, as the floating bar's 回到 DSH Go — a task on
-                // the person's own screen pauses first, or it would go on tapping in DSH Go itself.
+                // A tap on the live activity: back to the chat, as the floating bar's 返回小鱼同学 — a task on
+                // the person's own screen pauses first, or it would go on tapping in the app itself.
                 val taskId = intent.data?.takeIf { it.scheme == PHONE_TASK_SCHEME }?.schemeSpecificPart?.toLongOrNull()
                 if (taskId != null) {
                     val control = PhoneControl.get(this)
@@ -257,13 +258,13 @@ class DshService : Service() {
     }
 
     companion object {
-        const val ACTION_INSTALL = "dsh.go.android.INSTALL"
-        const val ACTION_INSTALL_DONE = "dsh.go.android.INSTALL_DONE"
-        const val ACTION_START = "dsh.go.android.START"
-        const val ACTION_STOP = "dsh.go.android.STOP"
-        const val ACTION_PHONE_STOP = "dsh.go.android.PHONE_STOP"
-        const val ACTION_PHONE_PAUSE = "dsh.go.android.PHONE_PAUSE"
-        const val ACTION_PHONE_BACK = "dsh.go.android.PHONE_BACK"
+        const val ACTION_INSTALL = "${BuildConfig.APPLICATION_ID}.INSTALL"
+        const val ACTION_INSTALL_DONE = "${BuildConfig.APPLICATION_ID}.INSTALL_DONE"
+        const val ACTION_START = "${BuildConfig.APPLICATION_ID}.START"
+        const val ACTION_STOP = "${BuildConfig.APPLICATION_ID}.STOP"
+        const val ACTION_PHONE_STOP = "${BuildConfig.APPLICATION_ID}.PHONE_STOP"
+        const val ACTION_PHONE_PAUSE = "${BuildConfig.APPLICATION_ID}.PHONE_PAUSE"
+        const val ACTION_PHONE_BACK = "${BuildConfig.APPLICATION_ID}.PHONE_BACK"
         private const val PHONE_TASK_SCHEME = "dsh-phone-task"
         private const val EXTRA_PAUSE = "pause"
         private const val EXTRA_STOP_GENERATION = "stopGeneration"
@@ -343,7 +344,7 @@ class DshService : Service() {
         private fun buildInstallNotification(context: Context, upgrade: Boolean, percent: Int): Notification =
             Notification.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_dsh)
-                .setContentTitle(PhoneNotificationMarker.label(AppStrings.APP_NAME))
+                .setContentTitle(PhoneNotificationMarker.label(AppStrings.appName(context)))
                 .setContentText(if (upgrade) AppStrings.get(context, R.string.service_updating) else AppStrings.get(context, R.string.service_preparing))
                 .setProgress(100, percent.coerceAtLeast(0), percent < 0)
                 .setContentIntent(openApp(context, NOTIFICATION_ID))
@@ -427,7 +428,7 @@ class DshService : Service() {
             }
             return builder
                 .setSmallIcon(R.drawable.ic_stat_dsh)
-                .setContentTitle(PhoneNotificationMarker.label(AppStrings.APP_NAME))
+                .setContentTitle(PhoneNotificationMarker.label(AppStrings.appName(context)))
                 .setContentText(phoneLine ?: text)
                 .setOngoing(true)
                 .setContentIntent(open)

@@ -69,9 +69,9 @@ At the top of Settings, open [Account](dshgo://open/account) to manage your Deep
 - **Help**: drafts a question about the app in a new chat. Nothing is sent until you choose to send it. This shortcut is hidden in Web mode.
 
 - **Diagnostics** ([Open](dshgo://open/diagnostics)): save or share a ZIP of recent logs; runtime details are included in the ZIP. It is created on the device and not sent automatically. See [Troubleshooting](11-faq.md).
-- **About DSH for Android** ([Open](dshgo://open/about)):
+- **About Minnow** ([Open](dshgo://open/about)):
 
-  - **Version**: check your version name and build number.
+  - **Version**: check your version name and build number. Minnow Dev does not prompt you to install updates for the stable app.
   - **Check for updates**:
     - Review the changes, tap **Update now**, then **Install** after verification, or **Skip this version**. An APK signed with a different key cannot update this installation. Check the source and signing identity before proceeding. Uninstalling would erase local chats, runtime and settings.
     - Android may require separate permission to install apps. Grant it only if you trust the source.

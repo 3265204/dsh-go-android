@@ -63,7 +63,7 @@ class ScreenshotConsentTest {
             assertNotSame(Verdict.Allow, gate.checkVisual(point, visual.copy(target = other), owner))
         }
         for (blocked in listOf(target.copy(packageName = "com.android.settings"), target.copy(isPassword = true),
-                target.copy(isSecretField = true), target.copy(packageName = "dsh.go.android"))) {
+                target.copy(isSecretField = true), target.copy(packageName = SafetyRules.OWN_PACKAGE))) {
             assertTrue(gate.checkVisual(point, visual.copy(target = blocked), owner) is Verdict.Refuse)
         }
         policy = PhonePolicies(confirmEveryWritePackages = listOf(app))

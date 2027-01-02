@@ -1,7 +1,7 @@
 {
   "phoneListSeparator": "、",
   "phonePluginQuoteSeparator": "」「",
-  "phoneReturnAfterDone": "完成后返回 DSH",
+  "phoneReturnAfterDone": "完成后返回小鱼同学",
   "phoneReturnAfterDoneHint": "任务结束后收起控制条，回到这段对话看结果。",
   "phoneFloatingBar": "悬浮条",
   "phoneIdleOpacity": "闲置时不透明度",

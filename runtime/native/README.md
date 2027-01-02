@@ -1,6 +1,6 @@
 # Android 原生托管 DSH
 
-Android 只打包原生 Node.js 引擎。正式应用 ID 为 `dsh.go.android`，原生库和资源从 `runtime/out-native/<abi>/` 读取。旧版用户覆盖安装后沿用原有数据目录。`DSH_SIDE_BUILD=1` 创建隔离测试包 `dsh.go.android.test`。
+Android 只打包原生 Node.js 引擎，原生库和资源从 `runtime/out-native/<abi>/` 读取。`main` 默认构建正式包 `app.littlefish.android`，`dev` 默认构建隔离测试包 `app.littlefish.android.test`。两者可以共存，各自使用独立的应用数据目录。更换包名不会自动迁移旧应用的数据。
 
 ## 首次构建
 
@@ -22,7 +22,7 @@ python3 runtime/native/build.py arm64-v8a
 python3 test/tool/verify_native_apk.py src/flutter/build/app/outputs/apk/arm64/debug/app-arm64-debug.apk
 ```
 
-x64 目标使用 `x86_64`、`:app:verifyX64DebugRuntime`、`:app:assembleX64Debug` 和 `android-x64`，检查 APK 时加 `--abi x86_64`。需要验证正式包身份时，去掉测试包环境变量，使用相应的 Profile 构建任务。
+x64 目标使用 `x86_64`、`:app:verifyX64DebugRuntime`、`:app:assembleX64Debug` 和 `android-x64`，检查 APK 时加 `--abi x86_64`。需要验证正式包身份时，设置 `DSH_SIDE_BUILD=0` 并使用相应的 Profile 构建任务。
 
 ## 本机命令行
 
@@ -76,4 +76,4 @@ Android 适配器使用当前 DSH 插件管理器的注册信息和渲染器。�
 
 ## ARM64 设备测试
 
-在隔离测试包 `dsh.go.android.test` 完成一次普通启动后，运行 `bash test/tool/run_native_device.sh -s <设备序列号>`。可用环境变量 `ADB` 指定 adb 路径。脚本校验安装 ABI 并使用 APK 自带的 ARM64 Node，测试模型列表、旧会话读写、WebSocket 订阅与重连、取消和分支、文件和图片上传、内置网页、插件启停、安装、自定义仓库更新、卸载和失败回滚、终端输入和调整大小、命令审批、Git 和 Python、Office 文档预览与损坏文件、工作区创建和重名、文件保留、会话置顶、搜索、归档、重启、损坏的工作区索引、手机桥握手、自动记忆和上下文压缩。对话使用临时目录和回环地址上的模拟模型，不需要真实账号或密钥。要覆盖安全模式，先在测试包中进入一次安全模式，再切回正常模式。脚本会在临时目录里加载生成的救援配置。如果测试包还未生成这份配置，脚本会明确报告跳过。
+在隔离测试包 `app.littlefish.android.test` 完成一次普通启动后，运行 `bash test/tool/run_native_device.sh -s <设备序列号>`。可用环境变量 `ADB` 指定 adb 路径。脚本校验安装 ABI 并使用 APK 自带的 ARM64 Node，测试模型列表、旧会话读写、WebSocket 订阅与重连、取消和分支、文件和图片上传、内置网页、插件启停、安装、自定义仓库更新、卸载和失败回滚、终端输入和调整大小、命令审批、Git 和 Python、Office 文档预览与损坏文件、工作区创建和重名、文件保留、会话置顶、搜索、归档、重启、损坏的工作区索引、手机桥握手、自动记忆和上下文压缩。对话使用临时目录和回环地址上的模拟模型，不需要真实账号或密钥。要覆盖安全模式，先在测试包中进入一次安全模式，再切回正常模式。脚本会在临时目录里加载生成的救援配置。如果测试包还未生成这份配置，脚本会明确报告跳过。

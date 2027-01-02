@@ -2,8 +2,7 @@
 <!-- Long-press on the launcher icon: 新对话 (static), then up to three recent
      conversations (dynamic, shortcuts/ShortcutsPlugin.kt). All go through the non-exported
      shortcuts/EntryActivity; launchers start shortcuts as this app, so it needs no export.
-     targetPackage is the applicationId; side test builds (the side option of build-apk.sh) get a copy
-     with their own, written by app/build.gradle.kts. -->
+     app/build.gradle.kts keeps the package and action aligned with each build's applicationId. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:shortcutId="new_chat"
@@ -12,8 +11,8 @@
         android:shortcutShortLabel="@string/shortcut_new_chat"
         android:shortcutLongLabel="@string/shortcut_new_chat">
         <intent
-            android:action="dsh.go.android.action.NEW_CHAT"
+            android:action="app.littlefish.android.action.NEW_CHAT"
             android:targetClass="dsh.app.shortcuts.EntryActivity"
-            android:targetPackage="dsh.go.android" />
+            android:targetPackage="app.littlefish.android" />
     </shortcut>
 </shortcuts>

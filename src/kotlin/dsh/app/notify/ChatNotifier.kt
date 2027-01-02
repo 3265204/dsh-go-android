@@ -1,5 +1,6 @@
 package dsh.app.notify
 
+import dsh.app.BuildConfig
 import dsh.app.i18n.AppStrings
 import android.app.KeyguardManager
 import android.app.Notification
@@ -35,7 +36,7 @@ import java.security.SecureRandom
  * and a redelivered request updates in place. With two or more in a group a silent summary
  * (id [SUMMARY_ID]) bundles them.
  *
- * Lock screen: every notification is VISIBILITY_PRIVATE with a public version ("DSH Go · 有一轮完成了"),
+ * Lock screen: every notification is VISIBILITY_PRIVATE with a public version (app name and generic text),
  * which Android shows when the person's lock-screen setting hides sensitive content. Posted while
  * the device is locked, the notification itself carries only that public text whatever the
  * setting, and gets its real title and text once the person unlocks (USER_PRESENT), silently.
@@ -97,14 +98,15 @@ class ChatNotifier(private val app: Context) {
         } == true
         val channel = if (post.attention) CHANNEL_ATTENTION else CHANNEL_DONE
         val locked = keyguard.isKeyguardLocked
+        val appName = AppStrings.appName(app)
         val public = Notification.Builder(app, channel)
             .setSmallIcon(R.drawable.ic_stat_dsh)
             .setColor(ThemeAccent.notificationColor(app))
-            .setContentTitle(PhoneNotificationMarker.label(AppStrings.APP_NAME))
+            .setContentTitle(PhoneNotificationMarker.label(appName))
             .setContentText(post.publicText)
             .build()
         val (title, text) = when {
-            locked -> AppStrings.APP_NAME to post.publicText
+            locked -> appName to post.publicText
             processing -> post.title to AppStrings.get(app, R.string.notify_action_processing)
             else -> post.title to post.text
         }
@@ -140,7 +142,7 @@ class ChatNotifier(private val app: Context) {
             if (locked) deferred[tag to id] = post to postedAt else deferred.remove(tag to id)
         }
         if (locked) watchUnlock()
-        summaries[tag] = (if (locked) AppStrings.APP_NAME else post.title) to channel
+        summaries[tag] = (if (locked) appName else post.title) to channel
         // The new child may not be listed yet: count it explicitly.
         updateSummary(tag, children(tag, exclude = id) + 1)
     }
@@ -271,16 +273,17 @@ class ChatNotifier(private val app: Context) {
             if (count == 0) summaries.remove(tag)
             return
         }
+        val appName = AppStrings.appName(app)
         val public = Notification.Builder(app, channel)
             .setSmallIcon(R.drawable.ic_stat_dsh)
             .setColor(ThemeAccent.notificationColor(app))
-            .setContentTitle(PhoneNotificationMarker.label(AppStrings.APP_NAME))
+            .setContentTitle(PhoneNotificationMarker.label(appName))
             .setContentText(AppStrings.plural(app, R.plurals.notify_reminders, count, count))
             .build()
         val summary = Notification.Builder(app, channel)
             .setSmallIcon(R.drawable.ic_stat_dsh)
             .setColor(ThemeAccent.notificationColor(app))
-            .setContentTitle(PhoneNotificationMarker.label(if (keyguard.isKeyguardLocked) AppStrings.APP_NAME else title))
+            .setContentTitle(PhoneNotificationMarker.label(if (keyguard.isKeyguardLocked) appName else title))
             .setContentText(AppStrings.plural(app, R.plurals.notify_reminder_count, count, count))
             .setGroup(tag)
             .setGroupSummary(true)
@@ -380,7 +383,7 @@ class ChatNotifier(private val app: Context) {
         val builder = Notification.Builder(app, CHANNEL_ATTENTION)
             .setSmallIcon(R.drawable.ic_stat_dsh)
             .setColor(ThemeAccent.notificationColor(app))
-            .setContentTitle(PhoneNotificationMarker.label(if (keyguard.isKeyguardLocked) AppStrings.APP_NAME else post?.title ?: AppStrings.APP_NAME))
+            .setContentTitle(PhoneNotificationMarker.label(if (keyguard.isKeyguardLocked || post == null) AppStrings.appName(app) else post.title))
             .setContentText(text)
             .setOnlyAlertOnce(true)
             .setAutoCancel(true)
@@ -421,7 +424,7 @@ class ChatNotifier(private val app: Context) {
         /** Approval notifications of this process, by (tag, id). Main thread only. */
         private val actions = HashMap<Pair<String, Int>, ActionEntry>()
 
-        const val ACTION_OPEN = "dsh.go.android.OPEN_SESSION"
+        const val ACTION_OPEN = "${BuildConfig.APPLICATION_ID}.OPEN_SESSION"
         private const val EXTRA_TOKEN = "dsh.notify.token"
         private const val EXTRA_SESSION = "dsh.notify.session"
         private const val EXTRA_HOST = "dsh.notify.host"

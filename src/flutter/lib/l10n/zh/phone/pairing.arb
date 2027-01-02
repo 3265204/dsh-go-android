@@ -1,9 +1,9 @@
 {
   "phoneDndDeveloperOptionsStep": "开启开发者选项：在「关于手机」连点「版本号」7 次。\n\n小米在「我的设备 → 全部参数与信息」点「OS 版本」，vivo 点「软件版本号」。",
   "phoneDndWirelessDebuggingStep": "连上 Wi‑Fi，在开发者选项（多在「系统」或「其他设置」里）开启「无线调试」。",
-  "phoneDndStartPairingStep": "回到这里点「开始配对」，DSH 会发一条通知。",
+  "phoneDndStartPairingStep": "回到这里点「开始配对」，小鱼同学会发一条通知。",
   "phoneDndGetPairingCodeStep": "在「无线调试」点「使用配对码配对设备」，记下 6 位配对码。",
-  "phoneDndEnterPairingCodeStep": "下拉通知栏把配对码填进 DSH 通知，配对后点「连接」。",
+  "phoneDndEnterPairingCodeStep": "下拉通知栏把配对码填进小鱼同学通知，配对后点「连接」。",
   "phoneDndStartPairing": "开始配对",
   "phoneDndPairingNotificationSent": "通知已发出，去「无线调试」里拿配对码",
   "phoneDndManualEntry": "手动填写",

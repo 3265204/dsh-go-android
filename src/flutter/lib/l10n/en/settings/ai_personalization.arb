@@ -4,7 +4,7 @@
   "assistantVoiceModelTitle": "Assistant voice input",
   "assistantVoiceModelHint": "The optional SenseVoiceSmall model supports Mandarin, Cantonese, English, Japanese and Korean.",
   "assistantVoiceMode": "Voice mode",
-  "assistantVoiceModeHint": "With voice mode on, holding the power button to open the DSH assistant starts dictation. You’ll be asked for microphone access the first time. Your phone transcribes the audio into a draft. Tap Send when you’re ready.",
+  "assistantVoiceModeHint": "With voice mode on, holding the power button to open the Minnow assistant starts dictation. You’ll be asked for microphone access the first time. Your phone transcribes the audio into a draft. Tap Send when you’re ready.",
   "assistantVoiceModeManual": "When this is off, tap the microphone in the assistant to dictate.",
   "assistantVoiceModeFailed": "Couldn’t save the voice mode setting. Try again.",
   "assistantVoiceModelDownload": "Download and turn on voice mode (about {size} MB)",

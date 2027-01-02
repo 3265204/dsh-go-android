@@ -10,10 +10,10 @@ const replayViewerPage = r'''<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PEsF8vnhUtdjtTM4ZpDXqBbq1jACjTlHpPKIEtzaTaY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-N5RMeRs+zXZo+n+73YJdoOdd8VAHSHJtlvKW3z3M/Tk='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <title>__DSHGO_TITLE__</title>
-<style>/* DSH for Android conversation viewer (viewer.js). Shared by the landing page and the
+<style>/* Minnow conversation viewer (viewer.js). Shared by the landing page and the
    self-contained page the app exports (app/tool/make_replay_viewer.py inlines
    it). Colours follow the app's default theme (雾蓝), light and dark. */
 
@@ -243,7 +243,7 @@ const replayViewerPage = r'''<!doctype html>
 <body class="dv-page">
 <div id="dv-root" data-releases="__DSHGO_RELEASES__"></div>
 <script type="application/json" id="dshgo-data">__DSHGO_DATA__</script>
-<script>// DSH for Android conversation viewer (docs/design/sharing.md). One source,
+<script>// Minnow conversation viewer (docs/design/sharing.md). One source,
 // three ways a conversation arrives ([boot]):
 //
 //   - a `.dshgo` file picked or dropped on the landing page (site/share/);
@@ -272,8 +272,8 @@ const replayViewerPage = r'''<!doctype html>
       "allText": "全文",
       "progress": "回放进度",
       "speed": "倍速",
-      "openApp": "用 DSH for Android 打开",
-      "download": "下载 DSH for Android",
+      "openApp": "用小鱼同学打开",
+      "download": "下载小鱼同学",
       "saveChat": "存为对话文件",
       "pause": "暂停",
       "replay": "重新播放",
@@ -306,7 +306,7 @@ const replayViewerPage = r'''<!doctype html>
       "fileTooLarge": "文件太大",
       "drop": "松手打开",
       "opening": "正在打开…",
-      "errorNewer": "需要更新 DSH for Android 才能打开",
+      "errorNewer": "需要更新小鱼同学才能打开",
       "errorBrowser": "这个浏览器打不开，换个新版浏览器试试",
       "errorKind": "这不是对话文件",
       "errorGone": "链接已过期或被删除",
@@ -324,7 +324,8 @@ const replayViewerPage = r'''<!doctype html>
       "messages": "{n} 条消息",
       "thoughts": "{n} 段思考",
       "tokenCount": "{count} tokens",
-      "viewerTitle": "查看对话 · DSH for Android"
+      "appName": "小鱼同学",
+      "viewerTitle": "查看对话 · 小鱼同学"
     },
     "en": {
       "chat": "Chat",
@@ -333,8 +334,8 @@ const replayViewerPage = r'''<!doctype html>
       "allText": "Full text",
       "progress": "Replay progress",
       "speed": "Speed",
-      "openApp": "Open in DSH for Android",
-      "download": "Download DSH for Android",
+      "openApp": "Open in Minnow",
+      "download": "Download Minnow",
       "saveChat": "Save chat file",
       "pause": "Pause",
       "replay": "Replay",
@@ -367,7 +368,7 @@ const replayViewerPage = r'''<!doctype html>
       "fileTooLarge": "File is too large",
       "drop": "Drop to open",
       "opening": "Opening…",
-      "errorNewer": "Update DSH for Android to open this",
+      "errorNewer": "Update Minnow to open this",
       "errorBrowser": "Can’t open this in your browser. Try a newer one.",
       "errorKind": "This isn’t a chat file",
       "errorGone": "This link has expired or was deleted",
@@ -400,7 +401,8 @@ const replayViewerPage = r'''<!doctype html>
         "one": "{count} token",
         "other": "{count} tokens"
       },
-      "viewerTitle": "View chat · DSH for Android"
+      "appName": "Minnow",
+      "viewerTitle": "View chat · Minnow"
     }
   };
 
@@ -1887,7 +1889,7 @@ const replayViewerPage = r'''<!doctype html>
         var opened = await openFile(text);
         if (selected !== selection) return;
         mount(host, opened.conversation, { assets: opened.assets, fileText: text, download: opts.download });
-        document.title = opened.conversation.title + ' · DSH for Android';
+        document.title = opened.conversation.title + ' · ' + tr('appName');
         detachDrop();
       } catch (e) {
         if (selected !== selection) return;
@@ -1940,7 +1942,7 @@ const replayViewerPage = r'''<!doctype html>
         if (!key) throw new Error('key');
         card(host, tr('opening'), null, null);
         var hosted = await openHosted(path[1], key);
-        document.title = hosted.conversation.title + ' · DSH for Android';
+        document.title = hosted.conversation.title + ' · ' + tr('appName');
         mount(host, hosted.conversation, {
           assets: hosted.assets,
           fileText: hosted.fileText,

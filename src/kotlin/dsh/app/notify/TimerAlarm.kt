@@ -31,7 +31,7 @@ internal object TimerAlarm {
         val at = requireNotNull(call.argument<Number>("atMs")) { "atMs is required" }.toLong()
         // Named by Flutter in the app's language; made again on every start, so a new language reaches it.
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, call.argument<String>("channelName") ?: AppStrings.APP_NAME,
+            NotificationChannel(CHANNEL, call.argument<String>("channelName") ?: AppStrings.appName(context),
                 NotificationManager.IMPORTANCE_HIGH),
         )
         val intent = Intent(context, Receiver::class.java).setData(uri(id))
@@ -78,13 +78,13 @@ internal object TimerAlarm {
             val public = Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_dsh)
                 .setColor(ThemeAccent.notificationColor(context))
-                .setContentTitle(PhoneNotificationMarker.label(AppStrings.APP_NAME))
+                .setContentTitle(PhoneNotificationMarker.label(AppStrings.appName(context)))
                 .setContentText(intent.getStringExtra("publicText"))
                 .build()
             val notification = Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_dsh)
                 .setColor(ThemeAccent.notificationColor(context))
-                .setContentTitle(PhoneNotificationMarker.label(intent.getStringExtra("title") ?: AppStrings.APP_NAME))
+                .setContentTitle(PhoneNotificationMarker.label(intent.getStringExtra("title") ?: AppStrings.appName(context)))
                 .setContentText(intent.getStringExtra("text"))
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setVisibility(Notification.VISIBILITY_PRIVATE)

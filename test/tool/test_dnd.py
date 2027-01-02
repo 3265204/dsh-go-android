@@ -145,6 +145,12 @@ class DndRunnerTest(unittest.TestCase):
                 self.check()
         self.assertTrue(all(call[:3] == ["shell", "pm", "list"] for call in self.calls))
 
+    def test_only_the_isolated_packages_are_launched_and_removed(self):
+        self.packages = "package:app.littlefish.android\npackage:app.littlefish.android.run"
+        self.check()
+        self.assertIn(["shell", "am", "start", "-W", "-n", "app.littlefish.android.test/dsh.app.MainActivity"], self.calls)
+        self.assertEqual([a[1] for a in self.calls if a[0] == "uninstall"], ["app.littlefish.android.test.test", "app.littlefish.android.test"])
+
     def test_failed_second_install_only_removes_our_first_install(self):
         self.fail_install = True
         with self.assertRaises(SystemExit):
@@ -169,7 +175,7 @@ class VirtualDisplayRunnerTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.apk = Path(tmp.name) / "fixture.apk"
         self.apk.write_bytes(b"dsh")
-        self.path = "/data/app/dsh.go.android/base.apk"
+        self.path = "/data/app/app.littlefish.android/base.apk"
         self.reads = {
             ("emu", "avd", "name"): "dsh_lock\nOK",
             ("shell", "getprop", "ro.kernel.qemu"): "1",

@@ -164,7 +164,7 @@ internal object AssistantBridge : FlutterPlugin, MethodChannel.MethodCallHandler
             val text = AppStrings.get(app, message)
             ChatNotifier(app).show(ChatNotifier.Post(
                 group = if (session.isNullOrEmpty()) "assistant" else "local:local|$session",
-                key = "assistant-$id", attention = false, title = AppStrings.APP_NAME, text = text,
+                key = "assistant-$id", attention = false, title = AppStrings.appName(app), text = text,
                 publicText = AppStrings.get(app, R.string.notify_new_reminder),
                 sessionId = session.orEmpty(), host = "", kind = "failed", eventId = null,
             ))

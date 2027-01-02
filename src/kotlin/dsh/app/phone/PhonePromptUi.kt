@@ -33,7 +33,7 @@ internal object PhonePromptUi {
         content.cause?.let { handoffCause(ctx, it) } ?: heading(ctx, content.kind)
 
     private fun title(ctx: Context, content: PromptContent): String =
-        AppStrings.APP_NAME + AppStrings.get(ctx, R.string.phone_title_separator) + heading(ctx, content)
+        AppStrings.appName(ctx) + AppStrings.get(ctx, R.string.phone_title_separator) + heading(ctx, content)
 
     fun handoffCause(ctx: Context, cause: HandoffCause): String = AppStrings.get(ctx, when (cause) {
         HandoffCause.SECRET -> R.string.overlay_handoff_secret

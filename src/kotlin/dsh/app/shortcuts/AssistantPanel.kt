@@ -80,7 +80,7 @@ internal class AssistantPanel(
             imageTintList = ColorStateList.valueOf(palette.accent)
         }, dp(28), dp(28))
         addView(TextView(context).apply {
-            text = AppStrings.get(context, R.string.assistant_title)
+            text = AppStrings.appName(context)
             textSize = 18f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(palette.ink)

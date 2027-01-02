@@ -48,7 +48,7 @@ internal object AssistantScreenReader {
     }.getOrDefault(false)
 
     internal fun accepts(pkg: String, host: String, policy: PhonePolicies) =
-        PhonePolicies.knownPackage(pkg) && !SafetyRules.isOwnCollectPackage(pkg, host) && pkg !in policy.denyPackages
+        PhonePolicies.knownPackage(pkg) && !SafetyRules.isOwnPackage(pkg, host) && pkg !in policy.denyPackages
 
     private fun display(context: Context) =
         context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)

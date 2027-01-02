@@ -1,5 +1,7 @@
 package dsh.app.phone
 
+import dsh.app.BuildConfig
+
 /**
  * The person-editable part of the rules: apps the agent may neither read nor
  * operate, apps where every write is confirmed, how much is asked, and the hard rules the
@@ -68,7 +70,7 @@ data class PhoneUnlocks(
     val systemPages: Boolean = false,
     /** Password, verification-code and payment-code inputs. Typed values never reach a log. */
     val secretFields: Boolean = false,
-    /** DSH Go's own screens (not its overlay, which the screen reader never sees). */
+    /** DSH's own screens (not its overlay, which the screen reader never sees). */
     val ownApp: Boolean = false,
 ) {
     val any: Boolean get() = systemPages || secretFields || ownApp
@@ -111,10 +113,13 @@ enum class ConfirmMode(val wire: String) {
  * the model, not this code). Public so the screen reader can mark `⚠` with the same word list.
  */
 object SafetyRules {
-    const val OWN_PACKAGE = "dsh.go.android"
+    const val OWN_PACKAGE = BuildConfig.BASE_APPLICATION_ID
+    // Keep previous installations protected when the new package is installed alongside them.
+    private val legacyPackage = Regex("""dsh\.go\.android(?:\.test|\.run)?""")
     internal const val OWN_APP_NO_PAGING = "这是 DSH 自己的界面，只读当前这一页，不翻页。" // l10n:keep agent result
-    internal fun isOwnCollectPackage(pkg: String?, installedPackage: String): Boolean =
-        pkg == OWN_PACKAGE || pkg == installedPackage
+    internal fun isOwnPackage(pkg: String?, installedPackage: String): Boolean =
+        pkg == installedPackage || pkg == OWN_PACKAGE || pkg == "$OWN_PACKAGE.test" || pkg == "$OWN_PACKAGE.run" ||
+            (pkg != null && legacyPackage.matches(pkg))
 
     /**
      * The word that makes tapping [label] sensitive, or null. Delegates to [SensitiveWords] (shared
@@ -263,7 +268,8 @@ class SafetyGate(
         return null
     }
 
-    private fun isOwnPackage(pkg: String?): Boolean = pkg == ownPackage || pkg == installedPackage
+    private fun isOwnPackage(pkg: String?): Boolean =
+        pkg == ownPackage || SafetyRules.isOwnPackage(pkg, installedPackage)
 
     private fun ordinaryApp(policy: PhonePolicies, pkg: String?): Boolean =
         PhonePolicies.knownPackage(pkg) && pkg !in policy.denyPackages && pkg !in policy.confirmEveryWritePackages &&

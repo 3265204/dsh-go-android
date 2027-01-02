@@ -1728,7 +1728,8 @@ class PhoneCore(
         val q = a.str("query")
         val listed = env.system().apps()
         if (!current(owner)) return stoppedOut("apps")
-        val all = listed.filter { it.packageName != SafetyRules.OWN_PACKAGE }.sortedBy { it.label }
+        val host = env.installedPackage
+        val all = listed.filterNot { SafetyRules.isOwnPackage(it.packageName, host) }.sortedBy { it.label }
         val hits = AppMatch.filter(all, q)
         if (hits.isEmpty()) return Out(if (q == null) "没读到应用列表。" else "没有找到名称或包名含「$q」的应用。", summary = ui.get("phone_log_apps", "列出应用")) // l10n:keep test default
         val shown = hits.take(MAX_APPS)
@@ -2191,7 +2192,7 @@ class PhoneCore(
             else -> {
                 env.notifyFix("a11y")
                 // l10n:keep agent tool result
-                "无障碍服务未开启，无法读取屏幕。请用户在 DSH for Android 的「设置 → 系统权限 → 无障碍服务」中查看开启步骤。仍可调用 apps / open / intent / notify / clipboard / calendar_list。"
+                "无障碍服务未开启，无法读取屏幕。请用户在小鱼同学的「设置 → 系统权限 → 无障碍服务」中查看开启步骤。仍可调用 apps / open / intent / notify / clipboard / calendar_list。"
             }
         }
     }

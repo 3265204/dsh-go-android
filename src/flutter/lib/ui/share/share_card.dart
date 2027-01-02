@@ -829,7 +829,7 @@ class _File extends StatelessWidget {
   }
 }
 
-/// The brand line: the 「DSH for Android」 lockup with one short line under its word,
+/// The brand line: the 「Minnow」 lockup with one short line under its word,
 class _Footer extends StatelessWidget {
   const _Footer({required this.template});
 

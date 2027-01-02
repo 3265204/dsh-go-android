@@ -1,20 +1,36 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/share_code/conversation_html.dart';
 import 'package:dsh_app/state/account/app_info.dart';
+import 'package:dsh_app/state/account/update_state.dart';
 import 'package:dsh_app/state/content/artifacts.dart' show FilesChannel, phoneOutputDir;
 import 'package:dsh_app/ui/share_code/share_out.dart';
 import 'package:dsh_app/update/checker.dart';
 import 'package:dsh_app/update/release.dart';
 import 'package:dsh_app/update/update_config.dart';
 import 'package:dsh_app/update/update_http.dart';
-import 'package:flutter/services.dart' show appBuildName, appBuildNumber;
+import 'package:flutter/services.dart' show MethodChannel, appBuildName, appBuildNumber;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('Dart uses the Flutter build version used by Android', () {
-    expect(AppInfo.name, 'DSH for Android');
+    final saved = AppLocale.current;
+    addTearDown(() => AppLocale.use(saved));
+    final suffix = switch (const String.fromEnvironment('DSH_APP_TRACK')) {
+      'test' => ' Dev',
+      'run' => ' Run',
+      _ => '',
+    };
+    AppLocale.use(AppLocale.zhCN);
+    expect(AppInfo.name, '小鱼同学$suffix');
+    AppLocale.use(AppLocale.en);
+    expect(AppInfo.name, 'Minnow$suffix');
     expect(appBuildName, isNotNull);
     expect(AppInfo.version, [appBuildName, ?appBuildNumber].join('+'));
   });
@@ -59,6 +75,36 @@ void main() {
     }
   });
 
+  for (final side in [true, false]) {
+    test(side ? 'side builds ignore stable updates' : 'older installers keep cached updates', () async {
+      const cacheKey = 'update_latest:$updateRepo';
+      SharedPreferences.setMockInitialValues({cacheKey: '{"version":"2.0.0","assets":{"arm64":{}}}'});
+      const channel = MethodChannel('dsh/update');
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'reconcileSelfUpdate') return {'state': 'none'};
+        return {'versionName': '1.2.3', 'versionCode': 42, 'abi': 'arm64', if (side) 'selfUpdateEnabled': false};
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final http = _PreviewOnly(404);
+      final scope = ProviderContainer.test(overrides: [updateHttpProvider.overrideWithValue(http)]);
+      final controller = scope.read(appUpdateProvider.notifier);
+      await controller.ready;
+      final state = scope.read(appUpdateProvider);
+      expect(state.current.toString(), '1.2.3+42');
+      expect(state.installable, !side);
+      expect(state.hasUpdate, !side);
+      expect((await SharedPreferences.getInstance()).containsKey(cacheKey), !side);
+      if (side) {
+        expect(await controller.autoCheckIfDue(), isFalse);
+        expect(await controller.check(), UpdateCheckPhase.idle);
+        await controller.startDownload();
+        expect(scope.read(appUpdateProvider).task, UpdateTaskPhase.idle);
+        expect(http.requests, isEmpty);
+      }
+    });
+  }
+
   test('prefer Android fork APKs for this release, not stale or cross-version assets', () {
     const fork = 'dsh-go-android-1.0.1-arm64.apk';
     const legacy = 'dsh-go-1.0.1-arm64.apk';
@@ -89,7 +135,8 @@ void main() {
   test('both HTML download actions use the fork without invalidating the inline-script CSP', () {
     final html = conversationHtml('{"text":"</script>__DSHGO_RELEASES__"}', title: '<example>');
     expect(html, contains('data-releases="$githubReleasesPage"'));
-    expect(html, contains('DSH for Android'));
+    expect(html, contains('Minnow'));
+    expect(html, contains('小鱼同学'));
     expect(html, isNot(contains('DSH Go')));
     expect(html, isNot(contains('dsh-go')));
     expect(html, contains('&lt;example&gt;'));

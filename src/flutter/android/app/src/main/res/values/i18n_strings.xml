@@ -2,8 +2,8 @@
 <!-- Native UI text (notifications, overlays, foreground service, toasts), read through
      i18n/AppStrings.kt so it follows the app language. English here, Chinese in values-zh/. -->
 <resources>
-    <string name="self_update_confirm_title">Install this DSH for Android update?</string>
-    <string name="self_update_confirm">Channel: %1$s (UID %2$d)\nVersion: %3$s (%4$d)\nSHA-256: %5$s\n\nAllow only this verified DSH for Android update. The app will close and running tasks may be interrupted. Existing app data is kept. System signature and security policies still apply; the system can still refuse installation.</string>
+    <string name="self_update_confirm_title">Install this Minnow update?</string>
+    <string name="self_update_confirm">Channel: %1$s (UID %2$d)\nVersion: %3$s (%4$d)\nSHA-256: %5$s\n\nAllow only this verified Minnow update. The app will close and running tasks may be interrupted. Existing app data is kept. System signature and security policies still apply; the system can still refuse installation.</string>
     <string name="self_update_allow_once">Install this update</string>
     <string name="self_update_wait_title">End this installation wait?</string>
     <string name="self_update_wait_confirm">The previous request may still be running in the system installer. Clearing this local record does not cancel it. First check that no installation is in progress. Nothing is installed or retried by clearing this record.</string>
@@ -47,7 +47,7 @@
     </plurals>
     <string name="notify_new_reminder">New reminder</string>
     <string name="live_channel">Live activity</string>
-    <string name="live_channel_description">What DSH is doing, waiting on, or doing on the phone, in the status bar and on the lock screen</string>
+    <string name="live_channel_description">What Minnow is doing, waiting on, or doing on the phone, in the status bar and on the lock screen</string>
     <string name="live_chip_phone">Acting</string>
     <string name="live_chip_paused">Paused</string>
     <string name="live_phone_pause">Pause</string>
@@ -56,26 +56,26 @@
     <string name="overlay_allow_once">Allow once</string>
     <string name="overlay_allow_round">Allow this turn</string>
     <string name="overlay_this_app">this app</string>
-    <string name="overlay_confirm_title">DSH needs approval</string>
-    <string name="overlay_open_app">DSH wants to control “%1$s”</string>
+    <string name="overlay_confirm_title">Minnow needs approval</string>
+    <string name="overlay_open_app">Minnow wants to control “%1$s”</string>
     <string name="overlay_decline">Cancel</string>
     <string name="overlay_stop">Stop</string>
     <string name="overlay_handoff_phone">Your turn to use the phone</string>
     <string name="overlay_continue">Continue</string>
-    <string name="overlay_public_approval">DSH needs approval</string>
+    <string name="overlay_public_approval">Minnow needs approval</string>
     <string name="overlay_channel">Phone control approval</string>
-    <string name="overlay_channel_description">Approve once, for this turn, or cancel DSH’s phone actions</string>
+    <string name="overlay_channel_description">Approve once, for this turn, or cancel Minnow’s phone actions</string>
     <string name="overlay_stopped">Stopped</string>
-    <string name="overlay_resume_description">Resume DSH’s actions</string>
-    <string name="overlay_pause_description">Pause DSH’s actions</string>
-    <string name="overlay_steer_hint">Steer: tell DSH what to change…</string>
+    <string name="overlay_resume_description">Resume Minnow’s actions</string>
+    <string name="overlay_pause_description">Pause Minnow’s actions</string>
+    <string name="overlay_steer_hint">Steer: tell Minnow what to change…</string>
     <string name="overlay_send">Send</string>
-    <string name="overlay_steer_sent">Sent to DSH: %1$s</string>
+    <string name="overlay_steer_sent">Sent to Minnow: %1$s</string>
     <string name="overlay_first_app">First action in “%1$s”</string>
-    <string name="overlay_action_title">DSH wants to do this</string>
+    <string name="overlay_action_title">Minnow wants to do this</string>
     <string name="overlay_timeout_hint">No choice in 30 seconds means Cancel</string>
     <string name="overlay_handoff_title">Your turn</string>
-    <string name="overlay_handoff_hint">Tap Continue when you’re done. DSH will take over.</string>
+    <string name="overlay_handoff_hint">Tap Continue when you’re done. Minnow will take over.</string>
     <string name="overlay_handoff_hint_background">The app is still on the background screen, right where it was. Take it over on the main screen if you need to.</string>
     <string name="overlay_take_over">Take over</string>
     <string name="overlay_taking_over">Moving…</string>
@@ -88,7 +88,7 @@
     <string name="overlay_unlocked">Limits lifted</string>
     <string name="overlay_unlocked_description">Limits lifted. Tap to review.</string>
     <string name="overlay_time_remaining">%1$s remaining</string>
-    <string name="overlay_window_title">DSH Phone control</string>
+    <string name="overlay_window_title">Minnow Phone Control</string>
     <plurals name="overlay_seconds">
         <item quantity="one">%1$d second</item>
         <item quantity="other">%1$d seconds</item>
@@ -115,36 +115,36 @@
     <string name="pairing_complete">Paired. Go back to the App and tap “Connect”.</string>
     <string name="pairing_result_failure">%1$s\nGo back to the App and tap “Start pairing” to try again, or use “Enter manually”.</string>
     <!-- phone -->
-    <string name="phone_running">DSH is controlling the phone</string>
+    <string name="phone_running">Minnow is controlling the phone</string>
     <string name="phone_a11y_connecting">Accessibility hasn’t connected. Wait a few seconds, or turn it off and on in Settings.</string>
     <string name="phone_a11y_off">Accessibility is off.</string>
     <string name="phone_a11y_unavailable">Accessibility is unavailable.</string>
-    <string name="phone_busy">DSH is controlling the phone. Try again later.</string>
+    <string name="phone_busy">Minnow is controlling the phone. Try again later.</string>
     <string name="phone_read_timeout">Reading the screen timed out.</string>
     <string name="phone_stopped">Stopped.</string>
     <string name="phone_background_error">Background mode failed</string>
     <string name="phone_fix_channel">Phone control setup</string>
-    <string name="phone_a11y_disconnected_notice">Service enabled but disconnected. Tap to open settings and switch DSH Phone Control off and back on.</string>
-    <string name="phone_a11y_enable_notice">Tap for setup instructions. Accessibility lets DSH read and interact with the screen during phone tasks.</string>
+    <string name="phone_a11y_disconnected_notice">Service enabled but disconnected. Tap to open settings and switch Minnow Phone Control off and back on.</string>
+    <string name="phone_a11y_enable_notice">Tap for setup instructions. Accessibility lets Minnow read and interact with the screen during phone tasks.</string>
     <string name="phone_a11y_title">Phone control needs accessibility</string>
     <string name="phone_waived_status">No approval needed · %1$s</string>
-    <string name="phone_move_background">Move “%1$s” from your screen to the background display for DSH to control it.</string>
-    <string name="phone_opening_background">DSH is opening “%1$s” in the background</string>
-    <string name="phone_reading_background">DSH is reading the background display</string>
-    <string name="phone_reading_screen">DSH is reading the screen</string>
-    <string name="phone_reading_list">DSH is scrolling through the list</string>
+    <string name="phone_move_background">Move “%1$s” from your screen to the background display for Minnow to control it.</string>
+    <string name="phone_opening_background">Minnow is opening “%1$s” in the background</string>
+    <string name="phone_reading_background">Minnow is reading the background display</string>
+    <string name="phone_reading_screen">Minnow is reading the screen</string>
+    <string name="phone_reading_list">Minnow is scrolling through the list</string>
     <string name="phone_status_tap">Tap “%1$s”</string>
     <string name="phone_status_long_tap">Press and hold “%1$s”</string>
     <string name="phone_status_type">Type “%1$s”</string>
     <string name="phone_status_scroll">Scroll</string>
     <string name="phone_status_tap_xy">Tap a point on the screenshot</string>
     <string name="phone_status_key">Press a key</string>
-    <string name="phone_status_press">DSH is acting · Press %1$s</string>
+    <string name="phone_status_press">Minnow is acting · Press %1$s</string>
     <string name="phone_key_back">Back</string>
     <string name="phone_key_home">Home</string>
     <string name="phone_key_recents">Recents</string>
     <string name="phone_key_notifications">Notifications</string>
-    <string name="phone_confirm_first_app">Allow DSH to control “%1$s” for this task? First step: %2$s</string>
+    <string name="phone_confirm_first_app">Allow Minnow to control “%1$s” for this task? First step: %2$s</string>
     <string name="phone_confirm_element">element</string>
     <string name="phone_confirm_tap">Tap “%2$s” in “%1$s”</string>
     <string name="phone_confirm_long_tap">Press and hold “%2$s” in “%1$s”</string>
@@ -155,7 +155,7 @@
     <string name="phone_confirm_scroll">Scroll in “%1$s”</string>
     <string name="phone_confirm_key">Press a system key</string>
     <string name="phone_current_app">current app</string>
-    <string name="phone_acting">DSH is acting · %1$s</string>
+    <string name="phone_acting">Minnow is acting · %1$s</string>
     <string name="phone_notice_open_app">Open “%1$s”</string>
     <string name="phone_notice_open_url">Open link</string>
     <string name="phone_notice_alarm">Set alarm</string>
@@ -168,7 +168,7 @@
     <string name="phone_notice_navigate">Navigate</string>
     <string name="phone_notice_settings">Open settings</string>
     <string name="phone_share_chooser">Share to</string>
-    <string name="phone_reminder_channel">DSH reminders</string>
+    <string name="phone_reminder_channel">Minnow reminders</string>
     <string name="phone_log_apps">List apps</string>
     <string name="phone_log_apps_filtered">List apps (filtered)</string>
     <string name="phone_log_open_url">Open link</string>
@@ -210,7 +210,7 @@
     <string name="phone_role_tab">tab</string>
     <string name="phone_role_image">image</string>
     <string name="phone_role_text">text</string>
-    <string name="phone_availability_disconnected">DSH’s accessibility service isn’t connected. Turn on “DSH Phone control” in Settings → Accessibility.</string>
+    <string name="phone_availability_disconnected">Minnow’s accessibility service isn’t connected. Turn on “Minnow Phone Control” in Settings → Accessibility.</string>
     <string name="phone_availability_screen_off">Turn on and unlock your phone to resume actions on the main screen.</string>
     <string name="phone_availability_locked">The phone is locked. Unlock to continue.</string>
     <!-- safe -->

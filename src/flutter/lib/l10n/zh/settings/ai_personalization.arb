@@ -4,7 +4,7 @@
   "assistantVoiceModelTitle": "助理语音输入",
   "assistantVoiceModelHint": "可选下载 SenseVoiceSmall，支持普通话、粤语、英语、日语和韩语。",
   "assistantVoiceMode": "语音模式",
-  "assistantVoiceModeHint": "开启后，长按电源键唤起 DSH 助理时会直接听写，首次使用会询问麦克风权限。录音在本机转成草稿，由你手动发送。",
+  "assistantVoiceModeHint": "开启后，长按电源键唤起小鱼同学助理时会直接听写，首次使用会询问麦克风权限。录音在本机转成草稿，由你手动发送。",
   "assistantVoiceModeManual": "关闭后，仍可点助理中的麦克风输入。",
   "assistantVoiceModeFailed": "无法保存语音模式设置，请重试。",
   "assistantVoiceModelDownload": "下载并开启语音模式（约 {size} MB）",

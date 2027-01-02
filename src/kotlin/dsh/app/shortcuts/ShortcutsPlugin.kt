@@ -14,6 +14,7 @@ import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
+import dsh.app.BuildConfig
 import dsh.app.R
 import dsh.app.icons.LauncherIconPlugin
 import java.util.UUID
@@ -155,14 +156,14 @@ class ShortcutsPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHa
 
     companion object {
         const val CHANNEL = "dsh/shortcuts"
-        const val ACTION_ENTRY = "dsh.go.android.action.ENTRY"
-        const val EXTRA_KIND = "dsh.go.android.entry.KIND"
-        const val EXTRA_DRAFT = "dsh.go.android.entry.DRAFT"
-        const val EXTRA_SESSION = "dsh.go.android.entry.SESSION"
-        const val EXTRA_HOST = "dsh.go.android.entry.HOST"
-        const val EXTRA_TEXT = "dsh.go.android.entry.TEXT"
-        const val EXTRA_TOKEN = "dsh.go.android.entry.TOKEN"
-        private const val EXTRA_TAKEN = "dsh.go.android.entry.TAKEN"
+        const val ACTION_ENTRY = "${BuildConfig.APPLICATION_ID}.action.ENTRY"
+        const val EXTRA_KIND = "${BuildConfig.APPLICATION_ID}.entry.KIND"
+        const val EXTRA_DRAFT = "${BuildConfig.APPLICATION_ID}.entry.DRAFT"
+        const val EXTRA_SESSION = "${BuildConfig.APPLICATION_ID}.entry.SESSION"
+        const val EXTRA_HOST = "${BuildConfig.APPLICATION_ID}.entry.HOST"
+        const val EXTRA_TEXT = "${BuildConfig.APPLICATION_ID}.entry.TEXT"
+        const val EXTRA_TOKEN = "${BuildConfig.APPLICATION_ID}.entry.TOKEN"
+        private const val EXTRA_TAKEN = "${BuildConfig.APPLICATION_ID}.entry.TAKEN"
 
         const val KIND_ACCESSIBILITY = "accessibility"
         const val KIND_NEW = "new"

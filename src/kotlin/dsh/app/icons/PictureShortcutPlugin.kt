@@ -15,6 +15,7 @@ import android.os.Looper
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import dsh.app.BuildConfig
 import dsh.app.i18n.AppStrings
 import dsh.app.shortcuts.EntryActivity
 import dsh.app.shortcuts.ShortcutsPlugin
@@ -64,7 +65,7 @@ class PictureShortcutPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "pin" -> {
-                val label = PictureShortcuts.label(call.argument<String>("label"))
+                val label = PictureShortcuts.label(call.argument<String>("label"), AppStrings.appName(context))
                 val png = call.argument<ByteArray>("png")
                 if (png == null || png.isEmpty() || png.size > PictureShortcuts.MAX_PNG_BYTES) {
                     result.error("invalid", "no picture", null)
@@ -107,7 +108,7 @@ class PictureShortcutPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     companion object {
         const val CHANNEL = "dsh/picture_shortcut"
-        private const val ACTION_PINNED = "dsh.go.android.action.PICTURE_SHORTCUT_PINNED"
+        private const val ACTION_PINNED = "${BuildConfig.APPLICATION_ID}.action.PICTURE_SHORTCUT_PINNED"
         private const val REQUEST = 0x5049
     }
 }
@@ -125,9 +126,9 @@ internal object PictureShortcuts {
     /** Each picture is its own shortcut (pinning another doesn't replace the first). */
     fun id(now: Long) = "$PREFIX$now"
 
-    fun label(raw: String?): String {
+    fun label(raw: String?, fallback: String): String {
         val clean = raw.orEmpty().replace(Regex("\\s+"), " ").trim()
-        if (clean.isEmpty()) return AppStrings.APP_NAME
+        if (clean.isEmpty()) return fallback
         return if (clean.codePointCount(0, clean.length) <= MAX_LABEL) clean
         else clean.substring(0, clean.offsetByCodePoints(0, MAX_LABEL))
     }

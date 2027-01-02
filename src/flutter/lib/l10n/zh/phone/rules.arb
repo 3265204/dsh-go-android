@@ -62,6 +62,6 @@
       }
     }
   },
-  "phoneAppRulesLoosenBody": "DSH 将能读取并操作此应用。自动操作可能导致账号受限或交易风险。",
+  "phoneAppRulesLoosenBody": "小鱼同学将能读取并操作此应用。自动操作可能导致账号受限或交易风险。",
   "phoneAppRulesSkipStepsBody": "此应用将跟随对话权限。自动审查和完全权限下，发送、删除、付款等操作可能直接执行。"
 }

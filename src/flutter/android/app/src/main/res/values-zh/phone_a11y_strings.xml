@@ -2,24 +2,25 @@
 <!-- Strings of the phone-control accessibility service (phone/a11y). Own file so other
      modules' string edits never collide with it. -->
 <resources>
-    <string name="phone_a11y_label">DSH 手机操控</string>
-    <string name="phone_a11y_description">只有在你要求 DSH 操作手机时，它才会读取屏幕文字、按需截图，并按你的指令点击、输入或滑动。屏幕内容会交给处理任务的模型；如果使用云端模型，内容会发送给相应的服务商。\n\n默认情况下，遇到密码、验证码、支付信息或系统设置时，DSH 会暂停并交给你操作。银行和支付类应用默认不允许操作。你可以随时通过屏幕上的控制条暂停、停止或补充指令。</string>
+    <string name="phone_a11y_label">小鱼同学手机操控</string>
+    <string name="test_phone_a11y_label">小鱼同学 Dev 手机操控</string>
+    <string name="phone_a11y_description">只有在你要求小鱼同学操作手机时，它才会读取屏幕文字、按需截图，并按你的指令点击、输入或滑动。屏幕内容会交给处理任务的模型；如果使用云端模型，内容会发送给相应的服务商。\n\n默认情况下，遇到密码、验证码、支付信息或系统设置时，小鱼同学会暂停并交给你操作。银行和支付类应用默认不允许操作。你可以随时通过屏幕上的控制条暂停、停止或补充指令。</string>
     <!-- 悬浮条的小球、胶囊和卡片（phone/a11y/OverlayBall.kt、OverlayCapsule.kt），见 docs/design/phone-control.md。 -->
-    <string name="overlay_ball_running">DSH 正在操作手机。点按展开，长按停止。</string>
+    <string name="overlay_ball_running">小鱼同学正在操作手机。点按展开，长按停止。</string>
     <string name="overlay_ball_paused">操作已暂停。点按展开，长按停止。</string>
-    <string name="overlay_ball_waiting">DSH 正在等待确认，点按查看。</string>
+    <string name="overlay_ball_waiting">小鱼同学正在等待确认，点按查看。</string>
     <string name="overlay_ball_stopped">已停止</string>
     <string name="overlay_collapse">收起详情</string>
     <string name="overlay_expand">展开详情</string>
     <string name="overlay_fold">收起为悬浮球</string>
     <string name="overlay_fold_row">收起为悬浮球</string>
     <string name="overlay_hold_hint">长按暂停键或悬浮球 1 秒即可停止任务。</string>
-    <string name="overlay_thought">DSH 的思路</string>
-    <string name="overlay_stop_description">停止 DSH 的操作</string>
-    <string name="overlay_back_description">返回 DSH for Android</string>
+    <string name="overlay_thought">小鱼同学的思路</string>
+    <string name="overlay_stop_description">停止小鱼同学的操作</string>
+    <string name="overlay_back_description">返回小鱼同学</string>
     <string name="overlay_stop_row">停止</string>
     <string name="overlay_step">第 %1$d 步</string>
-    <string name="overlay_dsh_working">DSH 正在操作</string>
+    <string name="overlay_dsh_working">小鱼同学正在操作</string>
     <string name="overlay_screen_view">后台屏预览仅供查看，点按可调整大小。</string>
     <string name="overlay_screen_minimize">最小化后台屏预览</string>
     <string name="overlay_screen_restore">后台屏预览已最小化，点按展开。</string>
@@ -33,7 +34,7 @@
     <string name="overlay_unlocks_review">查看</string>
     <string name="overlay_unlock_system">系统设置</string>
     <string name="overlay_unlock_secrets">密码和验证码</string>
-    <string name="overlay_unlock_own_app">DSH for Android 应用</string>
+    <string name="overlay_unlock_own_app">小鱼同学应用</string>
     <string name="overlay_list_separator">、</string>
     <string name="overlay_preview_waiting">正在等待后台屏画面…</string>
     <string name="overlay_preview_protected">当前画面受保护，预览已隐藏。</string>

@@ -1,6 +1,6 @@
 ---
 name: flutter-motion
-description: "实现或审查 DSH Go Android 的 Flutter 弹窗、底部弹层、页面过渡、手势与滚动反馈。用于统一组件样式、排查动效不一致、减弱动画和绘制性能问题。"
+description: "实现或审查 小鱼同学 的 Flutter 弹窗、底部弹层、页面过渡、手势与滚动反馈。用于统一组件样式、排查动效不一致、减弱动画和绘制性能问题。"
 ---
 
 # 弹层与动效

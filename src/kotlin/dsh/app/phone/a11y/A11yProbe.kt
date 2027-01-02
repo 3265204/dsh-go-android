@@ -1,5 +1,6 @@
 package dsh.app.phone.a11y
 
+import dsh.app.BuildConfig
 import dsh.app.i18n.AppStrings
 import dsh.app.R
 import android.content.BroadcastReceiver
@@ -252,6 +253,6 @@ internal class A11yProbe(private val service: PhoneA11yService, private val driv
 
     companion object {
         private const val TAG = "DshA11yProbe"
-        const val ACTION = "dsh.go.android.A11Y_PROBE"
+        const val ACTION = "${BuildConfig.APPLICATION_ID}.A11Y_PROBE"
     }
 }

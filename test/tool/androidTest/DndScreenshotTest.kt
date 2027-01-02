@@ -30,7 +30,7 @@ class DndScreenshotTest : InstrumentationTestCase() {
 
     private fun runSynthetic(budget: Long, test: (MlKitLocalOcr) -> Unit) {
         val context = instrumentation.targetContext
-        check(context.packageName == "dsh.go.android.test")
+        check(context.packageName == "app.littlefish.android.test")
         // Keep the CPU, not the display, awake for this bounded synthetic run.
         val power = context.getSystemService(PowerManager::class.java)
         val cpu = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dsh.test:ocr")

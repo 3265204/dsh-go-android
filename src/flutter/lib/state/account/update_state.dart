@@ -161,6 +161,7 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     var installable = true;
     try {
       app = await _installer.installedApp();
+      installable = app.selfUpdateEnabled;
     } on MissingPluginException {
       // Without the APK installer the app cannot perform updates.
       installable = false;
@@ -176,7 +177,7 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     final flavor = ApkFlavor.fromName(ref.read(updateFlavorNameProvider)) ?? ApkFlavor.fromAbi(app?.abi);
     ReleaseInfo? cached;
     try {
-      final raw = prefs.getString(_latestKey);
+      final raw = installable ? prefs.getString(_latestKey) : null;
       if (raw != null) cached = parseUpdateManifest(jsonDecode(raw));
     } catch (_) {}
     final latest = cached != null && cached.version.isNewerThan(current) ? cached : null;
@@ -545,7 +546,7 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     await ready;
     final release = state.latest;
     final asset = state.asset;
-    if (!ref.mounted || release == null || asset == null || state.busy) return;
+    if (!ref.mounted || !state.installable || release == null || asset == null || state.busy) return;
     final run = ++_run;
     bool owns() => ref.mounted && run == _run;
     final cancel = _cancel = CancelToken();

@@ -52,7 +52,7 @@ python3 test/tool/run_dnd.py --rounds 3 --seed 61
 
 截图授权的回归覆盖主屏和虚拟屏。已授权的普通点击、长按、滑动直接执行，逐次确认应用只出现一张确认卡。切换应用、窗口授权失效、确认中途撤权或截图过期时，旧授权不能放行。使用 `ScreenshotConsentTest` 和 `PhoneTaskRouteTest` 检查策略与写入次数，`screenshot_permission_test.dart` 检查新旧文字识别回执。
 
-经授权后，准备好 [ARM64 运行时](#构建-apk)，连接已解锁的 Android 14 及以上测试设备，确保 `adb` 在 `PATH` 中。多台设备用 `ANDROID_SERIAL` 指定目标。运行 `python3 test/tool/run_dnd.py --device` 会先完成电脑回归，再构建并安装独立调试包，打开测试页，结束时移除本次安装的包。检测到 `dsh.go.android.test` 或其测试包已有安装或保留数据时会停止。
+经授权后，准备好 [ARM64 运行时](#构建-apk)，连接已解锁的 Android 14 及以上测试设备，确保 `adb` 在 `PATH` 中。多台设备用 `ANDROID_SERIAL` 指定目标。运行 `python3 test/tool/run_dnd.py --device` 会先完成电脑回归，再构建并安装独立调试包，打开测试页，结束时移除本次安装的包。检测到 `app.littlefish.android.test` 或其测试包已有安装或保留数据时会停止。
 
 用 `python3 test/tool/run_dnd.py --device headless` 可在不打开设置页的情况下测试截图和模拟应用切换。模拟通道用 Android 的 Bundle 验证原虚拟屏复用、普通屏回退和错误回执，不连接特权服务。只测截图可用 `--device ocr`。加 `--rounds 5` 可在一次安装中重复识别五轮，每轮覆盖 16、22、42 像素三种字号。手机端用 `ImageReader` 读取合成的深浅色、横竖屏画面，检查像素排列、JPEG 解码、本地文字和位置识别。脚本用毫秒报告识别耗时，用微秒报告状态、策略、文字识别开关、方向、并发数和预览设置的中位数、P95 和最大耗时。写操作包含读回确认。仅比较同机同构建条件下的样本，调试包耗时不代表正式版帧率。脚本不会启用手机操控、申请授权、建立特权连接或截取用户屏幕。实际后台屏操作和覆盖升级仍需单独验证。
 
@@ -62,7 +62,7 @@ python3 test/tool/run_dnd.py --rounds 3 --seed 61
 
 #### 锁屏切换应用
 
-模拟器测试用一个名为 `dsh_lock` 的空白 Android 15 标准 AVD。使用滑动锁屏，无密码，启动时手动解锁。预装待测的 `dsh.go.android`，确保模拟器支持该 APK 的 ABI。电脑需要 JDK 17、`ANDROID_HOME` 下的 Android 36 平台和 Build Tools 36.0.0，以及 `PATH` 中的 `adb`。将 `ANDROID_SERIAL` 设为这个模拟器的序列号，`APK` 设为已安装的 APK 路径。每次命令结束后模拟器保持锁屏，下一次运行前手动解锁。
+模拟器测试用一个名为 `dsh_lock` 的空白 Android 15 标准 AVD。使用滑动锁屏，无密码，启动时手动解锁。预装待测的 `app.littlefish.android`，确保模拟器支持该 APK 的 ABI。电脑需要 JDK 17、`ANDROID_HOME` 下的 Android 36 平台和 Build Tools 36.0.0，以及 `PATH` 中的 `adb`。将 `ANDROID_SERIAL` 设为这个模拟器的序列号，`APK` 设为已安装的 APK 路径。每次命令结束后模拟器保持锁屏，下一次运行前手动解锁。
 
 ```sh
 python3 -B test/tool/dnd_virtual/run.py --apk "$APK" --orientation portrait --cycles 3
@@ -97,7 +97,15 @@ python3 -B -m unittest discover -s test/tool -p test_native_runtime.py
 python3 test/tool/verify_native_apk.py src/flutter/build/app/outputs/apk/arm64/debug/app-arm64-debug.apk
 ```
 
-默认应用 ID 是 `dsh.go.android`。`DSH_SIDE_BUILD=1` 使用 `dsh.go.android.test`，不与正式版共享数据。完整的测试包在 `src/flutter/build/app/outputs/apk/arm64/debug/app-arm64-debug.apk`。在隔离设备安装并完成首次启动后，可用 `bash test/tool/run_native_device.sh -s <设备序列号>` 运行 ARM64 设备测试。验证旧版升级时，用相同应用 ID 和签名的两个版本做覆盖安装。
+| 构建 | 中文名称 | 英文名称 | 应用 ID | 选择方式 |
+| --- | --- | --- | --- | --- |
+| 正式版 | 小鱼同学 | Minnow | `app.littlefish.android` | `main` 分支默认，或设置 `DSH_SIDE_BUILD=0` |
+| 开发测试版 | 小鱼同学 Dev | Minnow Dev | `app.littlefish.android.test` | `dev` 分支默认，或设置 `DSH_SIDE_BUILD=1` |
+| 预览版 | 小鱼同学 Run | Minnow Run | `app.littlefish.android.run` | 设置 `DSH_RUN_BUILD=1`，不能同时设置 `DSH_SIDE_BUILD=1` |
+
+各分支在 [gradle.properties](../src/flutter/android/gradle.properties) 中指定 `dsh.defaultSideBuild`。它对 Debug、Profile、Release 都生效，合并代码时保留目标分支的默认值。测试版与正式版有独立的数据和授权，不提示安装正式版更新。切换包名会安装一个新应用，只有应用 ID 和签名都相同的版本才能覆盖安装。
+
+完整的测试包在 `src/flutter/build/app/outputs/apk/arm64/debug/app-arm64-debug.apk`。在隔离设备安装并完成首次启动后，可用 `bash test/tool/run_native_device.sh -s <设备序列号>` 运行 ARM64 设备测试。
 
 Gradle 从 `runtime/out-native/<abi>/` 读取 `assets/runtime/{manifest.json,deps.tgz,dsh.tgz}` 和 `jniLibs/<abi>/` 中的 `libdshnode.so`、`libnode.so`、`libc++_shared.so`、`libdshfs.so`。它检查 ABI、ELF 架构、版本、补丁、层名、长度和 SHA-256。校验只确认文件与清单一致，构建输入仍须来自可信来源。x64 目标对应 `x86_64`、`android-x64` 和 `:app:assembleX64Debug`。
 

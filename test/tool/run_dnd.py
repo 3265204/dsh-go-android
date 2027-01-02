@@ -14,7 +14,7 @@ from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[2]
 FLUTTER = ROOT / "src/flutter"
-PACKAGE = "dsh.go.android.test"
+PACKAGE = "app.littlefish.android.test"
 TEST_PACKAGE = PACKAGE + ".test"
 RUNNER = "android.test.InstrumentationTestRunner"
 FIXTURES = {f"{w}_{theme}_{px}" for w in (720, 1600) for theme in ("light", "dark") for px in (42, 22, 16)}

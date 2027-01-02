@@ -7,6 +7,7 @@ import android.os.IBinder
 import android.os.IInterface
 import android.os.Parcel
 import android.os.Process
+import dsh.app.BuildConfig
 import dsh.app.phone.background.Bundles
 import java.io.FileDescriptor
 import java.io.FileOutputStream
@@ -50,7 +51,7 @@ interface IAndroidShell : IInterface {
         }
     }
     companion object {
-        const val DESCRIPTOR = "dsh.go.android.phone.shell.IAndroidShell"
+        const val DESCRIPTOR = "${BuildConfig.APPLICATION_ID}.phone.shell.IAndroidShell"
         const val DESTROY = 16777115
         fun remote(binder: IBinder): IAndroidShell = object : IAndroidShell {
             override fun asBinder(): IBinder = binder

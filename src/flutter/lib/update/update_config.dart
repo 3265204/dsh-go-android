@@ -29,7 +29,7 @@ Uri githubReleaseAsset(String tag, String name) =>
 const updateMirrorOrigin = String.fromEnvironment('DSH_BETA_CHANNEL_ORIGIN');
 const updateDownloadOrigin = String.fromEnvironment('DSH_UPDATE_MIRROR');
 
-/// Standalone preview track (`DSH Run`, package `dsh.go.android.run`): serves its
+/// Standalone preview track (`Minnow Run`, package `app.littlefish.android.run`): serves its
 /// own manifest at `/run/update.json` and files under `/run/<version>/`.
 const runUpdateChannel = 'run';
 const runUpdateFeedPath = '/run/$updateManifestName';

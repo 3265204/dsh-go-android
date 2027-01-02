@@ -1,6 +1,6 @@
 ---
 name: review
-description: "审查 DSH Go Android 的 PR、提交区间、补丁、工作树或指定模块，定位行为回归、契约变化与可验证的冗余。全仓排查使用 audit，安全专项使用 vuln-check。"
+description: "审查 小鱼同学 的 PR、提交区间、补丁、工作树或指定模块，定位行为回归、契约变化与可验证的冗余。全仓排查使用 audit，安全专项使用 vuln-check。"
 ---
 
 # 审查改动

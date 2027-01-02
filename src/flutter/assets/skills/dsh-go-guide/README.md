@@ -1,4 +1,4 @@
-# DSH for Android 使用说明 / User guide
+# 小鱼同学使用说明 / Minnow User Guide
 
 > Android 分支 / Android fork
 

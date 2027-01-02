@@ -62,7 +62,7 @@ class DndDisplaySwitchTest : InstrumentationTestCase() {
     }
 
     private fun fixture(run: (Peer, BackgroundDisplay) -> Unit) {
-        check(instrumentation.targetContext.packageName == "dsh.go.android.test")
+        check(instrumentation.targetContext.packageName == "app.littlefish.android.test")
         val peer = Peer()
         val driver = BackgroundDisplay({ peer }, { true }, { it(); true })
         try { run(peer, driver) } finally { assertTrue(driver.release()) }

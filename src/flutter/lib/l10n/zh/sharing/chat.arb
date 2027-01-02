@@ -6,7 +6,7 @@
   "viewShareNoPermission": "文件还没保存。请在系统设置里允许文件访问，再试一次。",
   "viewShareOpenFailed": "没能打开分享菜单，请重试。",
   "viewShareLinkFailed": "没能生成分享链接。可以稍后重试，或改为分享文件。",
-  "viewShareLinkText": "「{first}」，DSH for Android 对话\n{second}",
+  "viewShareLinkText": "「{first}」，小鱼同学对话\n{second}",
   "@viewShareLinkText": {
     "placeholders": {
       "first": {
@@ -34,7 +34,7 @@
       }
     }
   },
-  "viewShareFileHint": "用 DSH for Android 打开，可回放或从这里继续对话。",
+  "viewShareFileHint": "用小鱼同学打开，可回放或从这里继续对话。",
   "viewShareWebHint": "生成离线网页文件，接收人用浏览器打开，无需联网。",
   "viewShareMarkdownHint": "导出 Markdown 文本，可在编辑器里打开。",
   "viewShareLinkHint": "内容会加密后上传。拿到完整链接的人可以查看。",

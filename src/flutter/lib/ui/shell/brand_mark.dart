@@ -66,7 +66,10 @@ class _BrandPainter extends CustomPainter {
     final side = size.shortestSide;
     if (tileColor case final background?) {
       final radius = Radius.circular(side * BrandGlyph.tileRadius / BrandGlyph.tileSide);
-      canvas.drawRSuperellipse(RSuperellipse.fromRectAndRadius(Offset.zero & size, radius), Paint()..color = background);
+      canvas.drawRSuperellipse(
+        RSuperellipse.fromRectAndRadius(Offset.zero & size, radius),
+        Paint()..color = background,
+      );
     }
     const WhaleArt().paint(
       canvas,
@@ -90,18 +93,10 @@ class _BrandPainter extends CustomPainter {
 /// - the glyph is [glyphScale] × the word's size tall;
 /// - its visual centre ([BrandMark.visualCentre]) sits on the centre of the word's
 ///   main band: the x-height for a lowercase word, the cap height for
-///   capitals (「DSH」);
+///   capitals;
 /// - [gapScale] × the word's size separates the glyph's ink from the word.
 class BrandLockup extends StatelessWidget {
-  const BrandLockup({
-    super.key,
-    this.height = 20,
-    this.fontSize,
-    this.label = AppInfo.wordmark,
-    this.color,
-    this.glyphColor,
-    this.word,
-  });
+  const BrandLockup({super.key, this.height = 20, this.fontSize, this._label, this.color, this.glyphColor, this.word});
 
   /// The lockup's size; the word is set at 0.95 × this unless [fontSize] is given.
   final double height;
@@ -109,7 +104,8 @@ class BrandLockup extends StatelessWidget {
   /// The word's size, overriding the one derived from [height].
   final double? fontSize;
 
-  final String label;
+  final String? _label;
+  String get label => _label ?? AppInfo.wordmark;
 
   /// The word's colour (default: onSurface).
   final Color? color;

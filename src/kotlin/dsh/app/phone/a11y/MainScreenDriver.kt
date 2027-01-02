@@ -1161,8 +1161,8 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
                     // Without a node action, scrolling can use a gesture across another known window.
                     val scrollSources = cap.windows.mapNotNull { it.packageName }.toSet()
                     // Reading DSH's own screens may be allowed; paging them is a gesture on DSH and never is.
-                    if (cap.ownAppInFront || ownPackage in scrollSources || source == SafetyRules.OWN_PACKAGE ||
-                        SafetyRules.isOwnCollectPackage(node.packageName?.toString(), ownPackage)) {
+                    if (cap.ownAppInFront || scrollSources.any { SafetyRules.isOwnPackage(it, ownPackage) } ||
+                        SafetyRules.isOwnPackage(node.packageName?.toString(), ownPackage)) {
                         stop = SafetyRules.OWN_APP_NO_PAGING
                         break
                     }

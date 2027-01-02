@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
-  <!-- DSH for Android - Fractal Golden-Spiral Whale (Original Design A, Ink Dark Tile 108x108) -->
+  <!-- Minnow - Fractal Golden-Spiral Whale (Original Design A, Ink Dark Tile 108x108) -->
   <path id="tile" d="M54 18 C70.6 18 77.2 18 83.5 24.5 S90 37.4 90 54 S90 77.2 83.5 83.5 S70.6 90 54 90 S30.8 90 24.5 83.5 S18 70.6 18 54 S18 30.8 24.5 24.5 S37.4 18 54 18Z" fill="#1A1B20"/>
   <g id="fractal-whale-a" transform="translate(54 54) scale(0.7) translate(-53.5048 -51.2000)">
     <!-- Gen 0-3 Main Fibonacci Spiral: Pectoral Flipper (phi^-3..phi^-2) -> Jaw (phi^-1) -> Brow (phi^0) -> Dorsal Saddle -> Right Fluke -->

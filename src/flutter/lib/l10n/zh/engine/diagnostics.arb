@@ -50,7 +50,7 @@
   "pluginsDiagnosticsDescription": "反馈问题时附上，不含 Key 和令牌",
   "pluginsAddress": "地址",
   "pluginsExport": "导出",
-  "stateDiagnosticsSubject": "DSH for Android 诊断包",
+  "stateDiagnosticsSubject": "小鱼同学诊断包",
   "stateStoragePermission": "没有存储权限，存不进「下载」",
   "stateDiagnosticsStorageFull": "存储空间不足，无法生成日志 ZIP。请腾出空间后重试。",
   "stateDiagnosticsExportFailed": "无法导出日志 ZIP，请重试。",
@@ -62,7 +62,7 @@
       }
     }
   },
-  "diagnosticIndexTitle": "DSH for Android 诊断摘要",
+  "diagnosticIndexTitle": "小鱼同学诊断摘要",
   "diagnosticIndexModels": "模型请求与重试",
   "diagnosticIndexPhone": "手机授权与连接",
   "diagnosticIndexRuntime": "引擎状态、启停与异常退出",

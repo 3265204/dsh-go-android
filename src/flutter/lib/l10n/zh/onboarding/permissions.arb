@@ -71,7 +71,7 @@
   "accessDndWhy": "AI 可通过 Shizuku 在虚拟屏上操作。解锁后开始任务，支持独立运行的虚拟屏在锁屏后也能继续任务。",
   "accessDndSetUp": "设置不打扰模式",
   "accessPopupTitle": "允许后台弹出界面",
-  "accessPopupWhy": "完成手机任务后，可以从后台回到 DSH 界面。",
+  "accessPopupWhy": "完成手机任务后，可以从后台回到小鱼同学界面。",
   "accessVivoPopupPath": "权限管理 › {app} › 后台弹出界面",
   "@accessVivoPopupPath": {
     "placeholders": {

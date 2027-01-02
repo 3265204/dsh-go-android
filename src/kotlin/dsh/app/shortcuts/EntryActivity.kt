@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import dsh.app.BuildConfig
 import dsh.app.MainActivity
 
 /**
@@ -46,10 +47,10 @@ class EntryActivity : Activity() {
     }
 
     companion object {
-        const val ACTION_NEW_CHAT = "dsh.go.android.action.NEW_CHAT"
-        const val ACTION_OPEN_CHAT = "dsh.go.android.action.OPEN_CHAT"
-        private const val ACTION_ACCESSIBILITY = "dsh.go.android.action.ACCESSIBILITY_GUIDE"
-        private const val ACTION_OPEN_APP = "dsh.go.android.action.OPEN_APP"
+        const val ACTION_NEW_CHAT = "${BuildConfig.APPLICATION_ID}.action.NEW_CHAT"
+        const val ACTION_OPEN_CHAT = "${BuildConfig.APPLICATION_ID}.action.OPEN_CHAT"
+        private const val ACTION_ACCESSIBILITY = "${BuildConfig.APPLICATION_ID}.action.ACCESSIBILITY_GUIDE"
+        private const val ACTION_OPEN_APP = "${BuildConfig.APPLICATION_ID}.action.OPEN_APP"
         const val EXTRA_SESSION = "session_id"
         const val EXTRA_HOST = "host"
 

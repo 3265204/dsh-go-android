@@ -9,6 +9,7 @@ import dsh.app.phone.PhoneTasks;
 import dsh.app.phone.PhoneUiText;
 import dsh.app.phone.PhoneUnlocks;
 import dsh.app.phone.SafetyGate;
+import dsh.app.phone.SafetyRules;
 import dsh.app.phone.TargetInfo;
 import dsh.app.phone.VisualBounds;
 import dsh.app.phone.VisualScope;
@@ -92,8 +93,8 @@ public final class BackgroundNumberedTapOwnerTest {
     private static SafetyGate.Verdict decide(TargetInfo target, ConfirmMode mode, List<String> deny, List<String> steps) {
         PhonePolicies policy = new PhonePolicies(deny, steps, mode, new PhoneUnlocks(),
                 false, List.of(), false);
-        SafetyGate gate = new SafetyGate(() -> policy, new PhoneTasks(), () -> null, "dsh.go.android",
-                PhoneUiText.Companion.getDEFAULT(), "dsh.go.android");
+        SafetyGate gate = new SafetyGate(() -> policy, new PhoneTasks(), () -> null, SafetyRules.OWN_PACKAGE,
+                PhoneUiText.Companion.getDEFAULT(), SafetyRules.OWN_PACKAGE);
         return gate.checkWrite(WriteKind.TAP, target, APP, target.getAppLabel(), null, false,
                 null, null, PhoneScreen.BACKGROUND, null, false, null);
     }
@@ -118,8 +119,8 @@ public final class BackgroundNumberedTapOwnerTest {
 
     private static SafetyGate.Verdict type(TargetInfo target, ConfirmMode mode, boolean submit, List<String> steps) {
         var policy = new PhonePolicies(List.of(), steps, mode, new PhoneUnlocks(), false, List.of(), false);
-        var gate = new SafetyGate(() -> policy, new PhoneTasks(), () -> null, "dsh.go.android",
-                PhoneUiText.Companion.getDEFAULT(), "dsh.go.android");
+        var gate = new SafetyGate(() -> policy, new PhoneTasks(), () -> null, SafetyRules.OWN_PACKAGE,
+                PhoneUiText.Companion.getDEFAULT(), SafetyRules.OWN_PACKAGE);
         return gate.checkWrite(WriteKind.TYPE, target, APP, target.getAppLabel(), "test", submit,
                 null, null, PhoneScreen.BACKGROUND, null, false, null);
     }
@@ -300,8 +301,8 @@ public final class BackgroundNumberedTapOwnerTest {
         tasks.begin(null);
         PhonePolicies policy = new PhonePolicies(List.of(), List.of(), ConfirmMode.BY_APP, new PhoneUnlocks(),
                 false, List.of(), false);
-        SafetyGate gate = new SafetyGate(() -> policy, tasks, () -> null, "dsh.go.android",
-                PhoneUiText.Companion.getDEFAULT(), "dsh.go.android");
+        SafetyGate gate = new SafetyGate(() -> policy, tasks, () -> null, SafetyRules.OWN_PACKAGE,
+                PhoneUiText.Companion.getDEFAULT(), SafetyRules.OWN_PACKAGE);
         var tap = new PhoneAction.TapXY("b1", 15, 12, PhoneAction.CoordinateGesture.TAP, null, null, 400L, null);
         var proved = new VisualTarget(scope, next, false);
         assertSame(SafetyGate.Verdict.Allow.INSTANCE, gate.checkWrite(WriteKind.TAP_XY, next, next.getPackageName(),

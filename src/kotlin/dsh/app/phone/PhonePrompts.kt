@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import dsh.app.BuildConfig
 import dsh.app.phone.a11y.injectGuard
 import android.os.Handler
 import android.os.Looper
@@ -298,7 +299,7 @@ class PhonePrompts(
     }
 
     companion object {
-        private const val ACTION_OPEN = "dsh.go.android.phone.OPEN_PROMPT"
+        private const val ACTION_OPEN = "${BuildConfig.APPLICATION_ID}.phone.OPEN_PROMPT"
         private const val EXTRA_NONCE = "phone_prompt_nonce"
         fun unavailable(reason: String) = PromptResult(PromptOutcome.UNAVAILABLE, PromptSurface.NONE, reason).toMap()
         fun openIntent(app: Context, p: PromptPresentation): Intent = Intent(app, MainActivity::class.java)

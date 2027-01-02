@@ -1,4 +1,4 @@
-# DSH Go Android 开发约定
+# 小鱼同学开发约定
 
 [模块与调用链](docs/architecture.md) · [工具链与命令](docs/development.md) · [项目技能](.agents/README.md) · [贡献流程](CONTRIBUTING.md)
 
@@ -19,7 +19,7 @@
 ## 模块边界
 
 - Flutter 页面与状态在 `src/flutter/lib/`；纯 Dart 协议在 `src/packages/dsh_client/`，不依赖 Flutter 或 Android。核心管理本机引擎，远程连接和执行主机归插件层，不另加远程协议实现。
-- Android 生产 Kotlin 源码放 `src/kotlin/dsh/app/`，包根 `dsh.app`。Gradle 工程与原生资源在 `src/flutter/android/`，通过 [sourceSets](src/flutter/android/app/build.gradle.kts) 接入。保留正式应用 ID `dsh.go.android` 和已发布的启动器别名。
+- Android 生产 Kotlin 源码放 `src/kotlin/dsh/app/`，包根 `dsh.app`。Gradle 工程与原生资源在 `src/flutter/android/`，通过 [sourceSets](src/flutter/android/app/build.gradle.kts) 接入。保留正式应用 ID `app.littlefish.android` 和已发布的启动器别名。
 - 测试分别放 `test/flutter/`、`test/android/java/`、`test/tool/`。`runtime/out-native/` 和旧版 `runtime/out/` 是本地构建输入，不是源码或可随意清理的缓存。
 - 权限、授权、连接和执行状态分开建模。敏感操作以系统或引擎的实际响应为准，不用静默回退伪装成功。凭据、真实会话、私有路径与设备标识不进入日志、示例和提交。
 

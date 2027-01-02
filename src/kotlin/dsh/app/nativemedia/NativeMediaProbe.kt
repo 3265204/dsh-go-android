@@ -6,13 +6,14 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.util.Log
+import dsh.app.BuildConfig
 
 /**
  * Debug-only activity gate simulator. Broadcast [ACTION] with cmd=speech and edge=start or end;
  * cmd=state logs the current gate state without changing it.
  */
 internal object NativeMediaProbe {
-    const val ACTION = "dsh.go.android.MEDIA_PROBE"
+    const val ACTION = "${BuildConfig.APPLICATION_ID}.MEDIA_PROBE"
 
     fun register(context: Context, onEdge: (SpeechGate.Edge) -> Unit, state: () -> String): BroadcastReceiver {
         val receiver = object : BroadcastReceiver() {

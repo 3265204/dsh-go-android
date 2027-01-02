@@ -11,8 +11,8 @@ public final class SafetyGateTest {
     private final PhoneTasks tasks = new PhoneTasks();
     private PhonePolicies policy = new PhonePolicies(List.of(BANK), List.of(CHAT),
             ConfirmMode.ASK, new PhoneUnlocks(), true, List.of(BANK, CHAT, APP), false);
-    private final SafetyGate gate = new SafetyGate(() -> policy, tasks, () -> null, "dsh.go.android",
-            PhoneUiText.Companion.getDEFAULT(), "dsh.go.android");
+    private final SafetyGate gate = new SafetyGate(() -> policy, tasks, () -> null, SafetyRules.OWN_PACKAGE,
+            PhoneUiText.Companion.getDEFAULT(), "example.debug");
 
     private static TargetInfo target(String pkg, String label) {
         return new TargetInfo("screen", 1, "button", label, pkg, null, false, false,
@@ -118,7 +118,12 @@ public final class SafetyGateTest {
         assertSame(SafetyGate.Verdict.Allow.INSTANCE, gate.confirmation("Open?", null, null, "unknown-app", false));
         assertSame(SafetyGate.Verdict.Allow.INSTANCE, gate.confirmation("Insert?", CHAT, null, "focus_text", true));
         requireRefused(tap("com.android.settings", "Next"), "system-page");
-        requireRefused(tap("dsh.go.android", "Next"), "own-app");
+        for (String pkg : List.of("app.littlefish.android", "app.littlefish.android.test", "app.littlefish.android.run", "example.debug")) {
+            requireRefused(gate.checkRead(pkg, null), "own-app");
+            requireRefused(gate.checkOpen(pkg, null), "own-app");
+            requireRefused(tap(pkg, "Next"), "own-app");
+        }
+        assertSame(SafetyGate.Verdict.Allow.INSTANCE, tap("app.littlefish.android.other", "Next"));
     }
 
     private static void requireRefused(SafetyGate.Verdict verdict, String reason) {

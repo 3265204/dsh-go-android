@@ -1,6 +1,6 @@
 ---
 name: vuln-check
-description: "核对 DSH Go Android 已解析的依赖、安全公告、敏感数据处理与授权保护。用于防御性检查或已知问题修复；一般代码审查用 review。"
+description: "核对 小鱼同学 已解析的依赖、安全公告、敏感数据处理与授权保护。用于防御性检查或已知问题修复；一般代码审查用 review。"
 ---
 
 # 防御性检查

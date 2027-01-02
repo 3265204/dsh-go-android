@@ -55,7 +55,7 @@ class DndPageReadTest : InstrumentationTestCase() {
 
     fun testFixturePages() {
         val context = instrumentation.targetContext
-        check(context.packageName == "dsh.go.android.test")
+        check(context.packageName == "app.littlefish.android.test")
         val inputs = listOf("portrait", "landscape").associateWith {
             File(context.dataDir, "dnd-pages-$it.bin")
         }.filterValues { it.exists() }

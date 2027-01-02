@@ -9,7 +9,7 @@ if [[ ${1:-} == --phone-chat ]]; then
     shift
 fi
 device=("${ADB:-adb}" "$@")
-package=dsh.go.android.test
+package=app.littlefish.android.test
 info=$("${device[@]}" shell dumpsys package "$package" | tr -d '\r')
 grep -qE '^ +primaryCpuAbi=arm64-v8a$' <<<"$info" || { echo "Install the ARM64 side build first." >&2; exit 1; }
 libraries=$(sed -n 's/^ *legacyNativeLibraryDir=//p' <<<"$info")

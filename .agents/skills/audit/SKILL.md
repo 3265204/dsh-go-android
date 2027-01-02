@@ -1,6 +1,6 @@
 ---
 name: audit
-description: "对 DSH Go Android 全仓或完整子系统做跨模块审查，核对运行行为、资源生命周期与维护成本。具体补丁用 review，安全专项用 vuln-check。"
+description: "对 小鱼同学 全仓或完整子系统做跨模块审查，核对运行行为、资源生命周期与维护成本。具体补丁用 review，安全专项用 vuln-check。"
 ---
 
 # 跨模块审查

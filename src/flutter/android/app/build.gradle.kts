@@ -3,6 +3,7 @@ import groovy.json.JsonSlurper
 import java.security.MessageDigest
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import java.util.Base64
 import java.util.HexFormat
 import java.util.Properties
 
@@ -32,44 +33,56 @@ val hasWholeReleaseKey = listOf("storeFile", "keyAlias").all { !keyProps.getProp
     listOf("storePassword", "keyPassword").all { !keyProps.getProperty(it).isNullOrEmpty() } &&
     file(keyProps.getProperty("storeFile")).isFile
 
-// Side-by-side builds:
-// - `--side` (DSH_SIDE_BUILD=1): local dev/test build (.test, "DSH for Android 测试").
-// - `--run`  (DSH_RUN_BUILD=1): public preview track (.run, "DSH Run", own icon tint & update feed).
-// Separate application IDs let test builds coexist with a signed installation.
-val sideBuild = providers.environmentVariable("DSH_SIDE_BUILD").orNull == "1"
+val baseApplicationId = "app.littlefish.android"
+
+// Keep the branch default in gradle.properties so IDE and source archive builds agree.
 val runBuild = providers.environmentVariable("DSH_RUN_BUILD").orNull == "1"
+val sideBuild = when (providers.environmentVariable("DSH_SIDE_BUILD").orNull) {
+    null, "" -> !runBuild && providers.gradleProperty("dsh.defaultSideBuild").orNull == "true"
+    "1" -> true
+    "0" -> false
+    else -> error("DSH_SIDE_BUILD must be 0 or 1")
+}
 check(!sideBuild || !runBuild) { "Choose only one DSH build track" }
 val variantSuffix = when {
     runBuild -> ".run"
     sideBuild -> ".test"
     else -> ""
 }
+// Pass the same track to Flutter without discarding the caller's other --dart-define flags.
+val track = variantSuffix.removePrefix(".").ifEmpty { "main" }
+val trackDefine = Base64.getEncoder().encodeToString("DSH_APP_TRACK=$track".toByteArray())
+extra["dart-defines"] = listOfNotNull(findProperty("dart-defines")?.toString()?.takeIf { it.isNotEmpty() }, trackDefine)
+    .joinToString(",")
+
 // Static shortcuts name their target package literally; side/run
 // resources get a copy naming their own, and run builds also get a distinct
 // warm amber adaptive-icon background (registered further down).
 abstract class VariantResources : DefaultTask() {
     @get:InputFile abstract val sourceShortcuts: RegularFileProperty
+    @get:Input abstract val baseId: Property<String>
     @get:Input abstract val suffix: Property<String>
     @get:Input abstract val generateRunIconBackground: Property<Boolean>
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
 
     @TaskAction
     fun write() {
-        val main = "android:targetPackage=\"dsh.go.android\""
+        val main = baseId.get()
         val text = sourceShortcuts.get().asFile.readText()
-        check(main in text) { "shortcuts.xml no longer names the package as $main" }
+        check("android:targetPackage=\"$main\"" in text && "android:action=\"$main.action.NEW_CHAT\"" in text) {
+            "shortcuts.xml must target $main and its new-chat action"
+        }
         val root = outputDir.get().asFile
         val xmlDir = root.resolve("xml")
         xmlDir.mkdirs()
-        xmlDir.resolve("shortcuts.xml").writeText(
-            text.replace(main, "android:targetPackage=\"dsh.go.android${suffix.get()}\""))
+        xmlDir.resolve("shortcuts.xml").writeText(text.replace(main, main + suffix.get()))
         if (generateRunIconBackground.get()) {
             val drawableDir = root.resolve("drawable")
             drawableDir.mkdirs()
             drawableDir.resolve("ic_launcher_background.xml").writeText(
                 """
                 <?xml version="1.0" encoding="utf-8"?>
-                <!-- DSH Run adaptive launcher background: warm amber-coral gradient to distinguish from DSH for Android's blue. -->
+                <!-- Minnow Run adaptive launcher background: warm amber-coral gradient to distinguish from Minnow's blue. -->
                 <vector xmlns:android="http://schemas.android.com/apk/res/android"
                     xmlns:aapt="http://schemas.android.com/aapt"
                     android:width="108dp"
@@ -132,20 +145,30 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dsh.go.android"
+        applicationId = baseApplicationId
+        buildConfigField("String", "BASE_APPLICATION_ID", "\"$baseApplicationId\"")
         testInstrumentationRunner = "android.test.InstrumentationTestRunner"
+        // Android's default test APK ID for main would collide with the Dev app.
+        if (variantSuffix.isEmpty()) testApplicationId = "$baseApplicationId.instrumentation"
         if (variantSuffix.isNotEmpty()) applicationIdSuffix = variantSuffix
-        manifestPlaceholders["appLabel"] = when {
-            runBuild -> "DSH Run"
-            sideBuild -> "DSH for Android 测试"
-            else -> "DSH for Android"
+        // The release feed has no APK compatible with the isolated test package.
+        buildConfigField("boolean", "SELF_UPDATE_ENABLED", (!sideBuild).toString())
+        val label = when {
+            runBuild -> "@string/run_app_name"
+            sideBuild -> "@string/test_app_name"
+            else -> "@string/app_name"
         }
-        // Use the short wordmark under the icon on narrow home-screen grids.
-        manifestPlaceholders["launcherLabel"] = when {
-            runBuild -> "DSH Run"
-            sideBuild -> "DSH 测试"
-            else -> "DSH"
+        manifestPlaceholders["appLabel"] = label
+        manifestPlaceholders["launcherLabel"] = label
+        // Keep the same media directory when the user switches UI languages.
+        val albumName = when {
+            runBuild -> "Minnow Run"
+            sideBuild -> "Minnow Dev"
+            else -> "Minnow"
         }
+        buildConfigField("String", "ALBUM_NAME", "\"$albumName\"")
+        manifestPlaceholders["phoneA11yLabel"] =
+            if (sideBuild) "@string/test_phone_a11y_label" else "@string/phone_a11y_label"
         minSdk = 26
         // Preserve the existing shared-storage permission model during the engine migration.
         targetSdk = 28
@@ -285,6 +308,7 @@ dependencies {
 if (variantSuffix.isNotEmpty()) {
     val variantResources = tasks.register<VariantResources>("variantResources") {
         sourceShortcuts.set(file("src/main/res/xml/shortcuts.xml"))
+        baseId.set(baseApplicationId)
         suffix.set(variantSuffix)
         generateRunIconBackground.set(runBuild)
         outputDir.set(layout.buildDirectory.dir(if (runBuild) "generated/run-res" else "generated/side-res"))

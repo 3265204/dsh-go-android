@@ -1,4 +1,4 @@
-# DSH for Android
+# 小鱼同学
 
 [English](README.en.md) · [下载安装包](https://github.com/DSH-Android-Community/dsh-android/releases) · [开发文档](docs/README.md) · [参与贡献](CONTRIBUTING.md)
 
@@ -6,13 +6,20 @@
 
 **本机由 Android 原生 Node.js 运行 DSH。** 应用在设备上管理对话和工作区，使用云端模型时，请求会发给你选择的服务。远程主机可提供额外工具。
 
-从旧版覆盖升级时，应用会保留原来的会话、技能、设置和工作区。确认数据正常后，可在「设置 → 本机引擎」清理旧系统备份。手动放在旧系统目录里的文件也会随备份删除。详见[本机引擎](src/flutter/assets/skills/dsh-go-guide/zh-03-engine-hosts.md)。
+小鱼同学已更换 Android 应用 ID。两个分支的默认构建可以同时安装，数据和权限各自独立。
+
+| 分支 | 中文名称 | 英文名称 | 应用 ID |
+| --- | --- | --- | --- |
+| `main` | 小鱼同学 | Minnow | `app.littlefish.android` |
+| `dev` | 小鱼同学 Dev | Minnow Dev | `app.littlefish.android.test` |
+
+**从旧包名切换时，请先保留旧应用。** Android 会将新包名的 APK 作为独立应用安装。旧应用的会话、工作区、设置和权限不会自动迁移。请先在旧应用中导出重要对话，备份需要的[工作区文件](src/flutter/assets/skills/dsh-go-guide/zh-03-engine-hosts.md)，确认数据已保存后再考虑卸载。
 
 ## 安装与使用
 
 1. 在 [Releases](https://github.com/DSH-Android-Community/dsh-android/releases) 选择与设备匹配的 APK。最低系统版本为 Android 8.0（API 26），大多数手机选 `arm64`。只下载发布页实际提供的架构。
 2. 首次打开时按引导初始化引擎，配置[模型与渠道](src/flutter/assets/skills/dsh-go-guide/zh-02-models.md)。需要跨应用操作时，再查看[手机操控与权限](src/flutter/assets/skills/dsh-go-guide/zh-04-phone-control.md)。
-3. 升级时直接覆盖安装。若系统提示签名冲突，先核对来源和签名，不要卸载清数据。其他问题见[常见问题](src/flutter/assets/skills/dsh-go-guide/zh-11-faq.md)。
+3. 包名和签名相同的后续版本可以覆盖安装。若系统提示签名冲突，先核对来源和签名，不要卸载清数据。其他问题见[常见问题](src/flutter/assets/skills/dsh-go-guide/zh-11-faq.md)。
 
 ## 从源码开发
 

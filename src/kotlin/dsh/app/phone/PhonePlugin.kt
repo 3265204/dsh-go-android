@@ -1,5 +1,6 @@
 package dsh.app.phone
 
+import dsh.app.BuildConfig
 import dsh.app.i18n.AppStrings
 import dsh.app.R
 import dsh.app.phone.background.BackgroundPreview
@@ -863,7 +864,7 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
     }
 
     companion object {
-        private const val PHONE_PROMPT_ACTION = "dsh.go.android.phone.OPEN_PROMPT"
+        private const val PHONE_PROMPT_ACTION = "${BuildConfig.APPLICATION_ID}.phone.OPEN_PROMPT"
         private const val SETTINGS_OBSERVING_CHANNEL = "dsh/phone/settings_observing"
         private const val TRACE_CHANNEL = "dsh/phone/trace"
         private val TRACE_SUMMARY = setOf("trace_id", "task_id", "start_ms", "end_ms", "completed", "call_count",
